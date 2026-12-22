@@ -11,7 +11,7 @@ const SLIDE = {
 };
 const LAND_TICKS = 12, LAND_DEPTH = 0.65; // how long and how deep the knees give on landing
 const UPRIGHT = new Set(['idle', 'walkF', 'walkB']);
-const ON_FEET = new Set([...UPRIGHT, 'crouch', 'hitstun', 'blockstun', 'dizzy', 'win', 'nail1', 'nail2']);
+const ON_FEET = new Set([...UPRIGHT, 'crouch', 'hitstun', 'blockstun', 'dizzy', 'finished', 'win', 'nail1', 'nail2']);
 
 // What the simulation does not say: the pose each fighter was in when its action began, and when it
 // landed. Reads the state, never writes it. Everything is counted in ticks, so the frame rate does not matter.

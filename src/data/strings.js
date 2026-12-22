@@ -29,6 +29,11 @@ export const T = {
   fatalities: {
     pacco_regalo: { beats: ['SCATOLA!', 'CARTA!', 'FIOCCO!'], name: 'PACCO REGALO!' },
     in_croce: { beats: ['PRIMO CHIODO!', 'SECONDO CHIODO!', 'TERZO CHIODO!'], name: 'IN CROCE!' },
+    ultima_cena: { beats: ['APPARECCHIATE!', 'MOLTIPLICATE!', 'MANGIATENE TUTTI!'], name: 'IL CONTO!' },
+    regola_arte: { beats: ['PIALLA!', 'MARTELLA!', 'ULTIMO CHIODO!'], name: 'AVANZANO QUATTRO VITI' },
+    fuga_egitto: { beats: ['CALCIONE!', 'RAGLIO!', 'SI PARTE!'], name: 'FUGA IN EGITTO!' },
+    seminatore: { beats: ['IN ARIA!', 'IL SOLCO!', 'PIANTATO!'], name: 'CHI SEMINA RACCOGLIE!' },
+    conversione: { beats: ['LE SPIRE!', 'LA MELA!', 'IL MORSO!'], name: 'CONVERTITO!' },
   },
   finishWait: 'ASPETTA!',
   finishFail: 'PECCATO!',

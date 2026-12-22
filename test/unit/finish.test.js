@@ -68,12 +68,9 @@ test('a beat missed after two good ones fails', () => {
   pressAt(s, 90); pressAt(s, 180); run(s, 131);
   assert.equal(s.phase, 'finishFail'); assert.deepEqual(s.finish.results, [true, true, false]);
 });
-test('Gesu wins the match: no finisher, he forgives', () => {
-  const s = place(newFight({ chars: ['gesu', 'babbo'] }), 400, 480);
-  s.wins = [1, 0]; s.fighters[1].hp = 10;
-  tap(s, IN.LIGHT); run(s, 4);
-  while (s.phase === 'ko') run(s, 1);
-  assert.equal(s.phase, 'matchEnd'); assert.equal(s.result.forgiven, true); assert.equal(s.result.winner, 0);
+test('Gesu has a finisher like the others, and forgives who he does not finish', () => {
+  const done = atFinish({ chars: ['gesu', 'babbo'] }); for (const p of [90, 180, 270]) pressAt(done, p); assert.deepEqual([done.phase, done.fighters[1].action], ['fatality', 'finished']); run(done, 150); assert.deepEqual(done.result, { winner: 0, fatality: 'ultima_cena', forgiven: false });
+  const missed = atFinish({ chars: ['gesu', 'babbo'] }); pressAt(missed, 90); run(missed, 131); assert.equal(missed.phase, 'finishFail'); run(missed, 60); assert.deepEqual(missed.result, { winner: 0, fatality: null, forgiven: true });
 });
 test('a match won on time-up has no finisher', () => {
   const s = newFight();

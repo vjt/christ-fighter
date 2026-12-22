@@ -34,7 +34,7 @@ test('poseFor gives a complete pose for every action', () => {
   const s = newFight();
   const f = s.fighters[0], c = getChar('babbo');
   for (const action of ['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump', 'hitstun', 'blockstun', 'knockdown',
-    'down', 'getup', 'risorge', 'dizzy', 'boxed', 'crucified', 'ko']) {
+    'down', 'getup', 'risorge', 'dizzy', 'boxed', 'crucified', 'finished', 'ko']) {
     f.action = action; f.actionTick = 3;
     assert.ok(complete(poseFor(f, c, 10)), action);
   }

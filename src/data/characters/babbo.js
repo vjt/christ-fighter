@@ -5,7 +5,6 @@ export default {
            jumpSquat: 4, w: 116, h: 210, crouchH: 140 },
   ai: { far: ['n', 'n', 'b'], vsProjectile: 'b' },
   carisma: { id: 'pacco', label: 'Pacco Regalo', params: {} },
-  canFinish: true,
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },

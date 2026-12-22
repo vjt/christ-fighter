@@ -131,6 +131,15 @@ test('a screen that stands still is drawn once, and again when something changes
   g.key('KeyP'); g.frame(1); assert.ok(calls(g, 1) > 0);
 });
 
+test('who has lost to the computer goes on with a press once its finisher is done; not in its three beats, not when a person has won, and not without a press', async () => {
+  const after = async (cpu, winner, phase, press = true) => {
+    const e = await inFight(cpu), s = e.sb.state; Object.assign(s, { phase, phaseTicks: 10, finish: { fatality: 'pacco_regalo', winner, beat: phase === 'finish' ? 0 : 3, results: [] } }); const n = e.sb.log.length;
+    if (press) e.key('KeyJ'); e.ticks(3); return [s.phase, e.sb.log.slice(n).filter((x) => x.type === 'matchEnd').length, s.result?.fatality ?? null];
+  };
+  assert.deepEqual(await after(',cpu=parroco', 1, 'fatality'), ['matchEnd', 1, 'pacco_regalo']);
+  for (const [why, ...how] of [['no press', ',cpu=parroco', 1, 'fatality', false], ['the three beats', ',cpu=parroco', 1, 'finish'], ['he has won', ',cpu=parroco', 0, 'fatality'], ['two people', '', 1, 'fatality'], ['two computers', ',cpu=parroco,cpu1=parroco', 1, 'fatality']]) assert.deepEqual(await after(...how), [how[2], 0, null], why);
+});
+
 // What P9 cannot say, because it depends on the machine: how much the game asks of the canvas. The fight of P9, a
 // frame every 5 ticks, calls and settings together. It goes up only in a commit that says why. Another fight (new
 // numbers, another computer) moves it a little either way: look at the same fight before and after the drawing.

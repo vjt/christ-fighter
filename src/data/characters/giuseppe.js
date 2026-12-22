@@ -4,7 +4,6 @@ export default {
   stats: { hp: 1000, walkF: 7, walkB: 5, jumpVy: 17, jumpVx: 6, gravity: 1,
            jumpSquat: 5, w: 66, h: 205, crouchH: 135 },
   carisma: { id: 'pazienza', label: 'Santa Pazienza', params: {} },
-  canFinish: true,
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
