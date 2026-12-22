@@ -12,7 +12,7 @@ export function createSolid() {
   const sheet = document.createElement('canvas'), scene = createScene(sheet), cut = createCut();
   const kept = new Map(); // by character: { model, part, lost }: his model once it is here, how much of it has come, whether it did not come
   const had = new Set(); // whose file the browser has kept, or is getting
-  let w = 0, h = 0, standing = null, tick = 0, detail = true, ahead = null;
+  let w = 0, h = 0, standing = null, tick = 0, detail = true, ahead = null, lit = null; // `lit`: the place whose light the bodies have, null in the stable
   const modelOf = (id) => kept.get(id)?.model;
   // Two on the graphics chip and no more, 13 MB each: who is not on the stage is asked for again when he is back, and the browser has kept his file.
   const tidy = (here) => { for (const [id, { model }] of kept) if (model && !here.includes(id)) { dropModel(model); kept.delete(id); } };
@@ -46,6 +46,7 @@ export function createSolid() {
         standing = who; scene.stand(cast.map(({ char, other }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, other })));
         tidy(cast.map(({ char }) => char.id));
       }
+      const of = lamps.of ?? null; if (of !== lit) { lit = of; scene.light(of ?? undefined); }
       const fresh = cut(state), ticks = fresh ? 1 : state.tick - tick; tick = state.tick;
       cast.forEach((one, i) => { if (fresh || one.gone || !scene.cast[i].here) scene.cast[i].springs.reset(); scene.cast[i].here = !one.gone; scene.act(i, one, ticks); });
       scene.double(doubles);

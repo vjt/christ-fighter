@@ -34,7 +34,8 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches });
-  const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
+  const calm = () => lessMotion.matches, camera = createCamera({ calm });
+  let stage = createStage({ calm, camera }), door = null; // the places are not in the first page: arenas/door.js
   const motion = createMotion(), hands = createHands(), stars = createStars({ calm }), glory = createGlory({ calm });
   let look = PLAIN, worn = null, lost = false; // `worn`: the look has been asked for; `lost`: and it did not come
   // A promise that says whether it is here. Each journey begins when the one before has come whole.
@@ -107,7 +108,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     look.over(ctx, scene, state, cast, view);
-    effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state);
+    effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state); stage.front?.(ctx, scene);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state), look.slam); look.front(ctx, view, state);
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);
@@ -120,15 +121,18 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     // it came: without it the fight is plain.
     look: () => (worn ??= wear()),
     // The models of these characters are asked for, if there is any 3D; one that did not come is asked for again. So is the look: here, and not at every frame.
-    load(ids) { asked = ids; solid?.load(ids); if (lost) { lost = false; worn = wear(); } },
+    load(ids) {
+      asked = ids; solid?.load(ids); if (lost) { lost = false; worn = wear(); }
+      if (ids[1]) (door ??= import('./arenas/door.js').then((m) => { stage = m.createPlaces(stage, calm, camera, cssW, cssH, dpr, view); }, () => { door = null; })).then(() => stage.go?.(ids));
+    },
     more() { solid?.more(); },
     // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
     regain(same) { broken = false; if (same && dropped && dropped === match) by(solid); },
     // Whether a match between these two will be in 3D and is not ready to be; `part`: how much of what it needs is here, from 0 to 1.
-    waits: (ids) => coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)), part: (ids) => solid?.part(ids) ?? 0,
+    waits: (ids) => coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)) || (stage.waits?.() ?? !!door), part: (ids) => (stage.waits?.() ? stage.part() : solid?.part(ids) ?? 0),
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
-    artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
+    artCount: () => painted.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
     get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
   };
 }

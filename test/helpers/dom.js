@@ -92,6 +92,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
       });
     }
     get src() { return this._src; }
+    async decode() {}
   }
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   set('window', win); set('document', doc); set('Image', Img); set('screen', {});
