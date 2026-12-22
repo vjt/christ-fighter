@@ -1,15 +1,16 @@
 import { TICK_MS } from '../sim/constants.js';
 
 // Fixed-timestep accumulator (pure). A long gap (hidden tab, locked phone) is cut to
-// maxFrameMs so the game never fast-forwards.
-export function createAccumulator({ tickMs = TICK_MS, maxFrameMs = 250 } = {}) {
+// maxFrameMs so the game never fast-forwards. `rate()`: how fast the time of the game goes
+// against that of the screen, asked at each frame. The ticks are the same, only further apart.
+export function createAccumulator({ tickMs = TICK_MS, maxFrameMs = 250, rate = () => 1 } = {}) {
   let acc = 0;
   let clamped = 0;
   return {
     advance(dtMs) {
       if (dtMs > maxFrameMs) { dtMs = maxFrameMs; clamped += 1; }
       if (dtMs < 0) dtMs = 0;
-      acc += dtMs;
+      acc += dtMs * rate();
       const steps = Math.floor(acc / tickMs);
       acc -= steps * tickMs;
       return steps;

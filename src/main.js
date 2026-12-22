@@ -7,6 +7,7 @@ import { createAccumulator, startLoop } from './app/loop.js';
 import { createStats } from './app/stats.js';
 import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
+import { paceOf } from './render/pace.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
@@ -74,7 +75,7 @@ const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail:
   lost: () => { renderer.lose(); again(); onPause('context'); }, goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
 }) });
 const stats = createStats();
-const acc = createAccumulator();
+const acc = createAccumulator({ rate: () => paceOf(state) });
 
 function measure() {
   layout = computeLayout({ w: window.innerWidth, h: window.innerHeight, insets: shell?.insets() });
