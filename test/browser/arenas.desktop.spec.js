@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { boot } from './helpers.js';
 
-// The stable as a place (src/render/arenas/) against the stable of src/render/stage.js: both drawn in the same page, on canvases of their own, and compared pixel by pixel. One thing
-// is not as it was: the lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing. Outside the lanterns no pixel may differ; on them, by the rounding of one
-// picture laid on another. When stage.js is gone this test goes with it.
+// The stable as a place (src/render/arenas/) against the stable of src/render/stage.js: both drawn in the same page, on canvases of their own, and compared pixel by pixel. The
+// place keeps its planes in parts and draws of each only what is on the screen, and of the pools of the lamps too: none of that may be seen. One thing is not as it was: the
+// lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing: there, the rounding of one picture laid on another.
+// When stage.js is gone this test goes with it.
 const SCREENS = [[1280, 720, 1, false], [844, 390, 2, true], [1920, 1080, 2, false], [1024, 768, 2, true]];
 
 test('the stable as a place is the stable of today, pixel by pixel', async ({ page }) => {

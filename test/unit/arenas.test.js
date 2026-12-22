@@ -13,8 +13,13 @@ import { newFight, place as put } from '../helpers/sim.js';
 
 // What every place of the fights must be (src/render/arenas/stage.js says what its data mean), without a screen: canvases that paint nothing and count.
 const KB = 400;   // what a place may ask of the line, pictures and all
-const SCREENS = [...VIEWPORTS.flatMap(({ w, h }) => [[w, h, 2, true], [w, h, 1, false]]), [1920, 1080, 1, false], [1920, 1080, 2, false], [2560, 1080, 1, false]];
+const SCREENS_A_FRAME = 4;   // what it may lay on the canvas in a frame, the two of them near each other: so many times all its pixels
+const NEAR = [[715, 885], [50, 190], [1410, 1550]];   // in the middle and at both ends
+// each: wide, high, pixels to a point, and the phone whose thumbs are on it (or none)
+const SCREENS = [...VIEWPORTS.flatMap((v) => [[v.w, v.h, 2, v], [v.w, v.h, 1, null]]), [1920, 1080, 1, null], [1920, 1080, 2, null], [2560, 1080, 1, null]];
 const places = Object.fromEntries(await Promise.all(Object.entries(ARENAS).map(async ([id, get]) => [id, (await get()).default])));
+// The stable as it was before a plane could be kept in parts: the memory no place may pass.
+const WHOLE = { ...places.stable, planes: places.stable.planes.map(({ parts, ...p }) => p) };
 
 // How wide and high a picture is, from the head of its file.
 function sizeOf(file) {
@@ -26,16 +31,34 @@ function sizeOf(file) {
 const fileOf = (id, name) => `assets/arenas/${id}/${name}.webp`;
 const picturesOf = (p) => [...p.planes, p.lamp].filter((x) => x.picture).map((x) => x.picture);
 
-// A stage on canvases that only count: `made` are all of them, `log` what is asked of the one it is drawn on.
+// A stage on canvases that paint nothing. The one it is drawn on counts: `log` is what is asked of it, `pixels()` how many are laid on it, as the measures of the game count
+// them: every picture and rectangle as wide and high as it is asked, whether it falls on the canvas or not, and no more than the whole canvas for one. `made` are the others.
 function onPaper(place, [w, h, dpr, thumbs], { calm = false, get = (file) => ({ ...sizeOf(file), get naturalWidth() { return this.w; }, complete: true, decode: async () => {} }) } = {}) {
   const made = [], log = [], nothing = () => {};
-  const sheet = (into) => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { into?.push([k, ...a]); }), set: (_, k) => { into?.push([`=${String(k)}`]); return true; } });
+  let m = [1, 0, 0, 1, 0, 0], laid = 0; const kept = [];
+  const by = ([a, b, c, d, e, f]) => { const [A, B, C, D, E, F] = m; m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F]; };
+  const lays = (dw, dh) => { laid += Math.min(Math.abs(dw * dh * (m[0] * m[3] - m[1] * m[2])), w * dpr * h * dpr); };
+  const moves = {
+    save: () => kept.push(m), restore: () => { m = kept.pop() ?? m; }, setTransform: (...t) => { m = t; }, transform: (...t) => by(t), translate: (x, y) => by([1, 0, 0, 1, x, y]), scale: (x, y) => by([x, 0, 0, y, 0, 0]),
+    rotate: (a) => by([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), drawImage: (...a) => (a.length > 8 ? lays(a[7], a[8]) : lays(a[3], a[4])), fillRect: (x, y, dw, dh) => lays(dw, dh),
+  };
+  const sheet = (into) => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { if (into) { into.push([k, ...a]); moves[k]?.(...a); } }), set: (_, k) => { into?.push([`=${String(k)}`]); return true; } });
   globalThis.document = { createElement: () => { const cv = { width: 300, height: 150, getContext: () => sheet(null) }; made.push(cv); return cv; } };
   const camera = createCamera({ calm: () => calm });
   const stage = createStage({ camera, calm: () => calm, get }); stage.enter(place);
-  camera.resize(w, h, thumbs ? coveredBy(computeLayout({ w, h })) : undefined);
-  return { stage, camera, made, log, ctx: sheet(log), fit: () => stage.resize(w, h, dpr, computeView(w, h)) };
+  camera.resize(w, h, thumbs ? coveredBy(computeLayout(thumbs)) : undefined);
+  const ctx = sheet(log);
+  // a frame with the two of them at `x0` and `x1`: what it asks, and how many screens of pixels
+  const frame = (x0, x1) => {
+    const state = put(newFight({ chars: ['babbo', 'babbo'] }), x0, x1);
+    camera.cut(); camera.tick(state);
+    const view = camera.view(); log.length = 0; laid = 0;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(ctx, view, state); stage.front(ctx, view);
+    return { calls: log.length - 1, screens: laid / (w * dpr * h * dpr), zoom: view.zoom };
+  };
+  return { stage, camera, made, log, ctx, frame, fit: () => stage.resize(w, h, dpr, computeView(w, h)) };
 }
+const name = ([w, h, dpr, thumbs]) => `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`;
 const settle = () => new Promise((r) => { setTimeout(r, 0); });
 
 for (const [id, p] of Object.entries(places)) {
@@ -60,6 +83,11 @@ for (const [id, p] of Object.entries(places)) {
     const far = p.planes.map((x) => x.far ?? BACK); assert.deepEqual(far, [...far].sort((a, b) => b - a), 'from the farthest');
     for (const x of p.planes.filter((y) => y.front)) assert.ok(x.far < 0, `${x.id} is nearer than they are`);
     assert.equal(new Set(p.planes.map((x) => x.id)).size, p.planes.length);
+    for (const x of p.planes.filter((y) => y.parts)) { // two parts that share a point would lay it twice
+      const ends = x.parts.map(([l, t, r, b]) => [l ?? -Infinity, t ?? -Infinity, r ?? Infinity, b ?? Infinity]);
+      for (const [l, t, r, b] of ends) assert.ok(r > l && b > t, `${x.id}: a part with nothing in it`);
+      ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => assert.ok(a[0] >= b[2] || b[0] >= a[2] || a[1] >= b[3] || b[1] >= a[3], `${x.id}: parts ${a} and ${b} overlap`)));
+    }
     let bytes = 0;
     for (const x of p.planes) {
       assert.ok((typeof x.paint === 'function') !== !!x.picture, `${x.id} is painted or is a picture`);
@@ -74,14 +102,17 @@ for (const [id, p] of Object.entries(places)) {
     assert.deepEqual(fs.existsSync(`assets/arenas/${id}`) ? fs.readdirSync(`assets/arenas/${id}`).sort() : [], [...new Set(picturesOf(p))].map((n) => `${n}.webp`).sort(), 'no picture that nothing shows');
   });
 
-  test(`${id}: it takes no more memory than the stable on any screen, and a frame asks no more of the canvas`, async () => {
+  test(`${id}: on every screen no more memory than the stable took whole, no more than ${SCREENS_A_FRAME} screens of pixels in a frame, no more asked of the canvas than the stable asks`, async () => {
     for (const screen of SCREENS) {
-      const [mine, stable] = [p, places.stable].map((x) => onPaper(x, screen));
-      await settle(); mine.fit(); stable.fit();
-      assert.ok(mine.stage.ready && mine.stage.memory > 0 && mine.stage.memory <= stable.stage.memory, `${screen}: ${mine.stage.memory} against ${stable.stage.memory}`);
-      const state = put(newFight({ chars: ['babbo', 'babbo'] }), 600, 1000);
-      for (const one of [mine, stable]) { one.camera.tick(state); const view = one.camera.view(); one.stage.draw(one.ctx, view, state); one.stage.front(one.ctx, view); }
-      assert.ok(mine.log.length <= stable.log.length, `${screen}: ${mine.log.length} calls and settings against ${stable.log.length}`);
+      const [mine, stable, before] = [p, places.stable, WHOLE].map((x) => onPaper(x, screen));
+      await settle(); mine.fit(); stable.fit(); before.fit();
+      assert.ok(mine.stage.ready && mine.stage.memory > 0 && mine.stage.memory <= before.stage.memory, `${name(screen)}: ${mine.stage.memory} bytes against ${before.stage.memory}`);
+      for (const at of NEAR) {
+        const [is, was] = [mine, stable].map((one) => one.frame(...at));
+        assert.equal(is.zoom, 1);
+        assert.ok(is.screens <= SCREENS_A_FRAME, `${name(screen)} at ${at}: ${is.screens.toFixed(2)} screens`);
+        assert.ok(is.calls <= was.calls, `${name(screen)} at ${at}: ${is.calls} calls and settings against ${was.calls}`);
+      }
     }
   });
 }
@@ -92,12 +123,11 @@ test('everybody has a home, and it is a place', () => {
 
 test('a place that is left lets go of what it held, and nothing is drawn of the next one until its pictures are here', () => {
   const never = () => ({ complete: false, naturalWidth: 0, addEventListener() {}, decode: async () => {} }), held = (one) => one.made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0);
-  const one = onPaper(places.stable, [844, 390, 2, true], { get: never }); one.fit();
+  const one = onPaper(places.stable, SCREENS.find(([w, , , thumbs]) => w === 844 && thumbs), { get: never }); one.fit();
   const before = held(one); assert.ok(before > 1e7 && one.stage.memory === before);
   const late = { ...places.stable, id: 'late', planes: [{ id: 'all', far: 1, clear: false, picture: 'all', box: [-400, -300, 2000, 400] }, { id: 'floor', far: null, clear: false, seed: 1, paint() {} }], lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }] };
-  const state = put(newFight({ chars: ['babbo', 'babbo'] }), 600, 1000);
   one.stage.enter(late); one.fit();
   assert.equal(one.stage.ready, false); assert.ok(held(one) < before / 10, `${held(one)} bytes still held, of ${before}`);
-  one.stage.draw(one.ctx, one.camera.view(), state); one.stage.front(one.ctx, one.camera.view()); assert.equal(one.log.length, 0);
+  assert.equal(one.frame(600, 1000).calls, 0);
   assert.deepEqual(one.stage.lamps().map(({ x, y }) => [x, y]), [[400, 196], [1200, 196]], 'but its lamps are known');
 });

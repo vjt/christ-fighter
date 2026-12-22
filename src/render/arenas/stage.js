@@ -16,7 +16,8 @@ import { glow } from './brushes.js';
 //     paint(g, b, rnd)   paints it in view units: `b` is what of it must be there, { l, t, r, b }, `rnd` its dice (`seed`); or
 //     picture   a file of the place, `<picture>.webp`, which is at `box`
 //     box       [l, t, r, b]: no more than this of it exists; where a side is null, it goes as far as is seen
-//     through   [from, to]: it is only seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there
+//     parts     [[l, t, r, b], ...]: where in it there is something. The rest is empty: it is neither kept nor drawn. Without it, all of it
+//     through   [from, to]: it is only seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there, nor drawn than it shows now
 //     front     it is before the bodies, not behind them
 //     alive(ctx, t)      what moves on it, drawn over it every frame, with it: a few calls
 //   lamps       the two that light the bodies, at BACK. One that stands is in the picture of its plane, and is here only for its light: `x`, `y`. One that hangs: `hook` [x, y] and
@@ -28,6 +29,7 @@ export const FAR = 396;                    // where the floor begins; the fighte
 export const BACK = floorShift(1, FAR);    // what stands there goes this much of the camera's way
 const MARGIN = 12;    // units painted beyond the screen, for the shake
 const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is all behind the fighters, soft and dark, and a large sharp screen would ask for four, 154 MB of them
+const EDGE = 4;       // units drawn beyond the edge of the screen: a pixel at the edge of what is drawn is made of less than its neighbours
 
 // The corners go dark, so the eye stays on the fight.
 function paintDark(g, b) {
@@ -47,6 +49,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
   const canvas = () => document.createElement('canvas');
   const light = canvas(), dark = canvas();
   let place = null, planes = [], hung = [], pictures = {}, ready = false, screen = null, nearer = false; // `hung`: the picture of each lamp that hangs; `screen`: what resize() was last asked; `nearer`: something is before the bodies
+  const held = () => [...planes.flatMap((p) => p.bits), ...hung.filter(Boolean)].map((x) => x.cv); // the canvases of the place
   let key = null, all = null, still = null, at = 0, tick = 0; // `all`: what the screen shows at the full size, `still`: that view
   const range = ({ offX, offY, scale }, cssW, cssH) => {
     const l = -offX / scale - MARGIN, t = -offY / scale - MARGIN;
@@ -56,18 +59,28 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
   const angle = (i) => (calm() ? 0 : swing(i));
   // Where the light of a lamp is now, on its plane: one that hangs is at the end of its cord.
   const lightOf = (lamp, i) => { if (!lamp.hook) return lamp; const a = angle(i), [x, y] = lamp.hook; return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
-  // The planes on one side of the bodies, each moved by its distance. From here on, view units.
-  function show(ctx, scene, t, front) {
+  // What the screen shows, in view units.
+  const sight = ({ offX, offY, scale }) => ({ l: -offX / scale - EDGE, t: -offY / scale - EDGE, r: (screen[0] - offX) / scale + EDGE, b: (screen[1] - offY) / scale + EDGE });
+  // Of a canvas that begins at (x, y), with pixels (px, py) large: the whole pixels that fall in `see`.
+  function lay(ctx, cv, x, y, px, py, see) {
+    const c0 = Math.max(0, Math.floor((see.l - x) / px)), c1 = Math.min(cv.width, Math.ceil((see.r - x) / px)), r0 = Math.max(0, Math.floor((see.t - y) / py)), r1 = Math.min(cv.height, Math.ceil((see.b - y) / py));
+    if (c1 > c0 && r1 > r0) ctx.drawImage(cv, c0, r0, c1 - c0, r1 - r0, x + c0 * px, y + r0 * py, (c1 - c0) * px, (r1 - r0) * py);
+  }
+  // The planes on one side of the bodies, each moved by its distance: of each, what is on the screen now. From here on, view units.
+  function show(ctx, scene, t, front, see) {
     const k = scene.scale;
     ctx.save();
     ctx.translate(scene.offX, scene.offY); ctx.scale(k, k);
     for (const p of planes) {
       if (!p.cut || !!p.front !== front) continue;
-      const { l, r, t: top, b } = p.cut;
+      const floor = p.far === null, { px, py } = p;
+      let { l, r } = see;
+      if (floor) { const far = floorShift(at, Math.max(see.t, p.cut.t)), near = floorShift(at, Math.min(see.b, p.cut.b)); l -= Math.max(far, near); r -= Math.min(far, near); } else { l -= at * p.far; r -= at * p.far; }
+      if (p.through) { l = Math.max(l, p.through[0] + at * (BACK - p.far) - EDGE); r = Math.min(r, p.through[1] + at * (BACK - p.far) + EDGE); }
       ctx.save();
-      if (p.far === null) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
+      if (floor) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
       else ctx.translate(at * p.far, 0);
-      ctx.drawImage(p.cv, l, top, r - l, b - top);
+      for (const { cv, col, row } of p.bits) lay(ctx, cv, p.cut.l + col * px, p.cut.t + row * py, px, py, { l, r, t: see.t, b: see.b });
       p.alive?.(ctx, t);
       ctx.restore();
     }
@@ -76,10 +89,10 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
   return {
     // The place of the next fight. What the one before held is let go; the pictures of this one are asked for, and it is painted when they are all here.
     enter(next) {
-      for (const { cv } of [...planes, ...hung.filter(Boolean)]) cv.width = cv.height = 0;
+      for (const cv of held()) cv.width = cv.height = 0;
       for (const img of Object.values(pictures)) img.onerror = null; // one that has not come is not asked for again
       place = next; key = null;
-      planes = place.planes.map((p) => ({ ...p, cv: canvas(), cut: null }));
+      planes = place.planes.map((p) => ({ ...p, bits: [], cut: null }));
       hung = place.lamps.map(({ hook }) => (hook ? { cv: canvas() } : null));
       light.width = light.height = 256;
       glow(light.getContext('2d'), 128, 128, 128, place.lamp.glow);
@@ -90,7 +103,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
     get ready() { return ready; },
     get place() { return place; },
     // what the planes take, once painted: counted, as wide and high as they are
-    get memory() { return [light, dark, ...[...planes, ...hung.filter(Boolean)].map((p) => p.cv)].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
+    get memory() { return [light, dark, ...held()].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
     // paints everything that stands still, for this size of the screen
     resize(cssW, cssH, dpr, view) {
       screen = [cssW, cssH, dpr, view];
@@ -107,13 +120,31 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
         if (p.through) { l = Math.max(l, p.through[0] - most * p.far) - MARGIN; r = Math.min(r, p.through[1] + most * p.far) + MARGIN; }
         const [L, T, R, B] = p.box ?? [], img = pictures[p.picture];
         const b = { l: Math.max(l, L ?? -Infinity), r: Math.min(r, R ?? Infinity), t: Math.max(floor ? FAR : top, T ?? -Infinity), b: Math.min(Math.max(low, FAR + 1), B ?? Infinity) };
-        if (!(b.r > b.l && b.b > b.t)) { p.cut = null; p.cv.width = p.cv.height = 0; continue; } // none of it is ever seen on this screen
-        const k = p.k = sharp(img, R - L);
-        p.cut = b;
-        p.cv.width = Math.ceil((b.r - b.l) * k); p.cv.height = Math.ceil((b.b - b.t) * k);
-        const g = p.cv.getContext('2d', { alpha: p.clear });
-        g.setTransform(k, 0, 0, k, -b.l * k, -b.t * k);
-        if (img) g.drawImage(img, L, T, R - L, B - T); else p.paint(g, b, dice(p.seed));
+        for (const { cv } of p.bits) cv.width = cv.height = 0;
+        p.bits = []; p.cut = null;
+        if (!(b.r > b.l && b.b > b.t)) continue; // none of it is ever seen on this screen
+        const k = p.k = sharp(img, R - L), W = Math.ceil((b.r - b.l) * k), H = Math.ceil((b.b - b.t) * k);
+        p.cut = b; p.px = (b.r - b.l) / W; p.py = (b.b - b.t) / H; // a pixel of it on the screen: a little smaller than it was painted
+        // one canvas of `w` x `h` pixels, which begins `col` and `row` pixels into the plane, and all of the plane painted on it
+        const sheet = (col, row, w, h) => {
+          const cv = canvas(); cv.width = w; cv.height = h;
+          const g = cv.getContext('2d', { alpha: p.clear });
+          g.setTransform(k, 0, 0, k, -b.l * k - col, -b.t * k - row);
+          if (img) g.drawImage(img, L, T, R - L, B - T); else p.paint(g, b, dice(p.seed));
+          return { cv, col, row };
+        };
+        if (!p.parts) { p.bits = [sheet(0, 0, W, H)]; continue; }
+        const whole = img ? null : sheet(0, 0, W, H).cv; // what is painted is painted once, and its parts taken from it
+        for (const [l0, t0, r0, b0] of p.parts) {
+          const col = Math.max(0, Math.floor(((l0 ?? b.l) - b.l) * k)), row = Math.max(0, Math.floor(((t0 ?? b.t) - b.t) * k));
+          const w = Math.min(W, Math.ceil(((r0 ?? b.r) - b.l) * k)) - col, h = Math.min(H, Math.ceil(((b0 ?? b.b) - b.t) * k)) - row;
+          if (!(w > 0 && h > 0)) continue;
+          if (img) { p.bits.push(sheet(col, row, w, h)); continue; }
+          const cv = canvas(); cv.width = w; cv.height = h;
+          cv.getContext('2d', { alpha: p.clear }).drawImage(whole, -col, -row);
+          p.bits.push({ cv, col, row });
+        }
+        if (whole) whole.width = whole.height = 0;
       }
       nearer = planes.some((p) => p.front && p.cut);
       // The lamps that hang, each a small picture of its own. At rest it is as if it were painted on what it hangs before: so it is made of the pixels of that plane, which begin
@@ -121,10 +152,10 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       const { box: [L, T, R, B] = [], paint } = place.lamp, img = pictures[place.lamp.picture], k = sharp(img, R - L), wall = planes.findLast((p) => p.cut && p.far === BACK && p.k === k);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
-        const s = hung[i], [x, y] = hook, [l, t] = wall ? [wall.cut.l, wall.cut.t] : [x + L, y + T], [px, py] = wall ? [(wall.cut.r - l) / wall.cv.width, (wall.cut.b - t) / wall.cv.height] : [1 / k, 1 / k];
+        const s = hung[i], [x, y] = hook, [l, t] = wall ? [wall.cut.l, wall.cut.t] : [x + L, y + T], [px, py] = wall ? [wall.px, wall.py] : [1 / k, 1 / k];
         const col = Math.floor((x + L - l) * k), row = Math.floor((y + T - t) * k);
         s.cv.width = Math.ceil((x + R - l) * k) - col; s.cv.height = Math.ceil((y + B - t) * k) - row;
-        s.x = l + col * px - x; s.y = t + row * py - y; s.w = s.cv.width * px; s.h = s.cv.height * py;
+        s.x = l + col * px - x; s.y = t + row * py - y; s.w = s.cv.width * px; s.h = s.cv.height * py; s.far = Math.hypot(Math.max(-L, R), B); // no part of it is farther from the hook
         const g = s.cv.getContext('2d');
         g.setTransform(k, 0, 0, k, (x - l) * k - col, (y - t) * k - row);
         if (img) g.drawImage(img, L, T, R - L, B - T); else paint(g);
@@ -135,36 +166,41 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       paintDark(g, all);
     },
     // where the lamps hang now, in view units, and how strong each is against its usual
-    lamps: () => place.lamps.map((lamp, i) => { const { x, y } = lightOf(lamp, i); return { x: x + floorShift(at, FAR), y, power: strength(place.lamp, tick - (lamp.late ?? 0)) / place.lamp.steady }; }),
+    lamps: () => place.lamps.map((lamp, i) => { const { x, y } = lightOf(lamp, i); return { x: x + at * BACK, y, power: strength(place.lamp, tick - (lamp.late ?? 0)) / place.lamp.steady }; }),
     // What is behind the bodies. `scene` is the view with the shake in it.
     draw(ctx, scene, state) {
       if (!key) return;
       at = camera.look(); tick = calm() ? 0 : state.tick;
-      const k = scene.scale;
-      show(ctx, scene, tick, false);
+      const k = scene.scale, see = sight(scene), shift = at * BACK;
+      show(ctx, scene, tick, false, see);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
-        const { cv, x, y, w, h } = hung[i], a = angle(i);
+        const { cv, x, y, w, h, far } = hung[i], a = angle(i);
+        if (hook[0] + shift + far < see.l || hook[0] + shift - far > see.r) return;
         ctx.save();
-        ctx.translate(hook[0] + at * BACK, hook[1]); if (a) ctx.rotate(-a);
+        ctx.translate(hook[0] + shift, hook[1]); if (a) ctx.rotate(-a);
         ctx.drawImage(cv, x, y, w, h);
         ctx.restore();
       });
       const of = still.scale / k; // the dark is of the screen: it neither pans nor gets smaller
       ctx.drawImage(dark, (still.offX - scene.offX) / k + all.l * of, (still.offY - scene.offY) / k + all.t * of, (all.r - all.l) * of, (all.b - all.t) * of);
-      const r = place.lamp.reach;
+      // The pool of each lamp, added: as much of it as is on the screen.
+      const r = place.lamp.reach, to = light.width / (2 * r);
       ctx.globalCompositeOperation = 'lighter';
       let lit = null;
       place.lamps.forEach((lamp, i) => {
-        const { x, y } = lightOf(lamp, i), now = strength(place.lamp, tick - (lamp.late ?? 0)); if (now !== lit) ctx.globalAlpha = lit = now;
-        ctx.drawImage(light, x + floorShift(at, FAR) - r, y - r, 2 * r, 2 * r);
+        const spot = lightOf(lamp, i), x = spot.x + shift - r, y = spot.y - r;
+        const l = Math.max(x, see.l), t = Math.max(y, see.t), w = Math.min(x + 2 * r, see.r) - l, h = Math.min(y + 2 * r, see.b) - t;
+        if (!(w > 0 && h > 0)) return;
+        const now = strength(place.lamp, tick - (lamp.late ?? 0)); if (now !== lit) ctx.globalAlpha = lit = now;
+        ctx.drawImage(light, (l - x) * to, (t - y) * to, w * to, h * to, l, t, w, h);
       });
       ctx.restore();
     },
     // What is before them: after the bodies and all that flies, under the bars.
     front(ctx, scene) {
       if (!key || !nearer) return;
-      show(ctx, scene, tick, true); ctx.restore();
+      show(ctx, scene, tick, true, sight(scene)); ctx.restore();
     },
   };
 }
