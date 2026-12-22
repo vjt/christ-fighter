@@ -29,7 +29,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, full = false, connection } = {}) { // `audio`: a class in place of AudioContext
+  local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0 } = {}) { // `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -96,7 +96,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   set('window', win); set('document', doc); set('Image', Img); set('screen', {});
   set('location', { hash: hash ? '#' + hash : '', href: 'http://x/', reload() { env.reloads += 1; } });
-  set('performance', { now: () => env.now });
+  set('performance', { now: () => env.now, getEntriesByType: () => [{ transferSize: line, requestStart: 0, responseEnd: 1000 }] });
   set('navigator', { getGamepads: () => pads(), standalone: false, connection });
   set('matchMedia', win.matchMedia);
   set('getComputedStyle', () => ({ paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));

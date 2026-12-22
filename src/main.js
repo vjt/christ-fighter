@@ -20,6 +20,7 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
+import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
@@ -129,7 +130,7 @@ async function send() {
   return how;
 }
 
-const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData });
+const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData, rate: () => rateOf(performance.getEntriesByType('resource')) });
 function hold() { const away = game.reasons.has('rotate') || document.visibilityState === 'hidden'; film.hold(away); sound.hold(away); } // nobody sees the page, or not as it is
 document.addEventListener('visibilitychange', hold);
 
@@ -164,11 +165,15 @@ function act(type, extra = {}) {
   anew(); // the screen may have changed, or only a selection
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
-let poster = false; // the page was opened with the phone upright, and he has not turned it yet
+let poster = false; // the page was opened with the phone upright, and the film has not had its turn yet
+// Its turn is when the phone is turned, or, if they were not here yet, when the pictures of the game are: then the line is free, and one knows how fast it is. It is decided once.
+function roll() {
+  if (!poster || game.reasons.has('rotate') || !renderer.artReady()) return;
+  poster = false; if (game.page === 'title' && !sheet && film.rolls()) act('film');
+}
 function onResume(r) {
-  const turned = r === 'rotate' && poster; if (turned) poster = false;
   game.dispatch({ type: 'resume', reason: r }); syncUi(); hold();
-  if (turned && game.page === 'title' && film.here) act('film');
+  roll();
 }
 
 shell = createShell({
@@ -300,8 +305,9 @@ function onFrame() {
     else if (start && page.start) page.start(app());
     else pressFocused();
   }
-  if (renderer.artReady()) sound.load(); // after the pictures, not among them
+  roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
+  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) sound.load(); // after the pictures, not among them, and after the film for who opens the page upright
   if (stands() && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
