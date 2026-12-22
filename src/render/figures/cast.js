@@ -21,7 +21,7 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {
   return actors.map((f, i) => {
     const char = getChar(f.charId), { skin, stats } = char, pose = poses[i], size = stats.h / 200, move = f.action === 'attack' ? getMove(f) : null;
-    const wrapped = Math.min(1, state.phaseTicks / WRAP);
+    const wrapped = state.phase === 'fatality' ? Math.min(1, state.phaseTicks / WRAP) : 1; // after it he stays as small: the ticks of the next phase begin again
     return {
       f, char, pose, size, gone: isGone(f), // he is not to be seen, nor his shadow
       bones: bonesOf(char, pose, size, f.y), wins: wins(f),
