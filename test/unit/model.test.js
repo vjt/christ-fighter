@@ -134,23 +134,30 @@ for (const file of FILES) {
   });
 
   // An elbow gets out of the belly by going round, and it has to do that by degrees. All or nothing, a hair more of belly threw it 30 units in a tick in which the drawing hardly moved.
-  // Seen from the shoulder. The hand is that of the model: from the guard to a blow it goes farther than the drawn one. Asked of who fights: the mannequin has the arms of nobody.
-  if (file.startsWith('assets/')) test(`${file}: from one tick to the next an elbow goes little farther than the drawing or his own hand`, async () => {
-    const a = await actor(file), U = M / size, far = (p, q) => Math.hypot(...p.map((x, i) => x - q[i]));
+  // Seen from the shoulder. The hand is that of the model: from the guard to a blow it goes farther than the drawn one. When the elbow crosses the middle of the trunk there are two ways out, and
+  // some tick has to change from one to the other: that is right as long as nobody sees it, that is, when all the forearm's thickness and more of trunk is before the elbow, in that tick and in the
+  // one before. Asked of who fights: the mannequin has the arms of nobody.
+  if (file.startsWith('assets/')) test(`${file}: from one tick to the next an elbow that is seen goes little farther than the drawing or his own hand`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, U = M / size, far = (p, q) => Math.hypot(...p.map((x, i) => x - q[i]));
+    const trunk = fleshOf(root, new RegExp(`^(hips|torso${bonesWith(look, 'body').flat().map((id) => `|${id}`).join('')})$`)), thick = thickness(followers(root).armF_l, bones.handF.position) / a.puppet.size / U;
     for (const facing of [1, -1]) for (const id of [...Object.keys(c.moves), 'down']) {
-      const { f, next } = scene(a, facing), m = c.moves[id], look = () => {
-        const { way, by } = next();
-        return ['F', 'B'].map((s) => {
-          const his = way > 0 ? s : s === 'F' ? 'B' : 'F', [u, l] = [by[`arm${s}_u`], by[`arm${s}_l`]], [at, elbow, hand] = [`arm${his}_u`, `arm${his}_l`, `hand${his}`].map(a.at);
-          return { s, elbow: elbow.sub(at).multiplyScalar(U).toArray(), goes: [hand.sub(at).multiplyScalar(U).toArray(), [u.x2 - u.x1, u.y2 - u.y1], [l.x2 - u.x1, l.y2 - u.y1]] };
-        });
+      // the ticks of the move one after the other, for `see`, which says when it is enough
+      const ticks = (see) => {
+        const { f, next } = scene(a, facing), m = c.moves[id], look = () => {
+          const { way, by } = next();
+          return ['F', 'B'].map((s) => {
+            const his = way > 0 ? s : s === 'F' ? 'B' : 'F', [u, l] = [by[`arm${s}_u`], by[`arm${s}_l`]], [at, elbow, hand] = [`arm${his}_u`, `arm${his}_l`, `hand${his}`].map(a.at);
+            return { s, place: elbow.clone(), elbow: elbow.sub(at).multiplyScalar(U).toArray(), goes: [hand.sub(at).multiplyScalar(U).toArray(), [u.x2 - u.x1, u.y2 - u.y1], [l.x2 - u.x1, l.y2 - u.y1]] };
+          });
+        };
+        next(4); let was = look(); Object.assign(f, m ? { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+        for (let i = 1; i <= 60; i++) { const now = look(); if ((m && f.action === 'idle') || see(i, now, was)) break; was = now; }
       };
-      next(4); let was = look(); Object.assign(f, m ? { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
-      for (let i = 1; i <= 60; i++) {
-        const now = look(); if (m && f.action === 'idle') break;
-        now.forEach(({ s, elbow, goes }, n) => { const by = far(elbow, was[n].elbow), most = Math.max(...goes.map((p, j) => far(p, was[n].goes[j]))) + 12; assert.ok(by <= most, `${id}, facing ${facing}, tick ${i}: elbow ${s} goes ${by.toFixed(1)}, at most ${most.toFixed(1)}`); });
-        was = now;
-      }
+      const leaps = [];
+      ticks((i, now, was) => now.forEach(({ s, elbow, goes }, n) => {
+        const by = far(elbow, was[n].elbow), most = Math.max(...goes.map((p, j) => far(p, was[n].goes[j]))) + 12; if (by > most) leaps.push({ i, n, what: `${id}, facing ${facing}, tick ${i}: elbow ${s} goes ${by.toFixed(1)}, at most ${most.toFixed(1)}` });
+      }));
+      for (const { i, n, what } of leaps) ticks((t, now) => { if (t >= i - 1) { trunk.bend(); assert.ok(trunk.before(now[n].place) > thick, `${what}, and it is seen in tick ${t}`); } return t === i; });
     }
   });
 
