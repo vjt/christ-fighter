@@ -45,16 +45,15 @@ export function keepWithin(state, from) {
   b.x -= Math.min(awayB, Math.max(half, extra - awayA));
 }
 
-// Pushbox separation; acts only when both fighters are on the ground, and not while one goes through the other.
+// Pushbox separation, as far for the one as for the other; acts only when both fighters are on the ground, and not while one goes through the other.
 export function separate(state) {
   const [p, q] = state.fighters;
   if (!isGrounded(p) || !isGrounded(q) || inActive(p, 'through') || inActive(q, 'through')) return;
-  let a = p, b = q;
-  if (q.x < p.x || (q.x === p.x && q.facing === 1 && p.facing !== 1)) { a = q; b = p; }
+  const [a, b] = q.x < p.x || (q.x === p.x && state.left === 1) ? [q, p] : [p, q]; // on the very same spot, each on the side he came from
   const min = (getChar(a.charId).stats.w + getChar(b.charId).stats.w) / 2;
   const o = min - (b.x - a.x);
   if (o > 0) {
-    a.x -= Math.floor(o / 2); b.x += o - Math.floor(o / 2);
+    a.x -= Math.ceil(o / 2); b.x += Math.ceil(o / 2);
     clampToWalls(a); clampToWalls(b);
     if (b.x - a.x < min) { if (a.x === STAGE.WALL_L) b.x = a.x + min; else a.x = b.x - min; }
   }

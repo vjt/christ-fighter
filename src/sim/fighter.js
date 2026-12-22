@@ -55,38 +55,32 @@ export function updateHold(state) { const f = takenOf(state); if (f && pairPress
 
 export const BUFS = ['light', 'heavy', 'lowLight', 'lowHeavy', 'special', 'super'];
 
-// Per-tick state machine and own motion of one fighter.
-export function updateFighter(state, f) {
-  act(state, f);
-  for (const k of BUFS) if (f.buf[k] > 0 && !(k === 'special' && outcomeOpen(f))) f.buf[k] -= 1;
+// Per-tick state machine and own motion of the two. First time goes by for both, and then both act, so that what one sees of the other does not depend on who is player 1.
+export function updateFighters(state) {
+  for (const f of state.fighters) goOn(f);
+  for (const f of state.fighters) {
+    act(state, f);
+    for (const k of BUFS) if (f.buf[k] > 0 && !(k === 'special' && outcomeOpen(f))) f.buf[k] -= 1;
+  }
 }
 
-function act(state, f) {
+// What goes on by itself, whatever is pressed.
+function goOn(f) {
   if (f.invuln > 0) f.invuln -= 1;
   if (f.action === 'risorge') return; // the Carisma runs the sequence
-  const stats = getChar(f.charId).stats;
   f.actionTick += 1;
-  if (f.action === 'held') return;
-
   // the guard is judged at the contact, so he may still go down or stand up in it (and turn: see physics)
   if (f.action === 'blockstun') f.crouching = (f.held & IN.DOWN) !== 0;
   if (f.action === 'hitstun' || f.action === 'blockstun') {
-    if (f.stun > 0) { f.stun -= 1; return; }
-    if (f.y > 0) return; // hit in the air: wait to land
-    become(f, 'idle', { comboHits: 0, comboMoves: [] });
-  }
+    if (f.stun > 0) f.stun -= 1;
+    else if (f.y === 0) become(f, 'idle', { comboHits: 0, comboMoves: [] }); // hit in the air he waits to land
+  } else if (f.action === 'down') {
+    if (f.hp > 0 && f.actionTick >= RULES.DOWN_TICKS) become(f, 'getup'); // without health he stays there
+  } else if (f.action === 'getup' && f.actionTick >= RULES.GETUP_TICKS) become(f, 'idle', { comboHits: 0, comboMoves: [] });
+}
 
-  if (f.action === 'knockdown') return;
-  if (f.action === 'down') {
-    // without health he stays there
-    if (f.hp > 0 && f.actionTick >= RULES.DOWN_TICKS) become(f, 'getup');
-    return;
-  }
-  if (f.action === 'getup') {
-    if (f.actionTick < RULES.GETUP_TICKS) return;
-    become(f, 'idle', { comboHits: 0, comboMoves: [] });
-  }
-
+function act(state, f) {
+  const stats = getChar(f.charId).stats;
   if (f.action === 'jumpsquat') {
     if (trySuper(state, f) || trySpecial(state, f)) return; // the jump is abandoned
     if (f.actionTick === stats.jumpSquat) {
@@ -131,7 +125,7 @@ function act(state, f) {
 
   if (f.action === 'jump') { tryCommands(state, f); return; }
 
-  if (!isActionable(f)) return;
+  if (!isActionable(f)) return; // held, reeling, thrown, dizzy
   if (tryCommands(state, f)) return;
 
   let action = 'idle';
@@ -149,35 +143,42 @@ function act(state, f) {
   if (action !== f.action) { f.action = action; f.actionTick = 0; }
 }
 
+// One of them, by himself. Gives how much of his way the wall has eaten.
+function move(state, f) {
+  const m = f.action === 'attack' ? getMove(f) : null;
+  // In flight vx is the arc's velocity; otherwise it is knockback and fades by 1 per tick.
+  const inFlight = f.action === 'jump' || f.action === 'knockdown' || !!(m && (m.air || (m.rise && f.actionTick >= m.startup)));
+  if (f.y > 0 || f.vy !== 0) {
+    f.x += f.vx; f.y += f.vy; f.vy -= getChar(f.charId).stats.gravity;
+    if (f.y <= 0) {
+      f.y = 0; f.vy = 0; state.events.push({ type: 'land', idx: f.idx, thrown: f.action === 'knockdown' });
+      if (f.action === 'knockdown') {
+        become(f, 'down', { vx: 0 });
+      } else if (m && m.rise) {
+        f.vx = 0; f.stun = m.landRecovery; // still attacking until the landing recovery is over
+      } else if (inFlight) {
+        become(f, 'idle', { vx: 0, airAttackUsed: false });
+      }
+    }
+  } else {
+    f.x += f.vx;
+  }
+  if (!inFlight) f.vx -= Math.sign(f.vx);
+  const { x } = f;
+  clampToWalls(f);
+  return x - f.x;
+}
+
 export const places = (state) => state.fighters.map((f) => f.x);
 
 // Positions, gravity, landing, walls, pushboxes, distance, facing. `from`: the places at the beginning of the step.
 export function physics(state, from = places(state)) {
+  if (from[0] !== from[1]) state.left = from[0] < from[1] ? 0 : 1;
+  const eaten = state.fighters.map((f) => move(state, f)); // both, before one of them pushes the other
+  // wall pushback: what the wall eats of a strike's push moves the attacker back instead
   for (const f of state.fighters) {
-    const m = f.action === 'attack' ? getMove(f) : null;
-    // In flight vx is the arc's velocity; otherwise it is knockback and fades by 1 per tick.
-    const inFlight = f.action === 'jump' || f.action === 'knockdown' || !!(m && (m.air || (m.rise && f.actionTick >= m.startup)));
-    if (f.y > 0 || f.vy !== 0) {
-      f.x += f.vx; f.y += f.vy; f.vy -= getChar(f.charId).stats.gravity;
-      if (f.y <= 0) {
-        f.y = 0; f.vy = 0; state.events.push({ type: 'land', idx: f.idx, thrown: f.action === 'knockdown' });
-        if (f.action === 'knockdown') {
-          become(f, 'down', { vx: 0 });
-        } else if (m && m.rise) {
-          f.vx = 0; f.stun = m.landRecovery; // still attacking until the landing recovery is over
-        } else if (inFlight) {
-          become(f, 'idle', { vx: 0, airAttackUsed: false });
-        }
-      }
-    } else {
-      f.x += f.vx;
-    }
-    if (!inFlight) f.vx -= Math.sign(f.vx);
-    const x = f.x;
-    clampToWalls(f);
-    // wall pushback: what the wall eats of a strike's push moves the attacker back instead
     const o = opponentOf(state, f);
-    if (f.struck && (f.action === 'hitstun' || f.action === 'blockstun') && o.y === 0) o.x -= x - f.x;
+    if (f.struck && (f.action === 'hitstun' || f.action === 'blockstun') && o.y === 0) o.x -= eaten[f.idx];
     if (f.vx === 0) f.struck = false;
   }
   for (const f of state.fighters) clampToWalls(f);

@@ -1,7 +1,7 @@
 import { RULES } from './constants.js';
 import { startRound } from './match.js';
 import { become } from './state.js';
-import { BUFS, letGo, physics, takenOf, updateFighter } from './fighter.js';
+import { BUFS, letGo, physics, takenOf, updateFighters } from './fighter.js';
 import { findFatality, startFinish, updateFinish, updateFinishEnd } from './finish.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
@@ -59,7 +59,7 @@ function updateAftermath(state) {
     for (const k of BUFS) f.buf[k] = 0;
   }
   if (state.hitstop > 0) { state.hitstop -= 1; return; }
-  for (const f of state.fighters) updateFighter(state, f);
+  updateFighters(state);
   physics(state);
   updateProjectiles(state);
   updateHazards(state);
