@@ -1,4 +1,4 @@
-import { followers, thickness, trunkOf } from './mesh.js';
+import { followers, surfaceOf, thickness, trunkOf } from './mesh.js';
 import { Group, Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { HUMANOID } from '../../../data/rigs/humanoid.js';
 import { soleOf } from '../../rig.js';
@@ -91,6 +91,8 @@ export function createPuppet(model, look, stands = 0.8) {
     world.torso = rotation(rest.torso, spine, chest(spine, shoulders));
     const face3 = way(by.head); world.head = rotation(rest.head, face3, chest(face3, (LOOK * Math.PI) / 180));
     const place = { hips, torso: offset('torso', 'hips').applyQuaternion(world.hips).add(hips) };
+    place.head = offset('head', 'torso').applyQuaternion(world.torso).add(place.torso);
+    const headed = (p, r) => { const l = p.clone().sub(place.head).applyQuaternion(world.head.clone().multiply(turned.head).invert()), high = l.dot(skull.way); return high > -r && high < skull.high + r && Math.sqrt(l.lengthSq() - high * high) < skull.skin(l) + r; };
     // how much a leg is too short for its foot
     function short({ upper, lower, end }) {
       const [u, w, e] = [upper, lower, end].map((id) => (face > 0 ? id : TWIN(id))), s = offset(u, 'hips').applyQuaternion(world.hips).add(hips);
@@ -101,7 +103,7 @@ export function createPuppet(model, look, stands = 0.8) {
       const s = offset(upper, l.from).applyQuaternion(world[l.from]).add(place[l.from]);
       const a = offset(lower, upper).length(), b = offset(end, lower).length(), goal = by[l.lower];
       const e = flat(goal.x2 * k, goal.y2 * k, s.z);
-      const near = l.upper.endsWith('F_u') ? 1 : -1, free = (p, r) => !inside(p, world.torso, place.torso, r) && !bearded(p, r); // of the pose, not of the man
+      const near = l.upper.endsWith('F_u') ? 1 : -1, free = (p, r) => !inside(p, world.torso, place.torso, r) && !headed(p, r) && !bearded(p, r); // of the pose, not of the man
       if (l.kind === 'arm') {
         const g = by[l.upper], drawn = Math.hypot(goal.x2 - g.x1, goal.y2 - g.y1) / ARM, off = Math.hypot(e.x - s.x, e.y - s.y);
         const back = guard.on * Math.max(0, 1 - (guard.bent * drawn * (a + b)) / off); // of the way to the shoulder
@@ -144,11 +146,14 @@ export function createPuppet(model, look, stands = 0.8) {
     return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
   }
 
-  // The arms go round the body and the beard, not through them: the near one before, the far one behind. `p`: a point, in the place of
+  // The arms go round the body, the head and the beard, not through them: the near one before, the far one behind. `p`: a point, in the place of
   // the model, `r`: how thick what is there. The beard, or whatever else they go round, is where the springs left it in the last tick.
-  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head);
+  // The trunk goes up as far as its own flesh does: over the shoulders of an ox that is higher than the joint of his neck.
+  const top = Math.max(...points.torso.filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones.torso.matrixWorld).y));
+  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head.clone().setY(top));
   const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
   const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
+  const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin: surfaceOf(points.head, bones.head_top.position) };
   const toModel = new Matrix4(), away = new Vector3(), line = new Vector3();
   function lookAtBeard() {
     toModel.copy(root.matrixWorld).invert();

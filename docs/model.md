@@ -114,7 +114,7 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **Nothing covers the two:** they stand between the ring of the thumb and the buttons, at full size; the numbers are one line above them.
 - **From the flat poses to the model.** The game knows where hands, feet and joints are on the plane, and how far shoulders and
   hips are turned to the camera: that is an angle. Hands and feet of the model go where the game's are, with the lengths of the model; elbows and hands go
-  round the belly, whose size is read from the mesh, and the hands round the beard. Who faces left is the same man turned round, not a mirror image.
+  round the trunk, as high as its own flesh goes, and round the head, whose sizes are read from the mesh, and the hands round the beard. Who faces left is the same man turned round, not a mirror image.
 - **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
