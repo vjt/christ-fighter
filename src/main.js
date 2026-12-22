@@ -312,7 +312,7 @@ function onFrame() {
   }
   roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
-  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) sound.load(); // after the pictures, not among them, and after the film for who opens the page upright
+  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   if (stands() && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
@@ -349,6 +349,7 @@ window.__sb = {
   get stats() { return stats.summary(); },
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
+  get look() { return renderer.look(); }, // the look of a fight: a promise, kept when it is here or did not come. Who reads this asks for it
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them
   get filmReady() { return film.due; },
   get sound() { return sound.now; },

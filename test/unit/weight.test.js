@@ -20,7 +20,7 @@ test('the first page is not heavier than it is said to be, and has nothing of th
   const env = browser(), asked = [], e = await boot({ hash: 'seed=1', audio: env.Audio, fetch: async (url) => { asked.push(here(url)); return { ok: true, text: async () => '', arrayBuffer: async () => new ArrayBuffer(8) }; } });
   for (let i = 0; i < 3; i++) { await e.settle(); await settle(); e.frame(3); }
   const code = [...modules('src/main.js')], sounds = asked.filter((f) => f.startsWith('assets/sfx/')), music = asked.filter((f) => f.startsWith('assets/music/')), pictures = e.images.map((i) => here(i.src));
-  assert.deepEqual(code.filter((f) => /vendor|figures\/solid/.test(f)), []); assert.ok(code.length > 50 && pictures.length > 5 && sounds.length > 10 && music.length === 1, `${[code, pictures, sounds, music].map((l) => l.length)}`);
+  assert.deepEqual(code.filter((f) => /vendor|figures\/solid/.test(f)), []); assert.deepEqual(code.filter((f) => /render\/(look|impact|director|words|supers)\.js$/.test(f)), [], 'nor of the look of a fight'); assert.ok(code.length > 50 && pictures.length > 5 && sounds.length > 10 && music.length === 1, `${[code, pictures, sounds, music].map((l) => l.length)}`);
   assert.deepEqual(asked.filter((f) => f.startsWith('assets/') && !sounds.includes(f) && !music.includes(f)), []);
   const weighs = { poster: size([fs.readFileSync('index.html', 'utf8').match(/rel="preload" as="image" href="([^"]+)"/)[1]]), code: size(['index.html', 'css/style.css', ...code]), pictures: size(pictures), sounds: size(sounds), music: size(music) };
   for (const [what, most] of Object.entries(MOST)) assert.ok(weighs[what] <= most * 1000, `${what}: ${weighs[what]} bytes, more than ${most}000`);

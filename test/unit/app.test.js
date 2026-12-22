@@ -139,7 +139,7 @@ test('a screen that stands still is drawn once, and again when something changes
 const CALLS = 661.6;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
-  await e.settle();
+  await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls
   let n = 0, frames = 0;
   while (e.sb.stats.ticks < 960) { n += calls(e, 1, 1000 / 12); frames += 1; }
   const each = Math.round((10 * n) / frames) / 10;
