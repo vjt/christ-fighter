@@ -195,6 +195,7 @@ html, body {
 .panel.rules { --words: min(var(--broad) / 31, 5.5vh); }
 #ui[data-way="touch"] .panel.rules { --words: min(var(--broad) / 36, 5.5vh); }
 .panel.rules .keys { max-width: var(--broad); font-size: max(var(--small), var(--words)); line-height: 1.35; row-gap: 0.35em; }
+.panel.rules dd { text-wrap: balance; } /* no word alone on its line, where one line is not enough */
 .panel.rules h1.compact { font-size: max(1.375rem, 1.4 * var(--words)); }
 .panel.rules button { font-size: max(var(--small), var(--words)); }
 .panel .who { display: flex; align-items: center; gap: 1.5rem; }
