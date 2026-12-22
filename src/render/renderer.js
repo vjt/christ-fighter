@@ -27,13 +27,15 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   let cssW = 0, cssH = 0, dpr = 1;
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
+  const calm = () => lessMotion.matches, camera = createCamera({ calm });
+  let stage = createStage({ calm, camera }); // the stable of the title, until the door of the places is here: then that, which has it
   const motion = createMotion();
   let things = REST, look = PLAIN;
   // One more door is one more line. `holds`: no match begins without it; `open(file)`: what is made of the file, when it is here with all that it needs.
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
+    'arenas/door': { holds: false, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, cssW, cssH, dpr, view); stage.go(asked); } },
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.
@@ -111,7 +113,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lying(true); things.front(ctx, scene, state, cast, winner);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     look.over(ctx, scene, state, cast, view);
-    things.over(ctx, scene, state);
+    things.over(ctx, scene, state); stage.front?.(ctx, scene);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state), look.slam); look.front(ctx, view, state);
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);
@@ -129,7 +131,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lacks,
     // These characters are about to fight. Their models are asked for, if there is any 3D, and what no match begins without; what did not come is asked for again,
     // the look too: here, at a press, and not at every frame.
-    load(ids) { asked = ids; solid?.load(ids); for (const name of Object.keys(DOORS)) if (DOORS[name].holds || at[name]) ask(name, true); },
+    load(ids) { asked = ids; solid?.load(ids); for (const name of Object.keys(DOORS)) if (DOORS[name].holds || at[name]) ask(name, true); if (ids[1]) stage.go?.(ids); },
     more() { solid?.more(); },
     // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
@@ -138,7 +140,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     // waits for is here, from 0 to 1.
     waits: (ids) => !!lacks() || coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)), part: (ids) => (lacks() ? late.part(holding) : solid?.part(ids) ?? 0),
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
-    artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
+    artCount: () => painted.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
     get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
   };
 }

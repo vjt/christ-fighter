@@ -255,6 +255,8 @@ export function createStage({ calm = () => false, plan = STABLE, camera }) {
       g.setTransform(dark.width / (all.r - all.l), 0, 0, dark.height / (all.b - all.t), (-all.l * dark.width) / (all.r - all.l), (-all.t * dark.height) / (all.b - all.t));
       paintDark(g, all);
     },
+    // what it has painted is let go until the next resize(): one fights elsewhere (arenas/door.js)
+    rest() { for (const p of planes) p.cv.width = p.cv.height = 0; key = null; },
     // where the lanterns hang now, in view units
     lamps: () => plan.lamps.map((x) => ({ x: x + floorShift(at, FAR), y: LAMP_Y })),
     // `scene` is the view with the shake in it
