@@ -207,15 +207,15 @@ ui.addEventListener('click', ({ target }) => { const b = target.closest('button'
 const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
 function wayOn() { return ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
 const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
-// One button on or back. In the row of the faces, who has the focus is chosen: one comes in on him, and goes out with up and down (`across`).
+// One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
 function moveFocus(d, across) {
   const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
   if (!all.length) return;
-  const faces = all.filter((b) => b.dataset.tile), inside = faces.includes(all[at]);
-  let to = next(inside && across ? all.indexOf(faces.at(d > 0 ? -1 : 0)) : at);
-  if (!inside && faces.includes(all[to])) to = all.indexOf(faces.find((b) => b.getAttribute('aria-pressed') === 'true'));
+  const row = (b) => (b?.dataset.of ? all.filter((x) => x.dataset.of === b.dataset.of) : []), inside = row(all[at]);
+  let to = next(inside.length && across ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
+  if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true'));
   all[to].focus();
-  if (inside && faces.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
+  if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');
 }
 
