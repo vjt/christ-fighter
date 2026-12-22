@@ -4,10 +4,13 @@ import { test, expect } from '@playwright/test';
 import { boot } from './helpers.js';
 
 // The stable as a place (src/render/arenas/) against the stable of src/render/stage.js: both drawn in the same page, on canvases of their own, and compared value by value.
-// One thing is not as it was: the lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing. Its edges are laid
-// on the plane after both are made as small as the screen, not before: there, and nowhere else, a value may differ.
+// Two things are not as they were:
+// - the lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing. Its edges are laid on the plane after both
+//   are made as small as the screen, not before: measured 9 of 255 at most, on a few hundred values;
+// - hills and palms are kept as the low strips they are, not as high as the openings. The rows of a strip are counted from its own top, so the arithmetic of the browser
+//   rounds elsewhere: measured, on one of these four screens (1280x720), 3 values of 3.7 million off by 1 of 255; on the others none.
 // When stage.js is gone this test goes with it.
-const EDGES = 12; // of 255: measured 9 at most, on a few hundred values at the edges of a lantern
+const EDGES = 12, STRIPS = 8; // of 255, at the edges of a lantern; and how many values elsewhere may be off, by 1
 const SCREENS = [[1280, 720, 1, false], [844, 390, 2, true], [1920, 1080, 2, false], [1024, 768, 2, true]];
 
 test('the stable as a place is the stable of today, pixel by pixel', async ({ page }) => {
@@ -51,6 +54,6 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
   for (const [name, url] of Object.entries(pictures)) fs.writeFileSync(path.join(dir, `desktop-stable-${name}.png`), Buffer.from(url.split(',')[1], 'base64'));
   console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere, by ${s.worst} at most, in ${s.where}, by size ${JSON.stringify(s.sizes)}`).join('\n'));
   expect(seen.length).toBe(SCREENS.length * 8);
-  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(EDGES); }
+  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.worst, JSON.stringify(s)).toBeLessThanOrEqual(1); expect(s.outside, JSON.stringify(s)).toBeLessThanOrEqual(STRIPS); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(EDGES); }
   expect(errors).toEqual([]);
 });
