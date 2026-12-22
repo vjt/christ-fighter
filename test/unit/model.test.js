@@ -133,7 +133,7 @@ for (const file of FILES) {
       for (let i = 0; i < 60; i++) {
         if (m && i === 15) Object.assign(f, { action: 'attack', moveId: what, actionTick: 0, y: m.air ? 90 : 0 });
         run(s, 1, what === 'crouch' ? IN.DOWN : what === 'walk' ? IN.RIGHT : 0); show();
-        for (const x of ['F', 'B']) assert.ok(low(x) > (pts[`toe${x}`] ? -4 : -1), `${what}, tick ${i}: boot ${x} at ${low(x).toFixed(1)}`);
+        for (const x of ['F', 'B']) assert.ok(low(x) > (pts[`toe${x}`] ? -2 : -1), `${what}, tick ${i}: boot ${x} at ${low(x).toFixed(1)}`);
       }
     }
   });
