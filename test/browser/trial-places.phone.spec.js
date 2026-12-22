@@ -6,7 +6,7 @@ import { shot } from './helpers.js';
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const SIZES = { phone: { width: 844, height: 390 }, desktop: { width: 1280, height: 720 } };
 const LOOKS = { near: [170, 1, 800], far: [1150, 0.75, 800], left: [170, 1, 135], right: [170, 1, 1465] }; // [how far apart, the size, round where]
-const PLACES = { workshop: 'babbo', grotto: 'gesu' }; // who is seen there
+const PLACES = ['workshop', 'grotto'], WHO = 'babbo'; // he is the one who is there in 3D
 
 // Holds the two so far apart until the camera is there.
 async function hold(page, [apart, zoom, mid]) {
@@ -18,10 +18,10 @@ async function hold(page, [apart, zoom, mid]) {
   await page.waitForFunction((zoom) => Math.abs(window.__trial.camera.zoom - zoom) < 0.002, zoom, { timeout: 20_000 });
   await page.waitForTimeout(700);
 }
-for (const [place, who] of Object.entries(PLACES)) for (const [name, size] of Object.entries(SIZES)) test(`${place}, with the two in 3D, ${name}`, async ({ page }) => {
+for (const place of PLACES) for (const [name, size] of Object.entries(SIZES)) test(`${place}, with the two in 3D, ${name}`, async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.setViewportSize(size);
-  await page.goto(`./trial/#touch,full,view=model,char=${who},place=${place}`);
+  await page.goto(`./trial/#touch,full,view=model,char=${WHO},place=${place}`);
   await page.waitForFunction(() => window.__trial?.scene && window.__trial.drawnReady && window.__trial.stage.ready, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__trial.where)).toBe(place);
   for (const [look, what] of Object.entries(LOOKS)) { await hold(page, what); await shot(page, `place-${place}-${look}-${name}`); }
