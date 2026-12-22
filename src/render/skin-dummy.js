@@ -6,7 +6,7 @@ import { bonesOf } from './body.js';
 import { solve } from './rig.js';
 import { drawHeld, drawParcel } from './props.js';
 import { worldToScreen } from './view.js';
-import { drawCutout, hasArt, headTop } from './skin-cutout.js';
+import { drawCutout, GILT, hasArt, headTop, PALE } from './skin-cutout.js';
 import { lay } from './rigs.js';
 
 const WIDTH = { torso: 44, armF_u: 18, armB_u: 18, armF_l: 15, armB_l: 15, legF_u: 18, legB_u: 18, legF_l: 15, legB_l: 15, footF: 12, footB: 12 };
@@ -67,12 +67,12 @@ export function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
 // `sc` is the size against the rig, `flash` the colour of a fresh hit or null, `alt`: in his second colour, `move`:
 // null, or what is in his hand (`prop`) and the pose that says how it is held (`pose`). A pose that turns its back (`flip`)
 // is that of a man who faces the other way. `part`: see PARTS.
-function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, move = null, part = 'whole' }) {
+function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, gold = false, glow = 0, pale = false, move = null, part = 'whole' }) {
   if (pose.flip) { const { P } = frame; frame = { ...frame, facing: -frame.facing, P: (x, y) => P(-x, y) }; }
   const painted = hasArt(char.id), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
-  if (painted) drawCutout(ctx, frame, segs, char, { scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, held, shows: PARTS[part] });
-  else drawDummy(ctx, frame, segs, char, { sc, color: flash || (alt ? char.skin.alt : char.skin.color), held, shows: PARTS[part] });
+  if (painted) drawCutout(ctx, frame, segs, char, { scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, gold, glow, pale, held, shows: PARTS[part] });
+  else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : alt ? char.skin.alt : char.skin.color), held, shows: PARTS[part] });
   if (halo && part !== 'behind') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
 }
 
@@ -88,12 +88,12 @@ export function footprint({ f, body, bones, box }) {
 }
 
 // One of the cast (figures/cast.js). For a mannequin, the active hitbox in his colour too: painted limbs show it themselves.
-export function drawFighter(ctx, view, { f, char: c, pose, size, other, flash, halo, tool, box }, opts = {}) {
+export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool, box }, opts = {}) {
   if (box) { drawParcel(ctx, view, { x: f.x, y: f.y, ...box }); return; }
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
-  drawFigure(ctx, frame, pose, c, { sc: size, up: f.y, swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: tool, alt: other, halo });
-  if (m && m.hitbox && movePhase(f, m) === 'active' && !hasArt(c.id)) {
+  drawFigure(ctx, frame, pose, c, { sc: size, up: f.y, swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
+  if (m && m.hitbox && !pale && movePhase(f, m) === 'active' && !hasArt(c.id)) {
     const hb = worldBox(f, m.hitbox);
     ctx.globalAlpha = 0.35; ctx.fillStyle = c.skin.fx;
     ctx.beginPath(); rect(ctx, view, hb); ctx.fill();
@@ -113,7 +113,7 @@ export function posesOnSheet(c) {
   const usedBy = (d) => Object.values(d.moves).map((m) => m.pose), mine = new Set(usedBy(c)), theirs = new Set(Object.values(ROSTER).flatMap(usedBy));
   return Object.keys(rigOf(c).poses).filter((name) => mine.has(name) || !theirs.has(name));
 }
-export const SHEET = { cols: 11, cw: 87, ch: 132, t: 0.5 }; // forty-four poses
+export const SHEET = { cols: 12, cw: 80, ch: 132, t: 0.5 }; // forty-eight poses
 
 // flags.poses: the key poses of a fighter (`poses=<id>`, Babbo without a name) in a grid, facing right, with the
 // hitbox of the moves that use an attack pose outlined in debug.

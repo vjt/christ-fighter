@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
-import { IN, RULES, STAGE } from '../../src/sim/constants.js';
+import { IN, RULES, STAGE, SWIPE_TICKS } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, place } from '../helpers/sim.js';
@@ -46,6 +46,23 @@ test('a special that came with a quick button, by a motion of the stick, gives w
     for (const gap of [1, 2, 3, 4]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.SPECIAL | swipe | a : 0) | (i === gap ? b : 0)); assert.equal(thrown(r), gap <= RULES.THROW_WINDOW ? 1 : 0, `${id}, ${swipe}, ${gap}: ${r.moves}`); }
     for (const [t, u] of [[1, 1], [1, 2], [2, 4]]) { const r = play(close([id, 'babbo']), 12, (i) => (i === 0 ? IN.SPECIAL | swipe : 0) | (i === t ? a : 0) | (i === u ? b : 0)); assert.ok(!r.moves.includes('throw'), `${id}, ${swipe}, ${t} and ${u}: ${r.moves}`); }
   }
+});
+// On the glass a finger that lands between the two quick buttons presses both, and may be the beginning of a swipe.
+test('a swipe that begins on the spot of the throw is the special, until the hands are out; then who misses pays for it, whatever he does with his finger', () => {
+  const { startup, active, recovery } = getChar('babbo').moves.throw;
+  for (const id of ROSTER_ORDER) for (const [swipe, dir] of [[IN.SW_UP, 'u'], [IN.SW_RIGHT, 'f'], [IN.SW_DOWN, 'n']]) for (let late = 1; late <= SWIPE_TICKS; late++) for (const gap of [10, 300]) {
+    const { special } = getChar(id).commands, r = play(close([id, 'babbo'], gap), startup + active + recovery - 1, (i) => (i === 0 ? BOTH : i === late ? IN.SPECIAL | swipe : 0), () => (gap === 10 ? IN.UP : 0)), what = `${id} ${dir}, ${late} ticks later, ${gap} away: ${r.moves}`;
+    assert.equal(r.moves[0], 'throw'); assert.equal(thrown(r), 0, what); if (late <= startup) assert.equal(r.moves[1], special[dir], what); else if (late < startup + active + recovery - RULES.BUFFER_TICKS) assert.deepEqual(r.moves, ['throw'], what);
+  }
+});
+test('the second of the two buttons ends a motion of the stick: it is the throw all the same', () => {
+  for (const id of ROSTER_ORDER) for (const swipe of [0, IN.SW_UP, IN.SW_LEFT, IN.SW_RIGHT]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.LIGHT : i === 1 ? IN.SPECIAL | swipe | IN.LOW_LIGHT : 0)); assert.equal(thrown(r), 1, `${id} ${swipe}: ${r.moves}`); }
+});
+test('a super on the very tick of the hands does not hold up time: he is held as long as anybody, and the computer rolls once', () => {
+  const held = (id, tick) => { const s = close(['babbo', id]); s.fighters[1].meter = RULES.METER_MAX; return play(s, 80, at(0, BOTH), at(tick, IN.SUPER)); }, { startup } = getChar('babbo').moves.throw;
+  for (const id of ROSTER_ORDER) for (let tick = startup - 1; tick <= startup + 2; tick++) { const r = held(id, tick); if (r.held) assert.equal(r.held, RULES.HOLD_TICKS, `${id}, super on tick ${tick}`); else assert.equal(tick, startup - 1, `${id}: the flash of a super that began before stops the hands`); }
+  let free = 0; for (let seed = 1; seed <= 200; seed++) { const s = close(['babbo', 'gesu']); s.config.cpu = [null, 'parroco']; s.rng = createMatch({ chars: ['babbo', 'gesu'], seed }).rng; s.fighters[1].meter = RULES.METER_MAX; free += play(s, 60, at(0, BOTH), (i, m) => (i < startup ? 0 : i === startup ? IN.SUPER : cpuInput(m, 1))).letGo; }
+  assert.ok(free >= 30 && free <= 70, `parroco: free ${free} of 200, and techPct is 25`);
 });
 test('a quick blow alone is as quick as ever', () => {
   const s = close(['babbo', 'gesu']), r = play(s, 30, at(0, IN.LIGHT)); assert.deepEqual(r.hits.map((e) => e.move), [getChar('babbo').commands.stand.light]);
@@ -98,14 +115,15 @@ test('at the wall and at the farthest distance nobody ends out of the stage, or 
   }
 });
 test('the computer throws who only guards crouched, and beats him; the easy one hardly ever does', () => {
-  const blows = {};
+  const often = {}; // blows in a minute: the matches of the easy one last longer
   for (const level of ['chierichetto', 'parroco', 'inquisitore']) {
-    blows[level] = 0;
+    let blows = 0, ticks = 0;
     for (const id of ROSTER_ORDER) for (const seed of [1, 2]) {
       const s = createMatch({ chars: [id, 'giuseppe'], cpu: [level, null], seed });
-      while (s.phase !== 'matchEnd') { const [f, o] = s.fighters; step(s, [cpuInput(s, 0), IN.DOWN | (o.x > f.x ? IN.RIGHT : IN.LEFT)]); blows[level] += s.events.filter((e) => e.type === 'hit' && e.move === 'throw').length; }
+      while (s.phase !== 'matchEnd') { const [f, o] = s.fighters; step(s, [cpuInput(s, 0), IN.DOWN | (o.x > f.x ? IN.RIGHT : IN.LEFT)]); ticks += s.phase === 'fight'; blows += s.events.filter((e) => e.type === 'hit' && e.move === 'throw').length; }
       if (level !== 'chierichetto') assert.equal(s.result.winner, 0, `${id}, ${level}, seed ${seed}`);
     }
+    often[level] = (blows * 3600) / ticks;
   }
-  assert.ok(blows.chierichetto * 5 < blows.parroco && blows.parroco < blows.inquisitore, JSON.stringify(blows));
+  assert.ok(often.chierichetto * 4 < often.parroco && often.parroco < often.inquisitore, JSON.stringify(often));
 });

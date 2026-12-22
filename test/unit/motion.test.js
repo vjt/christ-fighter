@@ -41,7 +41,7 @@ test('every move is in its key pose on the first active tick, whatever it starts
   for (const id of Object.keys(ROSTER)) {
     const c = getChar(id), rig = rigOf(c);
     for (const [mid, m] of Object.entries(c.moves)) {
-      if (m.rise) continue; // takes off on that tick: checked below
+      if (m.rise || m.still) continue; // takes off on that tick: checked below; or has no active tick, and breathes
       const s = place(newFight({ chars: [id, 'babbo'] }), 300, 700), [f] = s.fighters, motion = createMotion();
       f.action = 'walkF'; motion.pose(s, f, c); s.tick += 3; motion.pose(s, f, c);
       Object.assign(f, { action: 'attack', moveId: mid, y: m.air ? 40 : 0 });

@@ -1,5 +1,6 @@
 import { FONT } from '../data/font.js';
 import { forceOf } from '../sim/moves.js';
+import { HEAVY } from '../audio/cues.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { rigOf } from '../data/rigs/index.js';
@@ -8,17 +9,17 @@ import { createBlood } from './blood.js';
 import { worldToScreen } from './view.js';
 
 const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44 }; // ticks
-const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a';
+const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a', CREAM = '#fff3b0';
 const DASH_DUST_EVERY = 4; // ticks
-const VENOM = '#b06cf0', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
+const GOLD = '#ffd54a', VENOM = '#b06cf0', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
 const SNOUT = 34; // units from between the eyes to where a bray is seen first
 
 // Always the same number for the same i, 0..1: the shape of a spark needs no dice.
-const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+export const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 
 // A round spot of a colour that fades to nothing, made once per colour.
 const spots = new Map();
-function soft(color) {
+export function soft(color) {
   if (!spots.has(color)) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 96;
     const g = cv.getContext('2d'), f = g.createRadialGradient(48, 48, 0, 48, 48, 48);
@@ -54,12 +55,17 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
     if (ev.type === 'breaker') {
       const f = state.fighters[ev.idx], color = getChar(f.charId).skin.fx;
       list.push({ kind: 'breaker', born, x: f.x, y: 150, color }, { kind: 'text', born, x: f.x, y: 150, color, text: T.breaker });
+    } else if (ev.type === 'charged') {
+      const f = state.fighters[ev.idx]; list.push({ kind: 'breaker', born, x: f.x, y: 120, color: GOLD }, { kind: 'text', born, x: f.x, y: getChar(f.charId).stats.h + 24, color: GOLD, text: T.charged });
     } else if (ev.type === 'hit') {
       const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], force = forceOf(ev, state);
       const color = ev.blocked ? BLOCK_COLOR : getChar(att.charId).skin.fx;
       const dir = Math.sign(def.x - att.x) || att.facing;
-      list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color },
-        { kind: 'text', born, x: ev.x, y: ev.y, color, text: ev.blocked ? T.blocked : `-${ev.damage}` });
+      list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color });
+      // A number only for a strong blow, a special or a super that is not one of a combo: a quick blow has none, and a combo gives its sum when it ends (comic.js).
+      // It is cream: in the colour of who hits it is lost on a coat of that colour.
+      if (ev.blocked) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color, text: T.blocked });
+      else if (ev.combo < 2 && (force >= HEAVY || getChar(att.charId).moves[ev.move].kind !== 'normal')) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color: CREAM, text: `-${ev.damage}` });
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
     } else if (ev.type === 'letGo') { // they push each other away

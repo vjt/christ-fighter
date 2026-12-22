@@ -6,7 +6,7 @@ import { T } from '../../src/data/strings.js';
 
 // The contract of a character file. ROSTER holds every fighter, also the ones not released yet; what only a
 // released one needs (poses, words) is asked of ROSTER_ORDER.
-const KINDS = ['normal', 'special', 'super', 'throw'], GUARDS = ['mid', 'low', 'high'];
+const KINDS = ['normal', 'special', 'super', 'throw', 'glory'], GUARDS = ['mid', 'low', 'high'];
 const TOKENS = ['L', 'H', 'K', 'KH', 'cU', 'n', 'f', 'u', 'b'];
 const numbers = (o, at = '') => Object.entries(o).flatMap(([k, v]) => (
   typeof v === 'number' ? [[`${at}${k}`, v]] : v && typeof v === 'object' ? numbers(v, `${at}${k}.`) : []));
@@ -19,7 +19,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
     for (const [k, v] of Object.entries(c.stats)) assert.ok(Number.isInteger(v) && v > 0, `${k} ${v}`);
     const { special, super: sup, ...stances } = c.commands;
     for (const named of [...Object.values(stances).flatMap(Object.values), ...Object.values(special), sup]) assert.ok(c.moves[named], named);
-    for (const dir of ['n', 'f', 'u']) assert.ok(special[dir], `special.${dir}`);
+    for (const dir of ['n', 'f', 'u', 'b']) assert.ok(special[dir], `special.${dir}`);
     assert.equal(c.moves[sup].kind, 'super');
     for (const k of ['color', 'accent', 'fx', 'alt']) assert.match(c.skin[k], /^#[0-9a-f]{6}$/, k);
     assert.notEqual(c.skin.alt, c.skin.color);
@@ -37,6 +37,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
       }
       if (m.grab) assert.ok(m.knockdown && m.chip === 0 && m.cancel.length === 0, `${mid}: a grab knocks down, has no chip and no cancel`);
       if (m.hazard) assert.ok(m.hazard.life > 0 && m.hazard.max >= 1, `${mid}: hazard`);
+      if (m.open) assert.ok(m.recovery >= 20 && !m.chain, `${mid}: open, and for long`);
       if (m.armor !== undefined) assert.equal(m.armor, 1, `${mid}: armor`);
       if (m.through) assert.ok(m.advance, `${mid}: through without advance`);
       if (m.lunge) assert.ok(!m.air && !m.rise && !m.grab, `${mid}: a stride is made on the ground`);

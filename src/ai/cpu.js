@@ -1,23 +1,24 @@
 import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
-import { getMove, hasLiveProjectile, isFallen, isOutOfReach } from '../sim/moves.js';
-import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
+import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
+import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
+import { doublesOf, doubleX } from '../sim/doubles.js';
 
-// The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again.
+// The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, room: 120 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60, room: 120 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, room: 45 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10, fooledPct: 40, room: 45 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, room: 20 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20, fooledPct: 20, room: 20 },
 };
 
-const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
+const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90, CALM_RANGE = 350;
 
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
-// `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `far` and `nearSpecial`:
+// `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
 // specials, one of the list; `near`: normals and how often, out of 100; `vsProjectile` (nobody has it by default):
 // the answer to a projectile, in place of the guard.
 export const AI_DEFAULT = {
@@ -44,10 +45,11 @@ export function press(state, f, token) {
 // One of a list. A list of one is no choice, so it takes no roll.
 export const pick = (state, list) => (list.length === 1 ? list[0] : list[randInt(state, list.length)]);
 
-// A special that would throw a second projectile, or lay a trap while the last one is still there.
+// A special that would throw a second projectile, or lay a trap or call his doubles while the last ones are still there.
 function isOut(state, f, token) {
   const { commands: { special }, moves } = getChar(f.charId), id = special[token] || special.n;
   return (!!moves[id].projectile && hasLiveProjectile(state, f.idx))
+    || (!!moves[id].doubles && doublesOf(state, f.idx).length > 0)
     || (!!moves[id].hazard && state.hazards.some((h) => h.owner === f.idx && h.move === id));
 }
 
@@ -60,11 +62,12 @@ function trapAhead(state, f) {
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
 // coming toward us. Returns { key, at, low, grab, proj } or null. It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
+// The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 function threatOf(state, f, o) {
   const dist = Math.abs(o.x - f.x);
-  if (o.action === 'attack' && dist <= THREAT_RANGE) {
+  if (o.action === 'attack' && dist <= THREAT_RANGE && !isOpen(o)) {
     const m = getMove(o);
-    if (m && (m.hitbox || m.projectile)) {
+    if (m && m.kind !== 'throw' && (m.hitbox || m.projectile)) {
       return { key: o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
     }
   }
@@ -78,16 +81,29 @@ function threatOf(state, f, o) {
   return null;
 }
 
-const THROW = IN.LIGHT | IN.LOW_LIGHT;
-// He guards, or he has guarded a blow and will be out of it when the hands get to him: before that no grab takes him.
-const guards = (state, o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : isActionable(o) && (o.held & backBit(state, o)) !== 0);
+// Whom he goes at: the other one, or a double that he takes for him, until it is gone or he has it behind him. One roll for each Moltiplicazione, when he sees it.
+function believed(state, f, ai, level) {
+  const o = opponentOf(state, f), all = doublesOf(state, o.idx);
+  if (!all.length || state.events.some((e) => e.type === 'doubles' && e.idx === o.idx)) ai.fooled = null;
+  if (all.length && ai.fooled === null) ai.fooled = chance(state, level.fooledPct) ? pick(state, all).dx : 0;
+  const d = ai.fooled && all.find(({ dx }) => dx === ai.fooled), x = d && doubleX(state, d);
+  return d && (x - f.x) * f.facing > 0 ? { ...o, x } : o;
+}
+
+const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
+const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
+const isOpen = (f) => f.action === 'attack' && !!getMove(f).open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
+// Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
+// and will be out of it when the hands get to him: before that no grab takes him.
+const SHUT = new Set(['walkB', 'crouch']);
+const guards = (o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : SHUT.has(o.action));
 const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
-// Until when he gives room: from the end of a string of his, from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
+// Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
 const BEATEN = new Set(['held', 'hitstun', 'knockdown', 'down', 'getup']);
 function roomOf(state, f, o, ai, level) {
   if (state.config.cpu[o.idx]) return false;
-  const busy = f.action === 'attack' || BEATEN.has(f.action), over = ai.busy && !busy; ai.busy = busy;
+  const busy = (f.action === 'attack' && strikes(getMove(f))) || BEATEN.has(f.action), over = ai.busy && !busy; ai.busy = busy;
   if (over || isFallen(o)) ai.room = state.tick + level.room;
   if (over) ai.until = state.tick; // a reason to decide now
   return state.tick < ai.room;
@@ -115,13 +131,16 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, caught: false, room: 0, busy: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
-  const o = opponentOf(state, f);
+  const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
 
   // 0. taken by a throw: one roll, and out with the same two buttons
   if (f.action === 'held') return !f.moveId && f.actionTick === 0 && chance(state, level.techPct) ? THROW : 0;
+
+  // dizzy: whatever he presses wakes him sooner
+  if (f.action === 'dizzy') return chance(state, level.wakePct) ? IN.LIGHT : 0;
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. No guard stops a grab: jump away from it. Some have an answer of their own
@@ -150,13 +169,18 @@ export function cpuInput(state, idx) {
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
+  // nobody to strike: he waits, and sees him come up as soon as he sees anything
+  if (isGone(o)) { ai.until = state.tick + Math.floor(level.thinkEvery / 4); ai.hold = 0; return 0; }
+
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
   // are short would lose his at the next decision
   const landed = f.action === 'attack' && f.moveConnect === 'hit' && o.comboHits >= 1;
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
 
-  const gives = roomOf(state, f, o, ai, level), back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
+  // dizzy, standing still for his Trasfigurazione, or open, he is there to be taken: straight to him, nobody steps back, and there is no room for him
+  const easy = o.action === 'dizzy' || isStill(o) || isOpen(o);
+  const gives = roomOf(state, f, o, ai, level) && !easy, back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
 
   if (state.tick < ai.until) return goes(ai.hold);
   ai.until = state.tick + level.thinkEvery;
@@ -171,9 +195,15 @@ export function cpuInput(state, idx) {
   if (!gives && f.meter >= RULES.METER_MAX && dist < 200 && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
   // 4. our attack connected: the next press of the route
   if (landed && chance(state, level.chainPct)) {
-    return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
+    const { chain, height } = getMove(f), own = plan.flurry && chain && (height === 'low' ? 'K' : 'L') === plan.flurry;
+    if (o.comboHits === 1) ai.flurry = !!own && (!plan.route.includes(plan.flurry) || chance(state, 50));
+    return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
   }
-  if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
+  if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
+  else if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  if (easy && dist > plan.melee) { ai.hold = fwd; return fwd; }
+  if (!easy && f.status.charged === 0 && (dist > CALM_RANGE || isFallen(o)) && chance(state, level.gloryPct)) return GLORY;
   // he gives room: he goes to and fro just out of the reach of the other, and strikes nobody. With the wall behind him there is none to give
   if (gives && !atWall(f)) {
     return goes(dist > reachOf(o, f) + getChar(f.charId).stats.walkF * level.thinkEvery && !trapAhead(state, f) ? fwd : back);
@@ -193,13 +223,13 @@ export function cpuInput(state, idx) {
   }
   // 6. near: who guards, or has just guarded, is thrown
   const grab = getChar(f.charId).moves.throw;
-  if (guards(state, o, grab) && inReach(dist, o, grab) && chance(state, level.throwPct)) return THROW;
+  if (guards(o, grab) && inReach(dist, o, grab) && chance(state, level.throwPct)) return THROW;
   // attack, or step back
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));
     let r = randInt(state, 100);
     return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
   }
-  ai.hold = back;
-  return back;
+  ai.hold = easy ? 0 : back;
+  return ai.hold;
 }
