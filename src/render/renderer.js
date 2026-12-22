@@ -17,8 +17,10 @@ import { getChar, ROSTER } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
 
-// The look of a fight (look.js) is not in the first page. Its files, all asked for at once: one after the other, as each names the next, would be three journeys to the server.
-const LOOK = ['impact', 'loaves', 'director', 'words', 'supers', 'comic', 'look'];
+// The look of a fight (look.js) is not in the first page. Its files come in three journeys, each file when those it needs are here: so one that does not come is the only
+// one that fails, and it can be asked for again. All at once they would be one journey; but a file that fails because another did not come is not asked for again by
+// WebKit in that visit, only the one that did not come itself is (measured in CI).
+const LOOK = [['impact', 'loaves', 'supers', 'words'], ['comic', 'director'], ['look']];
 // A fight without it: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow, and a double is gone at once; the big words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 };
 const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
@@ -34,7 +36,10 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const effects = createEffects({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
   const motion = createMotion(), hands = createHands(), stars = createStars({ calm }), glory = createGlory({ calm });
-  let look = PLAIN, worn = null; // `worn`: the look has been asked for
+  let look = PLAIN, worn = null, lost = false; // `worn`: the look has been asked for; `lost`: and it did not come
+  // A promise that says whether it is here. Each journey begins when the one before has come whole.
+  const wear = () => LOOK.reduce((before, names) => before.then(() => Promise.all(names.map((name) => import(`./${name}.js`)))), Promise.resolve())
+    .then(([door]) => { look = door.createLook({ calm }); return true; }, () => { lost = true; return false; });
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
@@ -111,11 +116,11 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   return {
     resize, draw,
-    // Asks for the look of a fight, once: when the title stands and the pictures are here (main.js), so that no fight waits for it. Gives the promise of it, kept also
-    // when it did not come: the fight is plain then.
-    look: () => (worn ??= Promise.all(LOOK.map((name) => import(`./${name}.js`))).then((all) => { look = all.at(-1).createLook({ calm }); }, () => {})),
-    // The models of these characters are asked for, if there is any 3D; one that did not come is asked for again.
-    load(ids) { asked = ids; solid?.load(ids); },
+    // Asks for the look of a fight: when the title stands and the pictures are here (main.js), so that no fight waits for it. Gives the promise of it, which says whether
+    // it came: without it the fight is plain.
+    look: () => (worn ??= wear()),
+    // The models of these characters are asked for, if there is any 3D; one that did not come is asked for again. So is the look: here, and not at every frame.
+    load(ids) { asked = ids; solid?.load(ids); if (lost) { lost = false; worn = wear(); } },
     more() { solid?.more(); },
     // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
