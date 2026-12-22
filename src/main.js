@@ -262,7 +262,7 @@ function onTick() {
   stepSum += dt;
 }
 
-// What the picture depends on while the ticks stand still: it is drawn again only when some of it changes.
+// What the picture depends on: it is drawn again only when some of it changes. All that moves in it goes by the ticks, so a screen that is faster than they are shows the same one twice.
 let drawn = null;
 const again = () => { drawn = null; };
 document.addEventListener('visibilitychange', again); // a page left in the background may lose its canvas
@@ -299,8 +299,8 @@ function onFrame() {
   fps.frame(t0, !still);
   const gv = gestures.view();
   const menu = game.page !== 'fight';
-  const now = still ? JSON.stringify([menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv]) : null;
-  if (still && now === drawn) return;
+  const now = JSON.stringify([menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv, flags.fps && !still ? fps.now : null]);
+  if (now === drawn) return;
   drawn = now;
   renderer.draw(state, {
     flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events: frameEvents,

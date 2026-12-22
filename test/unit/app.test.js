@@ -87,8 +87,9 @@ test('a screen that stands still is drawn once, and again when something changes
   e.doc.fire('visibilitychange'); assert.ok(calls(e, 1) > 0, 'back from the background'); assert.equal(calls(e, 60), 0);
   e.game.fire('contextrestored'); assert.ok(calls(e, 1) > 0, 'the canvas was lost'); assert.equal(calls(e, 60), 0);
 
-  const g = await inFight(',touch');
-  for (let i = 0; i < 5; i++) assert.ok(calls(g, 1) > 0, 'a fight is drawn on every frame');
+  const g = await inFight(',touch'), { center: c } = g.sb.layout.stick; let drawn = 0, ticks = 0, idle = 0; calls(g, 1);
+  for (let i = 0; i < 120; i++) { const { tick } = g.sb.state, n = calls(g, 1, 1000 / 120), went = g.sb.state.tick > tick; ticks += went; drawn += n > 0; assert.equal(n > 0, went, 'a fight is drawn once for every tick'); if (!went && !idle++) { g.down(1, c.cx, c.cy); assert.ok(calls(g, 1, 0) > 0, 'but a thumb is seen at once'); g.up(1, c.cx, c.cy); calls(g, 1, 0); } }
+  assert.ok(ticks >= 55 && ticks <= 65 && drawn === ticks, `${ticks} ticks, ${drawn} pictures in a second at 120 Hz`);
   g.key('KeyP'); g.frame(2); assert.equal(calls(g, 60), 0, 'pause');
   g.key('KeyP'); g.frame(1); assert.ok(calls(g, 1) > 0);
 });
