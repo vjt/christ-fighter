@@ -189,6 +189,12 @@ export function createScene(canvas) {
     // Off: the light goes through him, his own shadow is neither made nor read; the page puts the flat one of the game under him.
     set shadow(on) { shades = ground.visible = on; if (!on) for (const { shadow } of spots) { shadow.map?.dispose(); shadow.map = null; } },
     get calls() { return gl.info.render.calls; },
+    // The light of a place (render/arenas/): the colour of its lamps and of its night, and how much of the lamps its floor sends back. Never called: the stable's.
+    light({ lamp, night }) {
+      for (const s of spots) s.color.set(lamp.color);
+      rim.color.set(night.sky);
+      for (const sky of scene.children) if (sky.isHemisphereLight) { sky.color.set(night.sky).multiplyScalar(SKY); sky.groundColor.set(lamp.color).multiplyScalar(night.bounce); }
+    },
     resize(w, h, dpr) { gl.setPixelRatio(dpr); gl.setSize(w, h, false); wide = w * dpr; high = h * dpr; },
     // `view`: the flat view of this part of the screen, `w` x `h` its size, `lamps`: the lanterns, `middle`: what it looks at, in units of the game;
     // `shown`: how many of the two
