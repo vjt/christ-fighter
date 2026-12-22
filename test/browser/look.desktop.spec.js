@@ -16,3 +16,8 @@ for (const [who, name, size, some] of [['bue', 'large', LARGE, Object.keys(LOOKS
   for (const id of some) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${who}-${name}-${id}-${facing > 0 ? 'r' : 'l'}`); }
   expect(errors).toEqual([]);
 });
+for (const who of ['bue', 'asinello']) for (const facing of [1, -1]) test(`oxwin ${who} ${facing}`, async ({ page }) => {
+  test.setTimeout(300_000); await page.setViewportSize(LARGE); const errors = await open(page, who);
+  for (const tick of [26, 42]) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...hit('glory', tick), facing }); await shot(page, `look-${who}-win-${tick}-${facing > 0 ? 'r' : 'l'}`); }
+  expect(errors).toEqual([]);
+});
