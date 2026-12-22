@@ -108,7 +108,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
         const [L, T, R, B] = p.box ?? [], img = pictures[p.picture];
         const b = { l: Math.max(l, L ?? -Infinity), r: Math.min(r, R ?? Infinity), t: Math.max(floor ? FAR : top, T ?? -Infinity), b: Math.min(Math.max(low, FAR + 1), B ?? Infinity) };
         if (!(b.r > b.l && b.b > b.t)) { p.cut = null; p.cv.width = p.cv.height = 0; continue; } // none of it is ever seen on this screen
-        const k = sharp(img, R - L);
+        const k = p.k = sharp(img, R - L);
         p.cut = b;
         p.cv.width = Math.ceil((b.r - b.l) * k); p.cv.height = Math.ceil((b.b - b.t) * k);
         const g = p.cv.getContext('2d', { alpha: p.clear });
@@ -116,15 +116,17 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
         if (img) g.drawImage(img, L, T, R - L, B - T); else p.paint(g, b, dice(p.seed));
       }
       nearer = planes.some((p) => p.front && p.cut);
-      // The lamps that hang, each a small picture of its own. At rest it falls on the pixels of what it hangs before, as if it were painted there.
-      const { box: [L, T, R, B] = [], paint } = place.lamp, img = pictures[place.lamp.picture], k = sharp(img, R - L), wall = planes.findLast((p) => p.cut && p.far === BACK)?.cut;
-      const onto = (v, from) => (from === undefined ? v : from + Math.floor((v - from) * k) / k);
+      // The lamps that hang, each a small picture of its own. At rest it is as if it were painted on what it hangs before: so it is made of the pixels of that plane, which begin
+      // where the plane does and are as large as the plane is drawn, a little less than they were painted.
+      const { box: [L, T, R, B] = [], paint } = place.lamp, img = pictures[place.lamp.picture], k = sharp(img, R - L), wall = planes.findLast((p) => p.cut && p.far === BACK && p.k === k);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
-        const s = hung[i], [x, y] = hook; s.x = onto(x + L, wall?.l) - x; s.y = onto(y + T, wall?.t) - y;
-        s.cv.width = Math.ceil((R - s.x) * k); s.cv.height = Math.ceil((B - s.y) * k); s.w = s.cv.width / k; s.h = s.cv.height / k;
+        const s = hung[i], [x, y] = hook, [l, t] = wall ? [wall.cut.l, wall.cut.t] : [x + L, y + T], [px, py] = wall ? [(wall.cut.r - l) / wall.cv.width, (wall.cut.b - t) / wall.cv.height] : [1 / k, 1 / k];
+        const col = Math.floor((x + L - l) * k), row = Math.floor((y + T - t) * k);
+        s.cv.width = Math.ceil((x + R - l) * k) - col; s.cv.height = Math.ceil((y + B - t) * k) - row;
+        s.x = l + col * px - x; s.y = t + row * py - y; s.w = s.cv.width * px; s.h = s.cv.height * py;
         const g = s.cv.getContext('2d');
-        g.setTransform(k, 0, 0, k, -s.x * k, -s.y * k);
+        g.setTransform(k, 0, 0, k, (x - l) * k - col, (y - t) * k - row);
         if (img) g.drawImage(img, L, T, R - L, B - T); else paint(g);
       });
       dark.width = 192; dark.height = 108; // smooth: it can be small
