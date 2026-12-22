@@ -74,7 +74,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     choose(state); let back = ctx; // what is behind the bodies
     if (figures !== painted) { ctx.clearRect(0, 0, cssW, cssH); back = under.getContext('2d'); }
     // the scene is seen by the camera, and it shakes; the HUD and the buttons do not
-    const placed = inCroce.cast(state), { dx, dy } = effects.shake(state.tick);
+    const placed = inCroce.cast(state), { dx, dy } = impact.shake(state);
     sight = camera.follow(state, placed);
     const scene = { ...sight, offX: sight.offX + dx * sight.scale, offY: sight.offY + dy * sight.scale };
     stage.draw(back, scene, state);

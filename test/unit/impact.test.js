@@ -6,13 +6,13 @@ import { createImpact } from '../../src/render/impact.js';
 import { getChar } from '../../src/data/roster.js';
 import { newFight, place } from '../helpers/sim.js';
 
-// Plays `inputs` (what fighter 0 presses, or [his, the other's]) and gives what is seen at every tick: how far from his place each one is drawn, the colour over each.
+// Plays `inputs` (what fighter 0 presses, or [his, the other's]) and gives what is seen at every tick: the shake of the stage, how far from his place each one is drawn, the colour over each.
 function play(im, s, inputs, other = 0) {
   return inputs.map((bits) => {
     step(s, Array.isArray(bits) ? bits : [bits, other]);
     for (const e of s.events) im.note(e, s);
-    const shown = im.struck(s, s.fighters);
-    return { off: shown.map((f, i) => f.x - s.fighters[i].x), flash: shown.map((f) => im.flash(f)), events: s.events.map((e) => e.type) };
+    const { dx, dy } = im.shake(s), shown = im.struck(s, s.fighters);
+    return { dx, dy, off: shown.map((f, i) => f.x - s.fighters[i].x), flash: shown.map((f) => im.flash(f)), events: s.events.map((e) => e.type) };
   });
 }
 const press = (bit, n = 40) => [bit, ...Array(n).fill(0)];
@@ -21,6 +21,7 @@ const from = (seen, what = 'hit') => seen.slice(seen.findIndex((x) => x.events.i
 const fx = (id) => getChar(id).skin.fx, H = getChar('babbo').moves.H.hitstop;
 const full = () => { const s = near(); s.fighters[0].meter = 1000; return s; };
 const dying = () => { const s = near({ chars: ['babbo', 'giuseppe'] }); s.fighters[1].hp = 5; return s; };
+const top = (seen, k = 'dx') => Math.max(...seen.map((x) => Math.abs(x[k])));
 
 test('who is hit trembles along the blow as long as the game stands still for it, less at each tick; who hits does not', () => {
   const seen = from(play(createImpact(), near(), press(IN.HEAVY))), off = seen.slice(0, H).map((x) => x.off[1]);
@@ -66,4 +67,34 @@ test('a blow leaves nothing behind, a new match starts clean, and no body is mad
   assert.equal(im.struck(t, t.fighters), shown); assert.equal(im.struck(t, t.fighters)[1], shown[1]);
   assert.deepEqual(Object.keys(shown[1]), Object.keys(t.fighters[1])); assert.equal(t.fighters[1].x, Math.round(t.fighters[1].x), 'the match is not touched');
   const n = near(); assert.equal(im.struck(n, n.fighters), n.fighters); assert.equal(im.flash(n.fighters[1]), null);
+});
+
+test('the stage is pushed the way the blow went, more for a harder one; a quick blow leaves it still', () => {
+  const jab = play(createImpact(), near(), press(IN.LIGHT)), heavy = play(createImpact(), near(), press(IN.HEAVY));
+  const sup = play(createImpact(), full(), press(IN.SUPER, 80)), last = play(createImpact(), dying(), press(IN.HEAVY));
+  assert.equal(top(jab), 0); assert.ok(from(jab).length > 1);
+  assert.deepEqual([heavy, sup, last].map((seen) => from(seen)[0].dx), [6, 12, 14], 'to the right, at once; the blow that ends the round is the hardest');
+  assert.deepEqual([top(heavy), top(heavy, 'dy'), top(sup)], [6, 0, 12]);
+  assert.ok(from(heavy)[1].dx < 0, 'and it swings back');
+  assert.equal(from(play(createImpact(), near(), press(IN.HEAVY).map((b) => [0, b])))[0].dx, -6, 'from the other side');
+});
+test('whoever steps on the nail shakes the stage too', () => {
+  const im = createImpact(), s = place(newFight({ chars: ['giuseppe', 'babbo'] }), 400, 600);
+  assert.equal(top(play(im, s, press(IN.SPECIAL | IN.LEFT, 40))), 0); // it is on the floor
+  s.fighters[1].x = s.hazards[0].x + 20;
+  assert.equal(top(play(im, s, [0, 0, 0, 0])), 7);
+});
+test('a body that comes down on the floor shakes the stage up and down, by its weight; who lands on his feet does not', () => {
+  const thrown = play(createImpact(), place(newFight(), 400, 470), press(IN.LIGHT | IN.LOW_LIGHT, 80)), fall = from(thrown, 'land');
+  assert.equal(top(thrown), 0, 'the throw itself: nothing, he is in the hands of the other'); assert.deepEqual([fall[0].dx, fall[0].dy], [0, 6]); assert.ok(fall[1].dy < 0);
+  assert.equal(from(play(createImpact(), dying(), press(IN.HEAVY)), 'land')[0].dy, 6 * getChar('giuseppe').skin.bulk);
+  const jump = play(createImpact(), place(newFight(), 300, 800), press(IN.UP, 60));
+  assert.ok(jump.some((x) => x.events.includes('land'))); assert.equal(top(jump, 'dy'), 0);
+});
+test('the stage is still behind a guard and for who asked for less motion; a shake leaves nothing behind, a new match starts clean, and nothing is made in a frame', () => {
+  assert.equal(top(play(createImpact(), near(), press(IN.HEAVY), IN.RIGHT)), 0);
+  const calm = play(createImpact({ calm: () => true }), dying(), press(IN.HEAVY)); assert.deepEqual([top(calm), top(calm, 'dy')], [0, 0]);
+  const im = createImpact(), s = near(); play(im, s, press(IN.HEAVY, 100)); assert.deepEqual(im.shake(s), { dx: 0, dy: 0 });
+  const t = near(); play(im, t, press(IN.HEAVY, 9)); assert.notEqual(im.shake(t).dx, 0); assert.equal(im.shake(t), im.shake(t));
+  assert.deepEqual(im.shake(near()), { dx: 0, dy: 0 });
 });

@@ -145,7 +145,7 @@ function lantern(view, name) {
 }
 // The whole picture of the game.
 function picture() {
-  const { dx, dy } = effects.shake(state.tick), view = camera.view(), scale = view.scale, scene3 = scene, seen = gestures.view();
+  const { dx, dy } = impact.shake(state), view = camera.view(), scale = view.scale, scene3 = scene, seen = gestures.view();
   view.offX += dx * scale; view.offY += dy * scale;
   base.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(base, view, state); effects.drawFloor(base, view, state.tick);
   const lamps = stage.lamps();
