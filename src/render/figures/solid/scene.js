@@ -5,7 +5,7 @@ import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
 import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
-import { createSprings } from './springs.js';
+import { createSprings, measureSprings } from './springs.js';
 import { createThings } from './things.js';
 import {
   cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, Group, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
@@ -80,6 +80,13 @@ $&`);
   return m;
 }
 
+// What the springs read from the mesh of a model: once for each model, however many fight with it. Asked when the model has come, it is not read in the first
+// frame of a fight. It is read from a copy that stands as a fighter does: the model is left as it came. `look`: what is his own (models/).
+const read = new WeakMap();
+export function readModel(model, look) {
+  if (!read.has(model)) read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look));
+  return read.get(model);
+}
 // `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say.
 export async function loadModel(url, got = () => {}) {
   const answer = await fetch(url); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
@@ -118,7 +125,7 @@ export function createScene(canvas) {
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
       if (o.skeleton) own.push(o.skeleton);
     });
-    const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet);
+    const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet, readModel(model, look));
     const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
     scene.add(puppet.root); const things = createThings(scene, puppet), copies = [];
     // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. Each is made when it is first needed.

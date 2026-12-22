@@ -11,18 +11,19 @@ const QUIET = 10 * 60, RUNS = 3 * 60; // ticks of the clock: without a blow, and
 // Before the fight, on the page that comes first.
 export const meeting = ([a, b]) => ({ say: ['brothers', `name_${a}`, 'versus', `name_${b}`], waits: true });
 
-// The end of the match. One player: it is said to him. None or two: it is said of the winner. A last round won without a scratch is said too.
+// The end of the match. One player: it is said to him. None or two: it is said of the winner. A last round won without a scratch is said too: between two people in place of the leave he takes.
 function verdict({ result: { winner }, config: { cpu }, fighters }) {
   if (winner === null) return ['go'];
-  const { charId, hp } = fighters[winner], men = [0, 1].filter((i) => !cpu[i]), clean = hp === getChar(charId).stats.hp ? ['perfect'] : [];
-  return men.length === 1 ? [men[0] === winner ? 'you_win' : 'you_lose', ...clean] : ['has_won', `name_${charId}`, ...clean, 'go'];
+  const { charId, hp } = fighters[winner], men = [0, 1].filter((i) => !cpu[i]), clean = hp === getChar(charId).stats.hp;
+  return men.length === 1 ? [men[0] === winner ? 'you_win' : 'you_lose', ...(clean ? ['perfect'] : [])] : ['has_won', `name_${charId}`, clean ? 'perfect' : 'go'];
 }
 
 export function lineOf(state) {
   const { phase, phaseTicks, events, wins, round, timer } = state, find = (type) => events.find((e) => e.type === type), end = find('roundEnd');
   if (find('round')) return { say: [wins[0] === 1 && wins[1] === 1 ? 'round_final' : `round_${round}`] };
   if (phase === 'intro' && phaseTicks === GO) return { say: ['fight'] };
-  if (end) return end.winner === null ? { say: ['draw'] } : find('ko') ? { say: ['ko'], last: true } : null;
+  if (find('fall')) return state.roundWinner === null ? { say: ['draw'] } : { say: ['ko'], last: true }; // with the word, not with the blow (cues.js)
+  if (end && !find('ko')) return end.winner === null ? { say: ['draw'] } : null;
   if (phase === 'fight' && timer === TEN) return { say: ['warn_time'], waits: true };
   if (phase === 'finish' && phaseTicks === 0) return { say: ['finish'] };
   return find('matchEnd') ? { say: verdict(state), waits: true } : null;

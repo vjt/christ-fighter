@@ -11,7 +11,19 @@ export const VOICES = {
     strong: { babbo_taunt: 66 },
     hurt: { babbo_ouch: 92 },
     win: { babbo_win: 150 },
-    moves: { regalo: { babbo_sp_neutral: 44 }, slitta: { babbo_sp_forward: 50 }, camino: { babbo_sp_up: 66 } },
+    moves: { regalo: { babbo_sp_neutral: 44 }, slitta: { babbo_sp_forward: 50 }, camino: { babbo_sp_up: 66 }, comignolo: { babbo_sp_back: 58 } },
+  },
+  gesu: {
+    attackLight: { gesu_atk_light_1: 21, gesu_atk_light_2: 23 },
+    attackHeavy: { gesu_atk_heavy_1: 42, gesu_atk_heavy_2: 42 },
+    painLight: { gesu_hurt_light_1: 24, gesu_hurt_light_2: 22 },
+    painHeavy: { gesu_hurt_heavy_1: 33, gesu_hurt_heavy_2: 33 },
+    ko: { gesu_ko: 81 },
+    super: { gesu_super: 59 },
+    strong: { gesu_taunt: 48 },
+    hurt: { gesu_ouch: 93 },
+    win: { gesu_win: 109 },
+    moves: { pesce: { gesu_sp_neutral: 50 }, acque: { gesu_sp_forward: 63 }, ascensione: { gesu_sp_up: 55 }, moltiplica: { gesu_sp_back: 45 } },
   },
   giuseppe: {
     attackLight: { giuseppe_atk_light_1: 16, giuseppe_atk_light_2: 16 },
@@ -63,4 +75,4 @@ export const VOICES = {
   },
 };
 // The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
-export const HERALD = {};
+export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 75, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116 };

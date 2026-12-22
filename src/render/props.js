@@ -308,7 +308,7 @@ function drawSteam(ctx, view, z, color, { from, calm }) {
 }
 
 // Her venom: a drop that shines, thick in front, drawn out behind, with two smaller ones after it.
-const VENOM = '#6dff8f';
+export const VENOM = '#b06cf0'; // the drop that poisons, and those that rise from who is poisoned (effects.js)
 function drawSpit(ctx, view, p) {
   const c = worldToScreen(view, p.x, p.y + p.h / 2), k = view.scale, dir = Math.sign(p.vx), r = p.h * 0.6, wave = Math.sin(p.life * 0.8);
   ctx.save();
@@ -317,7 +317,7 @@ function drawSpit(ctx, view, p) {
   glow.addColorStop(0, `${VENOM}99`); glow.addColorStop(1, `${VENOM}00`);
   ctx.fillStyle = glow; ctx.fillRect(-3 * r, -3 * r, 6 * r, 6 * r);
   for (const [x, size] of [[-44, 0.3], [-58, 0.2]]) { ctx.fillStyle = VENOM; ctx.beginPath(); ctx.arc(x, 3 * wave * size * 8, r * size, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = shades(ctx, 0, -r, 0, r, [[0, '#e9ffd9'], [0.45, VENOM], [1, '#157a3a']]);
+  ctx.fillStyle = shades(ctx, 0, -r, 0, r, [[0, '#ecdcff'], [0.45, VENOM], [1, '#4b1f7a']]);
   ctx.beginPath(); ctx.moveTo(-36, 3 * wave); ctx.quadraticCurveTo(-12, -r, 4, -r); ctx.arc(4, 0, r, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-12, r, -36, 3 * wave); ctx.fill();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.9)'; ctx.beginPath(); ctx.ellipse(7, -0.4 * r, 0.32 * r, 0.2 * r, -0.4, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
