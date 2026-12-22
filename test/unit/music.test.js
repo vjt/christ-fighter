@@ -46,7 +46,7 @@ test('SUONO goes round three values and is found again; who had yes or no still 
 test('without a piece and without voices nothing is asked for but the effects, and they are played as before', async () => {
   const env = browser(), { sound, s } = await fight(env, { music: {}, voices: {} }); sound.hear(more(s, swing('regalo'), hit('L1'), { type: 'ko', loser: 1 }, { type: 'superflash', idx: 0 }));
   assert.deepEqual(env.asked.sort(), Object.values(SOUNDS).flatMap(Object.keys).sort()); assert.equal(sound.now.music, null);
-  assert.deepEqual(spoken(env), []); assert.equal(env.played.length, 3); // a special that starts makes no sound of its own
+  assert.deepEqual(spoken(env), []); assert.deepEqual(env.names().map((n) => n.replace(/_[ab\d]$/, '')).sort(), ['hit_light', 'ko', 'superflash', 'swing_heavy']);
 });
 test('the voices of the two who fight are asked for when the fight runs, and the music after them; nothing of it before', async () => {
   let let_go; const gate = new Promise((r) => { let_go = r; }), env = browser(); env.slow = (n) => (n.startsWith('gesu') ? gate : null);
