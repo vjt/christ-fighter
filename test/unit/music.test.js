@@ -42,7 +42,7 @@ test('SUONO goes round three values and is found again; who had yes or no still 
 test('without a piece and without voices nothing is asked for but the effects, and they are played as before', async () => {
   const env = browser(), { sound, s } = await fight(env, { music: {}, voices: {} }); sound.hear(more(s, swing('regalo'), hit('L1'), { type: 'ko', loser: 1 }, { type: 'superflash', idx: 0 }));
   assert.deepEqual(env.asked.sort(), Object.values(SOUNDS).flatMap(Object.keys).sort()); assert.equal(sound.now.music, null);
-  assert.deepEqual(spoken(env), []); assert.equal(env.played.length, 4);
+  assert.deepEqual(spoken(env), []); assert.equal(env.played.length, 3); // a special that starts makes no sound of its own
 });
 test('the voices of the two who fight are asked for when the fight runs, and the music after them; nothing of it before', async () => {
   let let_go; const gate = new Promise((r) => { let_go = r; }), env = browser(); env.slow = (n) => (n.startsWith('gesu') ? gate : null);
@@ -98,7 +98,7 @@ test('one voice at a time for each: a phrase interrupts a cry, a cry never inter
   const env = browser(), { sound, s } = await fight(env), says = (t, ...events) => { env.now = t; const n = spoken(env).length; sound.hear({ ...more(s, ...events), result: { winner: 0 } }); return spoken(env).slice(n).map((x) => x.replace(/_\d$/, '')); };
   assert.deepEqual(says(1, swing('H')), ['babbo_attack']); const cry = env.played.at(-1).node; assert.deepEqual(says(1.2, swing('H')), [], 'he is still crying'); assert.deepEqual(says(1.3, swing('regalo')), ['babbo_regalo']); assert.ok(Math.abs(cry.stopped - 1.33) < 1e-9);
   assert.deepEqual([1.4, 1.5].map((t) => cry.to.gain.at(t)), [0, 0]); assert.deepEqual(says(1.5, swing('H'), hit('H', { attacker: 1, defender: 0 })), []); assert.deepEqual(says(1.6, swing('H', 1)), ['gesu_attack']);
-  assert.deepEqual(says(1.7, { type: 'superflash', idx: 0 }), ['babbo_super']); assert.deepEqual(says(1.8, swing('slitta'), hit('L3', { combo: 3 })), []); assert.deepEqual(says(1.9, { type: 'ko', loser: 0 }), ['babbo_ko']); assert.deepEqual(says(2, { type: 'matchEnd' }), []);
+  assert.deepEqual(says(1.7, { type: 'superflash', idx: 0 }), ['babbo_super']); assert.deepEqual(says(1.8, swing('slitta'), hit('L3', { combo: 3 })), ['gesu_pain'], 'his are not said, and pain is worth more than an attack'); assert.deepEqual(says(1.9, { type: 'ko', loser: 0 }), ['babbo_ko']); assert.deepEqual(says(2, { type: 'matchEnd' }), []);
   assert.deepEqual(says(5, swing('H')), ['babbo_attack'], 'he is done'); assert.ok(Object.keys(WORTH).every((k) => k === 'moves' || k in CAST.babbo) && [...SPEAKS].every((k) => k in WORTH));
 });
 test('about one quick blow in three has a cry, from the dice of the player: the match is only read', async () => {
@@ -125,7 +125,7 @@ test('whole matches of all of them with everything on: no error, one voice at a 
     const env = browser(), chars = [a, ROSTER_ORDER[(i + 1) % 6]], s = createMatch({ chars, cpu: ['parroco', 'parroco'], seed: 5 + i }), sound = make(env); sound.load(); sound.touch(); sound.scene('fight'); const ends = {};
     for (let t = 0; t < 30000 && !s.result; t++) {
       env.now = t / 60; step(s, [0, 1].map((k) => cpuInput(s, k))); const n = env.played.length; sound.hear(s); if (t < 3) { await settle(); await settle(); }
-      for (const { name, node } of env.played.slice(n)) { const who = name.split('_')[0]; if (!chars.includes(who)) continue; assert.ok(!(ends[who]?.end > env.now) || ends[who].node.stopped <= env.now + 0.031, `${name} at ${env.now}`); ends[who] = { end: env.now + 93 / SECOND, node }; }
+      for (const { name, node, rate } of env.played.slice(n)) { const who = name.split('_')[0]; if (!chars.includes(who)) continue; assert.ok(!(ends[who]?.end > env.now) || ends[who].node.stopped <= env.now + 0.031, `${name} at ${env.now}`); ends[who] = { end: env.now + 93 / SECOND / rate, node }; }
     }
     assert.ok(s.result, a); assert.equal(tunes(env).length, 1); const said = spoken(env); assert.ok(chars.every((id) => said.some((n) => n.startsWith(id))), said.join()); assert.ok(said.length > 10);
   }
