@@ -6,11 +6,11 @@ import { createPuppet, guardOf, nailsOf } from '../../src/render/figures/solid/p
 import { followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings, measureSprings } from '../../src/render/figures/solid/springs.js';
 import { createSkirt } from '../../src/render/figures/solid/skirt.js';
-import { Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
+import { Bone, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
 import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
-import { getChar } from '../../src/data/roster.js';
+import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { CROSS, HELD, tipOfTool } from '../../src/render/props.js';
 import { castOf } from '../../src/render/figures/cast.js';
@@ -289,6 +289,40 @@ test('a character without a belly, a beard and a hat, with hair and a cut in his
   for (const id of ['hem_3', 'hem_4', 'hem_6', 'hem_7']) assert.equal(tries[id], (tries.hem_1 * 2) / 3, id);
   for (const id of ['hem_2', 'hem_5', 'hem_8']) assert.equal(tries[id], tries.hem_1, id);
   hangsRight(a, scene, c);
+});
+
+// Bones that take less of the turn of an upper arm round its own line. No file has them yet: here they are hung on Babbo, who takes the poses and the moves of all.
+test('twist bones: the first takes no turn of the upper arm round its line, the second half of it, nothing jumps, and no other bone is touched', async () => {
+  const look = MODELS.babbo, bare = await loadBare('assets/models/babbo.glb'), model = await loadBare('assets/models/babbo.glb'), all = {}; model.traverse((o) => { all[o.name] = o; });
+  for (const s of ['F', 'B']) for (const i of [1, 2]) { const b = new Bone(); b.name = `twist${s}_${i}`; all[`arm${s}_u`].add(b); }
+  const plain = createPuppet(bare, look), twisted = createPuppet(model, look), { bones } = twisted, legs = bonesOf(getChar('babbo'), rigOf(getChar('babbo')).poses.idle, 1, 0); // the serpent has none
+  const inTrunk = () => bones.torso.getWorldQuaternion(new Quaternion()).invert(), from = (id) => inTrunk().multiply(bones[id].getWorldQuaternion(new Quaternion()));
+  const at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld), way = (s) => at(`arm${s}_l`).sub(at(`arm${s}_u`)).normalize().applyQuaternion(inTrunk());
+  const arc = (a, b) => new Quaternion().setFromUnitVectors(a, b), rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.93 : -0.93, -0.36, 0.09).normalize(); return [s, { home, swung: arc(way(s), home), arm: from(`arm${s}_u`).invert() }]; }));
+  const pose = (segs, p, facing, how) => { const whole = [...new Map([...legs, ...segs].map((b) => [b.id, b])).values()]; for (const one of [plain, twisted]) one.pose(whole, p, (p.flip ? -1 : 1) * facing, how); };
+  // how far each of the three turns round the line, from the arm that has only swung, from rest over `home`, to where it points
+  const check = (where) => ['F', 'B'].map((s) => {
+    const line = way(s), swung = arc(rest[s].home, line).multiply(rest[s].swung).invert();
+    const [arm, none, half] = [`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => { const q = from(id).multiply(rest[s].arm).multiply(swung); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); return 2 * Math.atan2(line.dot(q), q.w); });
+    assert.ok(Math.abs(none) < 1e-4, `${where}: twist${s}_1 turns by ${none}`);
+    assert.ok(Math.abs(half - Math.sign(arm) * Math.min(Math.abs(arm) / 2, Math.PI - Math.abs(arm))) < 1e-4, `${where}: twist${s}_2 turns by ${half}, the arm by ${arm}`);
+    return { arm, half };
+  });
+  const same = (where) => { for (const [id, b] of Object.entries(plain.bones)) if (b.isBone) assert.deepEqual(bones[id].matrixWorld.elements, b.matrixWorld.elements, `${where}: ${id}`); };
+  for (const c of Object.values(ROSTER)) for (const facing of [1, -1]) {
+    for (const [name, p] of Object.entries(rigOf(c).poses)) for (const held of [null, ...Object.keys(look.holds)]) {
+      const where = `${c.id}, ${name}, facing ${facing}, ${held}`; pose(bonesOf(c, p, 1, 0), p, facing, { cut: true, held, ticks: 60 }); check(where); same(where);
+    }
+    for (const [id, m] of Object.entries(c.moves)) {
+      const s = place(newFight({ chars: [c.id, c.id] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion(); let last = null;
+      for (let i = 0; i < 70; i++) {
+        if (i === 10) Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+        run(s, 1); const p = motion.pose(s, f, c), where = `${c.id}, ${id}, facing ${facing}, tick ${i}`; pose(bonesOf(c, p, 1, f.y), p, f.facing, { cut: f.action !== 'idle', held: guardOf(f.action) });
+        const now = check(where), apart = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 2 * Math.PI - d); }; same(where);
+        last?.forEach((was, k) => assert.ok(apart(now[k].half, was.half) < apart(now[k].arm, was.arm) + 1e-4, `${where}: the half goes from ${was.half} to ${now[k].half}, the arm from ${was.arm} to ${now[k].arm}`)); last = now;
+      }
+    }
+  }
 });
 
 // San Giuseppe, before his file is there: his poses and his tools with the body of Babbo.
