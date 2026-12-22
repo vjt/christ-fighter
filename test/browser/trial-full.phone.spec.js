@@ -44,7 +44,7 @@ test.describe('at the density of a phone', () => {
     for (const [name, after] of [['air', 7], ['fall', 14], ['floor', 55]]) {
       await page.evaluate((after) => { // time stands still `after` ticks from the blow; the same blow every time, or the dice are not the same
         const t = window.__trial, s = t.state, at = (n) => Object.defineProperty(s, 'tick', { get: () => n, set() {}, configurable: true, enumerable: true });
-        at(9000); t.effects.watch(s); at(10000); t.effects.watch(s);
+        at(20000); t.effects.watch(s); at(10000); // whatever was there is gone by then
         t.effects.add({ type: 'hit', attacker: 0, defender: 1, move: 'H', damage: 90, x: 500, y: 130, blocked: false }, s); at(10000 + after);
       }, after);
       await page.waitForTimeout(700); expect(await page.evaluate(() => window.__trial.effects.count('blood'))).toBe(9);
