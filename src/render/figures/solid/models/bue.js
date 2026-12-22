@@ -6,8 +6,8 @@ export const bue = {
   file: 'bue.glb',
   dye: { own: '#865335', other: '#8d99ad' }, // the whole hide: his double is grey
   shown: 27, waist: 50,
-  // shoulders wider than those of the drawing, as Babbo's; the fists stay out of his muzzle and his breast, crouched too
-  holds: { guard: { bent: 0.7, lower: 14 }, cover: { bent: 0.65, lower: 12 }, hurt: { bent: 0.6, lower: 0 } },
+  // shoulders wider than those of the drawing, as Babbo's; the fists stay out of his muzzle, crouched too, and in the block both are at his chin
+  holds: { guard: { bent: 0.7, lower: 14 }, cover: { bent: 0.5, lower: -4 }, hurt: { bent: 0.6, lower: 0 } },
   chains: {
     belly: { bones: ['belly'], from: 'torso', body: true, clear: [], rods: [{ period: 21, damping: 0.28, follow: 1, limit: 7 }] },
     earF: { bones: ['earF_1'], ...EAR }, earB: { bones: ['earB_1'], ...EAR },
