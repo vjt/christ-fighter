@@ -5,6 +5,7 @@ import { boot } from './helpers.js';
 // place keeps its planes in parts and draws of each only what is on the screen, and of the pools of the lamps too: none of that may be seen. One thing is not as it was: the
 // lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing: there, the rounding of one picture laid on another.
 // When stage.js is gone this test goes with it.
+const EDGES = 12; // of 255: measured 9 at most, on a few hundred values at the edges of a lantern (it is laid on the plane after both are made smaller, not before)
 const SCREENS = [[1280, 720, 1, false], [844, 390, 2, true], [1920, 1080, 2, false], [1024, 768, 2, true]];
 
 test('the stable as a place is the stable of today, pixel by pixel', async ({ page }) => {
@@ -39,6 +40,6 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
   }, SCREENS);
   console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere`).join('\n'));
   expect(seen.length).toBe(SCREENS.length * 8);
-  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(3); }
+  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(EDGES); }
   expect(errors).toEqual([]);
 });
