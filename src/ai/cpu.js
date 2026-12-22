@@ -134,7 +134,7 @@ export function cpuInput(state, idx) {
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
   if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, room: 0, busy: false };
-  const ai = f.ai, plan = PLANS[f.charId];
+  const ai = f.ai, plan = T.width ? { ...PLANS[f.charId], melee: PLANS[f.charId].melee + Math.floor((getChar(state.fighters[1 - idx].charId).stats.w - T.width) / 2) } : PLANS[f.charId];
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
 
