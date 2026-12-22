@@ -28,7 +28,7 @@ test('the words on the glass, on every screen', async ({ page }) => {
   for (const { w, h } of VIEWPORTS) { await page.setViewportSize({ width: w, height: h }); await page.getByRole('button', { name: 'COMANDI' }).tap(); await expect(page.locator('.guide.touch')).toBeVisible(); await readable(page, `guide-touch-${w}x${h}`); await page.getByRole('button', { name: 'INDIETRO' }).tap(); }
 });
 for (const [w, h] of [[568, 320], [844, 390]]) test(`the cards of the six on ${w}x${h}: who he is, and one tap farther his moves`, async ({ page }) => {
-  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3,cpu=off'); await page.waitForFunction(() => window.__sb.artReady); await page.getByRole('button', TITLE).tap();
+  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3'); await page.waitForFunction(() => window.__sb.artReady); await page.getByRole('button', TITLE).tap();
   for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
     const tag = name.split(/[ ’]/).at(-1), turn = (n) => page.locator('.about').getByRole('button', { name: n, exact: true }).tap();
     await page.getByRole('button', { name, exact: true }).tap(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, `select-with-card-${w}`); }

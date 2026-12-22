@@ -23,7 +23,7 @@ for (const [w, h] of [[1024, 600], [844, 390], [568, 320]]) for (const way of ['
 });
 
 test('the cards of the six with the keys: all of it on one page', async ({ page }) => {
-  const { errors } = await boot(page, 'seed=3,cpu=off'); await page.waitForFunction(() => window.__sb.artReady); await page.keyboard.press('Enter');
+  const { errors } = await boot(page, 'seed=3'); await page.waitForFunction(() => window.__sb.artReady); await page.keyboard.press('Enter');
   for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
     await page.getByRole('button', { name, exact: true }).click(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, 'select-with-card'); }
     await page.getByRole('button', { name: 'MOSSE', exact: true }).click(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeVisible();

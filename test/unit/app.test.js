@@ -60,6 +60,16 @@ test('Enter presses what has the focus, once however long it is held', async () 
   assert.equal(focus(e), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); // the main button again
 });
 
+test('in the row of the faces who has the focus is chosen, with the keys and with the pad; up and down leave the row, and one comes back on him', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), who = () => e.doc.activeElement.getAttribute('aria-label'), chosen = () => e.sb.game.config.chars[0];
+  const push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
+  e.frame(2); e.key('Enter'); while (focus(e) !== 'MOSSE') e.key('ArrowUp');
+  e.key('ArrowUp'); assert.deepEqual([who(), chosen()], ['BABBO NATALE', 'babbo'], 'on who is chosen, not on the last of the row');
+  e.key('ArrowRight'); assert.deepEqual([who(), chosen()], ['GESÙ', 'gesu']); push1(15); assert.deepEqual([who(), chosen()], ['SAN GIUSEPPE', 'giuseppe']); push1(14); assert.deepEqual([who(), chosen()], ['GESÙ', 'gesu']);
+  push1(13); assert.deepEqual([focus(e), chosen()], ['MOSSE', 'gesu']); push1(12); assert.equal(who(), 'GESÙ'); e.key('ArrowUp'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu']);
+  e.key('ArrowDown'); assert.equal(who(), 'GESÙ'); e.key('Enter'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu'], 'and he goes on');
+});
+
 test('the pad chooses too: one step each time it is pushed', async () => {
   const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] });
   e.frame(2); e.key('Enter'); e.frame(2); assert.equal(focus(e), 'SFIDA');

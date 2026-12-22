@@ -185,9 +185,15 @@ measure();
 const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
 function wayOn() { return ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
 const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
-function moveFocus(d) {
-  const btns = buttons();
-  if (btns.length) btns[(btns.indexOf(document.activeElement) + d + btns.length) % btns.length].focus();
+// One button on or back. In the row of the faces, who has the focus is chosen: one comes in on him, and goes out with up and down (`across`).
+function moveFocus(d, across) {
+  const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
+  if (!all.length) return;
+  const faces = all.filter((b) => b.dataset.tile), inside = faces.includes(all[at]);
+  let to = next(inside && across ? all.indexOf(faces.at(d > 0 ? -1 : 0)) : at);
+  if (!inside && faces.includes(all[to])) to = all.indexOf(faces.find((b) => b.getAttribute('aria-pressed') === 'true'));
+  all[to].focus();
+  if (inside && faces.includes(all[to])) { all[to].click(); buttons()[to].focus(); } // the page is made again
 }
 
 // Keyboard: Enter presses the button that has the focus, once each time; arrows move it, Esc / P pause and resume.
@@ -207,7 +213,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) pressFocused();
   } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
     e.preventDefault();
-    moveFocus((e.code === 'ArrowLeft' || e.code === 'ArrowUp') ? -1 : 1);
+    moveFocus((e.code === 'ArrowLeft' || e.code === 'ArrowUp') ? -1 : 1, e.code === 'ArrowUp' || e.code === 'ArrowDown');
   }
 });
 
@@ -268,7 +274,7 @@ function onFrame() {
     turned = false; const r = gamepad.poll(), dirs = r.held & ~padHeld;
     padHeld = r.held;
     const start = gamepad.takePause(), page = here();
-    if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1);
+    if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1, !!(dirs & (IN.UP | IN.DOWN)));
     if (turned || !(start || r.pulses)) { /* the page is another one now, or nothing is pressed */ }
     else if (page.any) page.any(app());
     else if (start && page.start) page.start(app());

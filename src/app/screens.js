@@ -31,7 +31,7 @@ function grid(chosen, onPick, open) {
   for (const id of ROSTER_ORDER) {
     const b = button('', () => onPick(id), 'tile');
     b.setAttribute('aria-label', T.chars[id].name);
-    b.setAttribute('aria-pressed', String(id === chosen));
+    b.setAttribute('aria-pressed', String(id === chosen)); b.dataset.tile = id;
     b.append(face(id)); tiles.append(b);
   }
   return [tiles, plate(chosen, open)];
