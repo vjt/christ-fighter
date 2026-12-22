@@ -26,9 +26,10 @@ const SAYS = {
   hit(e, state) {
     if (e.blocked || e.armored) return [];
     const f = state.fighters[e.defender], low = LOW * getChar(f.charId).stats.hp, fell = f.hp < low && f.hp + e.damage >= low;
+    if (state.events.some((x) => x.type === 'ko' && x.loser === e.defender)) return []; // the last blow: nobody speaks until he falls
     return [fell ? { idx: e.defender, what: 'hurt' } : cry(e.defender, 'pain', moveOf(state, e.attacker, e.move)), ...(e.combo === GOOD ? [{ idx: e.attacker, what: 'strong' }] : [])];
   },
-  ko: (e) => [{ idx: e.loser, what: 'ko' }],
+  fall: (e) => [{ idx: e.loser, what: 'ko' }], // when he flies, not with the blow (cues.js)
   matchEnd: (e, { result }) => (result.winner === null ? [] : [{ idx: result.winner, what: 'win' }]),
 };
 

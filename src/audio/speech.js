@@ -59,6 +59,8 @@ export function createSpeech({ keep, pick, play, cut, roll, loosely, duck, mouth
       const now = time(), due = lineOf(state), line = eye(state, due || speaking.some((v) => v?.speaks && v.end > now)) ?? due, words = line?.say.join();
       if (line && words !== uttered) { uttered = words; tell(line); } // the clock may stand still for some ticks
     },
+    // The last blow: who is speaking is held back, and for him nothing is turned down any more.
+    hold(much, soon) { for (const v of speaking) if (v?.end > time()) { v.volume.gain.setTargetAtTime(much, time(), soon); v.speaks = false; } lower(); },
     // Who is speaking stops, and the rest is no longer turned down. `end`: how one of them does, by himself at once.
     hush(end = ({ nodes }) => { for (const node of nodes) node.stop(); }) { const all = speaking.filter(Boolean); if (!all.length) return; all.forEach(end); speaking.fill(null); duck(0); },
     get now() { return { voices: [...cast, ['prete', priest]].flatMap(([id, { here }]) => [...here.keys()].map((n) => `${id} ${n}`)), said: [...said] }; },
