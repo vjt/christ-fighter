@@ -21,7 +21,7 @@ export function rowsOf(id, hands, motions = false) {
   add(big, [...hands.how('super'), T.guide.superHow]);
   rows.push([T.combo, inTurn(comboOf(id), hands), null]);
   for (const [m, { kind }] of Object.entries(moves)) if (!['normal', 'special', 'super'].includes(kind)) add(m, [...hands.how(kind), T.about[kind]]); // those that everybody has
-  for (const f of FATALITIES) if (f.performer === id) rows.push([T.fatalities[f.id].name, [...hands.how('L'), T.ring, ...(f.victim === '*' ? [] : [`${T.only} ${T.chars[f.victim].name}`])], null]);
+  for (const f of FATALITIES) if (f.performer === id) rows.push([T.fatalities[f.id].name, [...hands.how('L'), f.victim === '*' ? T.ring : `${T.ring}, ${T.only} ${T.chars[f.victim].name}`], null]);
   return rows;
 }
 
