@@ -1,11 +1,12 @@
 import { MUSIC } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
-import { VOICES } from '../data/voices.js';
+import { HERALD, VOICES } from '../data/voices.js';
 import { dice } from '../render/dice.js';
 import { cuesOf } from './cues.js';
+import { lineOf, meeting } from './herald.js';
 import { SPEAKS, voicesOf, WORTH } from './shouts.js';
 
-// Plays the sounds of the game: the effects, the music, the voices of the two who fight. It never makes anybody wait: a sound that is not here, or that the browser cannot
+// Plays the sounds of the game: the effects, the music, the voices of the two who fight and of who announces them. It never makes anybody wait: a sound that is not here, or that the browser cannot
 // read, is silence, and one asked for while the browser keeps us silent is not played later.
 const RATE = 48000, FRAME = 1024; // samples: of the files
 export const LOUD = 1.68;    // the files are 4.5 dB lower than the sounds were made, because AAC raises their peaks
@@ -16,6 +17,7 @@ const LOOSE = 0.05;   // how much faster or slower a sound that is heard often m
 const PLACE = 'stable'; // where one fights: the only place, until there are others
 const FADE = 2, LEAVE = 0.3, CUT = 0.03; // seconds: the end of the music with the match, as long as its banner, and when one goes elsewhere; what is interrupted
 export const DUCK = { effects: 10 ** (-10 / 20), music: 10 ** (-6 / 20) }; // how much is left of them while somebody speaks
+const GAP = 0.12; // seconds: between the pieces of a line of the announcer
 const DOWN = 0.02, BACK = 0.25; // seconds: how fast they go down, how softly they come back (two thirds of the way in each)
 
 // Where every sound goes in: the gain, and a limiter, so that no mix goes over full scale.
@@ -36,14 +38,16 @@ export function begin(ctx, into, buffer, { loop: [from, to], gain }) {
 }
 
 // `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address.
-export function createSound({ level, get = (url) => fetch(url), roll = dice(7), music = MUSIC, voices = VOICES }) {
+export function createSound({ level, get = (url) => fetch(url), roll = dice(7), music = MUSIC, voices = VOICES, herald = HERALD }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
   let out = null, more = null, effects = null, tune = null; // the switch of all, that of the music and the voices; what is turned down while somebody speaks
   let match = null; // { chars, over }
   let cast = new Map(); // by character, for the two who fight: his voices that are here, by name
-  const speaking = [null, null], said = []; // by fighter: { what, end, node, volume }
-  let moved = null; // the last sound of a move on a page: { node, volume }
+  let priest = null, pieces = null, coming = null; // the pieces of the announcer that are here; a promise that those who are to come have come; and the same for all the voices
+  let waiting = null, uttered = null; // the two of whom he will say who they are, when he can; his last line of this match
+  const speaking = [null, null, null], said = []; // by fighter, and the announcer: { what, speaks, end, nodes, volume }
+  let moved = null; // the last sound of a move on a page: { nodes, volume }
   const song = { id: null, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one; `on`: while it is heard; `silent`: when the last one has ended
 
   // What a file holds, as soon as it is here and the browser lets us read it: null if it is missing, or if it cannot.
@@ -61,17 +65,17 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     if (!some.length) return null;
     const name = some[Math.floor(roll() * some.length)]; last.set(id, name); return { name, ...from.get(name) };
   }
-  function play({ buffer, from }, into, rate) {
-    const node = ctx.createBufferSource(); node.buffer = buffer; node.playbackRate.value = rate; node.connect(into); node.start(0, from);
+  function play({ buffer, from }, into, rate, at = 0) {
+    const node = ctx.createBufferSource(); node.buffer = buffer; node.playbackRate.value = rate; node.connect(into); node.start(at, from);
     live.add(node); node.onended = () => live.delete(node); return node;
   }
-  function cut({ node, volume: { gain } }) { const now = ctx.currentTime; gain.setValueAtTime(1, now); gain.linearRampToValueAtTime(0, now + CUT); node.stop(now + CUT); }
+  function cut({ nodes, volume: { gain } }) { const now = ctx.currentTime; gain.setValueAtTime(1, now); gain.linearRampToValueAtTime(0, now + CUT); for (const node of nodes) node.stop(now + CUT); }
   const note = (name) => { heard.push(name); if (heard.length > 100) heard.shift(); };
   const loosely = () => 1 + LOOSE * (2 * roll() - 1);
 
-  // While somebody speaks the rest is lower, until the last of the two is done.
+  // While somebody speaks the rest is lower, until the last of them is done.
   function duck() {
-    const now = ctx.currentTime, end = Math.max(...speaking.map((v) => (v && SPEAKS.has(v.what) ? v.end : 0)));
+    const now = ctx.currentTime, end = Math.max(...speaking.map((v) => (v?.speaks ? v.end : 0)));
     for (const [{ gain }, low] of [[effects, DUCK.effects], [tune, DUCK.music]]) {
       gain.cancelScheduledValues(now);
       if (end > now) gain.setTargetAtTime(low, now, DOWN);
@@ -85,9 +89,18 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     const voice = pick(`${id} ${what} ${move}`, Object.keys(group), cast.get(id) ?? new Map()); if (!voice) return;
     if (on) cut(on);
     const own = ctx.createGain(), rate = SPEAKS.has(what) ? 1 : loosely(); own.connect(more);
-    const node = play(voice, own, rate); speaking[idx] = { what, node, volume: own, end: now + (voice.buffer.duration - voice.from) / rate };
+    const nodes = [play(voice, own, rate)]; speaking[idx] = { what, speaks: SPEAKS.has(what), nodes, volume: own, end: now + (voice.buffer.duration - voice.from) / rate };
     if (on || SPEAKS.has(what)) duck();
-    said.push(`${id} ${voice.name}`); if (said.length > 100) said.shift();
+    remember(`${id} ${voice.name}`);
+  }
+  const remember = (what) => { said.push(what); if (said.length > 100) said.shift(); };
+  // The announcer has a mouth of his own, and his new line cuts the one before. A line with a piece missing is not said.
+  function tell({ say: names, waits, last: end }) {
+    const line = names.map((n) => priest?.get(`prete_${n}`)); if (!line.every(Boolean)) return;
+    const now = ctx.currentTime, own = ctx.createGain(); own.connect(more); if (speaking[2]?.end > now) cut(speaking[2]);
+    let at = waits ? Math.max(now, ...speaking.slice(0, 2).map((v) => (v?.speaks ? v.end : 0))) : now;
+    const nodes = line.map((one) => { const node = play(one, own, 1, at); at += one.buffer.duration - one.from + GAP; return node; });
+    speaking[2] = { what: 'line', speaks: !end, nodes, volume: own, end: at - GAP }; duck(); remember(`prete ${names.join(' ')}`);
   }
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over.
@@ -100,18 +113,22 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     if (!buffer) { song.id = null; return; } // it is asked for again the next time
     if (place() === id && !song.on && level() === 'yes') song.on = { ...begin(ctx, tune, buffer, piece), since: ctx.currentTime };
   }
+  // The voices of the announcer, once, and of these two: what is not here is asked for, and those of who does not fight any more are let go.
+  function gather(chars) {
+    if (!priest) { priest = new Map(); pieces = Promise.all(Object.entries(herald).map(([name, frames]) => keep(priest, 'voices/prete', name, frames))); }
+    const ids = [...new Set(chars)].filter((id) => voices[id]), before = cast, all = [coming, pieces];
+    cast = new Map(ids.map((id) => [id, before.get(id) ?? new Map()]));
+    for (const id of ids) if (!before.has(id)) {
+      const into = cast.get(id), { moves = {}, ...rest } = voices[id];
+      for (const [name, frames] of new Map([...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries))) all.push(keep(into, `voices/${id}`, name, frames)); // one file may be good for two things
+    }
+    coming = Promise.all(all);
+  }
   // For the two who fight, once they do: first their voices, then the music, which is ten times as big. Nobody waits for either.
   async function bring() {
     const mine = match; if (level() !== 'yes') return;
     if (!mine) { tuneIn(); return; }
-    const chars = [...new Set(mine.chars)].filter((id) => voices[id]), before = cast, all = [];
-    cast = new Map(chars.map((id) => [id, before.get(id) ?? new Map()])); // the voices of who does not fight any more are let go
-    for (const id of chars) if (!before.has(id)) {
-      const into = cast.get(id), { moves = {}, ...rest } = voices[id];
-      for (const [name, frames] of new Map([...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries))) all.push(keep(into, `voices/${id}`, name, frames)); // one file may be good for two things
-    }
-    await Promise.all(all);
-    if (match === mine) tuneIn();
+    gather(mine.chars); await coming; if (match === mine) tuneIn();
   }
   function endMusic(seconds) {
     if (!song.on) return;
@@ -163,26 +180,33 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
       if (ctx?.state !== 'running' || asleep || level() === 'no') return;
       const one = pick(id, Object.keys(SOUNDS[id]), ready); if (!one) return;
       const volume = ctx.createGain(); volume.connect(effects); const node = play(one, volume, 1); note(one.name);
-      if (id === 'menu_move') { if (live.has(moved?.node)) cut(moved); moved = { node, volume }; }
+      if (id === 'menu_move') { if (live.has(moved?.nodes[0])) cut(moved); moved = { nodes: [node], volume }; }
+    },
+    // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
+    async meet(chars) {
+      waiting = chars; if (!chars || level() !== 'yes') return;
+      gather(chars); await pieces; if (waiting === chars && ctx?.state === 'running' && !asleep && level() === 'yes') tell(meeting(chars));
     },
     // The player has changed his mind: from his touch.
     follow() { turn(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
     hear(state) {
-      if (state.tick === 1) { match = { chars: state.fighters.map((f) => f.charId), over: false }; bring(); }
+      if (state.tick === 1) { waiting = uttered = null; match = { chars: state.fighters.map((f) => f.charId), over: false }; bring(); }
       if (match && state.events.some((e) => e.type === 'matchEnd')) { match.over = true; endMusic(FADE); }
       if (ctx?.state !== 'running' || level() === 'no') return;
       for (const { id, rate, loose } of cuesOf(state)) {
         const one = pick(id, Object.keys(SOUNDS[id]), ready); if (!one) continue;
         play(one, effects, rate * (loose ? loosely() : 1)); note(one.name);
       }
-      if (level() === 'yes') for (const v of voicesOf(state)) say(v, state);
+      if (level() !== 'yes') return;
+      for (const v of voicesOf(state)) say(v, state);
+      const line = lineOf(state), words = line?.say.join(); if (line && words !== uttered) { uttered = words; tell(line); } // the clock may stand still for some ticks
     },
     // for the tests, and to know what a browser does with the files: `late` are those with the silence of the encoder still in them
     get now() {
       return {
         state: ctx?.state ?? null, ready: [...ready.keys()], late: [...ready].filter(([, r]) => r.from > 0).map(([n]) => n), heard: [...heard],
-        voices: [...cast].flatMap(([id, all]) => [...all.keys()].map((n) => `${id} ${n}`)), said: [...said], music: song.on ? { piece: song.id, at: ctx.currentTime - song.on.since } : null,
+        voices: [...cast, ['prete', priest ?? new Map()]].flatMap(([id, all]) => [...all.keys()].map((n) => `${id} ${n}`)), said: [...said], music: song.on ? { piece: song.id, at: ctx.currentTime - song.on.since } : null,
       };
     },
   };

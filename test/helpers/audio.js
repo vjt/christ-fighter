@@ -40,7 +40,7 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
     createDynamicsCompressor() { return node(); }
     createBufferSource() {
       const n = Object.assign(node(), { loop: false });
-      n.start = (when, from) => env.played.push({ name: n.buffer.name, rate: n.playbackRate.value, from, at: env.now, node: n });
+      n.start = (when, from) => env.played.push({ name: n.buffer.name, rate: n.playbackRate.value, from, at: Math.max(when, env.now), node: n });
       n.stop = (when = 0) => { n.stopped = when; ending.add(n); pass(); };
       return n;
     }
