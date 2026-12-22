@@ -45,12 +45,18 @@ the joints follow the body: the page puts hands and feet where the game says, wi
 | `belly` | `torso` | on the spine, at the height of the navel |
 | `beard_1`, `_2`, `_3` | `head`, then a chain | from the chin down |
 | `hat_1`, `_2`, `_3`, `pompom` | `head`, then a chain | from where the hat bends to the middle of the ball |
+| `twistF_1`, `_2`, `twistB_1`, `_2` | `armF_u`, `armB_u`, each | at the shoulder, as the upper arm; all four or none |
 | `hem_1` … `hem_8` | `hips`, each | around the belt, one every 45 degrees; the skirt of the coat hangs from them |
 
 `head_top` only says where a bone ends. `toeF` and `toeB` should have the weights of what is in front of the ball: the page bends the boot there, so that the toes stay flat on the floor while
 the heel is up; without weights the boot is stiff, and its tip goes a little into the floor. `handF` and `handB` may have the weights of the
 fist, or none. `belly`, beard, hat and hem are moved by springs and not by the poses: for these the weights matter, because
 a bone swings around its joint with the middle of what it carries.
+
+**The shoulders.** For the elbow to fold where the pose has it, the page turns an upper arm round its own line, by anything up to half a turn. Cloth hides that; a bare
+shoulder that takes all of it is wrung like a rag. The first twist bone goes
+with the arm but takes none of that turn, the second takes half of it, or what is missing to half a turn if that is less. The skin goes from the first to the second to
+the arm itself from the shoulder down to the elbow, and what the trunk shares with the arm it shares with the first one.
 
 ### The others
 
