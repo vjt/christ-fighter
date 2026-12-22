@@ -161,6 +161,21 @@ for (const file of FILES) {
     }
   });
 
+  // The poses are flat: an arm that points up passes where the head is, and opens outward until it has room beside it. Asked when everybody looks at him: in the blow of the super, and when he has won.
+  if (file.startsWith('assets/')) test(`${file}: in the super and when he has won the arms are beside the head, not in it`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, U = M / size, head = fleshOf(root, /^head/), pts = followers(root), p = new Vector3();
+    const hangs = (id) => { let b = bones[id] ?? root.getObjectByName(id); while (b && !/^(arm|hand)/.test(b.name)) b = b.parent; return b; }; // the arms, and the sleeves with them
+    const skin = Object.keys(pts).filter(hangs).flatMap((id) => pts[id].filter(([, w]) => w > 0.5).map(([at]) => [root.getObjectByName(id), at]));
+    for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves)) {
+      const when = m.kind === 'super' ? [m.startup + Math.floor(m.active / 2)] : id === 'glory' ? [26, 42] : []; if (!when.length) continue;
+      const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+      for (let i = 1; i <= when.at(-1); i++) {
+        next(); if (!when.includes(i)) continue; head.bend(); const foot = a.at('head').y;
+        const deep = Math.max(...skin.map(([b, at]) => (p.copy(at).applyMatrix4(b.matrixWorld).y > foot ? head.depth(p) : -1))) * U; assert.ok(deep < 4, `${id}, facing ${facing}, tick ${i}: an arm is ${deep.toFixed(1)} in the head`);
+      }
+    }
+  });
+
   test(`${file}: the boots stand on the floor, not in it`, async () => {
     const a = await actor(file), pts = followers(a.puppet.root), U = M / size;
     // with weights on the toes the whole boot; without, it is stiff, and only its ball can be right
