@@ -49,7 +49,7 @@ export function createScene() {
           if (play.missed >= 0) {
             if (a0 >= KICKS.hit && play.missed < DROPS) { const u = play.missed / DROPS; mine.x = pack + (l.x - pack) * u; mine.y = PACK.up * high * (1 - u) * (1 - u); } // he slides off, to where he lies
           } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = PACK.up * high; mine.action = 'down'; mine.hidden = a2 > GONE; }
-          else if (a0 >= KICKS.hit) { const u = Math.min(1, (a0 - KICKS.hit) / FLIGHT); mine.x = l.x + (pack - l.x) * u; mine.y = PACK.up * high * u + PEAK * 4 * u * (1 - u); mine.action = u < 1 ? 'knockdown' : 'down'; }
+          else if (a0 >= KICKS.hit) { const u = Math.min(1, (a0 - KICKS.hit) / FLIGHT); mine.x = l.x + (pack - l.x) * u; mine.y = PACK.up * high * u + PEAK * 4 * u * (1 - u); mine.action = 'down'; } // lying from the kick on: a body that falls is drawn far over where it is, and would drop on the pack
           continue;
         }
         mine.facing = side;

@@ -34,7 +34,8 @@ function frame(door, motion, s) {
   const actors = door.cast(s, s.fighters), cast = castOf(s, actors, actors.map((f) => motion.pose(s, f, getChar(f.charId), {})), {});
   door.over(front.ctx, VIEW, s, cast, VIEW);
   const drawn = front.all('drawImage'), sheet = drawn.filter(([img]) => img instanceof Picture).map(([, sx, , sw, sh, , , dw, dh]) => ({ sx, sw, sh, dw, dh }));
-  return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits }) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits })),
+  const top = (c) => c.f.y + Math.max(...c.bones.map((b) => Math.max(b.y1, b.y2))); // the highest point of his bones over the floor
+  return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits }, i) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits, top: top(cast[i]) })),
     sheet, other: drawn.length - sheet.length, texts: front.all('fillText').map(([text]) => text), asked: back.said.length + front.said.length, said: front.said };
 }
 // The last blow of a match and its finisher, a frame a tick. `hits`: the beats that are tapped, the others pass; `skips`: he sees nothing of the last picture, only what is left of it;
@@ -161,7 +162,9 @@ test('Fuga in Egitto: the kick, the bray and the sign, the run; the stable is em
   // CALCIONE!
   const kick = at('finish', tapped[0] + 5); assert.deepEqual([winner(kick).action, winner(kick).moveId, winner(kick).actionTick], ['attack', 'doppio', 5]);
   const flies = from('finish', tapped[0] + 9).slice(0, 27).map(loser);
-  const top = Math.max(...flies.map((f) => f.y)); assert.ok(top > high && top + getChar('babbo').stats.w < 440 - 100 && flies.slice(0, 26).every((f) => f.action === 'knockdown'), `the other goes up, over his head and under the bars: ${top}`);
+  const tops = flies.map((f) => f.top), peak = Math.max(...tops), over = winner(at('finish', tapped[1] - 1)).top; // his own top: the ears
+  assert.ok(peak > over + 40 && peak < 440 - 100 && flies.every((f) => f.action === 'down'), `the other goes up, over his head and under the bars: ${peak}, ${over}`);
+  assert.ok(tops.slice(4).every((t, i) => Math.abs(t - tops[i + 3]) < 30), `and nothing of him jumps from a tick to the next as he lands: ${tops.map(Math.round)}`);
   const packed = loser(at('finish', tapped[1] - 1)); assert.deepEqual([packed.action, packed.y, Math.abs(packed.x - home) < 20, packed.hidden], ['down', 0.45 * high, true, false], 'and comes down across his back, under his head');
   // RAGLIO!
   const bray = at('finish', tapped[1] + 20); assert.deepEqual([winner(bray).moveId, winner(bray).actionTick], ['raglio', 20]); assert.equal(bray.other, 3, 'three waves from his mouth');
