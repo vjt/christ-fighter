@@ -138,7 +138,7 @@ export function createPuppet(model, look, stands = 0.8) {
   // How a boot stands on the floor. `dip`: how much the sole points down in the pose, `ankle`: how high the ankle is. A boot is longer than the foot
   // of the game: the floor pushes its ball up, and then the toes, that stay flat on it while the heel is up. In the air nothing changes.
   function tread({ down, long, tip }, dip, ankle) {
-    const floor = -root.position.y / root.scale.y, all = Math.hypot(down, long), own = Math.atan2(down, long), high = (sole) => ankle - floor - all * Math.sin(sole + own);
+    const floor = -Math.max(0, root.position.y) / root.scale.y, all = Math.hypot(down, long), own = Math.atan2(down, long), high = (sole) => ankle - floor - all * Math.sin(sole + own);
     const sole = high(dip) < 0 ? Math.asin(Math.max(-1, Math.min(1, (ankle - floor) / all))) - own : dip, over = Math.max(0, high(sole));
     return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
   }

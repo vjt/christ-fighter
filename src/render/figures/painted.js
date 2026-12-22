@@ -8,13 +8,13 @@ import { drawFighter, footprint } from '../skin-dummy.js';
 // The bodies painted on the canvas, piece by piece (cast.js says what is asked of them). They know one lantern: the one nearer to the middle of the two.
 const lampOf = (lamps, cast) => nearest(lamps, cast.reduce((sum, { f }) => sum + f.x, 0) / cast.length);
 
-// The shadows of `some` of the cast, flat on the floor, and the dark spot under them.
-export function flatShadows(ctx, view, cast, lamps, some = () => true) {
+// The shadows of the cast, flat on the floor, and the dark spot under them.
+export function flatShadows(ctx, view, cast, lamps) {
   const lamp = lampOf(lamps, cast);
-  for (const one of cast.filter((x) => !x.gone && some(x))) {
-    const { f, char, pose, size, bones, body, box } = one, on = footprint(one);
-    castShadow(ctx, view, lamp, f.x, box ? (g) => g.rect(on.l, on.up, on.r - on.l, on.r - on.l) : (g) => traceBody(g, body, bones, girthOf(char, pose, size)));
-    drawSpot(ctx, view, on);
+  for (const one of cast.filter((x) => !x.gone)) {
+    const { f, char, pose, size, bones, body } = one;
+    castShadow(ctx, view, lamp, f.x, (g) => traceBody(g, body, bones, girthOf(char, pose, size)), f.y < 0);
+    drawSpot(ctx, view, footprint(one));
   }
 }
 

@@ -25,7 +25,7 @@ function pressAt(s, p, bit = IN.LIGHT) {
 test('three good taps: the fatality, then the match ends with it', () => {
   const s = atFinish();
   for (const p of [90, 180, 270]) pressAt(s, p);
-  assert.equal(s.phase, 'fatality'); assert.equal(s.fighters[1].action, 'boxed');
+  assert.equal(s.phase, 'fatality'); assert.equal(s.fighters[1].action, 'finished');
   run(s, 149); assert.equal(s.phase, 'fatality');
   run(s, 1);
   assert.equal(s.phase, 'matchEnd'); assert.equal(s.result.fatality, 'pacco_regalo'); assert.equal(s.result.winner, 0);

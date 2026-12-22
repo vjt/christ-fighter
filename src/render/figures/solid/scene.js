@@ -26,6 +26,7 @@ const MAP = 1024;       // the side of the picture of a shadow
 // A lantern lights all round, and what is far from it is darker, but not by the square: the stage is 16 metres long and there are two at most. Both light everybody: there is no
 // line in the middle where the light jumps from one to the other. The cone of the light is as open as it can be, and only says where its shadow is looked for: round the two, as
 // close as they are, 150 degrees at most.
+const FLOOR = { normal: new Vector3(0, 1, 0), constant: 0 }; // all that Three.js reads of a Plane: what is under it is cut away (cast.js, `cut`)
 const LAMPS = 2, GLOW = 7.5, OPEN = 1.55, SHADOW = 1.3, BODY = 1.2; // radians, and metres: how far a body goes from its middle
 
 // How far from the plane a point of the floor is that is seen at `y` metres on it.
@@ -97,7 +98,7 @@ export function dropModel(model) {
 
 export function createScene(canvas) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  gl.toneMapping = NoToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.info.autoReset = false;
+  gl.toneMapping = NoToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.info.autoReset = false; gl.localClippingEnabled = true;
   const scene = new Scene(), camera = new PerspectiveCamera(), spots = Array.from({ length: LAMPS }, () => new SpotLight(LANTERN, GLOW, 0, OPEN, 0.1, 1)), rim = new DirectionalLight(NIGHT, 0.9);
   rim.position.set(0.6, 0.9, -1);
   for (const { shadow } of spots) { shadow.mapSize.set(MAP, MAP); shadow.camera.near = 0.3; shadow.camera.far = 14; shadow.bias = -0.0006; shadow.normalBias = 0.02; }
@@ -108,10 +109,10 @@ export function createScene(canvas) {
   let cast = [], triangles = 0, bytes = 0;
   // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour.
   function actor({ model, look, char, other }) {
-    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look.dye, other); // `own`: what goes away with him; mesh and pictures are of the model
+    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look.dye, other), skins = []; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
-      own.push(o.material = skinOf(o.material, clothes, flash));
+      skins.push(o.material = skinOf(o.material, clothes, flash)); own.push(o.material);
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
@@ -131,12 +132,13 @@ export function createScene(canvas) {
       scene.add(all); return all;
     };
     return {
-      puppet, springs, things, copies, away: false,
+      puppet, springs, things, copies, away: false, cut: false,
       double(xs) { while (copies.length < xs.length) copies.push(copy()); copies.forEach((c, i) => { c.visible = i < xs.length; if (c.visible) c.position.set(xs[i], 0, BEHIND); }); },
       reach: { near: near * tall, far: far * tall },
-      // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel, or gone, has none of it, and is not there.
+      // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is gone has none of it, and is not there.
       dress(one, segs, way) {
-        this.away = !!one.box || one.gone; if (this.away) { things.hide(); return; }
+        if (one.cut !== this.cut) { this.cut = one.cut; for (const s of skins) s.clippingPlanes = one.cut ? [FLOOR] : null; }
+        this.away = one.gone; if (this.away) { things.hide(); return; }
         clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },
@@ -176,7 +178,7 @@ export function createScene(canvas) {
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, f.y / size), way = pose.flip ? -f.facing : f.facing;
+      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.root.scale.setScalar(size / M / puppet.size);
       puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), ticks });
       for (let n = 0; n < ticks; n++) springs.tick();

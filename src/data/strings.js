@@ -26,13 +26,13 @@ export const T = {
   youLose: 'HAI PERSO',
   blocked: 'PARATA',
   finishIt: 'FINISCILO!',
-  fatalities: {
-    pacco_regalo: { beats: ['SCATOLA!', 'CARTA!', 'FIOCCO!'], name: 'PACCO REGALO!' },
+  fatalities: { // `beats`: the words of the three taps, `name`: that of the end; the rest is written in the scene
+    pacco_regalo: { beats: ['SCATOLA!', 'CARTA!', 'FIOCCO!'], name: 'PACCO REGALO!', label: 'LASCIATO DAL VICINO' },
     in_croce: { beats: ['PRIMO CHIODO!', 'SECONDO CHIODO!', 'TERZO CHIODO!'], name: 'IN CROCE!' },
-    ultima_cena: { beats: ['APPARECCHIATE!', 'MOLTIPLICATE!', 'MANGIATENE TUTTI!'], name: 'IL CONTO!' },
+    ultima_cena: { beats: ['APPARECCHIATE!', 'MOLTIPLICATE!', 'MANGIATENE TUTTI!'], name: 'IL CONTO!', bite: 'GNAM!', bill: '13 COPERTI' },
     regola_arte: { beats: ['PIALLA!', 'MARTELLA!', 'ULTIMO CHIODO!'], name: 'AVANZANO QUATTRO VITI' },
-    fuga_egitto: { beats: ['CALCIONE!', 'RAGLIO!', 'SI PARTE!'], name: 'FUGA IN EGITTO!' },
-    seminatore: { beats: ['IN ARIA!', 'IL SOLCO!', 'PIANTATO!'], name: 'CHI SEMINA RACCOGLIE!' },
+    fuga_egitto: { beats: ['CALCIONE!', 'RAGLIO!', 'SI PARTE!'], name: 'FUGA IN EGITTO!', sign: 'EGITTO' },
+    seminatore: { beats: ['IN ARIA!', 'IL SOLCO!', 'PIANTATO!'], name: 'CHI SEMINA RACCOGLIE!', bell: 'DONG!' },
     conversione: { beats: ['LE SPIRE!', 'LA MELA!', 'IL MORSO!'], name: 'CONVERTITO!' },
   },
   finishWait: 'ASPETTA!',

@@ -4,7 +4,7 @@ import { hurtbox, worldBox } from '../sim/boxes.js';
 import { getMove, movePhase } from '../sim/moves.js';
 import { bonesOf } from './body.js';
 import { solve } from './rig.js';
-import { drawHeld, drawParcel } from './props.js';
+import { drawHeld } from './props.js';
 import { worldToScreen } from './view.js';
 import { drawCutout, GILT, hasArt, headTop, PALE } from './skin-cutout.js';
 import { lay } from './rigs.js';
@@ -81,18 +81,18 @@ function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, fl
 const PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0) };
 
 // What one of the cast covers of the floor, for his shadow: the body and the feet, not the arms.
-export function footprint({ f, body, bones, box }) {
-  if (box) return { l: f.x - box.side / 2, r: f.x + box.side / 2, up: f.y };
+export function footprint({ f, body, bones }) {
   const xs = bones.filter((s) => !s.id.startsWith('arm')).flatMap((s) => [body.x + body.facing * s.x1, body.x + body.facing * s.x2]);
-  return { l: Math.min(...xs), r: Math.max(...xs), up: f.y };
+  return { l: Math.min(...xs), r: Math.max(...xs), up: Math.max(0, f.y) };
 }
 
 // One of the cast (figures/cast.js). For a mannequin, the active hitbox in his colour too: painted limbs show it themselves.
-export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool, box }, opts = {}) {
-  if (box) { drawParcel(ctx, view, { x: f.x, y: f.y, ...box }); return; }
+export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool }, opts = {}) {
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
-  drawFigure(ctx, frame, pose, c, { sc: size, up: f.y, swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
+  const under = f.y < 0; if (under) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, ctx.canvas.width, worldToScreen(view, f.x, 0).sy); ctx.clip(); } // down to the floor
+  drawFigure(ctx, frame, pose, c, { sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
+  if (under) ctx.restore();
   if (m && m.hitbox && !pale && movePhase(f, m) === 'active' && !hasArt(c.id)) {
     const hb = worldBox(f, m.hitbox);
     ctx.globalAlpha = 0.35; ctx.fillStyle = c.skin.fx;

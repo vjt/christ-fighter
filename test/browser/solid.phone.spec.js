@@ -34,19 +34,20 @@ for (const [name, size] of Object.entries(SIZES)) test(`two Babbos in 3D in the 
   for (const [look, what] of Object.entries(LOOKS)) { if (name === 'desktop' && !['near', 'blow'].includes(look)) continue; await hold(page, ...what); await shot(page, `solid-${look}-${name}`); }
   expect(errors).toEqual([]);
 });
-// What is not in the file of the model: the flash of a hit, a halo, a tool, the parcel, the cross. Babbo has them all here, because he is the one who is in 3D.
-test('a halo, a hit, a hammer, the parcel and the cross', async ({ page }) => {
+// What is not in the file of the model: the flash of a hit, a halo, a tool, the cross. Babbo has them all here, because he is the one who is in 3D.
+test('a halo, a hit, a hammer and the cross', async ({ page }) => {
   await page.route('**/characters/babbo.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace("hat: 'santa'", "hat: 'santa', halo: true") }); });
   await page.setViewportSize(SIZES.phone); const errors = await enter(page, `${BABBOS},figures=3d`), end = (fatality) => ({ phase: 'matchEnd', phaseTicks: 60, finish: { winner: 0, fatality, results: [true, true, true] }, result: { winner: 0, fatality, forgiven: false } });
   await hold(page, [400, 540], [{ holds: 'hammer' }, { action: 'hitstun', actionTick: 1 }]); await shot(page, 'solid-hammer-flash');
-  await hold(page, [400, 560], [{}, { action: 'boxed' }], end('pacco_regalo')); await shot(page, 'solid-parcel');
   await hold(page, [300, 560], [{}, { action: 'crucified' }], end('in_croce')); await shot(page, 'solid-cross');
+  await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], end('seminatore')); await shot(page, 'solid-buried');
   expect(errors).toEqual([]);
 });
 test('the same two, painted: to put beside them', async ({ page }) => {
   await page.setViewportSize(SIZES.phone); const errors = await enter(page, BABBOS);
   expect(await page.locator('canvas').count()).toBe(1);
   for (const look of ['near', 'blow', 'jump']) { await hold(page, ...LOOKS[look]); await shot(page, `solid-painted-${look}`); }
+  await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], { phase: 'matchEnd', phaseTicks: 60, finish: { winner: 0, fatality: 'seminatore', results: [true, true, true] }, result: { winner: 0, fatality: 'seminatore', forgiven: false } }); await shot(page, 'solid-painted-buried');
   expect(errors).toEqual([]);
 });
 test('GRAFICA, in the pause of a match in 3D: LEGGERA has flat shadows, and it is kept', async ({ page }) => {
