@@ -91,6 +91,7 @@ function believed(state, f, ai, level) {
   return d && (x - f.x) * f.facing > 0 ? { ...o, x } : o;
 }
 
+const T = globalThis.TRY ?? {}; // trials
 const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
 const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
 const isOpen = (f) => f.action === 'attack' && !!getMove(f).open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
@@ -175,7 +176,7 @@ export function cpuInput(state, idx) {
 
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
   // are short would lose his at the next decision
-  const T = globalThis.TRY ?? {}, onArmor = !!T.armor && o.action === 'attack' && o.armorUsed > 0;
+  const onArmor = !!T.armor && o.action === 'attack' && o.armorUsed > 0;
   const landed = f.action === 'attack' && f.moveConnect === 'hit' && (o.comboHits >= 1 || onArmor);
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
