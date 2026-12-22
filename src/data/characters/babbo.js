@@ -3,13 +3,14 @@ export default {
   name: 'Babbo Natale',
   stats: { hp: 1150, walkF: 8, walkB: 5, jumpVy: 17, jumpVx: 6, gravity: 1,
            jumpSquat: 4, w: 116, h: 210, crouchH: 140 },
+  ai: { far: ['n', 'n', 'b'], vsProjectile: 'b' },
   carisma: { id: 'pacco', label: 'Pacco Regalo', params: {} },
   canFinish: true,
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
     air:     { light: 'jL', heavy: 'jH' },
-    special: { n: 'regalo', f: 'slitta', u: 'camino' },
+    special: { n: 'regalo', f: 'slitta', u: 'camino', b: 'comignolo' },
     super:   'tormenta',
   },
   moves: {
@@ -81,6 +82,8 @@ export default {
               knockdown: true, blockstun: 16, hitstop: 10, push: 8, guard: 'mid',
               hitbox: { x: 40, y: 120, w: 70, h: 110 }, rise: 14, landRecovery: 12, invuln: [0, 7],
               cancel: ['super'], pose: 'uppercut' },
+    // down one chimney and up another, behind the other one: it hurts nobody, and he is open when he is there
+    comignolo: { kind: 'special', startup: 6, active: 24, recovery: 22, guard: 'mid', hitbox: null, gone: [6, 29], cancel: [], pose: 'crouch' },
   },
   skin: { type: 'dummy', color: '#c0392b', accent: '#ffffff', fx: '#ff3b30', alt: '#2a62c8', hat: 'santa', bulk: 1.25 },
   rig: 'humanoid',

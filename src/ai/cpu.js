@@ -1,7 +1,7 @@
 import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
-import { getMove, hasLiveProjectile, isFallen, isOutOfReach } from '../sim/moves.js';
+import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase } from '../sim/moves.js';
 import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
 
 // The parameters of each level. `wakePct`: how often he presses something, on each tick, while he is dizzy.
@@ -81,6 +81,7 @@ function threatOf(state, f, o) {
 
 const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
 const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
+const isBack = (f) => f.action === 'attack' && !!getMove(f).gone && movePhase(f, getMove(f)) === 'recovery'; // he has just come up, and can do nothing yet
 // Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
 // and will be out of it when the hands get to him: before that no grab takes him.
 const SHUT = new Set(['walkB', 'crouch']);
@@ -141,6 +142,9 @@ export function cpuInput(state, idx) {
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
+  // nobody to strike: he waits, and sees him come up as soon as he sees anything
+  if (isGone(o)) { ai.until = state.tick + Math.floor(level.thinkEvery / 4); ai.hold = 0; return 0; }
+
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
   // are short would lose his at the next decision
   const landed = f.action === 'attack' && f.moveConnect === 'hit' && o.comboHits >= 1;
@@ -165,8 +169,8 @@ export function cpuInput(state, idx) {
   // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
   if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
   else if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
-  // dizzy, or standing still for his Trasfigurazione, he is there to be taken: straight to him, and nobody steps back
-  const easy = o.action === 'dizzy' || isStill(o);
+  // dizzy, standing still for his Trasfigurazione, or just up from a chimney, he is there to be taken: straight to him, and nobody steps back
+  const easy = o.action === 'dizzy' || isStill(o) || isBack(o);
   if (easy && dist > plan.melee) { ai.hold = fwd; return fwd; }
   if (!easy && f.status.charged === 0 && (dist > CALM_RANGE || isFallen(o)) && chance(state, level.gloryPct)) return GLORY;
   // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it

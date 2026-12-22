@@ -28,9 +28,5 @@ test('a parcel flies level', () => {
   for (let i = 0; i < 30; i++) { run(s, 1); assert.equal(s.projectiles[0].y, y); }
 });
 test('back and SPECIALE is the up special for who has no special of his own there', () => {
-  for (const [chars, move] of [[['babbo', 'gesu'], 'camino'], [['gesu', 'babbo'], 'ascensione']]) {
-    const s = place(newFight({ chars }), 300, 700);
-    tap(s, IN.SPECIAL | IN.LEFT);
-    assert.equal(s.fighters[0].moveId, move);
-  }
+  const s = place(newFight({ chars: ['gesu', 'babbo'] }), 300, 700); tap(s, IN.SPECIAL | IN.LEFT); assert.equal(s.fighters[0].moveId, 'ascensione');
 });

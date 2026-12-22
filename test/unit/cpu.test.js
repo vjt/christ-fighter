@@ -48,7 +48,7 @@ test('a list of one takes no roll', () => {
   assert.ok(['n', 'b'].includes(pick(s, ['n', 'b']))); assert.notEqual(JSON.stringify(s.rng), before);
 });
 test('who has no plan of his own has the plan of all', () => {
-  for (const id of ['babbo', 'gesu']) assert.equal(getChar(id).ai, undefined);
+  assert.equal(getChar('gesu').ai, undefined);
   assert.deepEqual(AI_DEFAULT.near.map(([, share]) => share).reduce((a, b) => a + b), 100);
 });
 test('Giuseppe plays with his tools, and his matches end', () => {

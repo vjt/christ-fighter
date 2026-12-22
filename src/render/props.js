@@ -224,7 +224,7 @@ function drawFish(ctx, view, { x, y, w, h, dir, tick }) {
 
 // A tuft of steam or of dust: soft round lobes, lighter above.
 const PUFF = 160;
-const tuft = (name, top, low) => picture(name, () => canvas(PUFF, PUFF, (g) => {
+export const tuft = (name, top, low) => picture(name, () => canvas(PUFF, PUFF, (g) => {
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4, far = i ? 34 : 0, x = PUFF / 2 + far * Math.cos(a), y = PUFF / 2 + far * Math.sin(a), r = i ? 34 + 8 * Math.sin(i * 5) : 52;
     const f = g.createRadialGradient(x, y, 0, x, y, r), c = Math.sin(a) > 0.2 ? low : top;
@@ -232,7 +232,7 @@ const tuft = (name, top, low) => picture(name, () => canvas(PUFF, PUFF, (g) => {
     g.fillStyle = f; g.fillRect(0, 0, PUFF, PUFF);
   }
 }));
-function putTuft(ctx, img, { sx, sy }, r, turn) {
+export function putTuft(ctx, img, { sx, sy }, r, turn) {
   ctx.save(); ctx.translate(sx, sy); ctx.rotate(turn); ctx.drawImage(img, -r, -r, 2 * r, 2 * r); ctx.restore();
 }
 

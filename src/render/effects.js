@@ -57,7 +57,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const f = state.fighters[ev.idx], color = getChar(f.charId).skin.fx;
       list.push({ kind: 'breaker', born, x: f.x, y: 150, color }, { kind: 'text', born, x: f.x, y: 150, color, text: T.breaker });
     } else if (ev.type === 'charged') {
-      const f = state.fighters[ev.idx]; list.push({ kind: 'breaker', born, x: f.x, y: 120, color: GOLD }, { kind: 'text', born, x: f.x, y: 190, color: GOLD, text: T.charged });
+      const f = state.fighters[ev.idx]; list.push({ kind: 'breaker', born, x: f.x, y: 120, color: GOLD }, { kind: 'text', born, x: f.x, y: getChar(f.charId).stats.h + 24, color: GOLD, text: T.charged });
     } else if (ev.type === 'hit') {
       const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], force = forceOf(ev, state);
       const color = ev.blocked ? BLOCK_COLOR : getChar(att.charId).skin.fx;

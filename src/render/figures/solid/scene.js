@@ -121,9 +121,9 @@ export function createScene(canvas) {
     scene.add(puppet.root); const things = createThings(scene, puppet);
     return {
       puppet, springs, things, away: false, reach: { near: near * tall, far: far * tall },
-      // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel has none of it, and is not there.
+      // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel, or gone, has none of it, and is not there.
       dress(one, segs, way) {
-        this.away = !!one.box; if (this.away) { things.hide(); return; }
+        this.away = !!one.box || one.gone; if (this.away) { things.hide(); return; }
         clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },

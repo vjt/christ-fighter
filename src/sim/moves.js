@@ -34,6 +34,12 @@ export function isInvulnerable(f) {
   return !!(m && m.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
 }
 
+// Not on the stage, from a tick of his move to another (`gone`): nobody touches him, he is in nobody's way, and he is not seen.
+export function isGone(f) {
+  const { gone } = (f.action === 'attack' && getMove(f)) || {};
+  return !!gone && f.actionTick >= gone[0] && f.actionTick <= gone[1];
+}
+
 // In the active ticks of a move that has `flag`.
 export function inActive(f, flag) {
   const m = f.action === 'attack' ? getMove(f) : null;

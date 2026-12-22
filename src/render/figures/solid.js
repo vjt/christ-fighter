@@ -47,7 +47,7 @@ export function createSolid() {
         tidy(cast.map(({ char }) => char.id));
       }
       const fresh = cut(state), ticks = fresh ? 1 : state.tick - tick; tick = state.tick;
-      cast.forEach((one, i) => { if (fresh) scene.cast[i].springs.reset(); scene.act(i, one, ticks); });
+      cast.forEach((one, i) => { if (fresh || one.gone || !scene.cast[i].here) scene.cast[i].springs.reset(); scene.cast[i].here = !one.gone; scene.act(i, one, ticks); });
       scene.draw({
         view: { ...view, floor: STAGE.FLOOR_Y }, w, h, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle: (w / 2 - view.offX) / view.scale, shown: cast.length,
       });

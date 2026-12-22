@@ -10,7 +10,7 @@ const isBack = (bone) => bone.includes('B');
 const BACK_TINT = ['#05060f', 0.38];
 const FLASH_ALPHA = 0.4;
 export const GILT = '#ffc53a';
-const GILDED = 0.75;
+const GILDED = 0.75, SHINE = 0.6;
 
 // Canvas matrix [a, b, c, d, e, f] that puts a piece on its segment. `frame` is { P, k, facing }:
 // P maps fighter-local units (y up) to the screen, k is screen pixels per local unit.
@@ -66,7 +66,7 @@ function gilded(coat, back) {
   if (!cv) {
     const from = back ? tinted(coat, ...BACK_TINT) : coat.img; cv = document.createElement('canvas'); cv.width = coat.img.naturalWidth; cv.height = coat.img.naturalHeight;
     const g = cv.getContext('2d'); g.drawImage(from, 0, 0);
-    g.globalCompositeOperation = 'color'; g.globalAlpha = GILDED; g.fillStyle = GILT; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = GILT; for (const [how, much] of [['color', GILDED], ['overlay', SHINE]]) { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillRect(0, 0, cv.width, cv.height); } // a red as dark as his coat would only be brown
     g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(from, 0, 0); // it has filled the empty places too
     coat.tints.set(key, cv);
   }

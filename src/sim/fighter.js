@@ -1,4 +1,4 @@
-import { IN, RULES } from './constants.js';
+import { IN, RULES, STAGE } from './constants.js';
 import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
@@ -63,6 +63,16 @@ export function updateFighters(state) {
     act(state, f);
     for (const k of BUFS) if (f.buf[k] > 0 && !(k === 'special' && outcomeOpen(f))) f.buf[k] -= 1;
   }
+  // who was gone comes up again; if both do, each looks at where the other one was
+  const up = state.fighters.filter((f) => f.action === 'attack' && getMove(f).gone?.[1] === f.actionTick), out = up.map((f) => wayOut(state, f));
+  up.forEach((f, i) => { Object.assign(f, out[i]); state.events.push({ type: 'comeUp', idx: f.idx }); });
+}
+
+// Where who is gone comes up, and how he looks: on the other side of the opponent, turned to him; or in front of him, if there is no room behind.
+const ROOM = 12; // units between the two
+export function wayOut(state, f) {
+  const o = opponentOf(state, f), way = Math.sign(o.x - f.x) || f.facing, far = Math.floor((getChar(f.charId).stats.w + getChar(o.charId).stats.w + 1) / 2) + ROOM, x = o.x + way * far;
+  return x >= STAGE.WALL_L && x <= STAGE.WALL_R ? { x, facing: -way } : { x: o.x - way * far, facing: way };
 }
 
 // It is over, and he has his feet on the ground: he may do what he wants, or, after a blow, he sees the stars. That is once a round, and not when the round is decided.

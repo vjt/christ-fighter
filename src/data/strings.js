@@ -41,7 +41,7 @@ export const T = {
   resurrection: ['PRIMO GIORNO…', 'SECONDO GIORNO…', 'IL TERZO GIORNO…', 'È RISORTO!'],
   // Every move that is not a plain blow.
   moves: {
-    regalo: 'REGALO', slitta: 'SLITTA', camino: 'CANNA FUMARIA', tormenta: 'TORMENTA DI RENNE',
+    regalo: 'REGALO', slitta: 'SLITTA', camino: 'CANNA FUMARIA', comignolo: 'GIÙ DAL CAMINO', tormenta: 'TORMENTA DI RENNE',
     pesce: 'PANI E PESCI', acque: 'SULLE ACQUE', ascensione: 'ASCENSIONE', cacciata: 'CACCIATA DAL TEMPIO',
     martello: 'MARTELLO', pialla: 'PIALLA', sega: 'SEGA', chiodo: 'CHIODO', bottega: 'BOTTEGA',
     raglio: 'RAGLIO', rotolata: 'ROTOLATA', impennata: 'IMPENNATA', doppio: 'DOPPIO CALCIO', ihoh: 'IH-OH!',

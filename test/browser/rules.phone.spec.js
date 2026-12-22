@@ -28,5 +28,9 @@ for (const [kind, flags] of Object.entries(PAIRS)) test(`the new rules, ${kind}`
   // dizzy: at the beginning, near the end, and who presses
   await stand(480, 570); await sb(page, () => { window.__sb.state.fighters[1].shock = 5000; }); await keys(page, 'KeyJ'); for (let i = 0; i < 120 && (await look(page)).other !== 'dizzy'; i++) await go(page, 1);
   expect((await look(page)).other).toBe('dizzy'); await go(page, 12); await see('dizzy-1-start'); await sb(page, () => { window.__sb.state.fighters[1].buf.light = 9; }); await go(page, 8); await see('dizzy-2-pressed'); await go(page, 70); await see('dizzy-3-end');
+  // the chimney: going down, gone, about to come up, up, and out of the soot; in 3D the other one is a Babbo too
+  await stand(380, 620); await go(page, 200); await keys(page, 'KeyA', 'KeyL'); for (let i = 0; i < 20 && (await look(page)).move !== 'comignolo'; i++) await go(page, 1); expect((await look(page)).move).toBe('comignolo');
+  for (const [name, at] of [['1-down', 4], ['2-gone', 9], ['3-under', 18], ['4-embers', 27], ['5-up', 31], ['6-out', 44]]) { await go(page, at - (await look(page)).at); expect((await look(page)).at).toBe(at); await see(`chimney-${name}`); }
+  expect(await sb(page, () => { const [f, o] = window.__sb.state.fighters; return f.x > o.x; })).toBe(true);
   expect(errors).toEqual([]);
 });
