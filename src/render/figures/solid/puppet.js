@@ -1,4 +1,4 @@
-import { followers, thickness, trunkOf } from './mesh.js';
+import { followers, surfaceOf, thickness, trunkOf } from './mesh.js';
 import { Group, Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { HUMANOID } from '../../../data/rigs/humanoid.js';
 import { soleOf } from '../../rig.js';
@@ -91,6 +91,8 @@ export function createPuppet(model, look, stands = 0.8) {
     world.torso = rotation(rest.torso, spine, chest(spine, shoulders));
     const face3 = way(by.head); world.head = rotation(rest.head, face3, chest(face3, (LOOK * Math.PI) / 180));
     const place = { hips, torso: offset('torso', 'hips').applyQuaternion(world.hips).add(hips) };
+    place.head = offset('head', 'torso').applyQuaternion(world.torso).add(place.torso);
+    const headed = (p, r) => { const l = p.clone().sub(place.head).applyQuaternion(world.head.clone().multiply(turned.head).invert()), high = l.dot(skull.way); return high > -r && high < skull.high + r && Math.sqrt(l.lengthSq() - high * high) < skull.skin(l) + r; };
     // how much a leg is too short for its foot
     function short({ upper, lower, end }) {
       const [u, w, e] = [upper, lower, end].map((id) => (face > 0 ? id : TWIN(id))), s = offset(u, 'hips').applyQuaternion(world.hips).add(hips);
@@ -109,7 +111,7 @@ export function createPuppet(model, look, stands = 0.8) {
         e.z *= 1 - OUT * Math.max(0, Math.min(1, (face * (e.x - s.x)) / (a + b)));
         // as far as the arm still gets there: where the hand is on the screen comes first
         const z = e.z, room = Math.sqrt(Math.max(0, (STRAIGHT * (a + b)) ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z);
-        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist); e.z = z; return ok; });
+        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist) && !headed(e, fist); e.z = z; return ok; });
         sockets[l.end] = { at: s, long: a + b };
         if (nails[l.end]) e.lerp(flat((l.end === 'handB' ? reach.near : -reach.far) * k, reach.high * k, s.z), nails[l.end]);
       }
@@ -144,11 +146,12 @@ export function createPuppet(model, look, stands = 0.8) {
     return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
   }
 
-  // The arms go round the body and the beard, not through them: the near one before, the far one behind. `p`: a point, in the place of
+  // The arms go round the body and the beard, not through them, and the hands round the head too: the near one before, the far one behind. `p`: a point, in the place of
   // the model, `r`: how thick what is there. The beard, or whatever else they go round, is where the springs left it in the last tick.
   const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head);
   const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
   const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
+  const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin: surfaceOf(points.head, bones.head_top.position) };
   const toModel = new Matrix4(), away = new Vector3(), line = new Vector3();
   function lookAtBeard() {
     toModel.copy(root.matrixWorld).invert();
