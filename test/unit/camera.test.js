@@ -66,7 +66,7 @@ test('the line of the floor stays where it is, and the camera stops at the ends 
     const lines = [100, 600, 1150].map((d) => at(settle(camera(size), apart(d)), 800)[1]);
     for (const y of lines) assert.ok(Math.abs(y - lines[0]) < 1e-9);
     const left = settle(camera(size), place(apart(0), STAGE.WALL_L, 200)), right = settle(camera(size), place(apart(0), 1400, STAGE.WALL_R));
-    assert.deepEqual([left.x, right.x], [480, 1120]);
+    assert.ok(Math.abs(left.x - 480) < 1e-9 && Math.abs(right.x - 1120) < 1e-9, `${left.x} ${right.x}`);
   }
 });
 test('calm: one size that holds both at any distance, and only the pan', () => {
