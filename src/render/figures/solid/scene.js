@@ -1,13 +1,14 @@
 import { EYE as HIGH } from '../../camera.js';
 import { WALL } from '../../stage.js';
-import { createPuppet } from './puppet.js';
+import { bonesOf } from '../../body.js';
+import { createPuppet, FREE, guardOf } from './puppet.js';
 import { createSprings } from './springs.js';
 import {
   cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   SpotLight, Vector3, WebGLRenderer,
 } from '../../../vendor/three.js';
 
-// The side in 3D: two copies of the model on a transparent picture, lit by the lantern. One unit is a metre, a hundred of the game; the
+// The two who fight in 3D, on a transparent picture, lit by the lanterns. One unit is a metre, a hundred of the game; the
 // two fight on the plane z = 0, and there the camera shows exactly what the game's flat view shows, so hands and feet are where the
 // boxes of the game are.
 const M = 100;          // units of the game in a metre
@@ -59,11 +60,11 @@ $&`);
   return m;
 }
 
-// `look`: what is his own (models/). `stands`: the turn of his pose when he stands (rig.poses.idle.turn).
-export async function createScene(canvas, file, { look, stands }) {
+export const loadModel = async (url) => (await new GLTFLoader().loadAsync(url)).scene;
+
+export function createScene(canvas) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   gl.toneMapping = NoToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.info.autoReset = false;
-  const { scene: model } = await new GLTFLoader().loadAsync(file);
   const scene = new Scene(), camera = new PerspectiveCamera(), spots = Array.from({ length: LAMPS }, () => new SpotLight(LANTERN, GLOW, 0, OPEN, 0.1, 1)), rim = new DirectionalLight(NIGHT, 0.9);
   rim.position.set(0.6, 0.9, -1);
   for (const { shadow } of spots) { shadow.mapSize.set(1024, 1024); shadow.camera.near = 0.3; shadow.camera.far = 14; shadow.bias = -0.0006; shadow.normalBias = 0.02; }
@@ -71,21 +72,35 @@ export async function createScene(canvas, file, { look, stands }) {
   const back = depth(WALL / M), front = depth(-1), hang = spots.map(() => new Vector3()), ground = new Mesh(new PlaneGeometry(22, front - back), floor(hang)); // from the wall to us
   ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
   scene.add(new HemisphereLight(NIGHT, EARTH, 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
-  const pictures = new Set();
-  const cast = [model, cloneSkinned(model)].map((m, second) => {
+  let cast = [], triangles = 0, bytes = 0;
+  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `stands`: the turn of his pose when he stands (rig.poses.idle.turn),
+  // `other`: in his second colour.
+  function actor({ model, look, stands, other }) {
+    const m = cloneSkinned(model), own = []; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
-      if (second) o.material = dyed(o.material, look.dye);
+      if (other) own.push(o.material = dyed(o.material, look.dye));
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
-      for (const t of Object.values(o.material)) if (t?.isTexture) { t.anisotropy = 4; pictures.add(t); }
+      for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
+      if (o.skeleton) own.push(o.skeleton);
     });
     const puppet = createPuppet(m, look, stands), springs = createSprings(puppet);
-    scene.add(puppet.root); return { puppet, springs };
-  });
-  let triangles = 0, bytes = 0;
-  model.traverse((o) => { if (o.isMesh) { triangles += o.geometry.index.count / 3; for (const a of [o.geometry.index, ...Object.values(o.geometry.attributes)]) bytes += (a.isInterleavedBufferAttribute ? a.data : a).array.byteLength; } });
-  for (const { image } of pictures) bytes += (image.width * image.height * 4 * 4) / 3;
+    scene.add(puppet.root);
+    return { puppet, springs, leave() { scene.remove(puppet.root); for (const x of own) x.dispose(); } };
+  }
+  // What is on the stage: all the triangles, and what the models take, mesh and pictures, once each.
+  function weigh(models) {
+    const pictures = new Set(); triangles = bytes = 0;
+    for (const model of new Set(models)) {
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        triangles += (models.filter((x) => x === model).length * o.geometry.index.count) / 3; for (const a of [o.geometry.index, ...Object.values(o.geometry.attributes)]) bytes += (a.isInterleavedBufferAttribute ? a.data : a).array.byteLength;
+        for (const t of Object.values(o.material)) if (t?.isTexture) pictures.add(t);
+      });
+    }
+    for (const { image } of pictures) bytes += (image.width * image.height * 4 * 4) / 3;
+  }
 
   const { near, far } = Object.assign(camera, { near: 1, far: 30 });
   let wide = 0, high = 0;
@@ -98,7 +113,18 @@ export async function createScene(canvas, file, { look, stands }) {
     axis.normalize().add(spot.position);
   }
   return {
-    cast, triangles,
+    get cast() { return cast; },
+    get triangles() { return triangles; },
+    // Who is on the stage: for each { model, look, stands, other }, see actor().
+    stand(who) { for (const a of cast) a.leave(); cast = who.map(actor); weigh(who.map((x) => x.model)); },
+    // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
+    act(i, { f, char, pose, size, wins }, ticks = 1) {
+      if (ticks < 1) return;
+      const { puppet, springs } = cast[i];
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.root.scale.setScalar(size / M / puppet.size);
+      puppet.pose(bonesOf(char, pose, 1, f.y / size), pose, pose.flip ? -f.facing : f.facing, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), ticks });
+      for (let n = 0; n < ticks; n++) springs.tick();
+    },
     // the pictures, the mesh, the shadow and the surface it draws on, four samples a pixel: counted, not measured
     get memory() { return bytes + (shades ? lit * 1024 * 1024 * 4 : 0) + wide * high * (4 + 4 * 8); },
     // Off: the light goes through him, his own shadow is neither made nor read; the page puts the flat one of the game under him.

@@ -35,6 +35,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.win = win; env.doc = doc;
   class El extends Target {
     constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = {}; this.hidden = false; this.textContent = ''; }
+    before() {}
     append(...c) { this.children.push(...c.filter(Boolean)); }
     replaceChildren(...c) { this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
     all() { return this.children.flatMap((c) => [c, ...c.all()]); }
@@ -48,7 +49,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   class Canvas extends El {
     constructor() { super('canvas'); this.width = 300; this.height = 150; env.canvases.push(this); }
     get clientWidth() { return env.w; } get clientHeight() { return env.h; }
-    getContext() { return (this.ctx ??= context(this, this === env.game ? env.log : null)); }
+    getContext(type) { if (type !== '2d') return null; return (this.ctx ??= context(this, this === env.game ? env.log : null)); }
     getBoundingClientRect() { return { left: 0, top: 0, width: env.w, height: env.h }; }
   }
   // `film`: '' for a browser that cannot play it, 'plays', 'refuses' (no sound without a touch), 'breaks', 'no blob' (it

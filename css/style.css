@@ -13,7 +13,8 @@ html, body {
   -webkit-tap-highlight-color: transparent;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-#game {
+/* .sheet: what is under it when the bodies are in 3D (renderer.js) */
+#game, .sheet {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -22,6 +23,7 @@ html, body {
   display: block;
   touch-action: none;
 }
+.sheet[hidden] { display: none; }
 #ui {
   position: fixed;
   inset: 0;

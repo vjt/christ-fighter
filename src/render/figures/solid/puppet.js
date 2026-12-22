@@ -23,6 +23,7 @@ const STRIKE = 3;     // ticks from the guard to where the game says: less than 
 const ARM = HUMANOID.bones.filter((b) => /^armF/.test(b.id)).reduce((sum, b) => sum + b.len, 0); // how long an arm of the game is
 // How he holds his arms, a name in the `holds` of his file: in guard, when he blocks, when he is hit. null: a blow, the hands are where the game says.
 export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].includes(action) ? 'guard' : action === 'blockstun' ? 'cover' : action === 'hitstun' ? 'hurt' : null);
+export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
 
@@ -164,20 +165,20 @@ export function createPuppet(model, look, stands = 0.8) {
 
   // `guard.on`: 1 in guard, 0 where the game says; it goes from one to the other, and from one guard to the other, by degrees
   const guard = { on: 1, ...look.holds.guard }; let from = { ...guard }, to = look.holds.guard, gone = TURN;
-  function raise(next) {
+  function raise(next, ticks) {
     if (next !== to) { from = { ...guard }; to = next; gone = 0; }
-    gone += 1; const u = Math.min(1, gone / (next ? TURN : STRIKE)), t = u * u * (3 - 2 * u), end = { on: next ? 1 : 0, ...(next || { bent: from.bent, lower: from.lower }) };
+    gone += ticks; const u = Math.min(1, gone / (next ? TURN : STRIKE)), t = u * u * (3 - 2 * u), end = { on: next ? 1 : 0, ...(next || { bent: from.bent, lower: from.lower }) };
     for (const id of Object.keys(guard)) guard[id] = from[id] + (end[id] - from[id]) * t;
   }
 
   let was = 0, since = TURN;
   return {
     root, bones, size, look,
-    // One tick. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf).
-    pose(segs, pose, facing, cut = false, held = null) {
+    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf).
+    pose(segs, pose, facing, { cut = false, held = null, ticks = 1 } = {}) {
       if (was && facing !== was) since = 0;
-      since = cut ? TURN : Math.min(TURN, since + 1); was = facing;
-      lookAtBeard(); raise(look.holds[held] ?? null);
+      since = cut ? TURN : Math.min(TURN, since + ticks); was = facing;
+      lookAtBeard(); raise(look.holds[held] ?? null, ticks);
       const now = solve(segs, pose.turn, facing);
       if (since < TURN) {
         const old = solve(segs, pose.turn, -facing), u = since / TURN, t = u * u * (3 - 2 * u);

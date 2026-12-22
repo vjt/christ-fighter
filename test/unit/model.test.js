@@ -33,7 +33,7 @@ function stageOf(who, look) {
     springs.reset();
     const show = () => {
       const pose = motion.pose(s, f, c), way = pose.flip ? -f.facing : f.facing, bones = bonesOf(c, pose, 1, f.y / size);
-      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, f.action !== 'idle', guardOf(f.action)); springs.tick();
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle', held: guardOf(f.action) }); springs.tick();
       return { way, by: Object.fromEntries(bones.map((b) => [b.id, b])) };
     };
     run(s, 1);
@@ -55,6 +55,19 @@ function hangsRight(a, scene, c) {
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
 test('there is a model', () => { assert.ok(FILES.length); });
+test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
+  // not the arms: they go round the beard where it was a tick ago
+  const { actor, scene } = stageOf('babbo', MODELS.babbo), of = ({ puppet }) => Object.values(puppet.bones).filter((b) => !/^(arm|hand)/.test(b.name)).map((b) => [...b.quaternion.toArray(), ...b.position.toArray()]);
+  const [one, all] = await Promise.all([1, 2].map(() => actor('assets/models/babbo.glb')));
+  for (const action of ['blockstun', 'idle', 'hitstun']) for (const facing of [1, -1]) {
+    const { f, show, next } = scene(one, facing); next(2); Object.assign(f, { action, actionTick: 1 });
+    const { way, by } = show(), segs = Object.values(by), pose = { turn: { arms: 0.8, legs: 0.8 } }, how = { held: guardOf(action) };
+    for (const a of [one, all]) a.puppet.pose(segs, pose, -way, { ...how, ticks: 20 }); // both from the same place, and now he turns round
+    for (let i = 0; i < 3; i++) one.puppet.pose(segs, pose, way, how);
+    all.puppet.pose(segs, pose, way, { ...how, ticks: 3 });
+    of(one).forEach((b, i) => b.forEach((x, k) => assert.ok(Math.abs(x - of(all)[i][k]) < 1e-9, `${action} ${facing}`)));
+  }
+});
 for (const file of FILES) {
   const who = modelOf(file), { c, size, look, actor, scene } = stageOf(who, MODELS[who]);
   test(`${file}: it is what docs/model.md asks for`, () => { assert.deepEqual(checkGlb(fs.readFileSync(file), look).wrong, []); });

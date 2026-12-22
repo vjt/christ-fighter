@@ -95,3 +95,12 @@ test('the drawing of a fight does not grow', async () => {
   const each = Math.round((10 * n) / frames) / 10;
   assert.equal(each, CALLS, `${each} calls a frame`);
 });
+
+test('asked for in 3D by a browser that has no WebGL 2, the match is painted, as ever', async () => {
+  await import('../../src/render/figures/solid.js'); const said = console.error; console.error = () => {}; // Three.js says it too
+  try {
+    const e = await inFight(',p1=babbo,p2=babbo,figures=3d'); for (let i = 0; i < 5; i++) await e.settle();
+    assert.equal(e.sb.solid, null); assert.ok(calls(e, 5) > 500);
+  } finally { console.error = said; }
+  assert.equal((await inFight('')).sb.solid, null);
+});

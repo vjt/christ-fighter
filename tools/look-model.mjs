@@ -19,7 +19,7 @@ for (const [n, name] of views.entries()) {
   const model = await loadBare(file), puppet = createPuppet(model, MODELS[who]), springs = createSprings(puppet), [what, tickS, faceS] = name.split(':'), tick = Number(tickS || 0), facing = Number(faceS || 1);
   const s = place(newFight({ chars: [who, who] }), facing > 0 ? 400 : 700, facing > 0 ? 700 : 400), [f] = s.fighters, motion = createMotion(); run(s, 1);
   const root = puppet.root; root.scale.setScalar(sc / 100 / puppet.size);
-  const win = what === 'win', show = () => { const p = motion.pose(s, f, c, { win }), eff = p.flip ? -f.facing : f.facing; root.position.set(f.x / 100, f.y / 100, 0); puppet.pose(bonesOf(c, p, 1, f.y / sc), p, eff, f.action === 'attack', win ? null : guardOf(f.action)); springs.tick(); };
+  const win = what === 'win', show = () => { const p = motion.pose(s, f, c, { win }), eff = p.flip ? -f.facing : f.facing; root.position.set(f.x / 100, f.y / 100, 0); puppet.pose(bonesOf(c, p, 1, f.y / sc), p, eff, { cut: f.action === 'attack', held: win ? null : guardOf(f.action) }); springs.tick(); };
   for (let i = 0; i < 40; i++) { run(s, 1); show(); }
   const hold = facing > 0 ? IN.RIGHT : IN.LEFT;
   if (what === 'walk') for (let i = 0; i < tick; i++) { tap(s, hold); show(); }

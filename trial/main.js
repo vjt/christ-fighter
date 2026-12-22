@@ -5,8 +5,8 @@
 // `full`: the whole picture of the game round them, on three sheets one over the other: the painted stable, wide, with its two lanterns, behind; the bodies; and
 // in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D. `far`: there, the two are held as far apart as they can be, whatever they do.
 import { createCamera, WIDE } from './camera.js';
-import { guardOf } from '../src/render/figures/solid/puppet.js';
-import { createScene } from '../src/render/figures/solid/scene.js';
+import { FREE } from '../src/render/figures/solid/puppet.js';
+import { createScene, loadModel } from '../src/render/figures/solid/scene.js';
 import { createMeter } from './meter.js';
 import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
@@ -21,7 +21,6 @@ import { createKeyboard } from '../src/input/keyboard.js';
 import { createInputManager } from '../src/input/manager.js';
 import { attachTouch } from '../src/input/touch.js';
 import { computeLayout } from '../src/input/touch-layout.js';
-import { bonesOf } from '../src/render/body.js';
 import { createEffects } from '../src/render/effects.js';
 import { castOf } from '../src/render/figures/cast.js';
 import { createPainted } from '../src/render/figures/painted.js';
@@ -54,7 +53,6 @@ function begin() {
   scene?.cast.forEach(({ springs }) => springs.reset());
 }
 const ROOM = [270, 690]; // where he walks when he is alone
-const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']);
 function tick(bits) {
   const [f, o] = state.fighters;
   state.timer = RULES.ROUND_TICKS;
@@ -78,12 +76,7 @@ function look() {
   const wins = (f) => !!mode.win && f.action === 'idle'; // nobody wins here: only to look at the pose, from outside
   poses = cast().map((i) => motion.pose(state, state.fighters[i], char, { win: wins(state.fighters[i]) }));
   if (!scene || mode.view === 'drawn') return;
-  poses.forEach((pose, i) => {
-    const f = state.fighters[i], { puppet, springs } = scene.cast[i];
-    puppet.root.position.set(f.x / scene.M, f.y / scene.M, 0); puppet.root.scale.setScalar(size / scene.M / puppet.size);
-    puppet.pose(bonesOf(char, pose, 1, f.y / size), pose, pose.flip ? -f.facing : f.facing, !FREE.has(f.action), wins(f) ? null : guardOf(f.action));
-    springs.tick();
-  });
+  poses.forEach((pose, i) => { const f = state.fighters[i]; scene.act(i, { f, char, pose, size, wins: wins(f) }); });
 }
 
 // --- the screen -------------------------------------------------------------------------------------------------------------
@@ -219,11 +212,11 @@ const keyOf = () => `${NAMES[mode.view]}, ${whole() ? `due, tutta la scena${mode
 let trouble = '';
 function report() {
   const w = weights(), rows = meter.all.map(([k, m]) => `${k}: ${it(m.fps, 1)} fps, frame p95 ${it(m.p95, 1)} ms, lavoro nostro p95 ${it(m.work, 1)} ms (${it(m.seconds, 0)} s)`);
-  return ['Christ Fighter, prova 3D', ...rows, `camera: ${stillness.matches ? 'ferma (meno movimento)' : `fino a ${it(far, 2)}`}`, `${char.name}, modello: ${file}, ${it(scene?.triangles ?? 0)} triangoli l’uno, memoria stimata ${it((scene?.memory ?? 0) / MB)} MB`,
+  return ['Christ Fighter, prova 3D', ...rows, `camera: ${stillness.matches ? 'ferma (meno movimento)' : `fino a ${it(far, 2)}`}`, `${char.name}, modello: ${file}, ${it((scene?.triangles ?? 0) / 2)} triangoli l’uno, memoria stimata ${it((scene?.memory ?? 0) / MB)} MB`,
     `da scaricare: disegno ${it(w.drawn, 2)} MB, 3D ${it(w.model, 2)} MB`, `schermo ${W} x ${H}, ${window.devicePixelRatio} pixel, disegnato a ${dpr}`, navigator.userAgent, ...(trouble ? [trouble] : [])].join('\n');
 }
 function write() {
-  const m = meter.now, w = weights(), shown = mode.view === 'drawn' ? 0 : (scene?.triangles ?? 0) * cast().length;
+  const m = meter.now, w = weights(), shown = mode.view === 'drawn' ? 0 : ((scene?.triangles ?? 0) * cast().length) / 2;
   $('bar').innerHTML = [`<b>${it(m.fps)}</b> fps`, `p95 <b>${it(m.p95)}</b> ms`, trouble || (scene ? `${it(shown)} triangoli` : 'arriva il modello…'), `MB: disegno ${it(w.drawn, 2)}, 3D ${it(w.model, 2)}`].map((x) => `<span>${x}</span>`).join('');
   $('shadow').textContent = mode.shadow ? 'OMBRA SÌ' : 'OMBRA NO'; $('far').textContent = mode.apart ? 'LONTANI SÌ' : 'LONTANI NO';
   $('view').textContent = NAMES[mode.view]; $('two').textContent = whole() ? 'TUTTO' : mode.two ? 'DUE' : 'UNO';
@@ -263,7 +256,10 @@ loop = startLoop({
   onFrame: () => { const t = performance.now(); draw(); const now = performance.now(); if (!stopped.size) meter.frame(keyOf(), t, spent + now - t); spent = 0; },
 });
 setInterval(write, 500);
-createScene(modelCanvas, other ? new URL(other, import.meta.url).href : urlOf(who), { look: MODELS[who], stands: rigOf(char).poses.idle.turn.arms }).then((s) => { scene = s; scene.shadow = mode.shadow; place(); look(); write(); }, (e) => { trouble = `niente 3D: ${e.message}`; write(); });
+loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then((model) => {
+  const s = createScene(modelCanvas); s.stand([false, true].map((second) => ({ model, look: MODELS[who], stands: rigOf(char).poses.idle.turn.arms, other: second })));
+  scene = s; scene.shadow = mode.shadow; place(); look(); write();
+}).catch((e) => { trouble = `niente 3D: ${e.message}`; write(); });
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };

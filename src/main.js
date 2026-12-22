@@ -58,7 +58,7 @@ function toward() {
 const motions = { sees: toward, wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
-const renderer = createRenderer(canvas);
+const renderer = createRenderer(canvas, { solid: flags.figures === '3d' });
 const stats = createStats();
 const acc = createAccumulator();
 
@@ -293,6 +293,7 @@ window.__sb = {
   get stats() { return stats.summary(); },
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
+  get solid() { return renderer.solid; }, // the bodies in 3D: { ready, on }, null without them
   get filmReady() { return film.due; },
   get hudMetrics() { return renderer.hudMetrics(); },
   get fps() { return { now: fps.now, fight: fps.fight, box: fpsBox(renderer.view, layout) }; },
