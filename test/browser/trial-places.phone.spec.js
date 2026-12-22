@@ -6,7 +6,7 @@ import { shot } from './helpers.js';
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const SIZES = { phone: { width: 844, height: 390 }, desktop: { width: 1280, height: 720 } };
 const LOOKS = { near: [170, 1, 800], far: [1150, 0.75, 800], left: [170, 1, 135], right: [170, 1, 1465] }; // [how far apart, the size, round where]
-const PLACES = { workshop: 'babbo' }; // who is seen there
+const PLACES = { workshop: 'babbo', grotto: 'gesu' }; // who is seen there
 
 // Holds the two so far apart until the camera is there.
 async function hold(page, [apart, zoom, mid]) {
