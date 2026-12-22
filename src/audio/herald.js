@@ -1,5 +1,6 @@
 import { reachOf } from '../ai/cpu.js';
 import { getChar } from '../data/roster.js';
+import { RULES } from '../sim/constants.js';
 
 // What the priest who announces the fights says, and when. Pure, as the cues: a line is { say, waits, last }. `say`: its pieces, one after the other, files of data/voices.js without their `prete_`;
 // `waits`: it can be said when nobody is speaking; `last`: it is the K.O., and nothing is turned down under it.
@@ -42,5 +43,5 @@ export function createEye() {
   };
 }
 
-// Every piece that may be asked for.
-export const PIECES = ['brothers', 'versus', 'round_1', 'round_2', 'round_final', 'fight', 'warn_time', 'warn_idle', 'warn_run', 'finish', 'ko', 'draw', 'you_win', 'you_lose', 'has_won', 'go', 'perfect'];
+// Every piece that may be asked for. A round that nobody wins makes one more, up to the most there can be.
+export const PIECES = ['brothers', 'versus', ...Array.from({ length: RULES.MAX_ROUNDS }, (_, i) => `round_${i + 1}`), 'round_final', 'fight', 'warn_time', 'warn_idle', 'warn_run', 'finish', 'ko', 'draw', 'you_win', 'you_lose', 'has_won', 'go', 'perfect'];

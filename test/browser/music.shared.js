@@ -75,7 +75,7 @@ export async function theFight(page, name, { tap }) {
   await page.keyboard.press('Escape'); await button('ESCI')[tap](); expect(await music()).toBeNull(); expect(asked.length).toBe(new Set(asked).size); expect(errors).toEqual([]);
 }
 
-// The voices that the game has, each pair of fighters: on the page before the fight they come, this browser reads every one of them, and none is longer than its file says.
+// The voices that the game has: this browser reads every one of them, and none is longer than its file says; those of two fighters come on the page before the fight. Both browsers of CI read AAC: one that did not would prove nothing here.
 export async function theVoices(page, name) {
   const ids = Object.keys(VOICES), many = (id) => { const { moves, ...rest } = VOICES[id]; return new Set([...Object.values(rest), ...Object.values(moves)].flatMap(Object.keys)).size; };
   const { errors } = await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`), key = () => page.keyboard.press('Enter'), all = await page.evaluate(async (files) => {
@@ -83,9 +83,9 @@ export async function theVoices(page, name) {
     for (const [path, frames] of files) { try { const b = await ctx.decodeAudioData(await (await fetch(new URL(`assets/voices/${path}.m4a`, from))).arrayBuffer()); out[path] = [+(b.duration * 48000 / 1024).toFixed(2), frames]; } catch (e) { out[path] = String(e); } }
     return out;
   }, [...ids.flatMap((id) => { const { moves, ...rest } = VOICES[id]; return [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries).map(([f, n]) => [`${id}/${f}`, n]); }), ...Object.entries(HERALD).map(([f, n]) => [`prete/${f}`, n])]);
-  const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'), reads = bad.length < Object.keys(all).length; console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
-  if (reads) { expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 && has <= frames - 1) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); } // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
+  const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'); console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
+  expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 && has <= frames - 1) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
   await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
-  if (reads) await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
-  await page.keyboard.press('KeyL'); if (reads) await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
+  await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
+  await page.keyboard.press('KeyL'); await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
 }

@@ -12,9 +12,9 @@ const SLOTS = { n: 'neutral', f: 'forward', u: 'up', b: 'back' };
 
 const from = process.argv.slice(2), files = (who) => new Map(from.flatMap((dir) => { const d = path.join(dir, who); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.m4a')).map((f) => [path.basename(f, '.m4a'), fs.readFileSync(path.join(d, f))]) : []; }));
 const to = new URL('../assets/voices/', import.meta.url), silent = [], write = []; let bytes = 0;
-// The files of a line, with their frames: `<who>_<name>` or, where there are more to choose from, `<who>_<name>_1`, `_2`.
-function line(who, name, all) {
-  const here = [...all.keys()].filter((f) => new RegExp(`^${who}_${name}(_\\d)?$`).test(f)).sort(); if (!here.length) { silent.push(`${who}_${name}`); return null; }
+// The files of a line, with their frames: `<who>_<name>` or, where there are more to choose from, `<who>_<name>_1`, `_2`. The announcer has one for each piece (`many` false): herald.js asks for it by its name.
+function line(who, name, all, many = true) {
+  const here = [...all.keys()].filter((f) => new RegExp(`^${who}_${name}${many ? '(_\\d)?' : ''}$`).test(f)).sort(); if (!here.length) { silent.push(`${who}_${name}`); return null; }
   for (const f of here) { write.push([who, f, all.get(f)]); bytes += all.get(f).length; }
   return Object.fromEntries(here.map((f) => [f, framesOf(all.get(f))]));
 }
@@ -23,7 +23,7 @@ const voices = some(ROSTER_ORDER.map((id) => {
   const all = files(id), { special } = getChar(id).commands; if (!all.size) { silent.push(`${id}, all of him`); return [id, null]; }
   return [id, { ...some(Object.entries(GROUPS).map(([what, name]) => [what, line(id, name, all)])), moves: some(Object.entries(special).map(([slot, move]) => [move, line(id, `sp_${SLOTS[slot]}`, all)])) }];
 }));
-const priest = files('prete'), herald = Object.assign({}, ...[...PIECES, ...ROSTER_ORDER.map((id) => `name_${id}`)].map((name) => line('prete', name, priest)));
+const priest = files('prete'), herald = Object.assign({}, ...[...PIECES, ...ROSTER_ORDER.map((id) => `name_${id}`)].map((name) => line('prete', name, priest, false)));
 
 fs.rmSync(to, { recursive: true, force: true });
 for (const [who, f, data] of write) { fs.mkdirSync(new URL(`${who}/`, to), { recursive: true }); fs.writeFileSync(new URL(`${who}/${f}.m4a`, to), data); }

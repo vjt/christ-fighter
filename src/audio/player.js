@@ -91,6 +91,8 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     if (!buffer) { song.id = null; return; } // it is asked for again the next time
     if (place() === id && !song.on && level() === 'yes') song.on = { ...begin(ctx, tune, buffer, piece), since: ctx.currentTime };
   }
+  // What is heard, and what of it was still to come, ends here: all but the music.
+  function silence() { for (const node of live) node.stop(); live.clear(); speech?.hush(); }
   // For the two who fight, once they do: first their voices, then the music, which is ten times as big. Nobody waits for either.
   async function bring() {
     const mine = match; if (level() !== 'yes') return;
@@ -133,10 +135,9 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     scene(name) {
       if (name === where) return;
       const away = name === 'menu' || name === 'quiet', left = where === 'pause' && away; where = name;
-      if (left) { for (const node of live) node.stop(); live.clear(); speech?.hush(); } // he has gone away: what was cut in two by the pause does not end now
-      if (away) match = null;
+      if (left) silence(); // he has gone away: what was cut in two by the pause does not end now
+      if (away && match) { match = null; speech?.leave(); }
       if (song.id !== place()) endMusic(left ? 0 : LEAVE);
-      if (left && ctx) duck(0);
       if (ctx && level() !== 'no') settle();
       if (name === 'menu' && asked) bring();
     },
@@ -151,11 +152,11 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     },
     // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
     async meet(chars) {
-      waiting = chars; if (!chars || level() !== 'yes') return;
-      gather(chars); await learn(); speech?.greet(chars, () => waiting === chars && ctx?.state === 'running' && !asleep && level() === 'yes');
+      const two = chars && [...chars]; waiting = two; if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
+      gather(two); await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
-    // The player has changed his mind: from his touch.
-    follow() { turn(); sound.load(); sound.touch(); bring(); },
+    // The player has changed his mind: from his touch. In a pause time stands still: what he does not want to hear any more would be heard when it goes on, be it in another match.
+    follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
     hear(state) {
       if (state.tick === 1) { waiting = null; speech?.begin(); match = { chars: state.fighters.map((f) => f.charId), over: false }; bring(); }

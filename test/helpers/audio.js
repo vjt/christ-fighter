@@ -1,4 +1,4 @@
-// A browser that writes down what it is asked to play, with a clock that the test moves.
+// A browser that writes down what it is asked to play, with a clock that the test moves: it stands still while the context is suspended, as that of a browser does.
 
 // A number that changes in time, as an AudioParam does: `at(t)` is what it will be.
 class Param {
@@ -27,7 +27,7 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
   let now = 0; const ending = new Set();
   // Who has been stopped has ended, once time has gone that far: it does not go on while the context is not running.
   const pass = () => { if (env.state === 'running') for (const n of ending) if (n.stopped <= now) { ending.delete(n); queueMicrotask(() => n.onended?.()); } };
-  const env = { made: 0, played: [], state, asked: [], out: [], suspended: 0, resumed: 0, get now() { return now; }, set now(t) { now = t; pass(); } };
+  const env = { made: 0, played: [], state, asked: [], out: [], suspended: 0, resumed: 0, get now() { return now; }, set now(t) { if (env.state !== 'suspended') now = t; pass(); } };
   const param = (v) => Object.assign(new Param(v), { clock: () => env.now });
   const node = () => ({ gain: param(1), threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, playbackRate: { value: 1 }, connect(to) { this.to = to; } });
   env.Audio = class {
