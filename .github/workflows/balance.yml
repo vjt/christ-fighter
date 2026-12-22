@@ -16,4 +16,9 @@ jobs:
           node-version: 24
       - env:
           ARGS: ${{ inputs.args }}
-        run: if [ "$ARGS" = try ]; then node tools/try.mjs; else node tools/balance.mjs $ARGS; fi
+        run: |
+          if [ "$ARGS" = try ]; then node tools/try.mjs
+          elif [ "$ARGS" = persons ]; then
+            git fetch -q --depth 1 origin finishers:before balance:after; git worktree add -q ../before before; git worktree add -q ../after after
+            node tools/persons.mjs ../before ../after
+          else node tools/balance.mjs $ARGS; fi
