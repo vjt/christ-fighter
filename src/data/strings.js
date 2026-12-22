@@ -88,6 +88,15 @@ export const T = {
     ['Fatality', 'J quando l’anello è giallo'],
     ['Pausa', 'ESC o P'],
   ],
+  // the same specials without L: what is done with the directions, and what each button then gives (input/motions.js)
+  motions: [
+    ['Giù, avanti', 'pugno: come L da solo. Calcio: come L in su'],
+    ['Indietro, avanti', 'pugno: come L avanti'],
+    ['Giù, indietro', 'pugno o calcio: come L indietro'],
+  ],
+  arrows: 'MOSSE CON LE FRECCE',
+  yes: 'SÌ',
+  no: 'NO',
   touches: [
     ['Muoversi', 'il cerchio a sinistra'],
     ['Salto', 'cerchio in su'],

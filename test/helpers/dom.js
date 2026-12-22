@@ -5,8 +5,8 @@ class Target {
   constructor() { this.l = {}; }
   addEventListener(t, fn, o) { (this.l[t] ??= []).push({ fn, once: !!(o && o.once) }); }
   removeEventListener(t, fn) { this.l[t] = (this.l[t] || []).filter((e) => e.fn !== fn); }
-  fire(t, e = {}) {
-    e.type = t; e.preventDefault ??= function () { this.defaultPrevented = true; }; e.defaultPrevented = false;
+  fire(t, e = {}) { // it does not bubble
+    e.type = t; e.stopPropagation ??= () => {}; e.preventDefault ??= function () { this.defaultPrevented = true; }; e.defaultPrevented = false;
     for (const x of [...(this.l[t] || [])]) { if (x.once) this.removeEventListener(t, x.fn); x.fn(e); }
     return e;
   }

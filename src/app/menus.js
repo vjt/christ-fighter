@@ -89,9 +89,9 @@ export const AFTER_FIGHT = ['pause', 'result', 'rung', 'summit'];
 // screen, real buttons. `act(type, extra)` dispatches to the game; `fine` is true for a mouse.
 // `sheet`: the page open over the title, the pause or the result: 'credits', 'keys' or 'feedback'; `open(sheet)` opens it, `open(null)` goes back.
 // `feedback`: what is written there (feedback.js), `send` sends it. `note`: a line to say once, at the top.
-// `pad`: there may be a gamepad. `fps`: how smooth the fight was, on the screens that stop or end one; null without the flag.
+// `pad`: there may be a gamepad. `options`: what the player has chosen (options.js). `fps`: how smooth the fight was, on the screens that stop or end one; null without the flag.
 // Returns the section. Its `data-main` button is the way on: one a screen, it looks like no other, and it is what Enter presses. A sheet has none, only the way back.
-export function buildScreen(game, act, { fine, showIosHint = false, sheet = null, open, film = false, pad = false, fps = null, feedback = null, send, note = '' }) {
+export function buildScreen(game, act, { fine, showIosHint = false, sheet = null, open, film = false, pad = false, fps = null, feedback = null, send, note = '', options = null }) {
   const s = el('section', 'panel');
   s.dataset.screen = game.screen;
   let main = null;
@@ -101,9 +101,17 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     main = go; s.className += ' feedback'; s.append(...parts);
   } else if (sheet === 'keys') {
     const list = el('dl', 'keys');
-    for (const [what, how] of [...(fine ? T.keys : T.touches), ...(pad ? [T.pad] : [])]) list.append(el('dt', '', what), el('dd', '', how));
-    s.addEventListener('click', () => open(null)); // a tap anywhere
-    s.append(el('h1', 'compact', T.commands), list, button(T.back, () => open(null)));
+    const row = ([what, how]) => { const pair = [el('dt', '', what), el('dd', '', how)]; list.append(...pair); return pair; }, ways = el('div', 'row');
+    (fine ? T.keys : T.touches).forEach(row);
+    ways.append(button(T.back, () => open(null)));
+    if (fine && options) { // the motions, and whether they are wanted
+      const motions = T.motions.flatMap(row), arrows = button('', (e) => { e.stopPropagation(); options.toggle('arrows'); show(); });
+      const show = () => { const on = options.get('arrows'); arrows.textContent = `${T.arrows}: ${on ? T.yes : T.no}`; for (const x of motions) x.hidden = !on; };
+      show(); ways.append(arrows);
+    }
+    if (pad) row(T.pad);
+    s.addEventListener('click', () => open(null)); // a tap anywhere else
+    s.append(el('h1', 'compact', T.commands), list, ways);
   } else if (sheet === 'credits') {
     const ul = el('ul', 'credits');
     for (const line of T.credits) ul.append(el('li', '', line));

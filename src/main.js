@@ -10,6 +10,7 @@ import { createRenderer } from './render/renderer.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
+import { withMotions } from './input/motions.js';
 import { createGestures } from './input/gesture.js';
 import { createGamepad } from './input/gamepad.js';
 import { attachTouch } from './input/touch.js';
@@ -18,6 +19,7 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
+import { createOptions } from './app/options.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
@@ -45,7 +47,16 @@ const keyboard = createKeyboard(window);
 const gestures = createGestures(() => layout);
 const pads = () => (navigator.getGamepads ? navigator.getGamepads() : []);
 const gamepad = createGamepad(pads);
-const manager = createInputManager([keyboard, gestures, gamepad]);
+let kept = null;
+try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
+const options = createOptions(kept);
+// The side the other one is on, for the player's motions; 0 when none is to be read.
+function toward() {
+  const [f, o] = state.fighters;
+  return state.phase === 'fight' && f.y === 0 ? Math.sign(o.x - f.x) || f.facing : 0;
+}
+const motions = { sees: toward, wanted: () => options.get('arrows') };
+const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
 const renderer = createRenderer(canvas);
 const stats = createStats();
@@ -101,8 +112,6 @@ async function send() {
   return how;
 }
 
-let kept = null;
-try { kept = window.localStorage; } catch { /* as above */ }
 const film = createFilm({ store: kept });
 const holdFilm = () => film.hold(game.reasons.has('rotate') || document.visibilityState === 'hidden');
 document.addEventListener('visibilitychange', holdFilm);
@@ -123,7 +132,7 @@ function syncUi() {
   if (name === 'film') { ui.append(film.show({ fine: fine(), end: () => act('filmEnd') })); return; }
   const sec = buildScreen({ ...game, screen: name }, act, {
     fine: fine(), film: film.can, fps: flags.fps ? fps.fight : null, showIosHint: navigator.standalone === false, sheet, open,
-    pad: fine() || [...pads()].some(Boolean), feedback, send, note,
+    pad: fine() || [...pads()].some(Boolean), feedback, send, note, options,
   });
   note = '';
   ui.append(sec);

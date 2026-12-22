@@ -35,13 +35,13 @@ test('COMANDI on a computer: keys and gamepad, from the title and from the pause
   assert.ok(page(e).all().some((x) => x.textContent === T.commandsHint), 'the title says where the keys are');
   const closes = { Escape: () => e.key('Escape'), Enter: () => e.key('Enter'), 'a tap': () => page(e).click(), INDIETRO: () => e.button('INDIETRO').click() };
   for (const [name, close] of Object.entries(closes)) {
-    e.button('COMANDI').click(); assert.deepEqual(told(e), [...T.keys, T.pad].map(([w]) => w)); assert.deepEqual(how(e), [...T.keys, T.pad].map(([, h]) => h));
+    e.button('COMANDI').click(); assert.deepEqual(told(e), [...T.keys, ...T.motions, T.pad].map(([w]) => w)); assert.deepEqual(how(e), [...T.keys, ...T.motions, T.pad].map(([, h]) => h));
     close(); assert.equal(e.sb.screen, 'title', name); assert.deepEqual(told(e), [], name); assert.ok(e.buttons().includes('PREMI INVIO'), name);
   }
   e.button('PREMI INVIO').click(); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight');
   for (const [name, close] of Object.entries(closes)) {
     e.key('Escape'); const { tick } = e.sb.state;
-    e.button('COMANDI').click(); e.frame(30); assert.deepEqual(told(e), [...T.keys, T.pad].map(([w]) => w));
+    e.button('COMANDI').click(); e.frame(30); assert.deepEqual(told(e), [...T.keys, ...T.motions, T.pad].map(([w]) => w));
     close(); e.frame(30); assert.ok(e.buttons().includes('RIPRENDI'), name); assert.equal(e.sb.state.tick, tick, `${name}: the fight still waits`);
     e.key('Escape'); e.frame(5); assert.ok(e.sb.state.tick > tick, name);
   }
@@ -56,4 +56,24 @@ test('COMANDI on a phone: the touches, and the gamepad only when there is one', 
   const pad = { axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; there = [pad];
   e.button('COMANDI').click(); assert.equal(told(e).at(-1), T.pad[0]);
   pad.buttons[9] = { pressed: true, value: 1 }; e.frame(1); assert.ok(e.buttons().includes('TOCCA PER INIZIARE'), 'Start closes it');
+});
+
+test('the motions with the arrows can be switched off in COMANDI, and stay off', async () => {
+  const kept = {}, storage = () => ({ getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } });
+  const e = await boot({ hash: 'seed=1,cpu=off', coarse: false, storage }), shown = () => T.motions.map(([w]) => !page(e).all().find((x) => x.textContent === w).hidden);
+  const [on, off] = [T.yes, T.no].map((w) => `${T.arrows}: ${w}`);
+  e.button('COMANDI').click(); assert.deepEqual(shown(), [true, true, true]);
+  e.button(on).click(); assert.deepEqual(shown(), [false, false, false]); assert.ok(e.buttons().includes(off), 'the page stays open');
+  e.button('INDIETRO').click(); e.button('COMANDI').click(); assert.ok(e.buttons().includes(off)); assert.deepEqual(shown(), [false, false, false]);
+  assert.equal(kept['sb-arrows'], 'no');
+  e.button(off).click(); assert.ok(e.buttons().includes(on)); assert.equal(kept['sb-arrows'], 'yes');
+});
+
+test('in the real game: down, forward and a punch is the gift, not a punch; switched off it is a punch', async () => {
+  for (const [kept, move] of [[null, 'regalo'], ['no', 'L1']]) {
+    const e = await boot({ hash: 'autostart,seed=1,cpu=off', coarse: false, storage: () => ({ getItem: (k) => (k === 'sb-arrows' ? kept : null), setItem() {} }) });
+    e.until(() => e.sb.state.phase === 'fight');
+    e.key('KeyS'); e.frame(3); e.key('KeyD'); e.frame(2); e.keyup('KeyS'); e.frame(2); e.key('KeyJ'); e.frame(2);
+    assert.equal(e.sb.state.fighters[0].moveId, move);
+  }
 });
