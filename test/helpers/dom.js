@@ -29,7 +29,8 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio } = {}) { // `audio`: a class in place of AudioContext
+  local = new Map(), film = '', canonical = null, audio, guide = false } = {}) { // `audio`: a class in place of AudioContext; `guide`: as on a device that has not seen the first screen yet
+  if (!guide && !local.has('sb-guide')) local.set('sb-guide', 'keys pad touch');
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -39,7 +40,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     append(...c) { this.children.push(...c.filter(Boolean)); }
     replaceChildren(...c) { this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
     all() { return this.children.flatMap((c) => [c, ...c.all()]); }
-    querySelectorAll(sel) { return this.all().filter((e) => (sel === '[data-main]' ? e.dataset.main : e.tagName === sel.toUpperCase())); }
+    querySelectorAll(sel) { const [, data] = sel.match(/^\[data-(\w+)\]$/) ?? []; return this.all().filter((e) => (data ? e.dataset[data] : e.tagName === sel.toUpperCase())); }
     querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k] ?? null; }

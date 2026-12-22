@@ -22,6 +22,10 @@ test('the whole flow', () => {
   d(g, 'next'); d(g, 'fight'); d(g, 'pause', { reason: 'user' }); d(g, 'quit'); assert.equal(g.screen, 'select');
   assert.equal(g.paused, false);
 });
+test('the first screen stands between the choice and the fight, and only there', () => {
+  const g = createGame({}); d(g, 'guide'); d(g, 'guided'); assert.equal(g.screen, 'title');
+  d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'guide'); assert.equal(g.screen, 'guide'); d(g, 'matchEnd', { result: { winner: 0 } }); d(g, 'wait'); assert.equal(g.screen, 'guide'); d(g, 'guided'); assert.equal(g.screen, 'fight'); d(g, 'wait'); assert.equal(g.screen, 'loading');
+});
 test('the opponent is chosen, and may be your double', () => {
   const g = createGame({});
   assert.equal(g.mode, 'duel');

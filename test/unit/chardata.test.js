@@ -58,6 +58,6 @@ test('released fighters have their poses and their words', () => {
     const c = ROSTER[id];
     for (const [mid, m] of Object.entries(c.moves)) assert.ok(RIGS[c.rig].poses[m.pose], `${id}.${mid}: ${m.pose}`);
     assert.ok(T.chars[id], id);
-    assert.ok(T.superNames[c.commands.super], `${id}: ${c.commands.super}`);
+    assert.ok(T.moves[c.commands.super], `${id}: ${c.commands.super}`);
   }
 });

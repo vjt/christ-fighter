@@ -4,6 +4,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch: # by hand, on a branch: gh workflow run ci.yml --ref <branch>
+    inputs:
+      only: # to look at a few pictures soon: the browser tests whose names match this. It is no proof of anything else.
+        description: only the browser tests with these words
+        default: ''
 
 jobs:
   unit:
@@ -37,7 +41,9 @@ jobs:
       - name: The processor, for the times that P9 prints
         run: grep -m1 'model name' /proc/cpuinfo
       - name: Browser suite
-        run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 --shard=${{ matrix.shard }}/3
+        env:
+          ONLY: ${{ inputs.only }}
+        run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 --shard=${{ matrix.shard }}/3 ${ONLY:+--grep "$ONLY" --pass-with-no-tests}
       - name: Screenshots (base64 in the log, extracted by tools/ci-shots.sh)
         if: always()
         run: |

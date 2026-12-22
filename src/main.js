@@ -13,12 +13,14 @@ import { createInputManager } from './input/manager.js';
 import { withMotions } from './input/motions.js';
 import { createGestures } from './input/gesture.js';
 import { createGamepad } from './input/gamepad.js';
+import { createHands } from './input/hands.js';
 import { attachTouch } from './input/touch.js';
 import { computeLayout, coveredBy } from './input/touch-layout.js';
 import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
+import { createGuide } from './app/guide.js';
 import { createOptions } from './app/options.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
@@ -44,13 +46,24 @@ function newMatch() {
 let state = newMatch();
 
 let layout = computeLayout({ w: window.innerWidth, h: window.innerHeight });
+const fine = () => !window.matchMedia('(pointer: coarse)').matches && !flags.touch;
+let turned = false; // the pad has just come into his hands, with a page open that speaks of them
 let shell = null;
 const keyboard = createKeyboard(window);
 const gestures = createGestures(() => layout);
 const pads = () => (navigator.getGamepads ? navigator.getGamepads() : []);
-const gamepad = createGamepad(pads);
 let kept = null;
 try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
+// What the player has in his hands: what he has used last, not what the device is. True if a page that speaks of it is open: it is another one now, and what was pressed goes no farther.
+let hands = createHands(fine() ? 'keys' : 'touch');
+function holds(way, id = '') {
+  if (hands.way === way) return false;
+  hands = createHands(way, id);
+  if (!tellsHow()) return false;
+  uiKey = null; syncUi(); return true;
+}
+const guide = createGuide(kept), gamepad = createGamepad(pads, (id) => { turned = holds('pad', id); });
+window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
 const sound = createSound({ level: () => options.value('sound') });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
@@ -85,11 +98,11 @@ const ui = document.getElementById('ui');
 let loopCtl = null;
 let uiKey = null;
 let wasRunning = false;
-let sheet = null; // open over the title, the pause or the result: 'credits', 'keys' or 'feedback'
+let sheet = null; // open over another page: 'credits', 'keys', 'card' or 'feedback'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
-const fine = () => !window.matchMedia('(pointer: coarse)').matches && !flags.touch;
 
+const tellsHow = () => sheet === 'keys' || sheet === 'card' || game.screen === 'guide';
 function screenKey() {
   if (game.screen === 'fight') return (game.reasons.has('user') || game.reasons.has('hidden')) ? 'pause' : 'fight';
   return game.screen;
@@ -143,12 +156,12 @@ function syncUi() {
   if (name === 'film') { ui.append(film.show({ fine: fine(), mute: !options.get('sound'), end: () => act('filmEnd') })); return; }
   const sec = buildScreen({ ...game, screen: name }, act, {
     fine: fine(), film: film.can, fps: flags.fps ? fps.fight : null, showIosHint: navigator.standalone === false, sheet, open,
-    pad: fine() || [...pads()].some(Boolean), feedback, send, note, options, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
+    hands, layout, feedback, send, note, options, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
   });
   note = '';
   ui.append(sec);
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
-  ((sheet === 'feedback' && fine() && sec.querySelector('textarea')) || sec.querySelector('[data-main]') || sec.querySelector('button'))?.focus({ preventScroll: true });
+  ((sheet === 'feedback' && fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
 function act(type, extra = {}) {
   if (type === 'resumeUser') { game.dispatch({ type: 'resume', reason: 'user' }); game.dispatch({ type: 'resume', reason: 'hidden' }); }
@@ -156,6 +169,11 @@ function act(type, extra = {}) {
   const { chars } = game.config;
   if (['fight', 'ladder', 'climb', 'rematch'].includes(type)) { // a thumb still on the stick goes on; a press is dropped by syncUi
     state = newMatch(); renderer.load(chars);
+    if (guide.due(hands.way)) game.dispatch({ type: 'guide' });
+    else if (renderer.waits(chars)) game.dispatch({ type: 'wait' });
+  }
+  if (type === 'guided') {
+    guide.done(hands.way);
     if (renderer.waits(chars)) game.dispatch({ type: 'wait' });
   }
   if (type === 'next') renderer.load([chars[0]]);
@@ -172,6 +190,7 @@ shell = createShell({
   onPause, onResume,
   onResize() {
     again(); measure();
+    if (tellsHow()) { uiKey = null; syncUi(); } // the controls have moved
   },
   releaseAll: () => manager.releaseAll(),
   isCoarse: () => window.matchMedia('(pointer: coarse)').matches || !!flags.touch,
@@ -179,8 +198,9 @@ shell = createShell({
 measure();
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, so Enter alone goes on.
-const buttons = () => [...ui.querySelectorAll('button')];
-const pressFocused = () => (buttons().find((b) => b === document.activeElement) || ui.querySelector('[data-main]') || buttons()[0])?.click();
+const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
+function wayOn() { return ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
+const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
 function moveFocus(d) {
   const btns = buttons();
   if (btns.length) btns[(btns.indexOf(document.activeElement) + d + btns.length) % btns.length].focus();
@@ -188,10 +208,17 @@ function moveFocus(d) {
 
 // Keyboard: Enter presses the button that has the focus, once each time; arrows move it, Esc / P pause and resume.
 window.addEventListener('keydown', (e) => {
+  const button = ['Enter', 'Space'].includes(e.code); // of the page: these press the one that has the focus, which may have changed by then
+  if (holds('keys')) { if (button) e.preventDefault(); return; }
   const name = screenKey();
   if (name === 'film') { // any key; Enter and the space bar would also press the button that comes out
-    if (e.code === 'Enter' || e.code === 'Space') e.preventDefault();
+    if (button) e.preventDefault();
     if (!e.repeat) film.skip();
+    return;
+  }
+  if (name === 'guide' && !sheet) { // any key
+    if (button) e.preventDefault();
+    if (!e.repeat) act('guided');
     return;
   }
   if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -265,12 +292,13 @@ function onFrame() {
   if (!still) padHeld = -1;
   else {
     // the ticks are not running: the pad drives the menus (any button = Enter, Start also resumes)
-    const r = gamepad.poll(), turned = r.held & ~padHeld;
+    turned = false; const r = gamepad.poll(), dirs = r.held & ~padHeld;
     padHeld = r.held;
-    if (turned && screenKey() !== 'fight') moveFocus(turned & BACK ? -1 : 1);
+    if (dirs && !turned && screenKey() !== 'fight') moveFocus(dirs & BACK ? -1 : 1);
     const start = gamepad.takePause();
     const name = screenKey();
-    if (name === 'pause' && start && !sheet) act('resumeUser');
+    if (turned) { /* the page is another one now */ }
+    else if (name === 'pause' && start && !sheet) act('resumeUser');
     else if (name === 'film') { if (r.pulses || start) film.skip(); }
     else if (name !== 'fight' && (r.pulses || start)) pressFocused();
   }

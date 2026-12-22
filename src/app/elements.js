@@ -1,0 +1,33 @@
+import { paintFace } from '../render/face.js';
+
+// What the pages of the menus are made of.
+export function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+export function button(label, onClick, cls = '') {
+  const b = el('button', cls, label);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+export function face(id) {
+  const c = el('canvas');
+  c.width = c.height = 256;
+  paintFace(c, id);
+  return c;
+}
+// A button that says what the player has chosen (options.js), and changes it. `then(on)`: what goes with it on the page.
+export function choice(label, name, options, words, then = () => {}) {
+  const show = () => { b.textContent = `${label}: ${words[options.at(name)]}`; then(options.get(name)); };
+  const b = button('', (e) => { e.stopPropagation(); options.toggle(name); show(); });
+  show(); return b;
+}
+// A line of words and keys, as input/hands.js gives them.
+export function line(tag, parts) {
+  const e = el(tag);
+  parts.forEach((p, i) => { if (i) e.append(el('span', '', ' ')); e.append(typeof p === 'string' ? el('span', '', p) : el('kbd', '', p.cap)); });
+  return e;
+}

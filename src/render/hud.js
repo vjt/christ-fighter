@@ -205,7 +205,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity) {
     // the super flash: the scene darkens and the name crosses the screen
     const sup = state.fighters.find((f) => f.action === 'attack' && getMove(f)?.kind === 'super');
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    if (sup) drawCentred(ctx, view, T.superNames[sup.moveId] || '', 270, 70, '#ffd54a');
+    if (sup) drawCentred(ctx, view, T.moves[sup.moveId], 270, 70, '#ffd54a');
   }
   if (combo) {
     const rt = combo.resText(state);

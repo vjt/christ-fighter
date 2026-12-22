@@ -4,9 +4,9 @@ import { IN } from '../sim/constants.js';
 // top Y (3) high heavy, left X (2) high light, right B (1) low light, bottom A (0) low heavy.
 // L1 (4) is the neutral special, L2 (6) the two quick ones at once, the throw: they are across from each other, too far for one thumb.
 // R1/R2 (5, 7) are the super, Start (9) pauses.
-const PULSES = [[2, IN.LIGHT], [3, IN.HEAVY], [1, IN.LOW_LIGHT], [0, IN.LOW_HEAVY],
+export const PULSES = [[2, IN.LIGHT], [3, IN.HEAVY], [1, IN.LOW_LIGHT], [0, IN.LOW_HEAVY],
   [4, IN.SPECIAL], [6, IN.LIGHT | IN.LOW_LIGHT], [5, IN.SUPER], [7, IN.SUPER]];
-const PAUSE_BUTTON = 9;
+export const PAUSE_BUTTON = 9;
 
 const down = (b) => !!b && (b.pressed === true || b.value > 0.5);
 
@@ -27,8 +27,8 @@ export function padToInput(pad, prevPressed = []) {
   return { held, pulses, pause: !!rising(PAUSE_BUTTON), pressed };
 }
 
-// getPads: () => array-like of pads or nulls (navigator.getGamepads). The first non-null pad is used.
-export function createGamepad(getPads) {
+// getPads: () => array-like of pads or nulls (navigator.getGamepads). The first non-null pad is used. `used(id)`: called when something of it is pressed or held.
+export function createGamepad(getPads, used = () => {}) {
   let prev = [];
   let pausePending = false;
   return {
@@ -39,6 +39,7 @@ export function createGamepad(getPads) {
       const r = padToInput(pad, prev);
       prev = r.pressed;
       if (r.pause) pausePending = true;
+      if (r.held || r.pulses || r.pause) used(pad.id ?? '');
       return { held: r.held, pulses: r.pulses };
     },
     takePause() { const p = pausePending; pausePending = false; return p; },

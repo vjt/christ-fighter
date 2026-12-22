@@ -2,8 +2,9 @@ import { IN, IN_DIRS } from '../sim/constants.js';
 
 // The specials with the directions, for keyboard and gamepad: a second way in, beside the special button. A motion ends in a punch or a
 // kick, and in its place goes out the word that the special button or a swipe would send: the match never knows how it was asked for.
-//   down, forward + punch: the neutral special        + kick: the one that rises
-//   a tap back, forward + punch: the one that runs    down, back + punch or kick: the one of back
+// By special, for who tells the player of them: the words are in strings.js.
+export const MOTIONS = { n: ['down', 'forward', 'punch'], f: ['back', 'forward', 'punch'], u: ['down', 'forward', 'kick'], b: ['down', 'back', 'either'] };
+// The tap back of `f` has to be a short one.
 const STEP = 8; // ticks: the longest a direction in between may last, a tap back too, and from the last direction to the button
 const PUNCHES = IN.LIGHT | IN.HEAVY, KICKS = IN.LOW_LIGHT | IN.LOW_HEAVY, BUTTONS = PUNCHES | KICKS;
 const both = (dirs, a) => (dirs & a) === a;

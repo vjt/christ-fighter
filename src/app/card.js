@@ -1,0 +1,41 @@
+import { AI_DEFAULT } from '../ai/cpu.js';
+import { FATALITIES } from '../data/fatalities.js';
+import { getChar } from '../data/roster.js';
+import { T } from '../data/strings.js';
+import { button, choice, el, face, line } from './elements.js';
+
+const SPECIALS = ['n', 'f', 'u', 'b'];
+// The combo of the card: the string he knows by heart as a computer player, or the one that is good for everybody, whichever is longer.
+export const comboOf = (id) => { const own = getChar(id).ai?.route ?? []; return own.length > AI_DEFAULT.route.length ? own : AI_DEFAULT.route; };
+
+// A combo, one press after the other; the same one more than once is said once.
+function inTurn(tokens, hands) {
+  const runs = []; for (const t of tokens) if (runs.at(-1)?.t === t) runs.at(-1).n += 1; else runs.push({ t, n: 1 });
+  return runs.flatMap(({ t, n }, i) => [...(i ? [T.then] : []), ...hands.how(t), ...(n > 1 ? [`×${n}`] : [])]);
+}
+
+// Everything a fighter does that is not a plain blow, as [name, how, id]: read from his data, so that who is given a new move has it here. `motions`: also with the directions.
+export function rowsOf(id, hands, motions = false) {
+  const { commands: { special, super: big }, moves } = getChar(id), rows = [], add = (move, how) => rows.push([T.moves[move], how, move]);
+  for (const d of SPECIALS) if (special[d]) add(special[d], [...hands.how(d), ...(motions && hands.motion(d) ? [T.or, ...hands.motion(d)] : [])]);
+  add(big, [...hands.how('super'), T.guide.superHow]);
+  rows.push([T.combo, inTurn(comboOf(id), hands), null]);
+  for (const [m, { kind }] of Object.entries(moves)) if (!['normal', 'special', 'super'].includes(kind)) add(m, [...hands.how(kind), T.about[kind]]); // those that everybody has
+  for (const f of FATALITIES) if (f.performer === id) rows.push([T.fatalities[f.id].name, [...hands.how('L'), T.ring, ...(f.victim === '*' ? [] : [`${T.only} ${T.chars[f.victim].name}`])], null]);
+  return rows;
+}
+
+// The card of a fighter: who he is, and what he does. On a small screen they are two pages (style.css), and `first` says which one is shown first: 'who' or 'moves'.
+export function cardPage({ id, hands, options, first, back }) {
+  const { name, nick, story, facts, carisma, line: does } = T.chars[id], card = el('div', 'card'), who = el('div', 'who'), told = el('div', 'told'), moves = el('dl', 'keys moves'), feet = el('div', 'row');
+  const charism = el('p'); charism.append(el('b', '', `${carisma}: `), el('span', '', does));
+  told.append(el('p', '', story), el('p', 'facts', facts), charism);
+  who.append(face(id), told);
+  const list = () => { const all = []; for (const [what, how] of rowsOf(id, hands, options.get('arrows'))) all.push(el('dt', '', what), line('dd', how)); moves.replaceChildren(...all); };
+  if (hands.way === 'touch') list(); else feet.append(choice(T.arrows, 'arrows', options, [T.yes, T.no], list)); // it says how they are done
+  const turn = button('', () => show(card.dataset.page === 'who' ? 'moves' : 'who'), 'turn'), show = (page) => { card.dataset.page = page; turn.textContent = page === 'who' ? T.card : T.who; };
+  show(first); feet.append(turn, back); back.dataset.back = '1';
+  card.append(who, moves);
+  const head = el('h1', 'compact', name); head.append(el('small', '', ` «${nick}»`));
+  return [head, card, feet];
+}

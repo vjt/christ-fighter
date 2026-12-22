@@ -30,5 +30,4 @@ test('every finisher has three words and a name', () => {
 test('a button has one name wherever it is written', () => {
   const words = []; (function all(x) { if (typeof x === 'string') words.push(x); else if (x) Object.values(x).forEach(all); })(T);
   for (const w of words) assert.doesNotMatch(w, /\b(COLPO|BOTTA|ALTO|BASSO)\b/, w); // the names of before
-  for (const [row, limb] of [['Pugni', T.btnPunch], ['Calci', T.btnKick]]) for (const word of [limb, T.btnFast, T.btnStrong]) assert.ok(T.touches.find(([w]) => w === row)[1].includes(word), `${row}: ${word}`);
 });

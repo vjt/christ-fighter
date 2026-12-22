@@ -1,26 +1,33 @@
 import { test, expect } from '@playwright/test';
-import { boot, shot } from './helpers.js';
+import { boot, sb, shot } from './helpers.js';
 import { readable } from './commands.shared.js';
 
-test('COMANDI by keyboard: the title names it, INVIO and ESC close it, from the pause too', async ({ page }) => {
-  const { errors } = await boot(page, 'seed=3,cpu=off'), list = page.locator('dl.keys');
+test('the first screen by keyboard, once; then COMANDI, closed by INVIO and ESC, from the pause too', async ({ page }) => {
+  const { errors } = await boot(page, 'seed=3,cpu=off', { guide: true }), open = page.locator('.guide.keys');
   await expect(page.getByText('I tasti sono in COMANDI')).toBeVisible(); await shot(page, 'commands-title');
-  await page.getByRole('button', { name: 'COMANDI' }).click(); await readable(page, 'commands');
-  await page.keyboard.press('Escape'); await expect(list).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'PREMI INVIO' })).toBeFocused();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); // the choice, the opponent, the fight
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); // the choice, the opponent, and the first screen
+  await expect(open).toBeVisible(); await readable(page, 'guide-keys'); await page.keyboard.press('KeyJ'); await expect(open).toHaveCount(0);
   await page.waitForFunction(() => window.__sb.state.phase === 'fight');
-  await page.keyboard.press('Escape'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await readable(page, 'commands-from-pause');
-  await page.keyboard.press('Enter'); await expect(list).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'RIPRENDI' })).toBeFocused();
-  expect(errors).toEqual([]);
+  await page.keyboard.press('Escape'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await readable(page, 'commands-from-pause'); await page.keyboard.press('Enter'); await expect(open).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'RIPRENDI' })).toBeFocused(); expect(errors).toEqual([]);
 });
 
 // On its own: the first INVIO of the title goes to the full screen, and a full screen window cannot be made smaller.
-test('COMANDI fits a small computer window', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 600 });
-  const { errors } = await boot(page, 'seed=3,cpu=off');
-  await page.getByRole('button', { name: 'COMANDI' }).click(); await readable(page, 'commands-1024');
+for (const [w, h] of [[1024, 600], [844, 390], [568, 320]]) for (const way of ['keys', 'pad']) test(`COMANDI for ${way} on ${w}x${h}`, async ({ page }) => {
+  await page.addInitScript(() => { window.__pad = { id: 'Xbox', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [window.__pad]; });
+  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'seed=3,cpu=off');
+  await page.getByRole('button', { name: 'COMANDI' }).click();
+  if (way === 'pad') await sb(page, () => { window.__pad.buttons[13] = { pressed: true, value: 1 }; });
+  await expect(page.locator(`.guide.${way}`)).toBeVisible(); await readable(page, `guide-${way}-${w}`); expect(errors).toEqual([]);
+});
+
+test('the cards of the six with the keys: all of it on one page', async ({ page }) => {
+  const { errors } = await boot(page, 'seed=3,cpu=off'); await page.waitForFunction(() => window.__sb.artReady); await page.keyboard.press('Enter');
+  for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
+    await page.getByRole('button', { name, exact: true }).click(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, 'select-with-card'); }
+    await page.getByRole('button', { name: 'MOSSE', exact: true }).click(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeVisible();
+    await page.waitForTimeout(200); await readable(page, `card-${name.split(/[ ’]/).at(-1)}`); await page.keyboard.press('Escape');
+  }
   expect(errors).toEqual([]);
 });

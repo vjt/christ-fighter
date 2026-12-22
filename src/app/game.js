@@ -6,6 +6,7 @@ import { ladderOf, ROSTER_ORDER } from '../data/roster.js';
 // The film, once or when asked for: title -> film -> select | title
 // Sfida:       title -> select -> opponent -> fight -> result -> (rematch -> fight | change -> select)
 // Scala Santa: select -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same rung again)
+// Before a fight that is the first with these commands in his hands the player is shown them (`guide`), until he goes on (`guided`).
 // A match whose models are not all here (`wait`) stops at `loading` before the fight, until they are or the player goes on without (`ready`).
 const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
 
@@ -72,6 +73,8 @@ export function createGame(flags = {}) {
           }
           break;
         case 'climb': if (game.screen === 'rung') meet(); break;
+        case 'guide': if (game.screen === 'fight') game.screen = 'guide'; break;
+        case 'guided': if (game.screen === 'guide') toFight(); break;
         case 'wait': if (game.screen === 'fight') game.screen = 'loading'; break;
         case 'ready': if (game.screen === 'loading') toFight(); break;
         case 'matchEnd': if (game.screen === 'fight') matchEnd(a.result); break;

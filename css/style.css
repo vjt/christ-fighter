@@ -138,8 +138,35 @@ html, body {
 .panel [aria-pressed="true"] { background: #f2e6c0; color: #1b1b3a; }
 .panel .credits { list-style: none; margin: 0; padding: 0; font-size: max(18px, 3.2vmin); line-height: 1.5; }
 .panel .keys { display: grid; grid-template-columns: auto auto; column-gap: 16px; margin: 0; text-align: left; font-size: max(18px, 3vmin); line-height: 1.5; }
+.panel kbd {
+  display: inline-block; box-sizing: border-box; min-width: 1.6em; padding: 0 0.35em;
+  border: 2px solid rgba(242, 230, 192, 0.8); border-radius: 6px; background: rgba(242, 230, 192, 0.14);
+  font: 900 1em/1.15 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center;
+}
 .panel .keys dt { font-weight: 900; }
 .panel .keys dd { margin: 0; opacity: 0.85; }
+.panel .columns { display: flex; gap: 0 32px; align-items: flex-start; }
+.panel.guide .keys { row-gap: 8px; }
+/* The controls where they are: the stage is seen under them. */
+.panel.guide.touch { display: block; background: rgba(11, 16, 38, 0.66); text-align: left; }
+.panel .glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.panel .at { position: absolute; font-size: 18px; line-height: 1.15; opacity: 1; text-shadow: 0 0 4px #0b1026, 0 0 4px #0b1026; }
+.panel .at b { font-weight: 900; }
+.panel .at.throw b { color: #ffd54a; }
+.panel .at.out { display: flex; justify-content: center; }
+.panel .at.out button { min-height: 44px; font-size: 20px; padding: 0 20px; }
+/* The card of a fighter: his picture and his story, and his moves. */
+.panel h1 small { font-size: max(18px, 0.6em); font-weight: 500; letter-spacing: 0; }
+.panel .card { display: flex; gap: 32px; align-items: center; justify-content: center; max-width: min(1180px, 100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+.panel .who { display: flex; flex-direction: column; align-items: center; gap: 14px; flex: 1 1 0; }
+.panel .who canvas { width: clamp(120px, 36vh, 320px); border: 3px solid #f2e6c0; border-radius: 14px; background: #3b3a6b; }
+.panel .told { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.panel .told p { font-size: max(18px, 2.6vmin); line-height: 1.25; opacity: 1; }
+.panel .told .facts { color: #ffd54a; }
+.panel .moves { flex: none; font-size: max(18px, 2.6vmin); }
+.panel .turn { display: none; }
+.panel .plate { display: flex; gap: 16px; align-items: center; justify-content: center; }
+.panel .plate .strip { text-align: left; }
 .panel .note { position: absolute; top: 10px; left: 0; right: 0; color: #ffd54a; opacity: 1; }
 .panel .write { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; width: min(100vw - 48px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 760px); }
 .panel .side { grid-row: span 2; display: flex; flex-direction: column; gap: 12px; }
@@ -171,6 +198,17 @@ html, body {
   .panel.feedback { justify-content: flex-start; padding-top: 12px; } /* over the keyboard */
   .panel.feedback h1 { display: none; }
   .panel textarea { height: 80px; }
+  .panel.guide .keys { row-gap: 6px; }
+  .panel .card { gap: 0; }
+  .panel .who { flex-direction: row; gap: 16px; }
+  .panel .who canvas { width: clamp(120px, 40vh, 170px); }
+  .panel .told { gap: 4px; }
+  .panel .told p { line-height: 1.15; }
+  .panel .moves { row-gap: 2px; line-height: 1.15; }
+  .panel .turn { display: inline-block; } /* one page at a time */
+  .panel .card[data-page="who"] .moves, .panel .card[data-page="moves"] .who { display: none; }
+  .panel.about .row { gap: 8px; flex-wrap: nowrap; }
+  .panel.about button { padding: 0 12px; }
 }
 @media (max-height: 340px) { /* the smallest phone: some air under the last button */
   .panel { gap: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
