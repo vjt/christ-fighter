@@ -286,7 +286,7 @@ test('In Croce: the hands are on the beam, both ways', async () => {
   const c = getChar('gesu'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms); puppet.root.scale.setScalar(size / M / puppet.size);
   for (const facing of [1, -1]) {
     const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 700), f = s.fighters[1], motion = createMotion(); Object.assign(f, { action: 'crucified', facing });
-    const pose = motion.pose(s, f, c); puppet.root.position.set(f.x / M, 0, 0); puppet.pose(bonesOf(c, pose, 1, 0), pose, facing, { cut: true });
+    const pose = motion.pose(s, f, c); puppet.root.position.set(f.x / M, 0, 0); puppet.pose(bonesOf(c, pose, 1, 0), pose, facing, { cut: true, ticks: 20 }); // out of the guard by degrees
     const hands = ['handF', 'handB'].map((id) => new Vector3().setFromMatrixPosition(puppet.bones[id].matrixWorld).multiplyScalar(M));
     assert.ok((hands[0].x - f.x) * (hands[1].x - f.x) < 0, 'one on each side'); for (const p of hands) { const off = Math.hypot(Math.abs(p.x - f.x) - CROSS.reach, p.y - CROSS.beam); assert.ok(off < 6, `facing ${facing}: ${off.toFixed(1)} off`); }
   }
