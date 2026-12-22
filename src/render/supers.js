@@ -193,11 +193,16 @@ function ihoh(ctx, t, tick, f, move, run) {
 
 // --- L'Aratura: he ploughs the stable; the furrow stays open behind him, from where he began, and the clods fly -----------------------------
 let clods = null;
-function paintClod(g, kind) { // three of them, the last with grass on it
-  const at = [[4, 8, 9, 19, 19, 16, 21, 7, 13, 3], [3, 6, 6, 16, 14, 20, 21, 12, 17, 4], [5, 5, 3, 13, 11, 18, 20, 14, 19, 5]][kind];
-  g.fillStyle = '#5b3a22'; g.beginPath(); for (let i = 0; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.fill();
-  g.fillStyle = '#80593a'; g.beginPath(); g.moveTo(at[2], at[3]); g.lineTo(at[4], at[5]); g.lineTo(12, 11); g.fill(); // where the light is on it
-  if (kind === 2) { g.strokeStyle = '#5c9a46'; line(g, 1.6, 9, 16, 7, 22); line(g, 1.6, 12, 17, 13, 23); line(g, 1.6, 15, 16, 18, 21); }
+function paintClod(g, kind) { // three lumps of earth, each of crumbs stuck together: dark and wide below, lit from above; a root in each, and grass on the last
+  const k = 31 * kind;
+  for (let i = 0; i < 10; i++) {
+    const up = i / 9, x = 12 + (noise(k + i) - 0.5) * (15 - 8 * up), y = 5 + 11 * up + 2 * (noise(k + i * 3.7) - 0.5), r = 5 - 2.2 * up + 1.2 * noise(k + i * 1.9);
+    g.fillStyle = up < 0.4 ? '#3a2414' : up < 0.75 ? '#573620' : '#7a5232'; oval(g, x, y, r, 0.8 * r, 3 * noise(k + i));
+  }
+  g.fillStyle = '#9a6e45'; for (let i = 0; i < 4; i++) dot(g, 8 + 8 * noise(k + 50 + i), 14 + 4 * noise(k + 60 + i), 0.9); // crumbs in the light
+  g.fillStyle = '#24160b'; for (let i = 0; i < 5; i++) dot(g, 5 + 14 * noise(k + 70 + i), 5 + 8 * noise(k + 80 + i), 0.8);  // holes
+  g.strokeStyle = '#c9b48a'; line(g, 0.6, 15, 9, 19, 7, 21, 4 + 3 * noise(k));
+  if (kind === 2) { g.strokeStyle = '#5c9a46'; line(g, 1.4, 9, 16, 7, 22); line(g, 1.4, 12, 17, 13, 23); line(g, 1.4, 15, 16, 18, 21); }
 }
 const HEAPS = 36, HEAP = 2, FLY = { every: 1.5, lasts: 12, most: 20, size: 1.4 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
 function aratura(ctx, t, tick, f, move, run) {
