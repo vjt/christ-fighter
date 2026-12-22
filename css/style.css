@@ -137,7 +137,7 @@ html, body {
 .panel .pill:focus-visible { outline-offset: -5px; }
 .panel [aria-pressed="true"] { background: #f2e6c0; color: #1b1b3a; }
 .panel .credits { list-style: none; margin: 0; padding: 0; font-size: max(18px, 3.2vmin); line-height: 1.5; }
-.panel .keys { display: grid; grid-template-columns: auto auto; column-gap: 16px; margin: 0; text-align: left; font-size: max(18px, 3vmin); line-height: 1.5; }
+.panel .keys { display: grid; grid-template-columns: auto auto; column-gap: 16px; align-items: baseline; margin: 0; text-align: left; font-size: max(18px, 3vmin); line-height: 1.5; }
 .panel kbd {
   display: inline-block; box-sizing: border-box; min-width: 1.6em; padding: 0 0.35em;
   border: 2px solid rgba(242, 230, 192, 0.8); border-radius: 6px; background: rgba(242, 230, 192, 0.14);
@@ -146,7 +146,7 @@ html, body {
 .panel .keys dt { font-weight: 900; }
 .panel .keys dd { margin: 0; opacity: 0.85; }
 .panel .columns { display: flex; gap: 0 32px; align-items: flex-start; }
-.panel.guide .keys { row-gap: 8px; }
+.panel.guide .keys { row-gap: 6px; grid-auto-rows: minmax(1.5em, auto); } /* a row of words is as high as one of keys: the two columns go side by side */
 /* The controls where they are: the stage is seen under them. */
 .panel.guide.touch { display: block; background: rgba(11, 16, 38, 0.66); text-align: left; }
 .panel .glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -198,7 +198,7 @@ html, body {
   .panel.feedback { justify-content: flex-start; padding-top: 12px; } /* over the keyboard */
   .panel.feedback h1 { display: none; }
   .panel textarea { height: 80px; }
-  .panel.guide .keys { row-gap: 6px; }
+  .panel.guide .keys { row-gap: 4px; }
   .panel .keys { column-gap: 10px; }
   .panel .columns { gap: 0 16px; }
   .panel .card { gap: 0; }
@@ -206,7 +206,7 @@ html, body {
   .panel .who canvas { width: clamp(120px, 40vh, 170px); }
   .panel .told { gap: 4px; }
   .panel .told p { line-height: 1.15; }
-  .panel .moves { row-gap: 2px; line-height: 1.15; }
+  .panel .moves { flex: 0 1 auto; row-gap: 2px; line-height: 1.15; } /* a long combo goes on two lines */
   .panel .turn { display: inline-block; } /* one page at a time */
   .panel .card[data-page="who"] .moves, .panel .card[data-page="moves"] .who { display: none; }
   .panel.about .row { gap: 8px; flex-wrap: nowrap; }

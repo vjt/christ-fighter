@@ -39,10 +39,10 @@ function others({ way, all }) {
 
 // Where the words stand on the glass, in CSS px: each by the thing it speaks of. `y` is where they begin, or their middle (`up` 0.5), or their end (1); `to`: the side the lines lean on.
 const GAP = 10;
-export function placesOf({ w, R, left, right, top, buttons: { light, both, super: pill }, stick: { center: c } }) {
-  const ring = c.cx + R + GAP, edge = light.cx - light.r - GAP, half = w / 2 + GAP, far = 0.72 * R, wide = Math.min(230, edge - ring);
+export function placesOf({ R, left, right, top, pause, buttons: { light, both, super: pill }, stick: { center: c } }) {
+  const ring = c.cx + R + GAP, edge = light.cx - light.r - GAP, half = pause.x + pause.w, far = 0.72 * R, wide = Math.min(230, edge - ring);
   return {
-    guard: { x: left + GAP, y: top + GAP, w: half - left - 3 * GAP },
+    guard: { x: left + GAP, y: top + GAP, w: pause.x - left - GAP },
     special: { x: half, y: top + GAP, w: right - half - GAP },
     super: { x: pill.x - GAP - 190, y: pill.y + pill.h / 2, w: 190, to: 'right', up: 0.5 },
     throw: { x: edge - wide, y: both.cy + 24, w: wide, to: 'right', up: 1 },
