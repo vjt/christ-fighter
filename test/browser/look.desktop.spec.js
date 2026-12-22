@@ -10,8 +10,8 @@ async function hold(page, what) {
   await page.evaluate((what) => { const { state } = window.__trial; clearInterval(window.held); const set = () => { Object.assign(state.fighters[0], { moveId: null, moveConnect: null, actionTick: 0, y: 0, vy: 0, facing: 1, crouching: false }, what); state.hitstop = 1000; }; set(); window.held = setInterval(set, 4); }, what);
   await page.waitForTimeout(900);
 }
-for (const [name, size, some] of [['large', { width: 1400, height: 1000 }, Object.keys(LOOKS)], ['game', { width: 844, height: 390 }, ['toss5', 'toss6', 'toss7', 'kickH', 'idle']]]) for (const facing of [1, -1]) test(`look ${name} ${facing}`, async ({ page }) => {
+for (const [name, size, some] of [['large', { width: 1400, height: 1000 }, Object.keys(LOOKS)], ['game', { width: 844, height: 390 }, ['toss5', 'toss6', 'toss7', 'kickH', 'heavy', 'crouch', 'idle', 'walk', 'block']]]) for (const facing of [1, -1]) test(`look ${name} ${facing}`, async ({ page }) => {
   test.setTimeout(240_000); await page.setViewportSize(size); const errors = await open(page);
-  for (const id of some) { await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${name}-${id}-${facing > 0 ? 'r' : 'l'}`); }
+  for (const id of some) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${name}-${id}-${facing > 0 ? 'r' : 'l'}`); }
   expect(errors).toEqual([]);
 });
