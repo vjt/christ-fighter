@@ -47,8 +47,8 @@ const GALLOP = [
   [[38, -20, -45], [44, -35, -30], [74, 25, 55], [80, 40, 45]],
 ];
 function paintDeer(g, step, lead) { // the second row: the one with the red nose
-  const rad = Math.PI / 180, fur = g.createLinearGradient(0, 92, 0, 34); // the light is on its back
-  fur.addColorStop(0, '#c9935a'); fur.addColorStop(0.45, COAT); fur.addColorStop(1, '#6f4a25');
+  const rad = Math.PI / 180, fur = g.createLinearGradient(0, 70, 0, 34); // the light is on its back: from there to under its belly
+  fur.addColorStop(0, '#cf9a5e'); fur.addColorStop(0.5, COAT); fur.addColorStop(1, '#573a1d');
   GALLOP[step].forEach(([hip, thigh, shin], i) => { // legs, behind the body
     const kx = hip + 20 * Math.sin(thigh * rad), ky = 44 - 20 * Math.cos(thigh * rad), fx = kx + 20 * Math.sin((thigh + shin) * rad), fy = ky - 20 * Math.cos((thigh + shin) * rad);
     g.strokeStyle = i % 2 ? COAT : FAR; line(g, 6, hip, 44, kx, ky, fx, fy);
