@@ -2,7 +2,7 @@ import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
 import { getMove, hasLiveProjectile, isOutOfReach } from '../sim/moves.js';
-import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
+import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
 
 // The parameters of each level.
 export const CPU_LEVELS = {
@@ -80,8 +80,10 @@ function threatOf(state, f, o) {
 }
 
 const THROW = IN.LIGHT | IN.LOW_LIGHT;
-// He guards, or he has guarded a blow and will be out of it when the hands get to him: before that no grab takes him.
-const guards = (state, o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : isActionable(o) && (o.held & backBit(state, o)) !== 0);
+// Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
+// and will be out of it when the hands get to him: before that no grab takes him.
+const SHUT = new Set(['walkB', 'crouch']);
+const guards = (o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : SHUT.has(o.action));
 const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
 // Pure function of the state; the dice come from the generator inside it, so call it
@@ -172,7 +174,7 @@ export function cpuInput(state, idx) {
   }
   // 6. near: who guards, or has just guarded, is thrown
   const grab = getChar(f.charId).moves.throw;
-  if (guards(state, o, grab) && inReach(dist, o, grab) && chance(state, level.throwPct)) return THROW;
+  if (guards(o, grab) && inReach(dist, o, grab) && chance(state, level.throwPct)) return THROW;
   // attack, or step back
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));

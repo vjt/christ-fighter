@@ -63,6 +63,12 @@ test('Giuseppe plays with his tools, and his matches end', () => {
   }
   for (const move of ['martello', 'chiodo', 'pialla', 'sega', 'bottega']) assert.ok(started[move] >= 1, `${move}: ${JSON.stringify(started)}`);
 });
+test('what the other one holds and does not show is not known: with his stick down, or down and back, he is thrown as often', () => {
+  for (const [level, { throwPct }] of Object.entries(CPU_LEVELS)) {
+    const throws = (held) => { let n = 0; for (let seed = 1; seed <= 300; seed++) { const s = place(newFight({ chars: ['gesu', 'babbo'], cpu: [null, level], seed }), 700, 784); step(s, [held, 0]); n += cpuInput(s, 1) === (IN.LIGHT | IN.LOW_LIGHT); } return n; };
+    const [low, shut, stands] = [IN.DOWN, IN.DOWN | IN.LEFT, 0].map(throws); assert.equal(low, shut, level); assert.ok(Math.abs(low - 3 * throwPct) <= 30, `${level}: ${low} of 300, and throwPct is ${throwPct}`); assert.equal(stands, 0, level);
+  }
+});
 test('nobody jumps out of a throw that has begun: he is taken, and gets free as often as his level does', () => {
   for (const chars of ROSTER_ORDER.map((id) => ['babbo', id])) {
     let taken = 0, free = 0; const half = (getChar(chars[0]).stats.w + getChar(chars[1]).stats.w) / 2;
