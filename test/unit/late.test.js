@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createMatch } from '../../src/sim/match.js';
+import { createFight } from '../../src/render/fight.js';
+import { createLate, LATE } from '../../src/render/late.js';
+import { createLook } from '../../src/render/look.js';
+
+const fileOf = (name) => path.join('src', 'render', `${name}.js`), nameOf = (file) => path.basename(file, '.js');
+const needs = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/^(?:import|export)\b[^;'"]*['"](\.[^'"]+)['"]/gm)].map(([, to]) => path.join(path.dirname(file), to));
+// A module and all that it cannot start without, as test/unit/weight.test.js counts the first page.
+function modules(file, all = new Set()) { if (!all.has(file)) { all.add(file); for (const to of needs(file)) modules(to, all); } return all; }
+const behind = (name, all = new Set()) => { if (!all.has(name)) { all.add(name); for (const need of LATE[name]) behind(need, all); } return all; };
+const renderer = fs.readFileSync('src/render/renderer.js', 'utf8');
+
+// A file asked for while one that it needs is on its way fails with it, and WebKit does not ask for it again (test/browser/late.shared.js): so the table must know all that each needs.
+test('what comes late is not in the first page, and the table has for each file those that it cannot start without and that are not there either: all, and no other', () => {
+  const first = modules('src/main.js');
+  for (const [name, list] of Object.entries(LATE)) {
+    const late = needs(fileOf(name)).filter((file) => !first.has(file));
+    assert.ok(!first.has(fileOf(name)), `${name}.js is in the first page`);
+    assert.deepEqual(late.filter((file) => path.dirname(file) !== path.dirname(fileOf(name))), [], `${name}.js: beside late.js`);
+    assert.deepEqual([...list].sort(), late.map(nameOf).sort(), `${name}.js`);
+  }
+});
+
+test('the doors of the renderer are lines of the table, and every line is behind one of them; the things of a fight hold a match, its look does not', () => {
+  const doors = new Map([...renderer.matchAll(/^ {4}(\w+): \{ holds: (true|false), open\(file\) /gm)].map(([, name, holds]) => [name, holds === 'true']));
+  assert.ok(doors.size >= 2); assert.equal(doors.get('fight'), true); assert.equal(doors.get('look'), false);
+  for (const name of doors.keys()) assert.ok(name in LATE, name);
+  assert.deepEqual([...new Set([...doors.keys()].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
+});
+
+test('a file is asked for when those that it needs are here; one that does not come fails alone, and with those that waited for it is all that is asked for again', async () => {
+  const table = { a: [], b: ['a'], c: ['b'], d: [], door: ['c', 'd'] }, asked = [], away = new Set(['b']);
+  const late = createLate(async (name) => { asked.push(name); if (away.has(name)) throw new Error('away'); return { name }; }, table);
+  await assert.rejects(late.ask('door'), /away/); assert.deepEqual([...asked].sort(), ['a', 'b', 'd'], 'not c, nor the door'); assert.equal(late.part(['door']), 2 / 5);
+  away.clear(); asked.length = 0;
+  assert.deepEqual(await late.ask('door'), { name: 'door' }); assert.deepEqual(asked, ['b', 'c', 'door']); assert.equal(late.part(['door']), 1);
+  asked.length = 0; await late.ask('door'); await late.ask('c'); assert.deepEqual(asked, [], 'what is here is not asked for twice');
+});
+
+test('a scene at rest is asked the same things as a fight, and answers as one that has not begun; a fight without its look, the same as one with it', () => {
+  const names = (what) => [...renderer.match(new RegExp(`^const ${what} = \\{ (.*) \\};$`, 'm'))[1].matchAll(/(\w+)(?:\(\) \{\}|: \()/g)].map((m) => m[1]).sort();
+  const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'gesu'], seed: 1 });
+  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 9);
+  assert.equal(fight.placed(state), state.fighters); assert.deepEqual(fight.held(state, state.fighters).map((f, i) => f === state.fighters[i]), [true, true]);
+  assert.deepEqual(names('PLAIN'), Object.keys(createLook({ calm: () => false })).sort()); assert.equal(names('PLAIN').length, 9);
+});

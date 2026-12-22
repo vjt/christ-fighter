@@ -1,0 +1,29 @@
+// What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js).
+// Each file of it that is beside this one, with those that it cannot start without and that are not in the first page either. One more is one more line.
+export const LATE = {
+  // the things of a fight, which no fight begins without (fight.js)
+  blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': [], stars: [],
+  fight: ['chimney', 'effects', 'glory', 'grab', 'in-croce', 'stars'],
+  // its look, which is ornament (look.js)
+  impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'], finishers: [],
+  look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
+};
+
+// Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again
+// asks for it and for those that waited for it, and for no other. Asked all at once, a file that fails because another did not come is not asked for again by WebKit in
+// that visit, only the one that did not come itself is (measured in CI).
+export function createLate(get = (name) => import(`./${name}.js`), needs = LATE) {
+  const asked = new Map(), here = new Set();
+  // A promise of the file.
+  function ask(name) {
+    if (!asked.has(name)) {
+      const file = Promise.all(needs[name].map(ask)).then(() => get(name));
+      asked.set(name, file); file.then(() => here.add(name), () => asked.delete(name));
+    }
+    return asked.get(name);
+  }
+  const withAll = (name, into) => { if (!into.has(name)) { into.add(name); for (const need of needs[name]) withAll(need, into); } return into; };
+  // Of these files and all that they need, how much is here: from 0 to 1.
+  function part(names) { const all = names.reduce((into, name) => withAll(name, into), new Set()); return [...all].filter((name) => here.has(name)).length / all.size; }
+  return { ask, part };
+}

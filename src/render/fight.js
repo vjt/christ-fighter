@@ -1,0 +1,30 @@
+import { createEffects } from './effects.js';
+import { drawHearths, drawSoot } from './chimney.js';
+import { createGlory } from './glory.js';
+import { createStars } from './stars.js';
+import { createHands } from './grab.js';
+import { createInCroce } from './in-croce.js';
+
+// What a fight has more than a scene at rest: the marks of the blows and the blood, the hands of a throw, the stars, the glory, the hearths and the soot, the cross.
+// It is not in the first page (late.js): the renderer draws a scene at rest until it is here, and no fight begins before.
+// `calm()`: less motion is wanted; `reach(state, i)`: how far the arms of fighter i go, if the one who draws the bodies knows.
+export function createFight({ calm, reach }) {
+  const effects = createEffects({ calm }), hands = createHands(), stars = createStars({ calm }), glory = createGlory({ calm }), cross = createInCroce(reach);
+  return {
+    // Before a frame is drawn, and for each thing that happened since the last one.
+    watch(state) { effects.watch(state); },
+    note(e, state) { effects.add(e, state); cross.note(e, state, effects); },
+    bleed: effects.bleed, // a little blood where a scene of the look asks for it (finishers.js)
+    // The fighters as the scene wants them; and of those, who is drawn where while one is in the hands of the other.
+    placed: (state) => cross.cast(state),
+    held: (state, placed) => hands(state, placed),
+    // What it draws, in the order of the scene: on the floor, behind the bodies, in front of them, and over all that is in the scene.
+    floor(ctx, scene, state) { effects.drawFloor(ctx, scene, state.tick); },
+    behind(ctx, scene, state, cast, lamps) { cross.behind(ctx, scene, state, lamps); glory.behind(ctx, scene, state, cast); drawHearths(ctx, scene, state, calm()); },
+    front(ctx, scene, state, cast, winner) {
+      glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
+      if (cross.isOn(state)) cross.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
+    },
+    over(ctx, scene, state) { effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state); },
+  };
+}
