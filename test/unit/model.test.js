@@ -6,7 +6,7 @@ import { createPuppet, guardOf } from '../../src/render/figures/solid/puppet.js'
 import { followers, surfaceOf, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings } from '../../src/render/figures/solid/springs.js';
 import { Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
-import { modelOf, MODELS } from '../../src/render/figures/solid/models/index.js';
+import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
 import { getChar } from '../../src/data/roster.js';
@@ -58,7 +58,10 @@ function hangsRight(a, scene, c) {
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
-test('there is a model', () => { assert.ok(FILES.length); });
+test('the game asks for the models that are there, and for no other', () => {
+  assert.deepEqual(READY.map((id) => MODELS[id].file).sort(), fs.readdirSync('assets/models').sort());
+  for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
+});
 test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
   // trunk and legs: the arms go round the beard where it was a tick ago, and what hangs is moved by its springs
   const { actor, scene } = stageOf('babbo', MODELS.babbo), of = ({ puppet }) => Object.values(puppet.bones).filter((b) => /^(hips|torso|head|leg|foot|toe)/.test(b.name)).map((b) => [...b.quaternion.toArray(), ...b.position.toArray()]);

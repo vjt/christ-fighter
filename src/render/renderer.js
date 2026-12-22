@@ -26,23 +26,23 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true } 
   const motion = createMotion();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
-  let solid = null, figures = painted, match = null;
+  let solid = null, coming = wanted, figures = painted, match = null, asked = []; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile
   const combo = createComboTracker();
   const sign = createFinishSign();
   const inCroce = createInCroce();
   painted.load(Object.values(ROSTER).map((c) => c.id));
   if (wanted) {
     import('./figures/solid.js').then(({ createSolid }) => {
-      solid = createSolid(); solid.detail = detail;
+      solid = createSolid(); solid.detail = detail; coming = false;
       for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }
-      canvas.before(under, solid.sheet); fit(); if (match) solid.load(charsOf(match));
-    }).catch(() => { solid = null; /* no WebGL 2: painted, as ever */ });
+      canvas.before(under, solid.sheet); fit(); solid.load(asked);
+    }).catch(() => { solid = null; coming = false; /* no WebGL 2: painted, as ever */ });
   }
   // Who draws the bodies of a match is decided before it begins, and it stays so to its end.
   function choose(state) {
     if (match === state && state.tick > 0) return;
     match = state; if (!solid) return;
-    const ids = charsOf(state); solid.load(ids); figures = solid.has(ids) ? solid : painted; under.hidden = solid.sheet.hidden = figures === painted;
+    figures = solid.has(charsOf(state)) ? solid : painted; under.hidden = solid.sheet.hidden = figures === painted;
   }
 
   function fit() { // the other two sheets, as large as this one
@@ -96,5 +96,15 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true } 
     if (fps) drawFps(ctx, view, fps.layout, fps.now);
   }
 
-  return { resize, draw, set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } }, artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { ready: solid.ready() && solid.count() > 0, on: figures === solid }; }, get view() { return view; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view) };
+  return {
+    resize, draw,
+    // The models of these characters are asked for, if there is any 3D; one that did not come is asked for again.
+    load(ids) { asked = ids; solid?.load(ids); },
+    more() { solid?.more(); },
+    // Whether a match between these two will be in 3D and is not ready to be; `part`: how much of what it needs is here, from 0 to 1.
+    waits: (ids) => coming || (!!solid && !solid.has(ids) && !solid.lost(ids)), part: (ids) => solid?.part(ids) ?? 0,
+    set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
+    artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
+    get view() { return view; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
+  };
 }

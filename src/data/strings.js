@@ -98,6 +98,9 @@ export const T = {
   high: 'ALTA',
   low: 'LEGGERA',
   slow: 'Va a scatti? Prova GRAFICA: LEGGERA',
+  loading: 'ARRIVANO…',
+  loadingLine: 'I santi in 3D pesano. La prossima volta sono già qui.',
+  playNow: 'GIOCA SUBITO, DIPINTI',
   yes: 'SÌ',
   no: 'NO',
   touches: [

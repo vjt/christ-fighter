@@ -131,3 +131,10 @@ test('everybody has a ladder of all the others', () => {
     assert.deepEqual(rungs, LADDER_ORDER.filter((c) => rungs.includes(c)), id);
   }
 });
+test('a match that waits for its models stands before the fight, and begins when they are here, or without them', () => {
+  const g = createGame({}); d(g, 'wait'); assert.equal(g.screen, 'title', 'only from a match'); d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'wait');
+  assert.equal(g.screen, 'loading'); d(g, 'matchEnd', { result: won }); d(g, 'pause', { reason: 'user' }); assert.deepEqual([g.screen, g.paused], ['loading', false]);
+  d(g, 'ready'); assert.equal(g.screen, 'fight'); d(g, 'ready'); assert.equal(g.screen, 'fight');
+  d(g, 'matchEnd', { result: lost }); d(g, 'rematch'); d(g, 'wait'); d(g, 'quit'); assert.equal(g.screen, 'select');
+  d(g, 'ladder'); d(g, 'wait'); assert.ok(g.ladder); d(g, 'quit'); assert.deepEqual([g.screen, g.ladder], ['select', null], 'the way back');
+});

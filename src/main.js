@@ -145,7 +145,13 @@ function syncUi() {
 function act(type, extra = {}) {
   if (type === 'resumeUser') { game.dispatch({ type: 'resume', reason: 'user' }); game.dispatch({ type: 'resume', reason: 'hidden' }); }
   else game.dispatch({ type, ...extra, ...(type === 'start' && { film: film.due }) });
-  if (['fight', 'ladder', 'climb', 'rematch'].includes(type)) state = newMatch(); // a thumb still on the stick goes on; a press is dropped by syncUi
+  const { chars } = game.config;
+  if (['fight', 'ladder', 'climb', 'rematch'].includes(type)) { // a thumb still on the stick goes on; a press is dropped by syncUi
+    state = newMatch(); renderer.load(chars);
+    if (renderer.waits(chars)) game.dispatch({ type: 'wait' });
+  }
+  if (type === 'next') renderer.load([chars[0]]);
+  if (game.screen === 'rung') renderer.load([chars[0], game.ladder.rungs[game.ladder.at]]);
   sheet = null;
   uiKey = null; // the screen may have changed, or only a selection
   syncUi();
@@ -187,6 +193,7 @@ window.addEventListener('keydown', (e) => {
     else if (name === 'fight') onPause('user');
     else if (name === 'pause') act('resumeUser');
     else if (name === 'opponent') act('back');
+    else if (name === 'loading') act('quit');
     return;
   }
   if (name === 'fight') return;
@@ -262,6 +269,10 @@ function onFrame() {
     else if (name !== 'fight' && (r.pulses || start)) pressFocused();
   }
   if (renderer.artReady()) { sound.load(); if (game.screen === 'title') film.load(); } // after the pictures, not among them
+  if (game.screen === 'loading') {
+    const bar = ui.querySelector('progress'); if (bar) bar.value = renderer.part(game.config.chars);
+    if (!renderer.waits(game.config.chars)) act('ready');
+  } else if (still && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
   const menu = screenKey() !== 'fight';
@@ -297,7 +308,7 @@ window.__sb = {
   get stats() { return stats.summary(); },
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
-  get solid() { return renderer.solid; }, // the bodies in 3D: { ready, on }, null without them
+  get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them
   get filmReady() { return film.due; },
   get sound() { return sound.now; },
   get hudMetrics() { return renderer.hudMetrics(); },

@@ -29,11 +29,24 @@ mkdir -p "$DEST/b/$BUILD"
 cp -R src css assets ${TRIAL:+trial} "$DEST/b/$BUILD/"
 cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"
 rm -f "$DEST/b/$BUILD/trial/"*.glb
+# The models go beside the builds, by what is in them: who has one keeps it from a build to the next. The build is told where they are.
+{
+  echo '// Written by tools/deploy.sh.'; echo 'export const STORED = {'
+  for F in "$DEST/b/$BUILD/assets/models/"*.glb; do
+    [ -f "$F" ] || continue
+    ID=$(basename "$F" .glb); AT=$(sha256sum "$F" | cut -c1-16)
+    mkdir -p "$DEST/m/$AT"; [ -f "$DEST/m/$AT/$ID.glb" ] || cp "$F" "$DEST/m/$AT/$ID.glb"
+    echo "  $ID: { at: '$AT/$ID.glb', bytes: $(stat -c %s "$F") },"; rm "$F"
+  done
+  echo '};'
+} > "$DEST/b/$BUILD/src/data/stored.js"
 touch "$DEST/b/$BUILD" # published now, also when it was published before: step 4 goes by this date
 chmod -R u=rwX,go=rX "$DEST"
 N=$(find "$DEST/b/$BUILD" -type f | wc -l)
 wait_for "assets of $BUILD" $SB_REMOTE \
   "test \$(find '$RDEST/b/$BUILD' -type f ! -name '.syncthing.*' | wc -l) -eq $N"
+M=$(cat "$DEST"/m/*/*.glb | cksum)
+wait_for "the models" $SB_REMOTE "test \"\$(cat '$RDEST'/m/*/*.glb | cksum)\" = '$M'"
 
 # 2. Only then the page that points at them.
 sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
@@ -75,6 +88,9 @@ OLD=
 for D in $(ls -1dt "$DEST"/b/*/); do
   [ -z "$OLD" ] || rm -rf "$D"
   [ -z "$(find "$D" -maxdepth 0 -mmin +1440)" ] || OLD=1
+done
+for D in "$DEST"/m/*/; do # and the models that no build names any more
+  grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js || rm -rf "$D"
 done
 echo "DEPLOYED $BUILD $URL/"
 [ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/"

@@ -38,8 +38,21 @@ test('the page of the two Babbos goes out only when asked for, and never with th
     for (const trial of ['1', '']) { assert.throws(() => run(dest, 'one', trial, at), /not the real one/); assert.ok(!fs.existsSync(dest), 'nor by the game'); }
     put('src/render/figures/solid/models/babbo.js', "file: 'babbo.glb'");
     put('trial/main.js', "const file = 'babbo.glb';"); run(dest, 'one', '1', at);
-    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/trial')).sort(), ['index.html', 'main.js']); assert.ok(fs.existsSync(path.join(dest, 'b/one/assets/models/babbo.glb')));
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/trial')).sort(), ['index.html', 'main.js']); assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets/models/babbo.glb')), 'it is beside the builds');
     run(dest, 'two', '', at); assert.ok(!fs.existsSync(path.join(dest, 'b/two/trial')));
+  } finally { fs.rmSync(at, { recursive: true }); }
+});
+
+test('a model is kept beside the builds, by what is in it: a new build finds the old one, and it goes when no build names it', async () => {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'models-')), dest = path.join(at, 'out'), put = (f, text) => { fs.mkdirSync(path.dirname(path.join(at, f)), { recursive: true }); fs.writeFileSync(path.join(at, f), text); };
+  const stored = async (build) => (await import(path.join(dest, 'b', build, 'src/data/stored.js'))).STORED, age = (build, days) => { const t = Date.now() / 1000 - days * 86400; fs.utimesSync(path.join(dest, 'b', build), t, t); };
+  try {
+    for (const f of ['src/main.js', 'css/a.css', 'assets/a.webp', 'src/render/figures/solid/scene.js']) put(f, 'x'); fs.mkdirSync(path.join(at, 'src/data'), { recursive: true });
+    put('assets/models/babbo.glb', 'first'); run(dest, 'one', '', at); run(dest, 'two', '', at); const [one, two] = [await stored('one'), await stored('two')];
+    assert.deepEqual(one, two); assert.equal(one.babbo.bytes, 5); assert.match(one.babbo.at, /^[0-9a-f]{16}\/babbo\.glb$/); assert.equal(fs.readFileSync(path.join(dest, 'm', one.babbo.at), 'utf8'), 'first');
+    put('assets/models/babbo.glb', 'second'); age('one', 3); age('two', 2); run(dest, 'three', '', at); const three = await stored('three'); assert.notEqual(three.babbo.at, one.babbo.at);
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'm')).length, 2, 'two is still served'); age('two', 3); age('three', 2); run(dest, 'four', '', at);
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'm')), [three.babbo.at.split('/')[0]]);
   } finally { fs.rmSync(at, { recursive: true }); }
 });
 

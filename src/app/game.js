@@ -6,6 +6,7 @@ import { ladderOf, ROSTER_ORDER } from '../data/roster.js';
 // The film, once or when asked for: title -> film -> select | title
 // Sfida:       title -> select -> opponent -> fight -> result -> (rematch -> fight | change -> select)
 // Scala Santa: select -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same rung again)
+// A match whose models are not all here (`wait`) stops at `loading` before the fight, until they are or the player goes on without (`ready`).
 const ENVIRONMENT = new Set(['rotate', 'hidden']); // allowed on any screen
 
 const otherOf = (id) => ROSTER_ORDER.find((c) => c !== id) || id;
@@ -71,6 +72,8 @@ export function createGame(flags = {}) {
           }
           break;
         case 'climb': if (game.screen === 'rung') meet(); break;
+        case 'wait': if (game.screen === 'fight') game.screen = 'loading'; break;
+        case 'ready': if (game.screen === 'loading') toFight(); break;
         case 'matchEnd': if (game.screen === 'fight') matchEnd(a.result); break;
         case 'rematch': if (game.screen === 'result') toFight(); break;
         case 'change': if (['result', 'summit'].includes(game.screen)) toSelect(); break;
@@ -78,7 +81,7 @@ export function createGame(flags = {}) {
           if (game.screen === 'fight' || ENVIRONMENT.has(a.reason)) game.reasons.add(a.reason);
           break;
         case 'resume': game.reasons.delete(a.reason); break;
-        case 'quit': if (game.screen === 'fight') toSelect(); break;
+        case 'quit': if (['fight', 'loading'].includes(game.screen)) toSelect(); break;
         default: break;
       }
       return game;

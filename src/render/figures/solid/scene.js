@@ -70,7 +70,21 @@ $&`);
   return m;
 }
 
-export const loadModel = async (url) => (await new GLTFLoader().loadAsync(url)).scene;
+// `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say.
+export async function loadModel(url, got = () => {}) {
+  const answer = await fetch(url); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
+  const all = Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got(bytes += value.length, all); }
+  return (await new GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '')).scene;
+}
+// A model that nobody is made of any more: what it takes on the graphics chip and in memory.
+export function dropModel(model) {
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose(); for (const t of Object.values(o.material)) if (t?.isTexture) { t.dispose(); t.image?.close?.(); }
+    o.material.dispose();
+  });
+}
 
 export function createScene(canvas) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });

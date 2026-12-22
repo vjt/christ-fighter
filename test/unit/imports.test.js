@@ -22,3 +22,12 @@ for (const f of [...files('src').filter((p) => !p.includes('vendor')), ...files(
     }
   });
 }
+
+test('who plays without the flag asks for nothing of the 3D: no file of it comes with the page', () => {
+  const seen = new Set(), later = [], walk = (f) => {
+    if (seen.has(f)) return; seen.add(f); const src = fs.readFileSync(f, 'utf8');
+    for (const [, p] of src.matchAll(/^(?:import|export)[^'"]*?from\s+'([^']+)'/gm)) walk(path.join(path.dirname(f), p));
+    for (const [, p] of src.matchAll(/import\('([^']+)'\)/g)) later.push(path.join(path.dirname(f), p));
+  };
+  walk('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor|stored/.test(f)), []); assert.deepEqual(later, ['src/render/figures/solid.js'], 'asked for by the flag');
+});

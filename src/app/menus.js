@@ -169,6 +169,10 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     const winner = el('div', 'summit');
     winner.append(face(game.config.chars[0]));
     s.append(el('h1', 'compact', T.summit), winner, el('p', '', T.summitLine), main);
+  } else if (game.screen === 'loading') {
+    main = button(T.playNow, () => act('ready'));
+    const bar = Object.assign(document.createElement('progress'), { max: 1, value: 0 }); bar.setAttribute('aria-label', T.loading); // main.js moves it
+    s.append(el('h1', 'compact', T.loading), bar, el('p', 'hint', T.loadingLine), main);
   } else if (game.screen === 'pause') {
     s.append(el('h1', '', T.pause));
     main = button(T.resume, () => act('resumeUser'));

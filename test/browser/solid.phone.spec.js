@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, sb, shot, touchDriver } from './helpers.js';
+import { boot, endMatch, sb, shot, touchDriver } from './helpers.js';
 
 // The game with its bodies in 3D (#figures=3d), on three sheets: the stable, the two, and what is in front of them.
 // The machine of the tests has no graphics card: this says that it works and how it looks, not how fast it is.
@@ -7,15 +7,12 @@ test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScale
 const SIZES = { phone: { width: 844, height: 390 }, desktop: { width: 1280, height: 720 } };
 const BABBOS = 'p1=babbo,p2=babbo,cpu=off,seed=1,touch';
 
-// From the title to the fight, by the buttons.
-async function enter(page, flags, solid = true) {
-  const { errors } = await boot(page, flags);
-  if (solid) await page.waitForFunction(() => window.__sb.solid?.ready && window.__sb.solid.on, null, { timeout: 30_000 });
-  await page.waitForFunction(() => window.__sb.artReady);
-  if (solid) await shot(page, `solid-title-${page.viewportSize().width}`);
-  for (const name of ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!']) await page.getByRole('button', { name }).click();
-  await page.waitForFunction(() => window.__sb.state.phase === 'fight', null, { timeout: 30_000 });
-  return errors;
+const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 30_000 });
+const choose = async (page, names = ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!']) => { for (const name of names) await page.getByRole('button', { name }).click(); };
+// From the title to the fight, by the buttons, and past the screen that waits for the models.
+async function enter(page, flags) {
+  const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady);
+  await choose(page); await inFight(page); return errors;
 }
 // Holds the two where they are told, each in what he does, long enough for beard and coat to hang still.
 async function hold(page, x, poses = [{}, {}], more = {}) {
@@ -47,7 +44,7 @@ test('a halo, a hit, a hammer, the parcel and the cross', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test('the same two, painted: to put beside them', async ({ page }) => {
-  await page.setViewportSize(SIZES.phone); const errors = await enter(page, BABBOS, false);
+  await page.setViewportSize(SIZES.phone); const errors = await enter(page, BABBOS);
   expect(await page.locator('canvas').count()).toBe(1);
   for (const look of ['near', 'blow', 'jump']) { await hold(page, ...LOOKS[look]); await shot(page, `solid-painted-${look}`); }
   expect(errors).toEqual([]);
@@ -72,8 +69,22 @@ test('three sheets of the same size: the stable at the bottom, and on top the on
   expect(errors).toEqual([]);
 });
 test('a model that does not come: both are painted, and the fight goes on', async ({ page }) => {
-  await page.route('**/*.glb', (route) => route.abort()); await page.setViewportSize(SIZES.phone); await enter(page, `${BABBOS},figures=3d`, false);
-  expect(await sb(page, () => window.__sb.solid)).toEqual({ ready: false, on: false });
+  await page.route('**/*.glb', (route) => route.abort()); await page.setViewportSize(SIZES.phone); await enter(page, `${BABBOS},figures=3d`);
+  expect(await sb(page, () => window.__sb.solid)).toEqual({ count: 0, on: false });
   await hold(page, [395, 565]); await shot(page, 'solid-without');
   expect(await sb(page, () => [...document.querySelectorAll('body > .sheet')].map((c) => c.hidden))).toEqual([true, true]);
+});
+test('a slow network: a bar, and beside it the way to play now, painted; the rematch is in 3D', async ({ page }) => {
+  let go; const held = new Promise((r) => { go = r; }); await page.route('**/*.glb', async (route) => { await held; await route.continue(); });
+  await page.setViewportSize({ width: 568, height: 320 }); const { errors } = await boot(page, `${BABBOS},figures=3d`), solid = () => sb(page, () => window.__sb.solid); await page.waitForFunction(() => window.__sb.artReady);
+  await choose(page); await expect(page.getByRole('progressbar', { name: 'ARRIVANO…' })).toBeVisible(); expect(await sb(page, () => [window.__sb.screen, window.__sb.state.tick])).toEqual(['loading', 0]);
+  await page.waitForTimeout(700); expect(await sb(page, () => window.__sb.screen), 'nobody goes on for him').toBe('loading'); await shot(page, 'solid-loading-568');
+  await page.getByRole('button', { name: 'GIOCA SUBITO, DIPINTI' }).click(); await inFight(page); expect((await solid()).on).toBe(false);
+  go(); await page.waitForFunction(() => window.__sb.solid.count === 1, null, { timeout: 30_000 }); await page.waitForTimeout(300); expect((await solid()).on, 'this match stays as it began').toBe(false);
+  await endMatch(page, 0); await page.getByRole('button', { name: 'RIVINCITA' }).click(); await inFight(page); expect((await solid()).on).toBe(true); expect(errors).toEqual([]);
+});
+test('a browser without WebGL: painted, and nobody waits', async ({ page }) => {
+  await page.addInitScript(() => { const { getContext } = HTMLCanvasElement.prototype; HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : getContext.call(this, type, ...rest); }; });
+  const models = []; page.on('request', (r) => { if (r.url().endsWith('.glb')) models.push(r.url()); });
+  await enter(page, `${BABBOS},figures=3d`); expect(await sb(page, () => [window.__sb.solid, document.querySelectorAll('canvas').length])).toEqual([null, 1]); expect(models).toEqual([]);
 });
