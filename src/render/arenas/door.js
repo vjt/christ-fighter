@@ -12,7 +12,7 @@ export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'g
 
 export function createPlaces(stable, ask, calm, camera, ...screen) {
   const stage = createStage({ calm, camera }); stage.resize(...screen);
-  let trip = 0, busy = false, next = null, known = 0; // the last match that was asked for; whether its place is still on its way; the place, once all of it is here; and of how many matches it is known where they are fought
+  let trip = 0, busy = false, next = null, turns = 0; // the last match that was asked for; whether its place is still on its way; the place, once all of it is here; and how many times that was another than the one that is drawn
   let match = null, chosen = false, fixed = false, here = stable; // the match that is drawn; whether where it is fought was chosen, and whether that can still change; who draws it
   // The match is fought in `place`, or in the stable (null). Only one of the two holds what it has painted.
   function move(place) {
@@ -31,11 +31,11 @@ export function createPlaces(stable, ask, calm, camera, ...screen) {
       let came = !!place;
       if (place && stage.place !== place) came = await stage.ask(place); else stage.ask(null); // what was asked for before is given up
       if (mine !== trip) return;
-      next = came ? place : null; busy = false; known += 1;
+      next = came ? place : null; busy = false; if (next !== (here === stable ? null : stage.place)) turns += 1;
     },
-    // Whether the place of the next match is still on its way. `count` changes when it is known where that match is fought: the game draws a scene that stands
-    // still again only when something has come.
-    waits: () => busy, count: () => known,
+    // Whether the place of the next match is still on its way. `count` changes when that match is to be fought elsewhere than what is drawn: the game draws a
+    // scene that stands still again only when something has come.
+    waits: () => busy, count: () => turns,
     resize(...size) { screen = size; stage.resize(...size); if (here === stable) stable.resize(...size); },
     // Where a match is fought is chosen before its first tick, as soon as it is known; one that begins before that goes on in the stable, to its end.
     draw(ctx, scene, state) {

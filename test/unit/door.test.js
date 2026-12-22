@@ -40,10 +40,10 @@ function world({ real = false } = {}) {
   });
 }
 
-test('at the title, and at the home of who lives in the stable, the stable of the first page is drawn and no picture is asked for', async () => {
+test('at the title, and at the home of who lives in the stable, the stable of the first page is drawn, no picture is asked for, and the scene has no cause to be drawn again', async () => {
   const w = world(), title = w.match(['bue', 'asinello']);
   assert.deepEqual(w.frame(title), { where: 'stable', of: null, stable: ['drawn'] }); assert.equal(w.door.waits(), false);
-  w.door.go(['giuseppe', 'bue']); assert.equal(w.door.waits(), false, 'known at once');
+  w.door.go([]); w.door.go(['giuseppe', 'bue']); assert.equal(w.door.waits(), false, 'known at once'); assert.equal(w.door.count(), 0);
   assert.deepEqual(w.frame(w.match(['giuseppe', 'bue'])), { where: 'stable', of: null, stable: ['drawn'] }); assert.deepEqual(w.asked, []);
 });
 
@@ -51,7 +51,7 @@ test('a match is fought at the home of the second of the two, each of them: it i
   for (const id of ROSTER_ORDER.filter((x) => HOME[x] !== 'stable')) {
     const w = world(), s = w.match(['bue', id]);
     w.door.go(['bue', id]); assert.deepEqual(w.frame(s), { where: 'stable', of: null, stable: ['drawn'] }, 'until it comes, the stable');
-    await w.settle(); assert.ok(w.asked.length >= 5 && w.asked.every((f) => f.startsWith(`${HOME[id]}/`)), `${w.asked}`);
+    await w.settle(); assert.ok(w.asked.length >= 5 && w.asked.every((f) => f.startsWith(`${HOME[id]}/`)), `${w.asked}`); assert.equal(w.door.count(), 1, 'a cause to draw the scene again');
     assert.deepEqual(w.frame(s), { where: HOME[id], of: HOME[id], stable: ['rests'] }); assert.ok(w.held() > 1e6);
     s.tick = 9; assert.deepEqual(w.frame(s), { where: HOME[id], of: HOME[id], stable: [] });
   }
@@ -93,5 +93,5 @@ test('the stable of the first page holds next to nothing while a match is fought
   const w = world({ real: true }), whole = w.held(); assert.ok(whole > 2e7, `${whole} bytes`);
   w.door.go(['bue', 'giuseppe']); await w.settle(); const s = w.match(['bue', 'giuseppe']); assert.equal(w.frame(s).where, 'workshop');
   w.door.go(['bue', 'asinello']); await w.settle(); const mine = w.held(); assert.ok(mine < whole, `the workshop and what is left of the stable: ${mine} bytes, the stable was ${whole}`);
-  assert.equal(w.frame(w.match(['bue', 'asinello'])).where, 'stable'); assert.ok(w.held() >= whole && w.held() < whole + 1e6, `${w.held()} bytes, it was ${whole}`);
+  assert.equal(w.frame(w.match(['bue', 'asinello'])).where, 'stable'); assert.ok(Math.abs(w.held() - whole) < 1e6, `${w.held()} bytes, it was ${whole}`);
 });

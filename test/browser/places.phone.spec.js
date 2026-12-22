@@ -20,7 +20,8 @@ test('when the title stands the door of the places comes, with what it needs and
 test('a slow line: no match waits for its place. It begins in the stable and stays there to its end; the next one is at Golgotha', async ({ page }) => {
   let go; const held = new Promise((r) => { go = r; }); await page.route('**/assets/arenas/golgotha/*.webp', async (route) => { await held; await route.continue(); });
   const { errors } = await boot(page, 'seed=1,cpu=off,p1=babbo,p2=gesu'); await page.waitForFunction(() => window.__sb.artReady);
-  await toGuide(page); await page.keyboard.press('Enter'); expect(await sb(page, () => window.__sb.screen), 'no page that waits').toBe('fight'); await inFight(page); expect(await where(page)).toBe('stable');
+  await toGuide(page); expect(await sb(page, () => window.__sb.things), 'what no match begins without is here').toBe(true);
+  await page.keyboard.press('Enter'); expect(await sb(page, () => window.__sb.screen), 'no page that waits').toBe('fight'); await inFight(page); expect(await where(page)).toBe('stable');
   go(); await page.waitForTimeout(1500); expect(await where(page), 'this match stays where it began').toBe('stable');
   await again(page); await expect.poll(() => where(page)).toBe('golgotha'); await goOn(page); expect(await where(page)).toBe('golgotha'); expect(errors).toEqual([]);
 });
