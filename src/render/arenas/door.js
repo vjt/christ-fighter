@@ -14,10 +14,9 @@ export function createPlaces(stable, ask, calm, camera, ...screen) {
   const stage = createStage({ calm, camera }); stage.resize(...screen);
   let trip = 0, busy = false, next = null, known = 0; // the last match that was asked for; whether its place is still on its way; the place, once all of it is here; and of how many matches it is known where they are fought
   let match = null, chosen = false, fixed = false, here = stable; // the match that is drawn; whether where it is fought was chosen, and whether that can still change; who draws it
-  // The match is fought in `place`, or in the stable (null). Only one of the two holds what it has painted: the stable is painted meanwhile for a screen of no size,
-  // with next to no pixel to a point, and that is next to nothing (it has no other way to let go).
+  // The match is fought in `place`, or in the stable (null). Only one of the two holds what it has painted.
   function move(place) {
-    if (place && stage.place !== place) { if (here === stable) stable.resize(0, 0, 0.01, screen[3]); stage.enter(place); }
+    if (place && stage.place !== place) { stable.rest(); stage.enter(place); }
     if (!place && here !== stable) { stage.enter(null); stable.resize(...screen); }
     here = place ? stage : stable;
     const id = place?.id ?? 'stable', page = document.documentElement.dataset;

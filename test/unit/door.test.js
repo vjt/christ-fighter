@@ -22,7 +22,7 @@ function world({ real = false } = {}) {
     set src(v) { asked.push(v.replace(/^.*\/assets\/arenas\//, '')); queueMicrotask(() => { if (w.lost(v)) { this.onerror?.(); this.on.error?.forEach((f) => f()); } else { this.complete = true; this.naturalWidth = 2880; this.on.load?.forEach((f) => f()); } }); }
   };
   const camera = createCamera(), view = computeView(844, 390); camera.resize(844, 390);
-  const stable = real ? createStage({ camera }) : { draw: () => said.push('drawn'), lamps: () => [{ x: 400, y: 196 }, { x: 1200, y: 196 }], resize: (width) => said.push(width ? 'painted' : 'rests') };
+  const stable = real ? createStage({ camera }) : { draw: () => said.push('drawn'), lamps: () => [{ x: 400, y: 196 }, { x: 1200, y: 196 }], resize: () => said.push('painted'), rest: () => said.push('rests') };
   stable.resize(844, 390, 2, view); said.length = 0; // as the renderer does, long before
   const door = createPlaces(stable, createLate().ask, () => false, camera, 844, 390, 2, view), ctx = sheet();
   return Object.assign(w, {
@@ -61,7 +61,7 @@ test('the next place is asked for while the last match is still shown where it w
   const w = world(), first = w.match(['bue', 'giuseppe']);
   w.door.go(['bue', 'giuseppe']); await w.settle(); w.frame(first); first.tick = 300;
   w.door.go(['bue', 'gesu']); assert.equal(w.frame(first).where, 'workshop'); await w.settle(); assert.equal(w.frame(first).where, 'workshop', 'it came, and the match that is over stays where it was');
-  const second = w.match(['bue', 'gesu']); assert.deepEqual(w.frame(second), { where: 'golgotha', of: 'golgotha', stable: [] }); second.tick = 300;
+  const second = w.match(['bue', 'gesu']); assert.deepEqual(w.frame(second), { where: 'golgotha', of: 'golgotha', stable: ['rests'] }); second.tick = 300;
   w.door.go(['bue', 'asinello']); await w.settle(); assert.equal(w.frame(second).where, 'golgotha');
   assert.deepEqual(w.frame(w.match(['bue', 'asinello'])), { where: 'stable', of: null, stable: ['painted', 'drawn'] }); assert.ok(w.held() < 1e6, `${w.held()} bytes of a place still held`);
 });
