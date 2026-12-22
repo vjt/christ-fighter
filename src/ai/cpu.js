@@ -110,7 +110,7 @@ function roomOf(state, f, o, ai, level) {
   return state.tick < ai.room;
 }
 // How far from `o` nothing of his that is on the ground gets to `f`.
-function reachOf(o, f) {
+export function reachOf(o, f) {
   const { moves, commands: { stand } } = getChar(o.charId);
   return Math.max(...Object.values(stand).map((id) => moves[id].hitbox).filter(Boolean).map(({ x, w }) => x + w / 2)) + getChar(f.charId).stats.w / 2;
 }
