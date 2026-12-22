@@ -124,7 +124,7 @@ test('a lethal blow on the last tick of the clock: Gesu still rises, and only th
 });
 
 test('a new round finds a fighter as a new match does, but for his FEDE, his Carisma and what the computer remembers', () => {
-  const s = newFight({ chars: ['gesu', 'madonna'], cpu: ['inquisitore', 'inquisitore'], seed: 5 }), carried = new Set(['meter', 'carisma', 'ai']); changed = new Set();
+  const s = newFight({ chars: ['gesu', 'madonna'], cpu: ['inquisitore', 'inquisitore'], seed: 5 }), carried = new Set(['meter', 'carisma', 'ai']), changed = new Set();
   for (let t = 0; t < 20000 && s.round < 2; t++) {
     for (const f of s.fighters) for (const [k, v] of Object.entries(createFighter(f.idx, f.charId))) if (JSON.stringify(f[k]) !== JSON.stringify(v)) changed.add(k);
     step(s, [cpuInput(s, 0), cpuInput(s, 1)]);

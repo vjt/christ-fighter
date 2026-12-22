@@ -84,13 +84,15 @@ test('who reels from a combo breaks it with the strong button, whatever his thum
   }
 });
 test('a motion for a projectile, while his own is still flying, is the blow of its button and not nothing', () => {
-  for (const id of ROSTER_ORDER) {
+  const flew = []; for (const id of ROSTER_ORDER) {
     const { commands: { special }, moves } = getChar(id); if (!moves[special.n].projectile) continue;
     const quarter = [[2, 3], [3, 2], [6, 2, LIGHT], [5, 3]], swings = (s) => play(s, quarter).filter((e) => e.type === 'swing' && e.idx === 0).map((e) => e.move);
     const free = place(newFight({ chars: [id, 'bue'] }), 200, 900); assert.deepEqual(swings(free), [special.n], `${id}: the special alone`);
     const busy = place(newFight({ chars: [id, 'bue'] }), 200, 1100); step(busy, [SPECIAL, 0]); for (let t = 0; t < 200 && !(busy.projectiles.length && busy.fighters[0].action === 'idle'); t++) step(busy, [0, 0]);
-    assert.ok(busy.projectiles.some((p) => p.owner === 0), id); assert.deepEqual(swings(busy), [getChar(id).commands.stand.light], id);
+    const did = swings(busy), flies = busy.projectiles.some((p) => p.owner === 0); if (flies) flew.push(id); // a hammer is on the ground before he has done the motion: he throws another
+    assert.deepEqual(did, [flies ? getChar(id).commands.stand.light : special.n], id);
   }
+  assert.deepEqual(flew.sort(), ['babbo', 'gesu', 'madonna']);
 });
 test('a choice is kept on the device, and lives without one', () => {
   const kept = {}, store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
