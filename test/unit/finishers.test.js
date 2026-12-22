@@ -85,7 +85,7 @@ test('a scene that did not come is asked for again when the next match is made, 
   door.behind(ctx(), VIEW, first); await null; await null; door.behind(ctx(), VIEW, first); door.cast(first, first.fighters);
   assert.deepEqual(asked, ['pacco-regalo'], 'not at every frame');
   fails = false; door.behind(ctx(), VIEW, newFight({ chars: ['babbo', 'gesu'] })); assert.deepEqual(asked, ['pacco-regalo', 'pacco-regalo']);
-  const door2 = fs.readFileSync('src/render/finishers.js', 'utf8'); assert.match(door2, /import\('\.\/finishers\/kit\.js'\)\.then\(\(\) => import\(/);
+  assert.match(fs.readFileSync('src/render/finishers.js', 'utf8'), /sceneFile = \(name\) => fileOf\('kit'\)\.then\(\(\) => fileOf\(name\)\);/);
   for (const name of ['pacco-regalo', 'fuga-egitto']) { // nothing else of theirs is new to the page when one is asked for
     const needs = [...fs.readFileSync(`src/render/finishers/${name}.js`, 'utf8').matchAll(/^import .* from '(\.[^']+)';$/gm)].map((m) => m[1]);
     assert.deepEqual(needs.filter((to) => to.startsWith('./')), ['./kit.js'], name);
@@ -93,7 +93,8 @@ test('a scene that did not come is asked for again when the next match is made, 
 });
 
 test('a scene that has not come: the finisher goes on as the game makes it, words included, and nothing breaks', async () => {
-  for (const load of [never, () => Promise.reject(new Error('no line'))]) for (const hits of [3, 1]) {
+  const broken = async () => ({ createScene() { throw new Error('no pictures here'); } });
+  for (const load of [never, () => Promise.reject(new Error('no line')), broken]) for (const hits of [3, 1]) {
     const { seen, hud, bled, s } = await play(['babbo', 'gesu'], { load, hits });
     assert.ok(seen.length > 250 && seen.every((f) => f.same && f.asked === 0), 'the two as they are, and nothing of a scene');
     assert.deepEqual(bled, []);

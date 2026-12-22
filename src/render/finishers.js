@@ -16,8 +16,9 @@ import { findFatality } from '../sim/finish.js';
 const SCENES = { pacco_regalo: 'pacco-regalo', fuga_egitto: 'fuga-egitto' };
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
 
+const fileOf = (name) => import(`./finishers/${name}.js`);
 // What the scenes share comes first: a file that fails because another did not come is not asked for again by WebKit (see LOOK in renderer.js).
-export const sceneFile = (name) => import('./finishers/kit.js').then(() => import(`./finishers/${name}.js`));
+export const sceneFile = (name) => fileOf('kit').then(() => fileOf(name));
 
 // `load(name)`: the file of a scene, when it is here.
 export function createFinishers({ calm = () => false, load = sceneFile } = {}) {
@@ -26,7 +27,7 @@ export function createFinishers({ calm = () => false, load = sceneFile } = {}) {
   const play = { t: [-1, -1, -1], last: -1, missed: -1 };
   function ask(a, b) {
     const id = findFatality(a.charId, b.charId)?.id;
-    if (SCENES[id] && scenes[id] === undefined) { scenes[id] = null; load(SCENES[id]).then((file) => { scenes[id] = file.createScene({ calm }); }, () => { scenes[id] = undefined; }); }
+    if (SCENES[id] && scenes[id] === undefined) { scenes[id] = null; load(SCENES[id]).then((file) => { scenes[id] = file.createScene({ calm }); }).catch(() => { scenes[id] = undefined; }); }
   }
   function sceneOf(state) {
     if (match !== state && state.tick > 0) { match = state; ask(state.fighters[0], state.fighters[1]); ask(state.fighters[1], state.fighters[0]); }
