@@ -22,19 +22,19 @@ function onKeys(hands, out) {
   const caps = (...whats) => whats.map((w) => ({ cap: hands.all(w)[0] })), limb = (quick, strong) => [...caps(quick), T.quick, ...caps(strong), T.strong], g = T.guide;
   const stick = hands.way === 'pad';
   const columns = [
-    [[g.move, stick ? [T.stick] : caps('left', 'right')], [g.jump, stick ? [T.dirs.up] : caps('up')], [g.crouch, stick ? [T.dirs.down] : caps('down')], [g.super, [...hands.how('super'), g.superHow]]],
+    [[g.move, stick ? [T.stick] : caps('left', 'right')], [g.jump, stick ? [T.dirs.up] : caps('up')], [g.crouch, stick ? [T.dirs.down] : caps('down')], [g.pause, [{ cap: hands.pause }]]],
     [[g.punches, limb('L', 'H')], [g.kicks, limb('K', 'KH')], [g.special, [...hands.how('n'), g.specialHow]], [g.throw, [...hands.how('throw'), g.throwHow]]],
   ];
   const both = el('div', 'columns');
   for (const rows of columns) { const dl = el('dl', 'keys'); for (const [what, how] of rows) dl.append(el('dt', '', what), line('dd', how)); both.append(dl); }
-  const guard = line('p', [`${g.guard}:`, g.guardHow]), more = [...others(hands), `${g.pause} ${hands.pause}`].join(', ');
-  return [el('h1', 'compact', T.commands), both, guard, el('p', 'hint', more), out];
+  const more = others(hands);
+  return [el('h1', 'compact', T.commands), both, line('p', [`${g.super}:`, ...hands.how('super'), g.superHow]), line('p', [`${g.guard}:`, g.guardHow]), ...(more ? [el('p', 'hint', more)] : []), out];
 }
-// The other key of each thing, for who has one.
+// The other key of each thing; nothing for who has no other.
 function others({ way, all }) {
-  if (way !== 'keys') return [];
+  if (way !== 'keys') return null;
   const second = (...whats) => whats.map((w) => all(w)[1]).join(' ');
-  return [`${T.guide.or} ${second('left', 'right', 'up', 'down')}`, `${second('L', 'H')} ${T.guide.punches.toLowerCase()}`, `${second('K', 'KH')} ${T.guide.kicks.toLowerCase()}`, `${second('super')} ${T.guide.super.toLowerCase()}`];
+  return [`${T.guide.or} ${second('left', 'right', 'up', 'down')}`, `${second('L', 'H')} ${T.guide.punches.toLowerCase()}`, `${second('K', 'KH')} ${T.guide.kicks.toLowerCase()}`, `${second('super')} ${T.guide.super.toLowerCase()}`].join(', ');
 }
 
 // Where the words stand on the glass, in CSS px: each by the thing it speaks of. `y` is where they begin, or their middle (`up` 0.5), or their end (1); `to`: the side the lines lean on.

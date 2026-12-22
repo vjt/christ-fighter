@@ -199,6 +199,8 @@ html, body {
   .panel.feedback h1 { display: none; }
   .panel textarea { height: 80px; }
   .panel.guide .keys { row-gap: 6px; }
+  .panel .keys { column-gap: 10px; }
+  .panel .columns { gap: 0 16px; }
   .panel .card { gap: 0; }
   .panel .who { flex-direction: row; gap: 16px; }
   .panel .who canvas { width: clamp(120px, 40vh, 170px); }

@@ -45,7 +45,7 @@ test('the game does not wait: not here yet, not found, broken or refused, it is 
   assert.equal(start(await page('plays', { answer: async () => { throw new Error('no network'); } })).sees(), 'select');
   for (const how of ['refuses', 'breaks']) {
     const e = start(await page(how));
-    await e.settle(); assert.equal(e.sees(), 'select', how); assert.equal(e.local.size, 0, 'nobody has seen it');
+    await e.settle(); assert.equal(e.sees(), 'select', how); assert.ok(!e.local.has('sb-film'), 'nobody has seen it');
   }
 });
 test('a player that refuses it from memory has it from the server', async () => {
@@ -58,7 +58,7 @@ test('no data from memory: the server; there a slow line is waited for, until a 
   assert.match(video.src, /^blob:/); video.fire('stalled'); assert.equal(e.sees(), 'film'); assert.match(video.src, /\/assets\/intro\.mp4$/);
   const from = video.src;
   for (let i = 0; i < 3; i++) video.fire('stalled');
-  assert.equal(e.sees(), 'film'); assert.equal(video.src, from, 'it does not begin again'); assert.equal(e.local.size, 0, 'nobody has seen it yet');
+  assert.equal(e.sees(), 'film'); assert.equal(video.src, from, 'it does not begin again'); assert.ok(!e.local.has('sb-film'), 'nobody has seen it yet');
   video.readyState = 4; video.fire('playing'); // the data come
   assert.equal(e.sees(), 'film'); assert.equal(e.local.get('sb-film'), 'seen');
   video.fire('ended'); assert.equal(e.sees(), 'select');

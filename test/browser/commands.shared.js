@@ -5,8 +5,8 @@ import { sb, shot } from './helpers.js';
 export async function readable(page, name, { broken = 0 } = {}) {
   const { width: w, height: h } = page.viewportSize();
   const seen = await page.evaluate(() => [...document.querySelectorAll('#ui .panel *')].filter((e) => e.tagName !== 'CANVAS' && e.offsetParent !== null).map((e) => {
-    const text = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim(), range = document.createRange(); range.selectNodeContents(e);
-    const cs = getComputedStyle(e), rects = [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })), { x, y, width, height } = e.getBoundingClientRect();
+    const own = [...e.childNodes].filter((n) => n.nodeType === 3), text = own.map((n) => n.data).join('').trim(); // its own words, without those of what is in it
+    const cs = getComputedStyle(e), rects = own.flatMap((n) => { const range = document.createRange(); range.selectNodeContents(n); return [...range.getClientRects()]; }).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })), { x, y, width, height } = e.getBoundingClientRect();
     return { tag: e.tagName, text, all: e.textContent, box: { x, y, w: width, h: height }, rects, px: parseFloat(cs.fontSize), rows: Math.round(height / parseFloat(cs.lineHeight)), at: e.closest('.at')?.className ?? null };
   }));
   for (const e of seen) {
@@ -20,7 +20,7 @@ export async function readable(page, name, { broken = 0 } = {}) {
   if (await page.locator('.guide.touch').count()) { // and none on a button of the glass
     const L = await sb(page, () => JSON.parse(JSON.stringify(window.__sb.layout)));
     for (const [k, b] of Object.entries(L.buttons)) for (const t of words) {
-      const [x, y, r] = k === 'super' ? [Math.max(b.x, Math.min(b.x + b.w, t.x + t.w / 2)), b.y + b.h / 2, b.h / 2] : [b.cx, b.cy, b.r], dx = Math.max(t.x - x, 0, x - t.x - t.w), dy = Math.max(t.y - y, 0, y - t.y - t.h);
+      const [x, y, r] = k === 'super' ? [Math.max(b.x + b.h / 2, Math.min(b.x + b.w - b.h / 2, t.x + t.w / 2)), b.y + b.h / 2, b.h / 2] : [b.cx, b.cy, b.r], dx = Math.max(t.x - x, 0, x - t.x - t.w), dy = Math.max(t.y - y, 0, y - t.y - t.h);
       expect(Math.hypot(dx, dy), `${name}: «${t.t}» on ${k}`).toBeGreaterThanOrEqual(r - 1);
     }
   }

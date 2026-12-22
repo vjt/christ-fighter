@@ -43,7 +43,7 @@ export const T = {
     martello: 'MARTELLO', pialla: 'PIALLA', sega: 'SEGA', chiodo: 'CHIODO', bottega: 'BOTTEGA',
     raglio: 'RAGLIO', rotolata: 'ROTOLATA', impennata: 'IMPENNATA', doppio: 'DOPPIO CALCIO', ihoh: 'IH-OH!',
     fiato: 'FIATO', incornata: 'INCORNATA', zoccolata: 'ZOCCOLATA', scornata: 'SCORNATA', aratura: 'ARATURA',
-    sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'COLPO DI CODA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
+    sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'CODATA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
     throw: 'PRESA',
   },
   poisoned: 'VELENO',
@@ -110,7 +110,7 @@ export const T = {
   // The first screen, which is also COMANDI (app/guide.js), and how a thing is done (input/hands.js). No key and no button is named here: they come from the tables of the inputs.
   guide: {
     move: 'MUOVITI', jump: 'SALTA', crouch: 'GIÙ', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',
-    special: 'SPECIALE', specialHow: 'anche con una direzione', swipeHow: 'il dito in questa metà: avanti, indietro, su o giù', throw: 'PRESA', throwHow: 'anche per liberarti', super: 'SUPER', superHow: 'a barra blu piena', or: 'Oppure', pause: 'Pausa',
+    special: 'SPECIALE', specialHow: 'anche con una direzione', swipeHow: 'il dito in questa metà: avanti, indietro, su o giù', throw: 'PRESA', throwHow: 'anche per liberarti', super: 'SUPER', superHow: 'a barra blu piena', or: 'Oppure', pause: 'PAUSA',
   },
   quick: 'veloce',
   strong: 'forte',
