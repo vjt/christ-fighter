@@ -228,14 +228,14 @@ test('the check says what is wrong', () => {
   const real = readGlb(fs.readFileSync('trial/babbo.glb')), named = (what) => real.image(real.json.images.findIndex((x) => x.name === what));
   assert.ok(lossless(named('rough'))); assert.ok(!lossless(named('color')));
   look = MODELS.gesu; const his = wrong(() => {}); // chains are whole or not there: those he misses, and those he should not have
-  for (const x of ['no bone hairN_1', 'a bone he does not have: beard_1', 'a bone he does not have: pompom']) assert.ok(his.includes(x), x);
+  for (const x of ['no bone hairN_3', 'no bone mantle_1', 'a bone he does not have: beard_1', 'a bone he does not have: pompom']) assert.ok(his.includes(x), x);
 });
 
 // Gesù before his file is there: the body of Babbo, in the poses of Babbo, which are those of a man as large as that, without belly, beard and hat, his cloth cut at the
 // sides, and two locks of hair.
 test('a character without a belly, a beard and a hat, with hair and a cut in his skirt', async () => {
   const { hem, hairF, hairN } = MODELS.gesu.chains, { c, look, actor, scene } = stageOf('babbo', { ...MODELS.gesu, chains: { hairF, hairN, hem } });
-  const a = await actor('trial/babbo.glb', (m) => recast(m, { drop: ['belly', 'beard_3', 'hat_3', 'pompom'], rename: { beard_1: 'hairF_1', beard_2: 'hairF_2', hat_1: 'hairN_1', hat_2: 'hairN_2' } }));
+  const a = await actor('trial/babbo.glb', (m) => recast(m, { drop: ['belly', 'pompom'], rename: { beard_1: 'hairF_1', beard_2: 'hairF_2', beard_3: 'hairF_3', hat_1: 'hairN_1', hat_2: 'hairN_2', hat_3: 'hairN_3' } }));
   assert.deepEqual(a.springs.rods.map((r) => r.id), Object.values(look.chains).flatMap((x) => x.bones));
   const tries = Object.fromEntries(a.springs.rods.map((r) => [r.id, r.tries.length])); // where the cloth is cut nothing is tried halfway
   for (const id of ['hem_3', 'hem_4', 'hem_6', 'hem_7']) assert.equal(tries[id], (tries.hem_1 * 2) / 3, id);
