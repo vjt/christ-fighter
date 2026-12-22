@@ -35,6 +35,9 @@ export const T = {
   forgive: 'TI PERDONO',
   mangerSign: 'TORNO SUBITO',
   crossSign: 'TORNO DOMENICA',
+  poleSign: 'TORNO IL 26',
+  workshopSign: 'CROCI SU MISURA',
+  grottoSign: 'ACQUA NON POTABILE',
   breaker: 'ROTTO!',
   charged: 'TRASFIGURAZIONE!',
   wake: 'PREMI TUTTO!', // to a player who is dizzy
