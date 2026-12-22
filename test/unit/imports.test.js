@@ -29,5 +29,5 @@ test('who plays without the flag asks for nothing of the 3D: no file of it comes
     for (const [, p] of src.matchAll(/^(?:import|export)[^'"]*?from\s+'([^']+)'/gm)) walk(path.join(path.dirname(f), p));
     for (const [, p] of src.matchAll(/import\('([^']+)'\)/g)) later.push(path.join(path.dirname(f), p));
   };
-  walk('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor|stored/.test(f)), []); assert.deepEqual(later, ['src/render/figures/solid.js'], 'asked for by the flag');
+  walk('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor|stored/.test(f)), []); assert.deepEqual(later.sort(), ['src/audio/speech.js', 'src/render/figures/solid.js'], 'this one by the flag, that one by who is about to fight');
 });
