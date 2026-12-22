@@ -8,7 +8,7 @@ export default {
            jumpSquat: 3, w: 56, h: 200, crouchH: 130 },
   carisma: { id: 'resurrezione', label: 'Resurrezione', params: {} },
   forgives: true, // who he does not finish
-  ai: { far: ['n', 'n', 'b'], flurry: 'L' },
+  ai: { melee: 134, far: ['n', 'n', 'b'], flurry: 'L' },
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },

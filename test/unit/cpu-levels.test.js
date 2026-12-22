@@ -109,6 +109,18 @@ test('a blow that landed is followed at once, as often as the level says', () =>
   };
   for (const level of ['chierichetto', 'parroco']) near(goesOn(level), CPU_LEVELS[level].chainPct);
 });
+test('a blow that the armor of the other took is followed too, by whoever has not chosen to guard: and the next one breaks it', () => {
+  for (const level of ['parroco', 'inquisitore']) {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = place(newFight({ chars: ['gesu', 'giuseppe'], cpu: [level, null], seed }), 400, 480), [a, b] = s.fighters; let broke = false;
+      tap(s, IN.LIGHT, IN.HEAVY); while (a.moveId === 'L1') tap(s, cpuInput(s, 0));
+      assert.equal(b.armorUsed, 1); if (a.moveId !== 'L2') continue;
+      n += 1; while (a.moveId === 'L2') { tap(s); broke ||= s.events.some((e) => e.type === 'armorBreak'); } assert.ok(broke, `seed ${seed}`);
+    }
+    near(n / 2, (CPU_LEVELS[level].chainPct * (100 - CPU_LEVELS[level].blockPct)) / 100);
+  }
+});
 test('no super on somebody it cannot touch', () => {
   const supers = (action) => {
     let n = 0;
