@@ -21,9 +21,9 @@ export function step(state, inputs) {
     const bits = cleanInput(inputs[i] | 0);
     const f = state.fighters[i];
     f.held = bits & IN_DIRS;
-    if (bits & IN.LIGHT) f.buf.light = RULES.BUFFER_TICKS;
+    if (bits & IN.LIGHT) { f.buf.light = RULES.BUFFER_TICKS; f.buf.lightAt = state.tick; }
     if (bits & IN.HEAVY) f.buf.heavy = RULES.BUFFER_TICKS;
-    if (bits & IN.LOW_LIGHT) f.buf.lowLight = RULES.BUFFER_TICKS;
+    if (bits & IN.LOW_LIGHT) { f.buf.lowLight = RULES.BUFFER_TICKS; f.buf.lowLightAt = state.tick; }
     if (bits & IN.LOW_HEAVY) f.buf.lowHeavy = RULES.BUFFER_TICKS;
     if (bits & IN.SPECIAL) { f.buf.special = RULES.BUFFER_TICKS; f.buf.sdir = specialDir(bits); }
     if (bits & IN.SUPER) f.buf.super = RULES.BUFFER_TICKS;

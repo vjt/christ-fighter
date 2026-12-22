@@ -79,8 +79,9 @@ function threatOf(state, f, o) {
 }
 
 const THROW = IN.LIGHT | IN.LOW_LIGHT;
-const guards = (state, o) => o.y === 0 && (o.action === 'blockstun' || (isActionable(o) && (o.held & backBit(state, o)) !== 0));
-const reachOfThrow = (f, o) => { const { x, w } = getChar(f.charId).moves.throw.hitbox; return x + w / 2 + getChar(o.charId).stats.w / 2; };
+// He guards, or he has guarded a blow and will be out of it when the hands get to him: before that no grab takes him.
+const guards = (state, o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : isActionable(o) && (o.held & backBit(state, o)) !== 0);
+const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
 // Pure function of the state; the dice come from the generator inside it, so call it
 // exactly once per tick. It decides every thinkEvery ticks and holds the choice between;
@@ -169,7 +170,8 @@ export function cpuInput(state, idx) {
     return fwd;
   }
   // 6. near: who guards, or has just guarded, is thrown
-  if (guards(state, o) && dist <= reachOfThrow(f, o) && chance(state, level.throwPct)) return THROW;
+  const grab = getChar(f.charId).moves.throw;
+  if (guards(state, o, grab) && inReach(dist, o, grab) && chance(state, level.throwPct)) return THROW;
   // attack, or step back
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));

@@ -34,7 +34,7 @@ export function startRound(state) {
     f.moveId = null; f.moveConnect = null;
     f.stun = 0; f.invuln = 0; f.crouching = false;
     f.jumpDir = 0; f.airAttackUsed = false; f.held = 0;
-    f.buf = { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n' };
+    f.buf = { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 };
     f.comboHits = 0; f.comboMoves = []; f.struck = false;
     f.armorUsed = 0; f.status = { poison: 0 };
     callCarisma(state, f, 'onRoundStart');

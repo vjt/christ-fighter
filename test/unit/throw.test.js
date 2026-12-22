@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cpuInput } from '../../src/ai/cpu.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { IN, RULES, STAGE } from '../../src/sim/constants.js';
+import { createMatch } from '../../src/sim/match.js';
+import { step } from '../../src/sim/step.js';
+import { newFight, place } from '../helpers/sim.js';
+
+// PUGNO VELOCE and CALCIO VELOCE together: the throw that takes who guards.
+const BOTH = IN.LIGHT | IN.LOW_LIGHT, wide = (id) => getChar(id).stats.w;
+const close = (chars, gap = 10, at = 400) => place(newFight({ chars }), at, at + (wide(chars[0]) + wide(chars[1])) / 2 + gap);
+// Plays `ticks` ticks; `one` and `other` give the buttons of each, from the tick and the state. What happened: the blows that landed, who was let go, and the moves of the first.
+function play(s, ticks, one, other = () => 0) {
+  const seen = { hits: [], letGo: 0, moves: [], held: 0 }; let last = null;
+  for (let i = 0; i < ticks; i++) {
+    step(s, [one(i, s) | 0, other(i, s) | 0]); const [f, o] = s.fighters, now = f.action === 'attack' ? f.moveId : null;
+    if (now && now !== last) seen.moves.push(now); last = now; if (o.action === 'held') seen.held += 1;
+    for (const e of s.events) { if (e.type === 'hit') seen.hits.push(e); if (e.type === 'letGo') seen.letGo += 1; }
+  }
+  return seen;
+}
+const at = (when, bits) => (i) => (i === when ? bits : 0);
+const thrown = ({ hits }) => hits.filter((e) => e.move === 'throw').length;
+
+for (const id of ROSTER_ORDER) {
+  test(`${id}: both buttons within ${RULES.THROW_WINDOW} ticks, in either order, are the throw; later the first blow goes on`, () => {
+    for (const [a, b] of [[IN.LIGHT, IN.LOW_LIGHT], [IN.LOW_LIGHT, IN.LIGHT]]) for (const down of [0, IN.DOWN]) for (const gap of [0, 1, 2, 3, 4, 6]) {
+      const r = play(close([id, 'babbo']), 60, (i) => down | (i === 0 ? a : 0) | (i === gap ? b : 0));
+      assert.equal(thrown(r), gap <= RULES.THROW_WINDOW ? 1 : 0, `gap ${gap}, ${a} then ${b}, down ${down}: ${r.moves}`);
+    }
+  });
+  // A hitstop holds the buffers, not the fingers: presses are told apart by the ticks that have really gone by.
+  test(`${id}: a drum on the two buttons is a string, and never a throw that comes from presses far apart`, () => {
+    for (const [a, b] of [[IN.LIGHT, IN.LOW_LIGHT], [IN.LOW_LIGHT, IN.LIGHT]]) for (const presses of [2, 3, 4, 5]) for (let gap = 1; gap <= 16; gap++) {
+      const r = play(close([id, 'babbo']), presses * gap + 40, (i) => (i % gap === 0 && i / gap < presses ? [a, b][(i / gap) % 2] : 0));
+      assert.equal(r.moves.includes('throw'), gap <= RULES.THROW_WINDOW, `${presses} presses, one every ${gap}: ${r.moves}`);
+    }
+  });
+  test(`${id}: it takes him 38 away from body to body, and not 42`, () => {
+    for (const [gap, n] of [[38, 1], [42, 0]]) assert.equal(thrown(play(close([id, 'gesu'], gap), 60, at(0, BOTH), () => IN.DOWN)), n, `${gap}`);
+  });
+}
+test('a quick blow alone is as quick as ever', () => {
+  const s = close(['babbo', 'gesu']), r = play(s, 30, at(0, IN.LIGHT)); assert.deepEqual(r.hits.map((e) => e.move), [getChar('babbo').commands.stand.light]);
+});
+test('out of a guard: pressed while he cannot move, it comes on the first free tick', () => {
+  const s = close(['babbo', 'gesu']); Object.assign(s.fighters[0], { action: 'blockstun', stun: 5 }); const r = play(s, 60, at(2, BOTH)); assert.deepEqual(r.moves, ['throw']); assert.equal(thrown(r), 1);
+});
+test('it takes who guards, standing or crouched, and who is behind an armor; not who is in the air, who reels, who gets up', () => {
+  const back = IN.RIGHT, on = (set, held = 0) => { const s = close(['babbo', 'giuseppe']); set(s.fighters[1], s); return thrown(play(s, 40, at(0, BOTH), () => held)); };
+  assert.equal(on(() => {}, back), 1); assert.equal(on(() => {}, back | IN.DOWN), 1);
+  const s = close(['babbo', 'giuseppe']); Object.assign(s.fighters[1], { action: 'attack', moveId: 'martello', actionTick: 0 }); assert.ok(getChar('giuseppe').moves.martello.armor);
+  assert.ok(play(s, 8, at(0, BOTH)).held > 0, 'armor');
+  assert.equal(on((o) => Object.assign(o, { action: 'jump', y: 120, vy: 4 })), 0); assert.equal(on((o) => Object.assign(o, { action: 'hitstun', stun: 20 })), 0);
+  assert.equal(on((o) => Object.assign(o, { action: 'getup', actionTick: 0 })), 0); assert.equal(on((o) => Object.assign(o, { action: 'blockstun', stun: 20 }), back), 0);
+});
+const whenHeld = (n) => (i, s) => (s.fighters[1].action === 'held' && s.fighters[1].actionTick === n - 1 ? BOTH : 0);
+test(`he gets free with the same two buttons, for ${RULES.HOLD_TICKS} ticks: nobody pays and nobody is hurt`, () => {
+  for (const [n, free] of [[1, 1], [RULES.HOLD_TICKS, 1], [RULES.HOLD_TICKS + 1, 0]]) {
+    const s = close(['babbo', 'gesu']), [f, o] = s.fighters, before = [f.hp, o.hp, f.meter, o.meter], from = o.x - f.x, r = play(s, 60, at(0, BOTH), whenHeld(n));
+    assert.equal(r.letGo, free, `tick ${n}`); assert.equal(thrown(r), 1 - free, `tick ${n}`);
+    if (free) { assert.deepEqual([f.hp, o.hp, f.meter, o.meter], before); assert.ok(o.x - f.x > from + 50, 'they part'); }
+  }
+  const s = close(['babbo', 'gesu']); assert.equal(play(s, 60, at(0, BOTH), (i, m) => (m.fighters[1].action === 'held' ? [IN.LIGHT, 0, 0, 0, 0, IN.LOW_LIGHT][m.fighters[1].actionTick] : 0)).letGo, 0, 'five ticks apart is not together');
+  const early = close(['babbo', 'gesu']); assert.equal(play(early, 60, at(0, BOTH), at(4, IN.LIGHT)).letGo, 0, 'what he pressed before does not count');
+});
+test('two throws on the same tick let go of each other; a blow that lands on that tick is quicker than the hands, on either side', () => {
+  const s = close(['babbo', 'gesu']), r = play(s, 60, at(0, BOTH), at(0, BOTH)); assert.deepEqual([r.letGo, r.hits.length], [1, 0]);
+  for (const flip of [false, true]) {
+    const m = close(['babbo', 'babbo']), [a, b] = flip ? [...m.fighters].reverse() : m.fighters, { startup } = getChar('babbo').moves.throw, jab = getChar('babbo').moves.L1;
+    const buttons = (f) => (i) => (f === a ? (i === 0 ? BOTH : 0) : (i === startup - jab.startup ? IN.LIGHT : 0)), t = play(m, 60, buttons(m.fighters[0]), buttons(m.fighters[1]));
+    assert.deepEqual(t.hits.map((e) => [e.move, e.attacker]), [['L1', b.idx]], `flip ${flip}`);
+  }
+});
+test('nothing else touches the two while he is held', () => {
+  const s = close(['babbo', 'gesu']); play(s, 6, at(0, BOTH)); assert.deepEqual(s.fighters.map((f) => f.action), ['held', 'held']);
+  s.projectiles.push({ owner: 0, move: getChar('babbo').commands.special.n, x: s.fighters[1].x, y: 100, vx: 0, vy: 0, g: 0, w: 60, h: 60, life: 5 }); const hp = s.fighters[1].hp; play(s, 4, () => 0); assert.equal(s.fighters[1].hp, hp);
+});
+test('the time is up while he is held: they let go, and nobody stands there locked', () => {
+  for (let left = 5; left <= 16; left++) {
+    const s = close(['babbo', 'gesu']); s.timer = left; const r = play(s, left + 3, at(0, BOTH));
+    assert.equal(s.phase, 'timeup', `${left} left`); assert.ok(s.fighters.every((f) => f.action !== 'held'), `${left} left`); assert.ok(r.letGo + thrown(r) === 1 || left < 6, `${left} left`);
+  }
+});
+test('at the wall and at the farthest distance nobody ends out of the stage, or too far', () => {
+  for (const x of [STAGE.WALL_L, STAGE.WALL_R - 95]) for (const free of [0, 3]) {
+    const s = close(['babbo', 'gesu'], 0, x), r = play(s, 90, at(0, BOTH), free ? whenHeld(free) : undefined); assert.equal(r.letGo + thrown(r), 1);
+    for (const f of s.fighters) assert.ok(f.x >= STAGE.WALL_L && f.x <= STAGE.WALL_R && f.action !== 'held'); assert.ok(Math.abs(s.fighters[0].x - s.fighters[1].x) <= STAGE.APART);
+  }
+});
+test('the computer throws who only guards crouched, and beats him; the easy one hardly ever does', () => {
+  const blows = {};
+  for (const level of ['chierichetto', 'parroco', 'inquisitore']) {
+    blows[level] = 0;
+    for (const id of ROSTER_ORDER) for (const seed of [1, 2]) {
+      const s = createMatch({ chars: [id, 'giuseppe'], cpu: [level, null], seed });
+      while (s.phase !== 'matchEnd') { const [f, o] = s.fighters; step(s, [cpuInput(s, 0), IN.DOWN | (o.x > f.x ? IN.RIGHT : IN.LEFT)]); blows[level] += s.events.filter((e) => e.type === 'hit' && e.move === 'throw').length; }
+      if (level !== 'chierichetto') assert.equal(s.result.winner, 0, `${id}, ${level}, seed ${seed}`);
+    }
+  }
+  assert.ok(blows.chierichetto * 5 < blows.parroco && blows.parroco < blows.inquisitore, JSON.stringify(blows));
+});

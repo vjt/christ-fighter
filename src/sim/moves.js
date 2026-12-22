@@ -107,8 +107,10 @@ export function trySpecial(state, f) {
   return true;
 }
 
-// The two quick buttons, no more than THROW_WINDOW ticks apart, both still waiting.
-export const bothQuick = ({ buf }) => buf.light > 0 && buf.lowLight > 0 && Math.abs(buf.light - buf.lowLight) <= RULES.THROW_WINDOW;
+// The two quick buttons pressed together: no more than THROW_WINDOW ticks from one to the other. `lightAt` and `lowLightAt` are the ticks of the match they were pressed at: the
+// buffers would not do, they stand still in a hitstop, and two presses far apart would look like one.
+const together = ({ buf }) => Math.abs(buf.lightAt - buf.lowLightAt) <= RULES.THROW_WINDOW;
+export const bothQuick = (f) => f.buf.light > 0 && f.buf.lowLight > 0 && together(f);
 export function startThrow(state, f) {
   f.buf.light = 0; f.buf.lowLight = 0;
   startMove(state, f, 'throw', 'stand');
@@ -117,7 +119,7 @@ export function startThrow(state, f) {
 // The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes within the window, and the blow has touched nobody,
 // that blow becomes the throw.
 export function becomesThrow(state, f, move) {
-  if (move.kind !== 'normal' || move.air || f.moveConnect !== null || f.actionTick > RULES.THROW_WINDOW) return false;
+  if (move.kind !== 'normal' || move.air || f.moveConnect !== null || !together(f)) return false;
   const { stand, crouch } = getChar(f.charId).commands, punch = [stand.light, crouch.light].includes(f.moveId), kick = [stand.kickLight, crouch.kickLight].includes(f.moveId);
   return ((punch && f.buf.lowLight > 0) || (kick && f.buf.light > 0)) && startThrow(state, f);
 }

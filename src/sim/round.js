@@ -1,6 +1,6 @@
 import { RULES } from './constants.js';
 import { startRound } from './match.js';
-import { BUFS, physics, updateFighter } from './fighter.js';
+import { BUFS, letGo, physics, takenOf, updateFighter } from './fighter.js';
 import { findFatality, startFinish, updateFinish, updateFinishEnd } from './finish.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
@@ -16,6 +16,7 @@ export function endRound(state, winnerIdx, how) {
   state.phaseTicks = 0;
   state.freeze = 0; // no super flash holds up the end
   state.roundWinner = winnerIdx;
+  if (takenOf(state)) letGo(state); // the time was up before he was thrown
   state.events.push({ type: 'roundEnd', winner: winnerIdx });
 }
 

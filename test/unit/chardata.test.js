@@ -6,7 +6,7 @@ import { T } from '../../src/data/strings.js';
 
 // The contract of a character file. ROSTER holds every fighter, also the ones not released yet; what only a
 // released one needs (poses, words) is asked of ROSTER_ORDER.
-const KINDS = ['normal', 'special', 'super'], GUARDS = ['mid', 'low', 'high'];
+const KINDS = ['normal', 'special', 'super', 'throw'], GUARDS = ['mid', 'low', 'high'];
 const TOKENS = ['L', 'H', 'K', 'KH', 'cU', 'n', 'f', 'u', 'b'];
 const numbers = (o, at = '') => Object.entries(o).flatMap(([k, v]) => (
   typeof v === 'number' ? [[`${at}${k}`, v]] : v && typeof v === 'object' ? numbers(v, `${at}${k}.`) : []));

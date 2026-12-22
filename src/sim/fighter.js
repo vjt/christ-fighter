@@ -14,7 +14,7 @@ export function createFighter(idx, charId) {
     stun: 0, invuln: 0, crouching: false,
     jumpDir: 0, airAttackUsed: false,
     held: 0,
-    buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n' },
+    buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 },
     armorUsed: 0, // hits the current move has absorbed
     status: { poison: 0 }, // ticks left
     comboHits: 0, comboMoves: [], hitHeight: 'high', hitKind: null,
