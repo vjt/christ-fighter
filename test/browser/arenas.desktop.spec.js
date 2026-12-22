@@ -27,18 +27,18 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
         const view = camera.view(), [was, is] = [a, b].map((stage, i) => { const g = sheets[i]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); stage.draw(g, view, state); return g.getImageData(0, 0, w * dpr, h * dpr).data; });
         // the lanterns on the screen, with a pixel of room
         const boxes = stable.lamps.map(({ hook: [x, y] }) => { const [l, t, r, bottom] = stable.lamp.box, px = (v, off) => (off + v * view.scale) * dpr; return [px(x + camera.look() * BACK + l, view.offX) - 1, px(y + t, view.offY) - 1, px(x + camera.look() * BACK + r, view.offX) + 1, px(y + bottom, view.offY) + 1]; });
-        let outside = 0, inside = 0, most = 0;
+        let outside = 0, inside = 0, most = 0, worst = 0; const where = [Infinity, Infinity, -Infinity, -Infinity], sizes = {};
         for (let i = 0; i < was.length; i++) {
           const d = Math.abs(was[i] - is[i]); if (!d) continue;
           const x = (i >> 2) % (w * dpr), y = Math.floor((i >> 2) / (w * dpr));
-          if (boxes.some(([l, t, r, bottom]) => x >= l && x <= r && y >= t && y <= bottom)) { inside += 1; most = Math.max(most, d); } else outside += 1;
+          if (boxes.some(([l, t, r, bottom]) => x >= l && x <= r && y >= t && y <= bottom)) { inside += 1; most = Math.max(most, d); } else { outside += 1; worst = Math.max(worst, d); sizes[d > 8 ? 9 : d] = (sizes[d > 8 ? 9 : d] ?? 0) + 1; where[0] = Math.min(where[0], x); where[1] = Math.min(where[1], y); where[2] = Math.max(where[2], x); where[3] = Math.max(where[3], y); }
         }
-        out.push({ screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
+        out.push({ screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
       }
     }
     return out;
   }, SCREENS);
-  console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere`).join('\n'));
+  console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere, by ${s.worst} at most, in ${s.where}, by size ${JSON.stringify(s.sizes)}`).join('\n'));
   expect(seen.length).toBe(SCREENS.length * 8);
   for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(EDGES); }
   expect(errors).toEqual([]);
