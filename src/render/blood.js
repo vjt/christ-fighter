@@ -23,8 +23,9 @@ function shapes() {
   }));
 }
 
-// `calm`: whether the player asked for less motion. Then nothing flies: only the stains are seen.
-export function createBlood({ calm = () => false } = {}) {
+// `calm`: whether the player asked for less motion. Then nothing flies: only the stains are seen. `soft`: drops for bodies that are not painted (the
+// 3D trial): each is as long as the way it goes in a tick and a half, and as much thinner, one in three is a round speck, and the edge is half as strong.
+export function createBlood({ calm = () => false, soft = false } = {}) {
   let drops = [];
   const age = (d, tick) => tick - d.born;
 
@@ -36,7 +37,7 @@ export function createBlood({ calm = () => false } = {}) {
       for (let i = 0; i < count; i++) {
         const vx = dir * (0.8 + 5 * r()) * k, vy = (8 * r() - 0.5) * k, lane = 14 * r(); // how much nearer to us than their feet it falls
         const lands = (vy + Math.sqrt(vy * vy + 2 * FALL * (y + lane))) / FALL;
-        drops.push({ born: tick + wait, x, y, vx, vy, lane, lands, size: 1.4 + 2.8 * r() * r(), shape: Math.floor(SHAPES * r()) }); // most are small
+        drops.push({ born: tick + wait, x, y, vx, vy, lane, lands, size: 1.4 + 2.8 * r() * r(), shape: Math.floor(SHAPES * r()), speck: soft && i % 3 === 0 }); // most are small
       }
       drops = drops.slice(-CAP);
     },
@@ -53,18 +54,23 @@ export function createBlood({ calm = () => false } = {}) {
       }
       ctx.restore();
     },
-    // All in one path: a drop is a tear, its tail where it comes from.
+    // All in one path: a drop is a tear, its tail where it comes from; a speck is round.
     drawAir(ctx, view, tick) {
       const flying = calm() ? [] : drops.filter((d) => age(d, tick) >= 0 && age(d, tick) < d.lands);
       if (!flying.length) return;
       ctx.save(); ctx.beginPath();
       for (const d of flying) {
         const t = age(d, tick), vy = d.vy - FALL * t, { sx, sy } = worldToScreen(view, d.x + d.vx * t, d.y + d.vy * t - (FALL * t * t) / 2);
-        const way = Math.atan2(-vy, d.vx), r = d.size * view.scale, tail = r * (1.4 + 0.3 * Math.hypot(d.vx, vy));
+        const way = Math.atan2(-vy, d.vx), speed = Math.hypot(d.vx, vy);
+        if (d.speck) { const r = 0.7 * d.size * view.scale; ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, Math.PI * 2); continue; }
+        const size = soft ? d.size * Math.sqrt((2 * d.size) / (2 * d.size + 1.5 * speed)) : d.size; // as much blood, only longer
+        const r = size * view.scale, tail = soft ? r + 1.5 * speed * view.scale : r * (1.4 + 0.3 * speed);
         ctx.moveTo(sx - tail * Math.cos(way), sy - tail * Math.sin(way));
         ctx.arc(sx, sy, r, way - 1.9, way + 1.9); ctx.closePath();
       }
-      ctx.lineJoin = 'round'; ctx.lineWidth = 1.6 * view.scale; ctx.strokeStyle = EDGE; ctx.stroke();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 1.6 * view.scale; ctx.strokeStyle = EDGE;
+      if (soft) ctx.globalAlpha = 0.5;
+      ctx.stroke(); ctx.globalAlpha = 1;
       ctx.fillStyle = PAINT; ctx.fill();
       ctx.restore();
     },

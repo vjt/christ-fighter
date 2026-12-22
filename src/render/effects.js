@@ -47,11 +47,11 @@ const KO = { count: 16, force: 14 }; // the last blow adds these to its own
 // Cosmetic only: sparks, blood, floating numbers, dust and the shake of the screen. Lives in the renderer; the
 // simulation never reads it. Ages are counted in match ticks, so the frame rate does not matter.
 // `calm` says whether the player asked for less motion: then the screen never shakes, and no blood flies.
-export function createEffects({ calm = () => false } = {}) {
+export function createEffects({ calm = () => false, soft = false } = {}) { // `soft`: which drops of blood, see blood.js
   let list = [];
   let shakes = [];
   let seen = null;
-  const prev = [{}, {}], blood = createBlood({ calm }), struck = [null, null]; // `struck`: where each took the last hit, and from which side
+  const prev = [{}, {}], blood = createBlood({ calm, soft }), struck = [null, null]; // `struck`: where each took the last hit, and from which side
 
   const age = (p, tick) => tick - p.born;
   const puff = (state, x, dir, size) => list.push({ kind: 'dust', born: state.tick, x, y: 0, dir, size });

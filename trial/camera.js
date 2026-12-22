@@ -12,6 +12,14 @@ const between = (low, x, high) => Math.max(low, Math.min(high, x));
 // `far`: the size at the greatest distance. `calm`: one size, the one that holds them at any distance; only the pan is left.
 export function createCamera({ far = 0.75, calm = () => false } = {}) {
   let w = FRAME, h = HIGH, full = 1, zoom = 1, x = STAGE.W / 2, fresh = true;
+  const holds = (d) => w / full / (d + 2 * EDGE); // the size at which two so far apart are inside
+  const still = () => Math.min(1, holds(STAGE.APART));
+  const middle = (size, at) => { const frame = Math.min(FRAME / size, STAGE.W) / 2; return between(frame, at, STAGE.W - frame); }; // the ends of the stage win
+  // The flat view, as the renderer of the game has it. The line of the floor is always at the same height.
+  function viewOf(size, at) {
+    const scale = full * size, floor = (h - HIGH * full) / 2 + STAGE.FLOOR_Y * full;
+    return { scale, offX: w / 2 - at * scale, offY: floor - STAGE.FLOOR_Y * scale, floor: STAGE.FLOOR_Y, zoom: size };
+  }
   return {
     get zoom() { return zoom; },
     get x() { return x; }, // what is in the middle of the screen
@@ -19,18 +27,19 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     cut() { fresh = true; }, // a new fight starts in place
     tick(state) {
       const at = state.fighters.map((f) => f.x), left = Math.min(...at), right = Math.max(...at), apart = right - left;
-      const seen = w / full, holds = (d) => seen / (d + 2 * EDGE), ease = fresh ? 1 : EASE; // `holds`: the size at which two so far apart are inside
+      const ease = fresh ? 1 : EASE;
       const goal = 1 - (1 - far) * between(0, (apart - CLOSE) / (STAGE.APART - CLOSE), 1);
-      zoom = calm() ? Math.min(1, holds(STAGE.APART)) : Math.min(holds(apart), zoom + (goal - zoom) * ease);
+      zoom = calm() ? still() : Math.min(holds(apart), zoom + (goal - zoom) * ease);
       x += ((left + right) / 2 - x) * ease; fresh = false;
-      const half = seen / zoom / 2, frame = Math.min(FRAME / zoom, STAGE.W) / 2;
-      x = between(right + EDGE - half, x, left - EDGE + half);
-      x = between(frame, x, STAGE.W - frame); // the ends of the stage win
+      const half = w / full / zoom / 2;
+      x = middle(zoom, between(right + EDGE - half, x, left - EDGE + half));
     },
-    // The flat view, as the renderer of the game has it. The line of the floor is always at the same height.
-    view() {
-      const scale = full * zoom, floor = (h - HIGH * full) / 2 + STAGE.FLOOR_Y * full;
-      return { scale, offX: w / 2 - x * scale, offY: floor - STAGE.FLOOR_Y * scale, floor: STAGE.FLOOR_Y, zoom };
+    view: () => viewOf(zoom, x),
+    // For the painted stable: how far it is from the middle of the stage, and the views at the ends of its way.
+    look: () => x - STAGE.W / 2,
+    sights() {
+      const least = Math.min(far, still());
+      return [1, least].flatMap((size) => [0, STAGE.W].map((end) => { const at = middle(size, end); return { view: viewOf(size, at), at: at - STAGE.W / 2 }; }));
     },
   };
 }

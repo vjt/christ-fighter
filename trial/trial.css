@@ -15,3 +15,9 @@
 #buttons { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 4px); top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 #buttons button { min-width: 0; height: 50px; padding: 0 2px; border: 2px solid rgba(242, 230, 192, 0.6); border-radius: 8px; background: rgba(11, 16, 38, 0.85); color: #f2e6c0; font: 800 14px/1.1 system-ui, sans-serif; touch-action: manipulation; }
 #buttons button:active { background: #f2e6c0; color: #0b1026; }
+/* the whole picture of the game: the bars of the fight are at the top, so the page goes to the bottom, under the feet and between the ring and the buttons */
+.whole #bar { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); left: 50%; width: auto !important; transform: translateX(-50%); font-size: 13px; }
+.whole #bar b { font-size: 17px; }
+.whole #bar span:nth-child(n + 3) { display: none; }
+.whole #buttons { top: auto; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 2px); left: 50%; width: 280px !important; transform: translateX(-50%); grid-template-columns: repeat(4, 1fr); }
+.whole #buttons button { height: 36px; font-size: 11px; }

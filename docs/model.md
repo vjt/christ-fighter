@@ -117,7 +117,11 @@ The skirt of a tunic and the coils of a tail bend a lot: rings of points close t
   picture gets smaller as they part, down to 0.75. `#zoom=0.85` (0.6 to 1) chooses another size to compare; on a screen no wider than 16:9 it does not hold the two at
   the farthest, and there the camera goes as far as it must. Who asked the phone for less movement gets one size and only the pan. The camera of the model
   really goes back, it does not only shrink the picture: at the sides he is seen under the same angle as today. Side by side everything is as before.
-- The model is `trial/babbo.glb` (18,698 triangles, 1.21 MB). `#char=gesu` puts another character on both sides, `#model=<file>.glb` another file of `trial/` for him, `#two`, `#view=both|drawn|model`, `#noshadow`. With commas between them.
+- **The whole picture** (`#full`, or the second button once more after two): what a phone has to hold when the game is in 3D, on three sheets.
+  Behind, the painted stable, 1600 wide, with a lantern in each of its two openings, and the stains on the floor; then the bodies, lit by
+  both lanterns with a shadow from each; in front projectiles, sparks, blood, bars and buttons. The painted bodies know one lantern, the one
+  nearer to the middle of the two. The drops of blood are longer the faster they go; `#blood=painted` has those of the game of today.
+- The model is `trial/babbo.glb` (18,698 triangles, 1.21 MB). `#char=gesu` puts another character on both sides, `#model=<file>.glb` another file of `trial/` for him, `#two`, `#view=both|drawn|model`, `#full`, `#noshadow`. With commas between them.
 - **When he stands or walks he is turned 27 degrees from the camera** (`shown` in `trial/models/babbo.js`), where the pose says 37: more of the face and the belly is seen. Blows do not change: there the hands need all of the turn.
 
 `trial/mannequin.glb` stands in for the model: made by `node tools/mannequin.mjs`, as many triangles and pictures as the real one may have, so that

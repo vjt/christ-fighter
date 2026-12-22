@@ -1,9 +1,11 @@
 import { STAGE } from '../sim/constants.js';
 
-// Uniform scale of the 960x540 view into the screen, centred.
+export const FRAME = { W: 960, H: 540 }; // the picture at its full size, in units; a stage may be wider
+
+// Uniform scale of the frame into the screen, centred.
 export function computeView(cssW, cssH) {
-  const scale = Math.min(cssW / STAGE.W, cssH / STAGE.H);
-  return { scale, offX: (cssW - STAGE.W * scale) / 2, offY: (cssH - STAGE.H * scale) / 2 };
+  const scale = Math.min(cssW / FRAME.W, cssH / FRAME.H);
+  return { scale, offX: (cssW - FRAME.W * scale) / 2, offY: (cssH - FRAME.H * scale) / 2 };
 }
 
 export function worldToScreen(view, x, y) {

@@ -1,10 +1,12 @@
 // The page that shows a fighter of today and the one in 3D side by side, under the same lantern and the same commands, and says how each
 // of them runs (docs/model.md). Out of the game: the game does not load any of this.
-//   #char=babbo|gesu  #two  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>
+//   #char=babbo|gesu  #two  #full  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>  #blood=painted (the drops of the game of today)
 // Two who fight, in one kind of drawing: the wider stage, and the camera that moves away (camera.js). `zoom`: how small they get at most.
+// `full`: the whole picture of the game round them, on three sheets one over the other: the painted stable, wide, with its two lanterns, behind; the bodies; and
+// in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D.
 import { createCamera, WIDE } from './camera.js';
 import { guardOf } from './puppet.js';
-import { createScene, WALL } from './scene.js';
+import { createScene } from './scene.js';
 import { createMeter } from './meter.js';
 import { MODELS } from './models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
@@ -20,14 +22,17 @@ import { createInputManager } from '../src/input/manager.js';
 import { attachTouch } from '../src/input/touch.js';
 import { computeLayout } from '../src/input/touch-layout.js';
 import { bonesOf, girthOf } from '../src/render/body.js';
+import { createEffects } from '../src/render/effects.js';
+import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { castShadow, drawSpot, traceBody } from '../src/render/lighting.js';
 import { createLoose } from '../src/render/loose.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
 import { hasArt, loadArt } from '../src/render/skin-cutout.js';
 import { drawFighter, footprint } from '../src/render/skin-dummy.js';
+import { createStage, WALL, WIDE_STABLE } from '../src/render/stage.js';
 import { drawTouchOverlay } from '../src/render/touch-overlay.js';
-import { worldToScreen } from '../src/render/view.js';
+import { computeView, worldToScreen } from '../src/render/view.js';
 import { IN, RULES, STAGE } from '../src/sim/constants.js';
 import { createMatch } from '../src/sim/match.js';
 import { step } from '../src/sim/step.js';
@@ -36,12 +41,12 @@ const flags = parseFlags(location.hash), $ = (id) => document.getElementById(id)
 const canvas = $('game'), base = $('base').getContext('2d'), front = canvas.getContext('2d'), modelCanvas = $('model');
 const who = Object.hasOwn(MODELS, flags.char ?? '') ? flags.char : 'babbo', char = getChar(who), size = char.stats.h / 200;
 const VIEWS = ['both', 'drawn', 'model'], NAMES = { both: 'TUTTI E DUE', drawn: 'SOLO DISEGNO', model: 'SOLO 3D' };
-const mode = { view: VIEWS.includes(flags.view) ? flags.view : 'both', two: !!flags.two, shadow: !flags.noshadow };
+const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'model' : 'both', two: !!flags.two || !!flags.full, full: !!flags.full, shadow: !flags.noshadow };
 
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
-const TODAY = { ...STAGE }, wide = () => mode.two && mode.view !== 'both';
+const TODAY = { ...STAGE }, wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const camera = createCamera({ far, calm: () => stillness.matches });
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, plan: WIDE_STABLE, camera }), effects = createEffects({ calm, soft: flags.blood !== 'painted' }), combo = createComboTracker();
 let state, motion, loose, poses;
 function begin() {
   Object.assign(STAGE, wide() ? WIDE : TODAY); camera.cut();
@@ -60,7 +65,9 @@ function tick(bits) {
     if (FREE.has(f.action) && f.y === 0 && bits & (IN.LEFT | IN.RIGHT)) o.x = bits & IN.LEFT ? STAGE.WALL_L : STAGE.WALL_R;
     Object.assign(o, { action: 'down', actionTick: 0, y: 0, vx: 0, vy: 0, hp: char.stats.hp }); f.meter = RULES.METER_MAX;
   }
+  effects.watch(state);
   step(state, [bits, mode.two ? cpuInput(state, 1) : 0]);
+  for (const e of state.events) { effects.add(e, state); combo.note(e, state.tick); }
   if (!mode.two) f.x = Math.max(ROOM[0], Math.min(ROOM[1], f.x));
   if (wide()) { camera.tick(state); middle = camera.x; }
   else { const goal = mode.two ? (f.x + o.x) / 2 : f.x; middle += (goal - middle) * 0.12; } // by the tick: the same at 60 and at 120 frames
@@ -104,10 +111,11 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
   for (const c of [base.canvas, canvas]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   camera.resize(W, H);
+  if (whole()) stage.resize(W, H, dpr, computeView(W, H));
   layout = { ...computeLayout({ w: W, h: H, insets: shell?.insets() }), pause: { x: -99, y: -99, w: 0, h: 0 } }; // there is no menu to open
   const b = layout.buttons, column = Math.min(b.light.cx - b.light.r, b.super.x); // the buttons of the page stand over those of the game
   $('bar').style.width = `${column - layout.left - 6}px`; $('buttons').style.width = `${layout.right - column - 8}px`;
-  place();
+  document.body.classList.toggle('whole', whole()); place();
 }
 function place() {
   const { model } = parts();
@@ -136,17 +144,17 @@ function flat() {
   return { bones: poses.map((p, i) => bonesOf(char, p, size, who[i].y)), bodies: who.map((f, i) => (poses[i].flip ? { ...f, facing: -f.facing } : f)) };
 }
 // The shadows of the game, on the floor only.
-function shades(view) {
+function shades(view, at = { x: middle + lamp.x }) {
   const { bones, bodies } = flat();
   bodies.forEach((f, i) => {
-    castShadow(base, view, { x: middle + lamp.x }, f.x, (g) => traceBody(g, f, bones[i], girthOf(char, poses[i], size)));
+    castShadow(base, view, at, f.x, (g) => traceBody(g, f, bones[i], girthOf(char, poses[i], size)));
     drawSpot(base, view, footprint(f, bones[i]));
   });
 }
-function drawn(view) {
+function drawn(view, at = { x: middle + lamp.x, y: lamp.y }) {
   const who = cast().map((i) => state.fighters[i]), { bones, bodies } = flat();
-  shades(view);
-  const lit = worldToScreen(view, middle + lamp.x, lamp.y), swings = bodies.map((f, i) => loose.swing(state, f, bones[i], size));
+  shades(view, at);
+  const lit = worldToScreen(view, at.x, at.y), swings = bodies.map((f, i) => loose.swing(state, f, bones[i], size));
   for (const i of who[0].action === 'attack' ? [1, 0] : [0, 1]) if (who[i]) drawFighter(base, view, who[i], state, { pose: poses[i], swing: swings[i], lamp: lit });
 }
 function lantern(view, name) {
@@ -157,9 +165,23 @@ function lantern(view, name) {
   for (const p of state.projectiles) drawProjectile(g, view, p, char.skin.fx);
   g.fillStyle = 'rgba(242, 230, 192, 0.85)'; g.font = '800 18px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(name, (middle * view.scale) + view.offX, H - 10);
 }
+// The whole picture of the game. The painted bodies know one lantern: the one nearer to the middle of the two.
+function picture() {
+  const { dx, dy } = effects.shake(state.tick), view = camera.view(), scale = view.scale, scene3 = scene, seen = gestures.view();
+  view.offX += dx * scale; view.offY += dy * scale;
+  base.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(base, view, state); effects.drawFloor(base, view, state.tick);
+  const lamps = stage.lamps().map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), near = lamps.reduce((a, b) => (Math.abs(b.x - middle) < Math.abs(a.x - middle) ? b : a));
+  if (mode.view === 'drawn') drawn(view, near);
+  else if (scene3) { if (!mode.shadow) shades(view, near); scene3.draw({ view, w: W, h: H, lamps, middle, shown: 2 }); }
+  for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
+  effects.drawHits(front, view, state.tick);
+  drawHud(front, computeView(W, H), state, combo, Infinity);
+  if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
+}
 function draw() {
   const who = cast(), p = parts();
   front.setTransform(dpr, 0, 0, dpr, 0, 0); front.clearRect(0, 0, W, H);
+  if (whole()) { picture(); return; }
   for (const [name, part] of Object.entries(p)) {
     if (!part) continue;
     const view = viewOf(part);
@@ -168,7 +190,7 @@ function draw() {
     if (name === 'drawn') drawn(view);
     else if (scene) {
       if (!mode.shadow) shades(view);
-      scene.draw({ view, w: part.w, h: H, lamp: { x: middle + lamp.x, y: lamp.y }, middle, shown: who.length });
+      scene.draw({ view, w: part.w, h: H, lamps: [{ x: middle + lamp.x, y: lamp.y }], middle, shown: who.length });
     }
     lantern(view, name === 'drawn' ? 'DISEGNO' : 'MODELLO 3D');
     for (const g of [base, front]) g.restore();
@@ -188,7 +210,7 @@ const GRIP = 34; // px: how near to the lantern a finger takes it
 let held = null; // { id, view, left }: the finger that has it, and the part of the screen it is in
 const partAt = (x) => Object.values(parts()).find((p) => p && x >= p.x && x < p.x + p.w);
 canvas.addEventListener('pointerdown', (e) => { // before the controls of the game
-  const part = partAt(e.clientX); if (held || !part) return;
+  const part = partAt(e.clientX); if (held || !part || whole()) return; // there the lanterns hang from the beam
   const view = viewOf(part), { sx, sy } = worldToScreen(view, middle + lamp.x, lamp.y);
   if (Math.hypot(e.clientX - part.x - sx, e.clientY - sy) > GRIP) return;
   held = { id: e.pointerId, part }; e.preventDefault(); e.stopImmediatePropagation();
@@ -208,7 +230,7 @@ const meter = createMeter(), it = (x, n = 0) => x.toLocaleString('it-IT', { mini
 const MB = 1e6, weigh = (files) => performance.getEntriesByType('resource').filter((e) => files.some((f) => new URL(e.name).pathname.endsWith(f))).reduce((s, e) => s + (e.encodedBodySize || 0), 0) / MB;
 const file = /^[\w-]+\.glb$/.test(flags.model || '') ? flags.model : MODELS[who].file;
 const weights = () => ({ drawn: weigh([`/${who}.webp`, `/${who}-light.webp`, `/atlas/${who}.js`]), model: weigh([`/${file}`, '/three.js']) });
-const keyOf = () => `${NAMES[mode.view]}, ${mode.two ? 'due' : 'uno'}${mode.view === 'drawn' ? '' : mode.shadow ? ', con ombra' : ', senza ombra'}`;
+const keyOf = () => `${NAMES[mode.view]}, ${whole() ? 'due, tutta la scena' : mode.two ? 'due' : 'uno'}${mode.view === 'drawn' ? '' : mode.shadow ? ', con ombra' : ', senza ombra'}`;
 let trouble = '';
 function report() {
   const w = weights(), rows = meter.all.map(([k, m]) => `${k}: ${it(m.fps, 1)} fps, frame p95 ${it(m.p95, 1)} ms, lavoro nostro p95 ${it(m.work, 1)} ms (${it(m.seconds, 0)} s)`);
@@ -219,7 +241,7 @@ function write() {
   const m = meter.now, w = weights(), shown = mode.view === 'drawn' ? 0 : (scene?.triangles ?? 0) * cast().length;
   $('bar').innerHTML = [`<b>${it(m.fps)}</b> fps`, `p95 <b>${it(m.p95)}</b> ms`, trouble || (scene ? `${it(shown)} triangoli` : 'arriva il modello…'), `MB: disegno ${it(w.drawn, 2)}, 3D ${it(w.model, 2)}`].map((x) => `<span>${x}</span>`).join('');
   $('shadow').textContent = mode.shadow ? 'OMBRA SÌ' : 'OMBRA NO';
-  $('view').textContent = NAMES[mode.view]; $('two').textContent = mode.two ? 'DUE' : 'UNO';
+  $('view').textContent = NAMES[mode.view]; $('two').textContent = whole() ? 'TUTTO' : mode.two ? 'DUE' : 'UNO';
 }
 async function copy() {
   const text = report(); let ok = true;
@@ -228,9 +250,16 @@ async function copy() {
   }
   $('copy').textContent = ok ? 'COPIATO' : 'NON VA'; setTimeout(() => { $('copy').textContent = 'COPIA'; }, 1500);
 }
-function change(next) { const { two } = mode, was = wide(); Object.assign(mode, next); if (scene) scene.shadow = mode.shadow; if (two !== mode.two || was !== wide()) begin(); scene?.cast.forEach(({ springs }) => springs.reset()); place(); look(); write(); }
+function change(next) {
+  const { two } = mode, was = wide();
+  Object.assign(mode, next); if (scene) scene.shadow = mode.shadow;
+  if (two !== mode.two || was !== wide()) begin();
+  scene?.cast.forEach(({ springs }) => springs.reset()); resize(); look(); write();
+}
+// One, two, two in the whole picture of the game: this last one only in one kind of drawing.
+function next() { return !mode.two ? { two: true, full: false } : whole() ? { two: false, full: false } : { full: true, view: mode.view === 'both' ? 'model' : mode.view }; }
 $('view').onclick = () => change({ view: VIEWS[(VIEWS.indexOf(mode.view) + 1) % VIEWS.length] });
-$('two').onclick = () => change({ two: !mode.two });
+$('two').onclick = () => change(next());
 $('shadow').onclick = () => change({ shadow: !mode.shadow });
 $('copy').textContent = 'COPIA'; $('copy').onclick = copy;
 
@@ -253,4 +282,4 @@ createScene(modelCanvas, new URL(file, import.meta.url).href, { look: MODELS[who
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };
-window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return hasArt(who); }, begin };
+window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return hasArt(who); }, begin };

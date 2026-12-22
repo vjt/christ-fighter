@@ -8,6 +8,7 @@ const GAIN = 0.1;     // units the camera moves for one of the fighters
 const EASE = 0.1;     // of the way left, every tick
 const HORIZON = 300;  // the height on the screen (view units, y down) where the floor would end, far away
 const MID = STAGE.W / 2;
+export const EYE = STAGE.FLOOR_Y - HORIZON; // units: how high the eye is over the floor
 
 export const REACH = GAIN * (MID - STAGE.WALL_L); // the farthest the camera goes, either way
 
@@ -26,5 +27,7 @@ export function createCamera({ calm = () => false } = {}) {
       tick = state.tick;
       return calm() ? 0 : at;
     },
+    // `view` with the camera at the two ends of its way: what must have been painted.
+    sights: (view) => [-REACH, REACH].map((at) => ({ view, at })),
   };
 }

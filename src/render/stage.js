@@ -1,15 +1,25 @@
 import { T } from '../data/strings.js';
 import { STAGE } from '../sim/constants.js';
-import { createCamera, floorShift, REACH } from './camera.js';
+import { createCamera, floorShift } from './camera.js';
 import { dice } from './dice.js';
 
 // The stable at night, seen from inside. Coordinates are view
 // units with y down: 960x540 in the middle of the screen, more at the sides or above and below.
 const FAR = 396;      // where the floor begins; the fighters stand at STAGE.FLOOR_Y, nearer to us
-const OPEN = [196, 764]; // the opening between the plank walls
-const POSTS = [168, 792];
-const BEAM = [112, 142];
-const LAMP = { x: 480, y: 196 };
+export const WALL = STAGE.FLOOR_Y - FAR; // units over the line of the fighters
+const BEAM = [112, 142], LAMP_Y = 196;
+
+// What stands where. `openings`: between the plank walls; `posts`: [x, the sides its braces go to]; `spread`: how far the hills go on behind the walls,
+// `houses`: [the first, how many], `palms`: [x, height], `twinkle`: [from, how wide, how many]; the comet and the stars are in the sky, that goes with the camera.
+const STABLE = {
+  W: 960, openings: [[196, 764]], posts: [[168, [1]], [792, [-1]]], lamps: [480], manger: 480, comet: 650, spread: 90,
+  houses: [236, 17], palms: [[262, 74], [286, 52], [716, 66]], twinkle: [230, 500, 9],
+};
+// The same stable, wider: two openings, a lantern in each, and the manger before the post in the middle.
+export const WIDE_STABLE = {
+  W: 1600, openings: [[196, 772], [828, 1404]], posts: [[168, [1]], [800, [-1, 1]], [1432, [-1]]], lamps: [400, 1200], manger: 800, comet: 970, spread: 250,
+  houses: [36, 53], palms: [[120, 58], [262, 74], [286, 52], [716, 66], [905, 60], [1066, 74], [1092, 52], [1330, 66], [1470, 56]], twinkle: [200, 1200, 20],
+};
 const MARGIN = 12;    // units painted beyond the screen, for the shake
 const FONT = 'Georgia, "Times New Roman", serif';
 
@@ -24,17 +34,17 @@ const glow = (g, x, y, r, stops) => {
   g.fillStyle = f; g.fillRect(x - r, y - r, 2 * r, 2 * r);
 };
 
-function paintNight(g, b, rnd) {
+function paintNight(g, b, rnd, { W, comet }) {
   g.fillStyle = gradient(g, 0, 60, 0, FAR, [[0, '#050a1f'], [0.55, '#111f48'], [1, '#33406f']]);
   g.fillRect(b.l, b.t, b.r - b.l, FAR - b.t);
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < (150 * W) / 960; i++) {
     const x = b.l + rnd() * (b.r - b.l), y = BEAM[1] + rnd() * rnd() * 190;
     g.fillStyle = `rgba(255, 250, 230, ${0.15 + 0.6 * rnd()})`;
     g.beginPath(); g.arc(x, y, 0.4 + rnd() * rnd() * 1.3, 0, Math.PI * 2); g.fill();
   }
-  // the comet: head at (650, 188), a long tail up to the left
+  // the comet: a head, and a long tail up to the left
   g.save();
-  g.translate(650, 188); g.rotate(0.24);
+  g.translate(comet, 188); g.rotate(0.24);
   for (const [len, half, a] of [[230, 15, 0.10], [180, 8, 0.18], [120, 3.5, 0.4]]) {
     g.fillStyle = gradient(g, 0, 0, -len, 0, [[0, `rgba(255, 236, 176, ${a})`], [1, 'rgba(255, 236, 176, 0)']]);
     g.beginPath(); g.moveTo(4, 0); g.quadraticCurveTo(-len * 0.4, -half, -len, -half * 1.6);
@@ -45,19 +55,20 @@ function paintNight(g, b, rnd) {
 }
 
 const ridge = (base, amp, seed, x) => base - amp * (0.5 + 0.3 * Math.sin(x / 97 + seed) + 0.2 * Math.sin(x / 41 + seed * 2.3));
-function ridgeRow(g, base, amp, seed, color) {
-  const from = OPEN[0] - 90, to = OPEN[1] + 90;
+function ridgeRow(g, { openings, spread }, base, amp, seed, color) {
+  const from = openings[0][0] - spread, to = openings.at(-1)[1] + spread;
   g.fillStyle = color; g.beginPath(); g.moveTo(from, FAR + 2);
   for (let x = from; x <= to; x += 6) g.lineTo(x, ridge(base, amp, seed, x));
   g.lineTo(to, FAR + 2); g.fill();
 }
 
 // Two rows of hills, and a village on the nearer one.
-function paintHills(g, rnd) {
-  ridgeRow(g, 352, 46, 1.2, '#26315c');
-  ridgeRow(g, 372, 40, 4.1, '#1a2347');
-  for (let i = 0; i < 17; i++) {
-    const x = 236 + i * 29 + rnd() * 12, w = 15 + rnd() * 15, h = 11 + rnd() * 15, y = ridge(372, 40, 4.1, x) + 5;
+function paintHills(g, b, rnd, plan) {
+  ridgeRow(g, plan, 352, 46, 1.2, '#26315c');
+  ridgeRow(g, plan, 372, 40, 4.1, '#1a2347');
+  const [first, many] = plan.houses;
+  for (let i = 0; i < many; i++) {
+    const x = first + i * 29 + rnd() * 12, w = 15 + rnd() * 15, h = 11 + rnd() * 15, y = ridge(372, 40, 4.1, x) + 5;
     g.fillStyle = i % 2 ? '#141b39' : '#182142';
     g.fillRect(x, y - h, w, h + 8);
     if (rnd() > 0.55) { g.beginPath(); g.arc(x + w / 2, y - h, w * 0.36, Math.PI, 0); g.fill(); }
@@ -66,9 +77,9 @@ function paintHills(g, rnd) {
 }
 
 // The nearest hill, with its palms.
-function paintPalms(g, rnd) {
-  ridgeRow(g, 392, 26, 2.6, '#0e1430');
-  for (const [x, h] of [[262, 74], [286, 52], [716, 66]]) { // palms
+function paintPalms(g, b, rnd, plan) {
+  ridgeRow(g, plan, 392, 26, 2.6, '#0e1430');
+  for (const [x, h] of plan.palms) {
     g.strokeStyle = '#0a0f26'; g.lineCap = 'round'; g.lineWidth = 3.4;
     g.beginPath(); g.moveTo(x, FAR); g.quadraticCurveTo(x + 5, FAR - h * 0.5, x + 2, FAR - h); g.stroke();
     g.lineWidth = 2.4;
@@ -117,9 +128,11 @@ function straw(g, rnd, x, y, n, w, h, bright = 1) {
   }
 }
 
-function paintStable(g, b, rnd) {
+function paintStable(g, b, rnd, { openings, posts }) {
   const WALL = [74, 52, 34], POST = [104, 72, 44];
-  for (const [from, to] of [[b.l, OPEN[0]], [OPEN[1], b.r]]) {
+  const ends = [b.l, ...openings.flat(), b.r];
+  for (let i = 0; i < ends.length; i += 2) { // the planks between one opening and the next
+    const [from, to] = [ends[i], ends[i + 1]];
     for (let x = Math.floor(from / 34) * 34; x < to; x += 34) {
       const l = Math.max(x, from), r = Math.min(x + 33, to), k = 0.7 + 0.4 * rnd();
       if (r > l) wood(g, rnd, l, b.t, r - l, FAR - b.t, WALL.map((v) => v * k), 'y');
@@ -130,13 +143,13 @@ function paintStable(g, b, rnd) {
   g.fillStyle = gradient(g, 0, b.t, 0, BEAM[0], [[0, '#0a0705'], [1, '#1c120a']]);
   g.fillRect(b.l, b.t, b.r - b.l, BEAM[0] - b.t);
   for (let x = Math.floor(b.l / 88) * 88; x < b.r; x += 88) wood(g, rnd, x, b.t, 20, BEAM[0] - b.t, [58, 40, 25], 'y');
-  for (const x of POSTS) {
+  for (const [x, braces] of posts) {
     wood(g, rnd, x - 17, BEAM[1] - 6, 34, FAR + 12 - BEAM[1], POST, 'y');
     g.fillStyle = 'rgba(0, 0, 0, 0.4)'; g.beginPath(); g.ellipse(x, FAR + 7, 30, 6, 0, 0, Math.PI * 2); g.fill();
-    // the brace to the beam
-    const s = x < 480 ? 1 : -1;
-    g.save(); g.translate(x + s * 14, BEAM[1] + 62); g.rotate(-s * Math.PI / 4);
-    wood(g, rnd, s > 0 ? 0 : -86, -7, 86, 14, POST, 'x'); g.restore();
+    for (const s of braces) { // to the beam
+      g.save(); g.translate(x + s * 14, BEAM[1] + 62); g.rotate(-s * Math.PI / 4);
+      wood(g, rnd, s > 0 ? 0 : -86, -7, 86, 14, POST, 'x'); g.restore();
+    }
   }
   wood(g, rnd, b.l, BEAM[0], b.r - b.l, BEAM[1] - BEAM[0], [120, 84, 52], 'x');
   g.fillStyle = gradient(g, 0, BEAM[1], 0, BEAM[1] + 16, [[0, 'rgba(0, 0, 0, 0.55)'], [1, 'rgba(0, 0, 0, 0)']]);
@@ -144,12 +157,12 @@ function paintStable(g, b, rnd) {
   straw(g, rnd, b.l, BEAM[0] - 5, 220, b.r - b.l, 6, 0.55); // thatch over the beam
 }
 
-function paintFloor(g, b, rnd) {
+function paintFloor(g, b, rnd, { W }) {
   g.fillStyle = gradient(g, 0, FAR, 0, b.b, [[0, '#2b1d12'], [0.3, '#4a3320'], [1, '#22160d']]);
   g.fillRect(b.l, FAR, b.r - b.l, b.b - FAR);
   g.fillStyle = gradient(g, 0, FAR, 0, FAR + 14, [[0, 'rgba(0, 0, 0, 0.6)'], [1, 'rgba(0, 0, 0, 0)']]);
   g.fillRect(b.l, FAR, b.r - b.l, 14);
-  for (let i = 0; i < 900; i++) { // earth and pebbles
+  for (let i = 0; i < (900 * W) / 960; i++) { // earth and pebbles
     const y = FAR + (b.b - FAR) * rnd(), near = (y - FAR) / (b.b - FAR);
     g.fillStyle = rnd() > 0.5 ? `rgba(0, 0, 0, ${0.08 + 0.16 * rnd()})` : `rgba(196, 150, 100, ${0.04 + 0.1 * rnd()})`;
     g.beginPath(); g.ellipse(b.l + (b.r - b.l) * rnd(), y, 1 + 5 * near * rnd() + 1, 0.6 + 1.5 * near * rnd(), 0, 0, Math.PI * 2); g.fill();
@@ -159,25 +172,25 @@ function paintFloor(g, b, rnd) {
   straw(g, rnd, b.l, 446, Math.round(wide * 0.2), wide, b.b - 446, 0.75);
 }
 
-function paintManger(g, rnd) {
-  const x = 420, y = 352, w = 120, h = 34;
-  g.fillStyle = 'rgba(0, 0, 0, 0.45)'; g.beginPath(); g.ellipse(480, FAR + 9, 78, 8, 0, 0, Math.PI * 2); g.fill();
+function paintManger(g, rnd, at) {
+  const x = at - 60, y = 352, w = 120, h = 34;
+  g.fillStyle = 'rgba(0, 0, 0, 0.45)'; g.beginPath(); g.ellipse(at, FAR + 9, 78, 8, 0, 0, Math.PI * 2); g.fill();
   for (const s of [-1, 1]) { // crossed legs
     for (const d of [-1, 1]) {
-      g.save(); g.translate(480 + s * 40, y + h + 4); g.rotate(d * 0.5);
+      g.save(); g.translate(at + s * 40, y + h + 4); g.rotate(d * 0.5);
       wood(g, rnd, -4, -12, 8, 34, [92, 62, 38], 'y'); g.restore();
     }
   }
   straw(g, rnd, x + 2, y - 9, 150, w - 18, 14, 0.8);
   for (let i = 0; i < 3; i++) wood(g, rnd, x - 3 * (2 - i), y + i * (h / 3), w + 6 * (2 - i), h / 3 - 1, [112, 77, 47], 'x');
-  g.save(); g.translate(480, y + 15); g.rotate(-0.05);
+  g.save(); g.translate(at, y + 15); g.rotate(-0.05);
   wood(g, rnd, -37, -9, 74, 18, [190, 160, 112], 'x');
   g.fillStyle = '#2a1608'; g.font = `700 9.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(T.mangerSign, 0, 0.5); g.restore();
 }
 
-function paintLamp(g) {
-  const { x, y } = LAMP;
+function paintLamp(g, x) {
+  const y = LAMP_Y;
   g.strokeStyle = '#15100b'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, BEAM[1]); g.lineTo(x, y - 19); g.stroke();
   g.beginPath(); g.arc(x, y - 14, 6, Math.PI, 0); g.stroke();
   g.fillStyle = '#1d150d'; g.beginPath(); g.moveTo(x - 10, y - 9); g.lineTo(x + 10, y - 9); g.lineTo(x + 5, y - 15); g.lineTo(x - 5, y - 15); g.fill();
@@ -196,21 +209,26 @@ function paintDark(g, b) {
 // What stands still is painted once per screen size, one canvas for each distance. `far`: how much of the
 // camera's way it goes; `box`: what it covers, in view units, without the room to move.
 const PLANES = [
-  { id: 'sky', far: 1, clear: false, paint: (g, b, rnd) => paintNight(g, b, rnd) },
-  { id: 'hills', far: 0.8, clear: true, paint: (g, b, rnd) => paintHills(g, rnd) },
-  { id: 'palms', far: 0.6, clear: true, paint: (g, b, rnd) => paintPalms(g, rnd) },
-  { id: 'floor', far: null, clear: false, paint: (g, b, rnd) => paintFloor(g, b, rnd) }, // see floorShift
-  { id: 'stable', far: floorShift(1, FAR), clear: true, paint: (g, b, rnd) => { paintStable(g, b, rnd); paintManger(g, rnd); paintLamp(g); } },
+  { id: 'sky', far: 1, clear: false, paint: paintNight },
+  { id: 'hills', far: 0.8, clear: true, paint: paintHills },
+  { id: 'palms', far: 0.6, clear: true, paint: paintPalms },
+  { id: 'floor', far: null, clear: false, paint: paintFloor }, // see floorShift
+  { id: 'stable', far: floorShift(1, FAR), clear: true, paint: (g, b, rnd, plan) => { paintStable(g, b, rnd, plan); paintManger(g, rnd, plan.manger); for (const x of plan.lamps) paintLamp(g, x); } },
 ];
 
-export function createStage({ calm = () => false } = {}) {
+// `plan`: which stable. `camera`: `look(state)` is how far it is from the middle of the stage, `sights(view)` the views at the ends of its way.
+export function createStage({ calm = () => false, plan = STABLE, camera = createCamera({ calm }) } = {}) {
   const canvas = () => document.createElement('canvas');
-  const light = canvas(), dark = canvas(), camera = createCamera({ calm });
+  const light = canvas(), dark = canvas();
   light.width = light.height = 256;
   glow(light.getContext('2d'), 128, 128, 128, [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']]);
-  const twinkle = Array.from({ length: 9 }, (_, i) => { const r = dice(i + 50); return { x: 230 + 500 * r(), y: 160 + 90 * r(), at: 6 * r() }; });
+  const twinkle = Array.from({ length: plan.twinkle[2] }, (_, i) => { const r = dice(i + 50); return { x: plan.twinkle[0] + plan.twinkle[1] * r(), y: 160 + 90 * r(), at: 6 * r() }; });
   const planes = PLANES.map((p) => ({ ...p, cv: canvas(), box: null }));
-  let key = null, all = null, at = 0;
+  let key = null, all = null, still = null, at = 0; // `all`: what the screen shows at the full size, `still`: that view
+  const range = ({ offX, offY, scale }, cssW, cssH) => {
+    const l = -offX / scale - MARGIN, t = -offY / scale - MARGIN;
+    return { l, t, r: l + cssW / scale + 2 * MARGIN, b: t + cssH / scale + 2 * MARGIN };
+  };
 
   return {
     // paints everything that stands still, for this size of the screen
@@ -219,26 +237,29 @@ export function createStage({ calm = () => false } = {}) {
       if (key === now || !view.scale) return; // a rotation reports its new size three times
       key = now;
       const k = view.scale * dpr;
-      all = { l: -view.offX / view.scale - MARGIN, t: -view.offY / view.scale - MARGIN };
-      all.r = all.l + cssW / view.scale + 2 * MARGIN; all.b = all.t + cssH / view.scale + 2 * MARGIN;
+      all = range(view, cssW, cssH); still = view;
+      const seen = camera.sights(view).map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
+      const top = Math.min(...seen.map((s) => s.t)), low = Math.max(...seen.map((s) => s.b)), most = Math.max(...seen.map((s) => Math.abs(s.at)));
+      const [from, to] = [plan.openings[0][0], plan.openings.at(-1)[1]];
       for (const p of planes) {
-        const go = REACH * Math.max(Math.abs(p.far ?? 0), p.far === null ? floorShift(1, FAR) : 0, p.far === null ? -floorShift(1, all.b) : 0);
+        const goes = p.far === null ? [floorShift(1, FAR), floorShift(1, low)] : [p.far]; // of the way of the camera
+        let l = Math.min(...seen.flatMap((s) => goes.map((go) => s.l - s.at * go))), r = Math.max(...seen.flatMap((s) => goes.map((go) => s.r - s.at * go)));
         const outside = p.id === 'sky' || p.id === 'hills' || p.id === 'palms';
-        const b = outside ? { l: Math.max(all.l, OPEN[0]) - go - MARGIN, r: Math.min(all.r, OPEN[1]) + go + MARGIN, t: BEAM[0], b: FAR + 2 }
-          : { l: all.l - go, r: all.r + go, t: p.id === 'floor' ? FAR : all.t, b: p.id === 'floor' ? Math.max(all.b, FAR + 1) : FAR + 24 };
+        if (outside) { l = Math.max(l, from - most * p.far) - MARGIN; r = Math.min(r, to + most * p.far) + MARGIN; }
+        const b = outside ? { l, r, t: BEAM[0], b: FAR + 2 } : { l, r, t: p.id === 'floor' ? FAR : top, b: p.id === 'floor' ? Math.max(low, FAR + 1) : FAR + 24 };
         p.box = b;
         p.cv.width = Math.ceil((b.r - b.l) * k); p.cv.height = Math.ceil((b.b - b.t) * k);
         const g = p.cv.getContext('2d', { alpha: p.clear });
         g.setTransform(k, 0, 0, k, -b.l * k, -b.t * k);
-        p.paint(g, b, dice(1225 + p.id.length));
+        p.paint(g, b, dice(1225 + p.id.length), plan);
       }
       dark.width = 192; dark.height = 108; // smooth: it can be small
       const g = dark.getContext('2d');
       g.setTransform(dark.width / (all.r - all.l), 0, 0, dark.height / (all.b - all.t), (-all.l * dark.width) / (all.r - all.l), (-all.t * dark.height) / (all.b - all.t));
       paintDark(g, all);
     },
-    // where the lantern hangs now, in view units
-    lamp: () => ({ x: LAMP.x + floorShift(at, FAR), y: LAMP.y }),
+    // where the lanterns hang now, in view units
+    lamps: () => plan.lamps.map((x) => ({ x: x + floorShift(at, FAR), y: LAMP_Y })),
     // `scene` is the view with the shake in it
     draw(ctx, scene, state) {
       if (!key) return;
@@ -258,11 +279,12 @@ export function createStage({ calm = () => false } = {}) {
         }
         ctx.restore();
       }
-      ctx.drawImage(dark, all.l, all.t, all.r - all.l, all.b - all.t);
-      const { x, y } = this.lamp(), r = 330;
+      const of = still.scale / k; // the dark is of the screen: it neither pans nor gets smaller
+      ctx.drawImage(dark, (still.offX - scene.offX) / k + all.l * of, (still.offY - scene.offY) / k + all.t * of, (all.r - all.l) * of, (all.b - all.t) * of);
+      const r = 330;
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.8 + 0.08 * Math.sin(t / 7) + 0.06 * Math.sin(t / 2.7);
-      ctx.drawImage(light, x - r, y - r, 2 * r, 2 * r);
+      for (const { x, y } of this.lamps()) ctx.drawImage(light, x - r, y - r, 2 * r, 2 * r);
       ctx.restore();
     },
   };

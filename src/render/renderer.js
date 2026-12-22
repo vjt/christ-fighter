@@ -56,7 +56,7 @@ export function createRenderer(canvas) {
     const poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: winner === f.idx && f.action === 'idle' && !f.waits }));
     const sizes = actors.map((f) => getChar(f.charId).stats.h / 200);
     const bones = poses.map((pose, i) => bonesOf(getChar(actors[i].charId), pose, sizes[i], actors[i].y));
-    const lamp = stage.lamp(), bodies = actors.map((f, i) => (poses[i].flip ? { ...f, facing: -f.facing } : f)); // the way each body is turned
+    const [lamp] = stage.lamps(), bodies = actors.map((f, i) => (poses[i].flip ? { ...f, facing: -f.facing } : f)); // the way each body is turned
     bodies.forEach((f, i) => {
       const on = footprint(f, bones[i]);
       castShadow(ctx, scene, lamp, f.x, f.action === 'boxed' ? (g) => g.rect(on.l, on.up, on.r - on.l, on.r - on.l)
