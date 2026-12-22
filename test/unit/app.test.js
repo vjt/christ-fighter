@@ -101,6 +101,18 @@ test('asked for in 3D by a browser that has no WebGL 2, the match is painted, as
   try {
     const e = await inFight(',p1=babbo,p2=babbo,figures=3d'); for (let i = 0; i < 5; i++) await e.settle();
     assert.equal(e.sb.solid, null); assert.ok(calls(e, 5) > 500);
+    e.key('Escape'); assert.ok(e.buttons().includes('COMANDI') && !e.buttons().join().includes('GRAFICA'), 'and there is nothing to choose');
   } finally { console.error = said; }
   assert.equal((await inFight('')).sb.solid, null);
+});
+
+test('GRAFICA: only for a match in 3D, in the pause and after it; who has it high and saw it go by fits and starts is told', async () => {
+  const e = await inFight(''), { buildScreen } = await import('../../src/app/menus.js'), { createOptions } = await import('../../src/app/options.js'), kept = new Map(), changed = [];
+  const options = createOptions({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, (name) => changed.push(name)); assert.ok(e);
+  const texts = (screen, more) => { const all = [], walk = (x) => { all.push(x); for (const c of x.children ?? []) walk(c); }; walk(buildScreen({ screen, config: { chars: ['babbo', 'babbo'], cpu: [null, null] }, result: { winner: 0 } }, () => {}, { fine: true, open() {}, options, ...more })); return all; };
+  const said = (screen, more) => texts(screen, more).map((x) => x.textContent), HIGH = 'GRAFICA: ALTA', LOW = 'GRAFICA: LEGGERA', HINT = 'Va a scatti? Prova GRAFICA: LEGGERA';
+  for (const screen of ['pause', 'result']) { assert.ok(!said(screen, { slow: true }).some((t) => t === HIGH || t === HINT), screen); assert.ok(said(screen, { solid: true }).includes(HIGH), screen); }
+  assert.ok(said('result', { solid: true, slow: true }).includes(HINT)); assert.ok(!said('result', { solid: true }).includes(HINT));
+  const b = texts('pause', { solid: true }).find((x) => x.textContent === HIGH); b.click(); assert.equal(b.textContent, LOW); assert.deepEqual([kept.get('sb-detail'), changed], ['no', ['detail']]);
+  assert.ok(!said('result', { solid: true, slow: true }).includes(HINT), 'he has it already');
 });

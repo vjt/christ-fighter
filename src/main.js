@@ -33,7 +33,7 @@ const version = document.querySelector('meta[name="sb-build"]')?.content ?? 'dev
 const game = createGame(flags);
 // The seed comes from the clock unless the hash fixes it (tests, replays).
 let matches = 0;
-const fps = createFps();
+const fps = createFps(), SLOW = 50; // under this mean, after a match in 3D, he is told that there is a lighter way
 function newMatch() {
   fps.reset();
   const seed = flags.seed ? Number(flags.seed) + matches : (Date.now() & 0x7fffffff);
@@ -50,7 +50,7 @@ const pads = () => (navigator.getGamepads ? navigator.getGamepads() : []);
 const gamepad = createGamepad(pads);
 let kept = null;
 try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
-const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); });
+const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } });
 const sound = createSound({ wanted: () => options.get('sound') });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 // The side the other one is on, for the player's motions; 0 when none is to be read.
@@ -61,7 +61,7 @@ function toward() {
 const motions = { sees: toward, wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
-const renderer = createRenderer(canvas, { solid: flags.figures === '3d' });
+const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail') });
 const stats = createStats();
 const acc = createAccumulator();
 
@@ -135,7 +135,7 @@ function syncUi() {
   if (name === 'film') { ui.append(film.show({ fine: fine(), mute: !options.get('sound'), end: () => act('filmEnd') })); return; }
   const sec = buildScreen({ ...game, screen: name }, act, {
     fine: fine(), film: film.can, fps: flags.fps ? fps.fight : null, showIosHint: navigator.standalone === false, sheet, open,
-    pad: fine() || [...pads()].some(Boolean), feedback, send, note, options,
+    pad: fine() || [...pads()].some(Boolean), feedback, send, note, options, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
   });
   note = '';
   ui.append(sec);

@@ -52,6 +52,14 @@ test('the same two, painted: to put beside them', async ({ page }) => {
   for (const look of ['near', 'blow', 'jump']) { await hold(page, ...LOOKS[look]); await shot(page, `solid-painted-${look}`); }
   expect(errors).toEqual([]);
 });
+test('GRAFICA, in the pause of a match in 3D: LEGGERA has flat shadows, and it is kept', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 }); const errors = await enter(page, `${BABBOS},figures=3d`); await hold(page, [400, 540]);
+  const high = page.getByRole('button', { name: 'GRAFICA: ALTA' }), low = page.getByRole('button', { name: 'GRAFICA: LEGGERA' });
+  await page.keyboard.press('Escape'); await expect(high).toBeVisible();
+  for (const b of await page.locator('#ui button').all()) { const r = await b.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= 568 && r.y + r.height <= 320, `${await b.textContent()}: ${JSON.stringify(r)}`).toBe(true); }
+  await shot(page, 'solid-pause-568'); await high.tap(); await expect(low).toBeVisible(); expect(await sb(page, () => localStorage.getItem('sb-detail'))).toBe('no');
+  await page.getByRole('button', { name: 'RIPRENDI' }).tap(); await page.waitForTimeout(500); await shot(page, 'solid-light'); expect(errors).toEqual([]);
+});
 test('three sheets of the same size: the stable at the bottom, and on top the one that takes the touches', async ({ page }) => {
   await page.setViewportSize(SIZES.phone); const errors = await enter(page, `${BABBOS},figures=3d`), td = touchDriver(page); await hold(page, [395, 565]);
   const sheets = () => sb(page, () => [...document.querySelectorAll('body > canvas')].map((c) => { const { left, top, width, height } = c.getBoundingClientRect(); return { id: c.id, at: [left, top, width, height], size: [c.width, c.height] }; }));

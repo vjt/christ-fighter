@@ -94,6 +94,10 @@ export const T = {
   ],
   arrows: 'MOSSE CON LE FRECCE',
   sound: 'SUONO',
+  detail: 'GRAFICA',
+  high: 'ALTA',
+  low: 'LEGGERA',
+  slow: 'Va a scatti? Prova GRAFICA: LEGGERA',
   yes: 'SÌ',
   no: 'NO',
   touches: [

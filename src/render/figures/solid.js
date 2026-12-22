@@ -11,7 +11,7 @@ import { createScene, loadModel } from './solid/scene.js';
 export function createSolid() {
   const sheet = document.createElement('canvas'), scene = createScene(sheet), cut = createCut();
   const models = new Map(), asked = new Set(); // by character: his model, once it is here
-  let w = 0, h = 0, standing = null, tick = 0;
+  let w = 0, h = 0, standing = null, tick = 0, detail = true;
   return {
     sheet,
     load(ids) {
@@ -23,7 +23,8 @@ export function createSolid() {
     count: () => models.size, ready: () => models.size === asked.size,
     has: (ids) => ids.every((id) => models.has(id)),
     resize(width, height, dpr) { w = width; h = height; scene.resize(w, h, dpr); },
-    floor(ctx, view, cast, lamps) { flatShadows(ctx, view, cast, lamps, (one) => one.box); }, // the others have theirs with the bodies
+    set detail(on) { detail = on; scene.shadow = on; }, // see renderer.js
+    floor(ctx, view, cast, lamps) { flatShadows(ctx, view, cast, lamps, (one) => !detail || one.box); }, // the others have theirs with the bodies
     draw(ctx, view, cast, lamps, state) {
       const who = cast.map(({ char, other }) => `${char.id} ${other}`).join();
       if (who !== standing) { standing = who; scene.stand(cast.map(({ char, other }) => ({ model: models.get(char.id), look: MODELS[char.id], stands: rigOf(char).poses.idle.turn.arms, other }))); }

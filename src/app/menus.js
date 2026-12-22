@@ -25,8 +25,8 @@ function explained(label, line, onClick) {
 }
 
 // A button that says what the player has chosen (options.js), and changes it. `then(on)`: what goes with it on the page.
-function choice(label, name, options, then = () => {}) {
-  const show = () => { const on = options.get(name); b.textContent = `${label}: ${on ? T.yes : T.no}`; then(on); };
+function choice(label, name, options, then = () => {}, words = [T.yes, T.no]) {
+  const show = () => { const on = options.get(name); b.textContent = `${label}: ${words[on ? 0 : 1]}`; then(on); };
   const b = button('', (e) => { e.stopPropagation(); options.toggle(name); show(); });
   show(); return b;
 }
@@ -96,14 +96,14 @@ export const AFTER_FIGHT = ['pause', 'result', 'rung', 'summit'];
 // screen, real buttons. `act(type, extra)` dispatches to the game; `fine` is true for a mouse.
 // `sheet`: the page open over the title, the pause or the result: 'credits', 'keys' or 'feedback'; `open(sheet)` opens it, `open(null)` goes back.
 // `feedback`: what is written there (feedback.js), `send` sends it. `note`: a line to say once, at the top.
-// `pad`: there may be a gamepad. `options`: what the player has chosen (options.js). `fps`: how smooth the fight was, on the screens that stop or end one; null without the flag.
+// `pad`: there may be a gamepad. `options`: what the player has chosen (options.js). `solid`: this match is in 3D, and so there is GRAFICA; `slow`: it went by fits and starts. `fps`: how smooth the fight was, on the screens that stop or end one; null without the flag.
 // Returns the section. Its `data-main` button is the way on: one a screen, it looks like no other, and it is what Enter presses. A sheet has none, only the way back.
-export function buildScreen(game, act, { fine, showIosHint = false, sheet = null, open, film = false, pad = false, fps = null, feedback = null, send, note = '', options = null }) {
+export function buildScreen(game, act, { fine, showIosHint = false, sheet = null, open, film = false, pad = false, fps = null, feedback = null, send, note = '', options = null, solid = false, slow = false }) {
   const s = el('section', 'panel');
   s.dataset.screen = game.screen;
   let main = null;
   const write = feedback?.can ? button(T.feedback, () => open('feedback')) : ''; // on the screens that have it
-  const noise = () => choice(T.sound, 'sound', options);
+  const noise = () => choice(T.sound, 'sound', options), detail = () => (solid ? choice(T.detail, 'detail', options, undefined, [T.high, T.low]) : '');
   if (sheet === 'feedback') {
     const { go, parts } = letter(feedback, send, open);
     main = go; s.className += ' feedback'; s.append(...parts);
@@ -157,7 +157,10 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     if (game.result && game.result.forgiven) s.append(el('p', '', T.forgive));
     if (game.ladder) s.append(el('p', '', rungLine(game.ladder)));
     main = button(game.ladder ? T.retry : T.rematch, () => act('rematch'));
-    s.append(main, button(T.changeSaint, () => act('change')), write);
+    const row = el('div', 'row'); row.append(detail(), write);
+    row.hidden = !solid && !write;
+    if (solid && slow && options.get('detail')) s.append(el('p', '', T.slow));
+    s.append(main, button(T.changeSaint, () => act('change')), row);
   } else if (game.screen === 'rung') {
     main = button(T.next, () => act('climb'));
     s.append(el('h1', 'compact', rungLine(game.ladder)), stairs(game.ladder), strip(game.ladder.rungs[game.ladder.at]), main);
@@ -170,7 +173,7 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     s.append(el('h1', '', T.pause));
     main = button(T.resume, () => act('resumeUser'));
     const commands = button(T.commands, () => open('keys')), row = el('div', 'row');
-    row.append(commands, noise()); // on one line: the smallest phone has no room for a fifth
+    row.append(commands, noise(), detail()); // on one line: the smallest phone has no room for a fifth
     s.append(main, row, write, button(T.quit, () => act('quit')));
   }
   if (fps && !sheet && AFTER_FIGHT.includes(game.screen)) s.append(el('p', 'fps', `${fps.mean} ${T.fpsMean}, ${fps.worst} ${T.fpsWorst}`));

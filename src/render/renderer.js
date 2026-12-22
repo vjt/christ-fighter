@@ -15,7 +15,8 @@ import { colorOf } from './palette.js';
 
 // `solid`: the bodies in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
 // and what is in front of them, which is `canvas` and takes the touches. Else all of it is on `canvas`.
-export function createRenderer(canvas, { solid: wanted = false } = {}) {
+// `detail`: whether a match in 3D has the bodies' shadows on themselves and on each other, and as many pixels as the screen; else flat shadows, and a pixel for a point.
+export function createRenderer(canvas, { solid: wanted = false, detail = true } = {}) {
   const ctx = canvas.getContext('2d');
   let cssW = 0, cssH = 0, dpr = 1;
   let view = computeView(1, 1);
@@ -32,7 +33,7 @@ export function createRenderer(canvas, { solid: wanted = false } = {}) {
   painted.load(Object.values(ROSTER).map((c) => c.id));
   if (wanted) {
     import('./figures/solid.js').then(({ createSolid }) => {
-      solid = createSolid();
+      solid = createSolid(); solid.detail = detail;
       for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }
       canvas.before(under, solid.sheet); fit(); if (match) solid.load(charsOf(match));
     }).catch(() => { solid = null; /* no WebGL 2: painted, as ever */ });
@@ -46,8 +47,9 @@ export function createRenderer(canvas, { solid: wanted = false } = {}) {
 
   function fit() { // the other two sheets, as large as this one
     if (!solid) return;
-    under.width = canvas.width; under.height = canvas.height; under.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
-    solid.resize(cssW, cssH, dpr);
+    const d = detail ? dpr : 1;
+    under.width = Math.round(cssW * d); under.height = Math.round(cssH * d); under.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+    solid.resize(cssW, cssH, d);
   }
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -94,5 +96,5 @@ export function createRenderer(canvas, { solid: wanted = false } = {}) {
     if (fps) drawFps(ctx, view, fps.layout, fps.now);
   }
 
-  return { resize, draw, artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { ready: solid.ready() && solid.count() > 0, on: figures === solid }; }, get view() { return view; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view) };
+  return { resize, draw, set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } }, artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { ready: solid.ready() && solid.count() > 0, on: figures === solid }; }, get view() { return view; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view) };
 }
