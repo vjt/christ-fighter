@@ -89,3 +89,11 @@ export async function theVoices(page, name) {
   await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.keyboard.press('KeyL'); await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
 }
+
+// The net is away for a moment while the voices are asked for: `file` does not come once. At the beginning of the fight it is asked for again.
+export async function theNet(page, file) {
+  const ids = Object.keys(VOICES).slice(0, 2); let n = 0; await page.route(`**/${file}`, (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); }); await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => n, file).toBe(1); expect(await sb(page, () => window.__sb.sound.voices)).toEqual([]);
+  await page.keyboard.press('Enter'); await expect.poll(() => sb(page, () => window.__sb.sound.voices.length), file).toBeGreaterThan(20); expect(n, file).toBe(2);
+}
+export const PARTS = ['src/audio/speech.js', 'src/audio/herald.js'];

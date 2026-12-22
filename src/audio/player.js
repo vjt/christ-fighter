@@ -77,8 +77,9 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     }
   }
   const mouth = () => { const own = ctx.createGain(); own.connect(more); return own; };
-  // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time.
-  const learn = () => (learning ??= import('./speech.js').then((m) => { speech = m.createSpeech({ keep, pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
+  // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time. What speech.js needs and the first page has not is asked for
+  // before it, by itself: WebKit asks again for a module that did not come, but not for one that did not come for another (measured in CI).
+  const learn = () => (learning ??= Promise.all([import('../data/voices.js'), import('./herald.js'), import('./shouts.js')]).then(() => import('./speech.js')).then((m) => { speech = m.createSpeech({ keep, pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
   const gather = async (chars) => { await learn(); await speech?.gather(chars); };
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over.
