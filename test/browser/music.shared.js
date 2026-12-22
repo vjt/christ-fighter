@@ -24,7 +24,8 @@ const joint = (page, piece) => page.evaluate(async ({ file, loop: [from, to] }) 
     const off = (late) => { let d = 0, s = 0; for (let i = -N; i < N; i++) { d += (b[z + late + i] - b[a + i]) ** 2; s += b[a + i] ** 2; } return Math.sqrt(d / s); };
     let best = 0, least = off(0); for (let late = -1100; late <= 1100; late++) { const d = off(late); if (d < least) { best = late; least = d; } }
     begin(ctx, ctx.destination, buffer, { loop: [from, to], gain: 1 }); const x = (await ctx.startRendering()).getChannelData(0), off0 = off(0); let same = 0;
-    for (let i = 0; i < more; i++) same = Math.max(same, Math.abs(x[z + i] - x[a + i])); for (let i = 0; i < z; i++) same = Math.max(same, Math.abs(x[i] - b[i]));
+    // the second round is the first again; where the loop is not a whole number of samples, the browser goes from one sample to the next in a straight line
+    const round = (to - from) * rate, near = (p) => { const k = Math.floor(p + 1e-6), t = Math.max(0, p - k); return b[k] + (b[k + 1] - b[k]) * t; }; for (let i = 2; i < more - 1; i++) same = Math.max(same, Math.abs(x[z + i] - near(z + i - round))); for (let i = 0; i < z; i++) same = Math.max(same, Math.abs(x[i] - b[i]));
     const bend = (i) => Math.abs(x[i + 1] - 3 * x[i] + 3 * x[i - 1] - x[i - 2]); let corner = 0, sharpest = 0;
     for (let i = a; i < z - 24; i++) sharpest = Math.max(sharpest, bend(i)); for (let i = z - 24; i < z + 24; i++) corner = Math.max(corner, bend(i));
     all[rate] = { length: b.length, frames: +((buffer.duration * 48000) / 1024).toFixed(2), head: b.findIndex((v) => Math.abs(v) > 1e-3), best, noise: db(off0), beside: db(off(1024)), same: +same.toFixed(6), corner: +corner.toFixed(4), sharpest: +sharpest.toFixed(4) };
