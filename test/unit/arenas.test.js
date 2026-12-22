@@ -135,13 +135,22 @@ test('everybody has a home, and it is a place', () => {
   for (const id of ROSTER_ORDER) assert.ok(places[HOME[id]], `${id} lives in ${HOME[id]}`);
 });
 
-test('a place that is left lets go of what it held, and nothing is drawn of the next one until its pictures are here', () => {
-  const never = () => ({ complete: false, naturalWidth: 0, addEventListener() {}, decode: async () => {} }), held = (one) => one.made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0);
+test('a place that is asked for is drawn when its pictures are here; until then the one before is, and holds what it held; one whose picture fails does not come', async () => {
+  const waiting = [], held = (one) => one.made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0);
+  const never = () => { const img = { complete: false, naturalWidth: 0, on: {}, addEventListener(what, f) { (this.on[what] ??= []).push(f); }, decode: async () => {} }; waiting.push(img); return img; };
   const one = onPaper(places.stable, SCREENS.find(([w, , , thumbs]) => w === 844 && thumbs), { get: never }); one.fit();
-  const before = held(one); assert.ok(before > 1e7 && one.stage.memory === before);
-  const late = { ...places.stable, id: 'late', planes: [{ id: 'all', far: 1, clear: false, picture: 'all', box: [-400, -300, 2000, 400] }, { id: 'floor', far: null, clear: false, seed: 1, paint() {} }], lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }] };
-  one.stage.enter(late); one.fit();
-  assert.equal(one.stage.ready, false); assert.ok(held(one) < before / 10, `${held(one)} bytes still held, of ${before}`);
-  assert.equal(one.frame(600, 1000).calls, 0);
-  assert.deepEqual(one.stage.lamps().map(({ x, y }) => [x, y]), [[400, 196], [1200, 196]], 'but its lamps are known');
+  const before = held(one), asked = one.frame(600, 1000).calls; assert.ok(before > 1e7 && one.stage.memory === before && asked > 0);
+  const late = { ...places.stable, id: 'late', planes: [{ id: 'all', far: 1, clear: false, picture: 'all', box: [-400, -300, 2000, 400] }, { id: 'floor', far: null, clear: false, seed: 1, paint() {} }], lamps: [{ x: 500, y: 196 }, { x: 1100, y: 196 }] };
+  const came = []; one.stage.enter(late).then((it) => came.push(['late', it]));
+  assert.ok(one.stage.coming && !one.stage.ready && one.stage.part === 0 && one.stage.place === places.stable);
+  assert.equal(held(one), before); assert.equal(one.frame(600, 1000).calls, asked, 'the stable is drawn as it was');
+  Object.assign(waiting[0], { complete: true, naturalWidth: 2400 }); waiting[0].on.load.forEach((f) => f()); await settle();
+  assert.deepEqual(came, [['late', true]]); assert.ok(one.stage.ready && one.stage.place === late && held(one) < before, `${held(one)} bytes held, of ${before}`);
+  assert.deepEqual(one.stage.lamps().map(({ x }) => Math.round(x)), [500, 1100]);
+  // one whose picture fails again and again is given up, and so is one when another is asked for, or when it is said so: the place that is there stays
+  one.stage.enter({ ...late, id: 'lost' }).then((it) => came.push(['lost', it]));
+  for (let i = 0; i < 3; i++) waiting[1].on.error.forEach((f) => f());
+  await settle(); assert.deepEqual(came.at(-1), ['lost', false]); assert.ok(one.stage.ready && one.stage.place === late && waiting[1].onerror === null);
+  one.stage.enter({ ...late, id: 'first' }).then((it) => came.push(['first', it])); one.stage.enter({ ...late, id: 'second' }).then((it) => came.push(['second', it])); one.stage.stay();
+  await settle(); assert.deepEqual(came.slice(-2), [['first', false], ['second', false]]); assert.ok(one.stage.ready && one.stage.place === late);
 });
