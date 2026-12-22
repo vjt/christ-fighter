@@ -74,24 +74,19 @@ test('COMANDI, from the title and from the pause: for the keys, for the pad that
   push(pad, 13, false); e.frame(2); push(pad, 0); e.frame(2); assert.equal(way(e), null, 'and closes it with a button'); push(pad, 0, false); e.frame(2);
   e.button('COMANDI').click(); assert.equal(way(e), 'pad'); finger(e); assert.equal(way(e), 'touch'); assert.ok(page(e).all().some((x) => /tocca fra i due VELOCE/.test(x.textContent)));
   e.key('KeyJ'); assert.equal(way(e), 'keys', 'the first key changes the page and closes nothing'); e.key('Escape'); assert.equal(way(e), null);
-  e.button('PREMI UN TASTO').click(); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight');
+  e.button('PREMI UN TASTO').click(); e.button('SCALA SANTA').click(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight');
   for (const [name, close] of Object.entries(closes)) {
     e.key('Escape'); const { tick } = e.sb.state; e.button('COMANDI').click(); e.frame(30); assert.equal(way(e), 'keys');
     close(); e.frame(30); assert.ok(e.buttons().includes('RIPRENDI'), name); assert.equal(e.sb.state.tick, tick, `${name}: the fight still waits`); e.key('Escape'); e.frame(5); assert.ok(e.sb.state.tick > tick, name);
   }
 });
 
-test('before the first fight the commands are shown once for each way of playing, and never in the middle of one', async () => {
-  const pad = newPad('Xbox'), local = new Map(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad], local, guide: true });
-  const over = () => { Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 1 } }); e.until(() => e.sb.screen === 'result'); }, fights = () => e.sb.screen === 'fight' && !e.sb.paused;
-  e.key('Enter'); e.key('Enter'); e.key('Enter'); assert.equal(e.sb.screen, 'guide'); assert.equal(way(e), 'keys'); e.frame(60); assert.equal(e.sb.state.tick, 0, 'the match waits'); e.key('KeyX', true); assert.equal(e.sb.screen, 'guide', 'a key that was down already'); e.key('KeyX'); assert.ok(fights()); assert.equal(local.get('sb-guide'), 'keys');
-  e.until(() => e.sb.state.phase === 'fight'); assert.equal(e.sb.state.fighters[0].moveId, null, 'the key that closed it is no blow'); e.frame(40);
-  push(pad, 2); e.frame(3); push(pad, 2, false); e.frame(30); assert.ok(fights(), 'he changes to the pad in the middle of it: nothing'); over();
-  e.button(T.rematch).click(); assert.equal(e.sb.screen, 'guide'); assert.equal(way(e), 'pad'); e.frame(3); push(pad, 0); e.frame(2); assert.ok(fights()); push(pad, 0, false); assert.equal(local.get('sb-guide'), 'keys pad');
-  e.until(() => e.sb.state.phase === 'fight'); over(); e.button(T.rematch).click(); assert.ok(fights(), 'seen'); e.until(() => e.sb.state.phase === 'fight'); e.key('KeyJ'); e.frame(2); over(); e.key('Enter'); assert.ok(fights(), 'the keys too');
-  e.until(() => e.sb.state.phase === 'fight'); over(); finger(e); e.button(T.rematch).click(); assert.equal(way(e), 'touch'); page(e).click(); assert.ok(fights());
-  const again = await boot({ hash: 'seed=1,cpu=off', coarse: false, local, guide: true }); again.key('Enter'); again.key('Enter'); again.key('Enter'); assert.equal(again.sb.screen, 'fight', 'on another day');
-  const closed = await boot({ hash: 'seed=1,cpu=off', coarse: false, storage: () => { throw new Error('closed'); } }); for (const s of ['select', 'opponent', 'guide', 'fight']) { closed.key('Enter'); assert.equal(closed.sb.screen, s, 'a browser that keeps nothing'); }
+test('before every fight the commands are shown, with what he has in his hands; any key, button or tap goes on, and is no blow', async () => {
+  const pad = newPad('Xbox'), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), over = () => { Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 1 } }); e.until(() => e.sb.screen === 'result'); };
+  const fights = () => e.sb.screen === 'fight' && !e.sb.paused, on = (what) => { assert.equal(e.sb.screen, 'guide'); assert.equal(way(e), what); }, begins = () => e.until(() => e.sb.state.phase === 'fight');
+  e.key('Enter'); e.key('Enter'); e.key('Enter'); on('keys'); e.frame(60); assert.equal(e.sb.state.tick, 0, 'the match waits'); e.key('KeyX', true); on('keys'); e.key('KeyX'); assert.ok(fights(), 'not a key that was down already');
+  begins(); assert.equal(e.sb.state.fighters[0].moveId, null, 'the key that closed it is no blow'); e.frame(40); push(pad, 2); e.frame(3); push(pad, 2, false); e.frame(30); assert.ok(fights(), 'he changes to the pad in the middle of it: nothing');
+  over(); e.button(T.rematch).click(); on('pad'); e.frame(3); push(pad, 1); e.frame(2); assert.ok(fights(), 'B too'); push(pad, 1, false); begins(); over(); e.button(T.rematch).click(); on('pad'); finger(e); on('touch'); page(e).click(); assert.ok(fights());
 });
 test('the words on the glass stand by their buttons, in the screen, and never on a button', () => {
   for (const v of VIEWPORTS) {
@@ -106,7 +101,7 @@ test('MOSSE: the card of who is chosen, of his opponent, and one\'s own from the
   e.key('Enter'); e.button(T.chars.madonna.name).click(); assert.ok(page(e).all().some((x) => x.textContent === `«${T.chars.madonna.nick}»`)); e.button('MOSSE').click();
   assert.equal(name(), `${T.chars.madonna.name} «${T.chars.madonna.nick}»`); assert.equal(first(), 'who'); for (const m of ['sputo', 'strisciata', 'coda', 'spire', 'peccato']) assert.ok(told(e).includes(T.moves[m]), m); for (const k of ['story', 'facts', 'line']) assert.ok(page(e).all().some((x) => x.textContent === T.chars.madonna[k]), k);
   e.button('MOSSE').click(); assert.equal(first(), 'moves'); e.button(T.who).click(); assert.equal(first(), 'who'); e.key('Escape'); assert.equal(e.sb.screen, 'select'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent');
-  e.button(T.chars.bue.name).click(); e.button('MOSSE').click(); assert.ok(told(e).includes(T.moves.fiato)); e.key('Enter'); assert.ok(e.buttons().includes('BOTTE!'), 'Enter goes back'); e.key('Enter'); e.until(() => e.sb.state.phase === 'fight');
+  e.button(T.chars.bue.name).click(); e.button('MOSSE').click(); assert.ok(told(e).includes(T.moves.fiato)); e.key('Enter'); assert.ok(e.buttons().includes('BOTTE!'), 'Enter goes back'); e.key('Enter'); e.key('Enter'); e.until(() => e.sb.state.phase === 'fight');
   e.key('Escape'); e.button('MOSSE').click(); assert.ok(told(e).includes(T.moves.sputo)); assert.equal(first(), 'moves', 'who is fighting wants these'); e.key('Escape'); assert.ok(e.buttons().includes('RIPRENDI'));
 });
 test('the motions with the arrows can be switched off on the card, and stay off; on the glass there are none', async () => {

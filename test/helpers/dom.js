@@ -29,8 +29,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, guide = false, full = false } = {}) { // `audio`: a class in place of AudioContext; `guide`: as on a device that has not seen the first screen yet
-  if (!guide && !local.has('sb-guide')) local.set('sb-guide', 'keys pad touch');
+  local = new Map(), film = '', canonical = null, audio, full = false } = {}) { // `audio`: a class in place of AudioContext
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;

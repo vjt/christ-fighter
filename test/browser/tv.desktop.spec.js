@@ -8,7 +8,7 @@ const FAR = 24; // px on 1080 lines: under this nobody reads it from the sofa
 
 test('from the title to the fight and back with the pad alone, on a television', async ({ page }) => {
   await page.addInitScript(() => { window.__pads = [{ id: 'Xbox', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }]; navigator.getGamepads = () => window.__pads; });
-  const { errors } = await boot(page, 'seed=3,cpu=off', { guide: true }), on = (screen) => page.waitForFunction((x) => window.__sb.screen === x, screen);
+  const { errors } = await boot(page, 'seed=3,cpu=off'), on = (screen) => page.waitForFunction((x) => window.__sb.screen === x, screen);
   const tap = (i) => sb(page, async (b) => {
     const [pad] = window.__pads, frames = async (n) => { for (let k = 0; k < n; k++) await new Promise(requestAnimationFrame); };
     for (const pressed of [true, false]) { pad.buttons[b] = { pressed, value: +pressed }; await frames(3); }

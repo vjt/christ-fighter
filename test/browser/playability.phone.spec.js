@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, sb, shot, touchDriver } from './helpers.js';
+import { boot, endMatch, press, sb, shot, touchDriver } from './helpers.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
 const touchHash = 'autostart,cpu=off,seed=1,touch';
@@ -12,9 +12,7 @@ const frames = (page, n) => page.evaluate((n) => new Promise((res) => {
 
 test('P8 input latency: no press lost, median <= 17 ms, max <= 50 ms (fight reached through the menus)', async ({ page }) => {
   await boot(page, 'touch,cpu=off,seed=1');
-  await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
-  await page.getByRole('button', { name: 'SFIDA' }).click();
-  await page.getByRole('button', { name: 'BOTTE!' }).click();
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight');
   const td = touchDriver(page);
   const { buttons: b } = await layout(page);
@@ -136,7 +134,7 @@ for (const v of VIEWPORTS) {
       if (screen === 'select') await page.getByRole('button', { name: 'SFIDA' }).click();
     }
     await page.getByRole('button', { name: 'INDIETRO' }).click();
-    await page.getByRole('button', { name: 'SCALA SANTA' }).click();
+    await press(page, 'SCALA SANTA', 'BOTTE!');
     for (;;) { // every rung, then the top
       await page.waitForFunction(() => window.__sb.screen === 'fight');
       await endMatch(page, 0);
@@ -145,7 +143,7 @@ for (const v of VIEWPORTS) {
       expect(await menuFits(page, v)).toBe(1);
       await shot(page, `${screen}-${v.w}x${v.h}`);
       if (screen === 'summit') break;
-      await page.getByRole('button', { name: 'AVANTI' }).click();
+      await press(page, 'AVANTI', 'BOTTE!');
     }
   });
 }

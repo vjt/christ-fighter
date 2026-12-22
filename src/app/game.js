@@ -6,8 +6,8 @@ import { ladderOf, ROSTER_ORDER } from '../data/roster.js';
 // The film, once or when asked for: title -> film -> select | title
 // Sfida:       title -> select -> opponent -> fight -> result -> (rematch -> fight | change -> select)
 // Scala Santa: select -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same rung again)
-// Before a fight that is the first with these commands in his hands the player is shown them (`guide`), until he goes on (`guided`).
-// A match whose models are not all here (`wait`) stops at `loading` before the fight, until they are or the player goes on without (`ready`).
+// Before every fight the player is shown the commands (`guide`), until he goes on (`guided`): the models that this match needs may come meanwhile.
+// If they are not all here by then (`wait`) it stops at `loading`, until they are or the player goes on without (`ready`).
 const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
 
 const otherOf = (id) => ROSTER_ORDER.find((c) => c !== id) || id;
@@ -23,7 +23,7 @@ export function createGame(flags = {}) {
   let rival = null; // of the duel, put aside while the ladder has its own
   const go = (screen) => { game.screen = screen; };
   const enter = () => { go('fight'); game.result = null; forgetPause(); };
-  const begin = () => { game.bout += 1; enter(); };
+  const begin = () => { game.bout += 1; go('guide'); game.result = null; forgetPause(); };
   const toSelect = () => {
     if (game.ladder) { game.config.chars = [game.config.chars[0], rival]; game.ladder = null; game.mode = 'duel'; }
     go('select'); game.result = null; forgetPause();
@@ -51,7 +51,7 @@ export function createGame(flags = {}) {
     },
     guide: { guided: enter },
     loading: { ready: enter, quit: toSelect },
-    fight: { guide: () => go('guide'), wait: () => go('loading'), pause: ({ reason }) => game.reasons.add(reason), matchEnd, quit: toSelect },
+    fight: { wait: () => go('loading'), pause: ({ reason }) => game.reasons.add(reason), matchEnd, quit: toSelect },
     rung: { climb: meet },
     summit: { change: toSelect },
     result: { rematch: begin, change: toSelect },

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, sb, shot, touchDriver } from './helpers.js';
+import { boot, endMatch, press, sb, shot, touchDriver } from './helpers.js';
 import { gallery } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
@@ -45,7 +45,7 @@ test('title, select, fight, result, rematch, pause', async ({ page }) => {
   expect(await sb(page, () => window.__sb.game.config.chars)).toEqual(['gesu', 'gesu']);
   await page.getByRole('button', { name: 'SFIDA' }).click();
   await page.getByRole('button', { name: 'BABBO NATALE' }).click();
-  await page.getByRole('button', { name: 'BOTTE!' }).click();
+  await press(page, 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight');
   expect(await sb(page, () => window.__sb.state.config.chars)).toEqual(['gesu', 'babbo']);
   expect(await sb(page, () => window.__sb.state.config.cpu[1])).toBe('inquisitore');
@@ -78,7 +78,7 @@ test('title, select, fight, result, rematch, pause', async ({ page }) => {
   await expect(page.getByText('HAI VINTO')).toBeVisible();
   await noSmallButtons(page);
   await shot(page, 'result');
-  await page.getByRole('button', { name: 'RIVINCITA' }).click();
+  await press(page, 'RIVINCITA'); await expect(page.locator('.guide.touch')).toBeVisible(); await noSmallButtons(page); await shot(page, 'guide-rematch'); await press(page, 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight');
   expect(await sb(page, () => window.__sb.state.tick)).toBeLessThan(30);
   expect(await sb(page, () => window.__sb.state.config.cpu[1])).toBe('inquisitore');
@@ -99,7 +99,7 @@ test('Scala Santa: from the first rung to the top, one lost on the way', async (
   }
   await shot(page, 'select-568');
   await page.getByRole('button', { name: 'GESÙ' }).click();
-  await page.getByRole('button', { name: 'SCALA SANTA' }).click();
+  await press(page, 'SCALA SANTA', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight');
   const rungs = await sb(page, () => window.__sb.game.ladder.rungs);
   expect(rungs.length).toBeGreaterThanOrEqual(2);
@@ -111,7 +111,7 @@ test('Scala Santa: from the first rung to the top, one lost on the way', async (
       await expect(page.getByText(`GRADINO 2 / ${rungs.length}`)).toBeVisible();
       await noSmallButtons(page);
       await shot(page, 'rung-lost');
-      await page.getByRole('button', { name: 'RIPROVA' }).click();
+      await press(page, 'RIPROVA', 'BOTTE!');
       await page.waitForFunction(() => window.__sb.screen === 'fight');
       expect(await sb(page, () => window.__sb.state.config.chars)).toEqual(['gesu', id]);
     }
@@ -120,7 +120,7 @@ test('Scala Santa: from the first rung to the top, one lost on the way', async (
     await expect(page.getByText(`GRADINO ${i + 2} / ${rungs.length}`)).toBeVisible();
     await noSmallButtons(page);
     await shot(page, `rung-${i + 2}`);
-    await page.getByRole('button', { name: 'AVANTI' }).click();
+    await press(page, 'AVANTI', 'BOTTE!');
     await page.waitForFunction(() => window.__sb.screen === 'fight');
   }
   await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible();

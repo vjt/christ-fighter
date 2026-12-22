@@ -4,11 +4,10 @@ import { test } from '@playwright/test';
 
 // Boots the page, collects page errors, waits for the debug hook.
 // The path is relative so the same specs run against a deployed base URL ending in '/'.
-// `film`, `guide`: as on a device that has not seen the film before the game yet, or the first screen with the commands.
-export async function boot(page, hash, { film = false, guide = false } = {}) {
+// `film`: as on a device that has not seen the film before the game yet.
+export async function boot(page, hash, { film = false } = {}) {
   const errors = [];
   if (!film) await page.addInitScript(() => localStorage.setItem('sb-film', 'seen'));
-  if (!guide) await page.addInitScript(() => localStorage.setItem('sb-guide', 'keys pad touch'));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('./#' + (hash ?? 'autostart,cpu=off,seed=1'));
@@ -20,6 +19,9 @@ export async function boot(page, hash, { film = false, guide = false } = {}) {
 }
 
 export const sb = (page, fn, arg) => page.evaluate(fn, arg);
+
+// By the buttons that have these names, one after the other. The last before a fight is that of the commands: they come before every one of them.
+export const press = async (page, ...names) => { for (const name of names) await page.getByRole('button', { name }).click(); };
 
 // The match ends now, for `winner` (null: a draw): the banner has a tick left.
 export const endMatch = (page, winner) => sb(page, (w) => {

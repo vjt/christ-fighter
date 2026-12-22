@@ -20,7 +20,6 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
-import { createGuide } from './app/guide.js';
 import { createOptions } from './app/options.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
@@ -62,7 +61,7 @@ function holds(way, id = '') {
   if (!here().hands) return false;
   anew(); return true;
 }
-const guide = createGuide(kept), gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
+const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
 const sound = createSound({ level: () => options.value('sound') });
@@ -99,7 +98,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, send, film, guide, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, send, film, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -141,7 +140,7 @@ function syncUi() {
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
-  sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music ? 'menu' : 'quiet');
+  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music ? 'menu' : 'quiet');
   if (key === uiKey) return;
   uiKey = key;
   renew();
@@ -159,10 +158,7 @@ function act(type, extra = {}) {
   const from = game.screen;
   game.dispatch({ type, ...extra });
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars); } // a thumb still on the stick goes on; a press is dropped by syncUi
-  if (game.screen === 'fight' && from !== 'fight') { // before it: the commands, if he has not seen them, and then the models that are not here, until they are or he goes on without
-    if (guide.due(hands.way)) game.dispatch({ type: 'guide' });
-    else if (from !== 'loading' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' });
-  }
+  if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // the models that are not here yet
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection

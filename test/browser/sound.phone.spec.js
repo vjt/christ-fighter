@@ -9,7 +9,7 @@ test('SUONO on the smallest phone: in the title and in the pause, and the fight 
   const on = page.getByRole('button', { name: 'SUONO: TUTTO' });
   await expect(on).toBeVisible(); await inside(); await shot(page, 'sound-568-title'); await on.tap(); for (const w of ['SOLO EFFETTI', 'MUTO']) await page.getByRole('button', { name: `SUONO: ${w}` }).tap(); await expect(on).toBeVisible();
   await page.waitForFunction(() => window.__sb.sound.state === 'running'); console.log('SOUND chromium', JSON.stringify(await sb(page, () => ({ ...window.__sb.sound, state: window.__sb.sound.state }))));
-  for (const name of ['TOCCA PER INIZIARE', 'SCALA SANTA']) await page.getByRole('button', { name }).tap();
+  for (const name of ['TOCCA PER INIZIARE', 'SCALA SANTA', 'BOTTE!']) await page.getByRole('button', { name }).tap();
   await page.waitForFunction(() => window.__sb.state.phase === 'fight'); if (await sb(page, () => window.__sb.sound.ready.length > 0)) await expect.poll(() => sb(page, () => window.__sb.sound.music?.piece)).toBe('stable'); // the real one
   await page.keyboard.press('Escape');
   await expect(on).toBeVisible(); await inside(); await shot(page, 'sound-568-pause');

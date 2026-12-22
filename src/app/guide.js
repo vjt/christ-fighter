@@ -2,18 +2,7 @@ import { T } from '../data/strings.js';
 import { drawTouchOverlay } from '../render/touch-overlay.js';
 import { button, el, line } from './elements.js';
 
-const KEPT = 'sb-guide';
-// For which ways of playing the first screen has been seen, kept on the device; until the page is closed, on one that keeps nothing.
-export function createGuide(store) {
-  const seen = new Set();
-  try { for (const w of (store?.getItem(KEPT) ?? '').split(' ')) if (w) seen.add(w); } catch { /* it is shown again */ }
-  return {
-    due: (way) => !seen.has(way),
-    done(way) { seen.add(way); try { store?.setItem(KEPT, [...seen].join(' ')); } catch { /* until the page is closed */ } },
-  };
-}
-
-// The commands, with what the player has in his hands: the screen before his first fight, and COMANDI. `out`: the button that goes on, or back.
+// The commands, with what the player has in his hands: the screen before every fight, and COMANDI. `out`: the button that goes on, or back.
 export function guidePage({ hands, layout, out }) {
   return hands.way === 'touch' ? onGlass(layout, out) : onKeys(hands, out);
 }
