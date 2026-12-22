@@ -14,7 +14,11 @@ import {
 const M = 100;          // units of the game in a metre
 const FAR = 9, EYE = HIGH / M; // where the camera is: metres from the plane (at the full size; as they get smaller it goes away), and from the floor
 const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degrees or so from the side
-const LANTERN = 0xffaa50, NIGHT = 0x8fa6d8, EARTH = 0x3a2f28;
+const LANTERN = 0xffaa50, NIGHT = 0x8fa6d8;
+// What lights the side that the lantern does not reach: the night from above, and from below the lantern again, sent back by the floor and the wood. Without the second one a shadow on skin is grey.
+const SKY = 0.8, BOUNCE = 0.35;
+const EDGE = 0.025;     // metres: how wide the edge of a shadow is, so that a beard on a chest does not look cut out with scissors
+const MAP = 1024;       // the side of the picture of a shadow
 // A lantern lights all round, and what is far from it is darker, but not by the square: the stage is 16 metres long and there are two at most. Both light everybody: there is no
 // line in the middle where the light jumps from one to the other. The cone of the light is as open as it can be, and only says where its shadow is looked for: round the two, as
 // close as they are, 150 degrees at most.
@@ -67,11 +71,11 @@ export function createScene(canvas) {
   gl.toneMapping = NoToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.info.autoReset = false;
   const scene = new Scene(), camera = new PerspectiveCamera(), spots = Array.from({ length: LAMPS }, () => new SpotLight(LANTERN, GLOW, 0, OPEN, 0.1, 1)), rim = new DirectionalLight(NIGHT, 0.9);
   rim.position.set(0.6, 0.9, -1);
-  for (const { shadow } of spots) { shadow.mapSize.set(1024, 1024); shadow.camera.near = 0.3; shadow.camera.far = 14; shadow.bias = -0.0006; shadow.normalBias = 0.02; }
+  for (const { shadow } of spots) { shadow.mapSize.set(MAP, MAP); shadow.camera.near = 0.3; shadow.camera.far = 14; shadow.bias = -0.0006; shadow.normalBias = 0.02; }
   let shades = true, lit = 1; // whether there are shadows, and how many lanterns
   const back = depth(WALL / M), front = depth(-1), hang = spots.map(() => new Vector3()), ground = new Mesh(new PlaneGeometry(22, front - back), floor(hang)); // from the wall to us
   ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
-  scene.add(new HemisphereLight(NIGHT, EARTH, 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
+  scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0;
   // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `stands`: the turn of his pose when he stands (rig.poses.idle.turn),
   // `other`: in his second colour.
@@ -109,7 +113,9 @@ export function createScene(canvas) {
     spot.position.set(lamp.x / M, lamp.y / M, LAMP_Z);
     const ways = cast.slice(0, shown).map(({ puppet }) => puppet.root.position.clone().setY(puppet.root.position.y + 1).sub(spot.position)), axis = spot.target.position.set(0, 0, 0);
     for (const w of ways) axis.addScaledVector(w, 1 / w.length());
-    spot.shadow.focus = Math.min(SHADOW, Math.max(...ways.map((w) => w.angleTo(axis) + Math.asin(Math.min(1, BODY / w.length()))))) / OPEN;
+    const open = Math.min(SHADOW, Math.max(...ways.map((w) => w.angleTo(axis) + Math.asin(Math.min(1, BODY / w.length())))));
+    spot.shadow.focus = open / OPEN;
+    spot.shadow.radius = EDGE / 2 / ((2 * Math.tan(open) * Math.min(...ways.map((w) => w.length()))) / MAP); // in points of that picture, at the nearer of the two
     axis.normalize().add(spot.position);
   }
   return {
@@ -126,7 +132,7 @@ export function createScene(canvas) {
       for (let n = 0; n < ticks; n++) springs.tick();
     },
     // the pictures, the mesh, the shadow and the surface it draws on, four samples a pixel: counted, not measured
-    get memory() { return bytes + (shades ? lit * 1024 * 1024 * 4 : 0) + wide * high * (4 + 4 * 8); },
+    get memory() { return bytes + (shades ? lit * MAP * MAP * 4 : 0) + wide * high * (4 + 4 * 8); },
     // Off: the light goes through him, his own shadow is neither made nor read; the page puts the flat one of the game under him.
     set shadow(on) { shades = ground.visible = on; if (!on) for (const { shadow } of spots) { shadow.map?.dispose(); shadow.map = null; } },
     get calls() { return gl.info.render.calls; },
