@@ -12,14 +12,14 @@ const AT = { sign: [0, 0, 255, 357, 1.5], fez: [257, 0, 115, 105, 2.5], pyramid:
 const WAVE = [0, 0, 120, 280, 2];       // one wave of his bray, as supers.js paints it
 const WALK = 40, KICK = 110;            // ticks he takes to get to his place; units from who he kicks
 const KICKS = { move: 'doppio', hit: 9, lasts: 33 }, BRAYS = { move: 'raglio', from: 8, sounds: 18, lasts: 32 }, RUNS = { move: 'ihoh', from: 5, legs: 11 };
-const FLIGHT = 26, PEAK = 230;          // ticks who is kicked is in the air for; units over the straight way to the back he lands on
-const PACK = { up: 0.7, run: 0.5, back: 8 }; // where he lies on him: of the height of who carries him, standing and running; units behind his middle
+const FLIGHT = 26, PEAK = 170;          // ticks who is kicked is in the air for; units over the straight way to the back he lands on: over the head of who kicks, under the bars
+const PACK = { up: 0.45, back: 8 };     // where he lies on him: of the height of who carries him, so that his head is seen over the pack; units behind his middle
 const WAVES = 3, PITCH = 12, FAR = 120; // of the bray: how many, ticks one takes to go, how far it gets
 const SIGN = { ahead: 170, from: 6, rises: 12, sinks: 10, x: -17, up: 197, px: 40, room: 118, ink: '#fff3b0', edge: '#2a1608' }; // the road sign: where its word is, from the middle of its foot
 const TOP = 26, GETS = 8, GONE = 70;    // the run: units a tick, ticks to get as fast, the tick they are far from any screen at
 const DUSTY = 14;                       // ticks a puff of the run hangs for
 const BACK = 78, STROLL = 8, OUT = 70, IN = 0.3; // the tick of the last picture he comes back at; units a tick; units outside the picture he starts from; how far into it he stops, of its width
-const HEAD = { fez: 0.55, jaw: 0.35, teeth: 34 }; // on his head: how far past its bone the fez sits; where his mouth is, of the bone and units ahead of it
+const HEAD = { fez: 0.05, jaw: 0.35, teeth: 34 }; // on his head: how far past its bone the fez sits, between his ears; where his mouth is, of the bone and units ahead of it
 const DROPS = 12;                       // ticks who was on his back takes to get to the floor, when a beat is missed
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -48,7 +48,7 @@ export function createScene() {
         if (f.idx !== fin.winner) { // who has lost: kicked up, carried, gone
           if (play.missed >= 0) {
             if (a0 >= KICKS.hit && play.missed < DROPS) { const u = play.missed / DROPS; mine.x = pack + (l.x - pack) * u; mine.y = PACK.up * high * (1 - u) * (1 - u); } // he slides off, to where he lies
-          } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = PACK.run * high; mine.action = 'down'; mine.hidden = a2 > GONE; }
+          } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = PACK.up * high; mine.action = 'down'; mine.hidden = a2 > GONE; }
           else if (a0 >= KICKS.hit) { const u = Math.min(1, (a0 - KICKS.hit) / FLIGHT); mine.x = l.x + (pack - l.x) * u; mine.y = PACK.up * high * u + PEAK * 4 * u * (1 - u); mine.action = u < 1 ? 'knockdown' : 'down'; }
           continue;
         }

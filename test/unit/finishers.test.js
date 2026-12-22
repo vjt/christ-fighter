@@ -161,8 +161,8 @@ test('Fuga in Egitto: the kick, the bray and the sign, the run; the stable is em
   // CALCIONE!
   const kick = at('finish', tapped[0] + 5); assert.deepEqual([winner(kick).action, winner(kick).moveId, winner(kick).actionTick], ['attack', 'doppio', 5]);
   const flies = from('finish', tapped[0] + 9).slice(0, 27).map(loser);
-  assert.ok(Math.max(...flies.map((f) => f.y)) > high + 60 && flies.slice(0, 26).every((f) => f.action === 'knockdown'), 'the other goes up, over his head');
-  const packed = loser(at('finish', tapped[1] - 1)); assert.deepEqual([packed.action, packed.y, Math.abs(packed.x - home) < 20, packed.hidden], ['down', 0.7 * high, true, false], 'and comes down across his back');
+  const top = Math.max(...flies.map((f) => f.y)); assert.ok(top > high && top + getChar('babbo').stats.w < 440 - 100 && flies.slice(0, 26).every((f) => f.action === 'knockdown'), `the other goes up, over his head and under the bars: ${top}`);
+  const packed = loser(at('finish', tapped[1] - 1)); assert.deepEqual([packed.action, packed.y, Math.abs(packed.x - home) < 20, packed.hidden], ['down', 0.45 * high, true, false], 'and comes down across his back, under his head');
   // RAGLIO!
   const bray = at('finish', tapped[1] + 20); assert.deepEqual([winner(bray).moveId, winner(bray).actionTick], ['raglio', 20]); assert.equal(bray.other, 3, 'three waves from his mouth');
   const rises = from('finish', tapped[1] + 7).slice(0, 11).map((f) => of(f, SIGN)?.sh ?? 0);
@@ -186,7 +186,7 @@ test('Fuga in Egitto: who skips the last picture finds the same end; a beat that
   assert.deepEqual(skipped.last.sheet, watched.last.sheet); assert.deepEqual(skipped.last.texts, watched.last.texts); assert.deepEqual(skipped.last.who, watched.last.who);
   for (const hits of [1, 2]) {
     const { from, at, s } = await play(['asinello', 'babbo'], { hits }), [w, l] = s.fighters, home = l.x - Math.sign(l.x - w.x) * 110;
-    assert.deepEqual(at('finishFail', 0).who[1].y > 100, true, 'he was on his back');
+    assert.equal(at('finishFail', 0).who[1].y, 0.45 * getChar('asinello').stats.h, 'he was on his back');
     const left = from('finishFail', 12).concat(from('matchEnd', 0));
     assert.ok(left.every((f) => f.who[1].x === l.x && f.who[1].y === 0 && f.who[1].action === 'ko' && !f.who[1].hidden && f.who[0].x === home && f.who[0].action === 'idle'), 'he is on the floor where the game has him, and the other stands where he kicked from');
     assert.ok(left.every((f) => f.asked === 0), 'and the sign has gone back into the floor');
