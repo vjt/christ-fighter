@@ -18,7 +18,7 @@ const moveOf = (state, idx, id) => getChar(state.fighters[idx].charId).moves[id]
 const SAYS = {
   swing(e, state) {
     const move = moveOf(state, e.idx, e.move);
-    if (move.kind === 'super') return []; // the flash says it
+    if (move.kind === 'super' || move.still) return []; // the flash says it; who stands still is silent
     return [move.kind === 'special' ? { idx: e.idx, what: 'moves', move: e.move } : { idx: e.idx, what: 'attack', odds: often(move) }];
   },
   superflash: (e) => [{ idx: e.idx, what: 'super' }],

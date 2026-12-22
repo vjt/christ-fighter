@@ -28,26 +28,26 @@ function others({ way, all }) {
 
 // Where the words stand on the glass, in CSS px: each by the thing it speaks of. `y` is where they begin, or their middle (`up` 0.5), or their end (1); `to`: the side the lines lean on.
 const GAP = 10;
-export function placesOf({ R, left, right, top, pause, buttons: { light, both, super: pill }, stick: { center: c } }) {
+export function placesOf({ R, left, right, top, pause, buttons: { light, quick, super: pill }, stick: { center: c } }) {
   const ring = c.cx + R + GAP, edge = light.cx - light.r - GAP, half = pause.x + pause.w, far = 0.72 * R, wide = Math.min(230, edge - ring);
   return {
     guard: { x: left + GAP, y: top + GAP, w: pause.x - left - GAP },
     special: { x: half, y: top + GAP, w: right - half - GAP },
     super: { x: pill.x - GAP - 190, y: pill.y + pill.h / 2, w: 190, to: 'right', up: 0.5 },
-    throw: { x: edge - wide, y: both.cy + 24, w: wide, to: 'right', up: 1 },
-    out: { x: ring, y: both.cy + 30, w: edge - ring },
+    throw: { x: edge - wide, y: quick.cy + 24, w: wide, to: 'right', up: 1 },
+    out: { x: ring, y: quick.cy + 30, w: edge - ring },
     move: { x: c.cx - R / 2, y: c.cy, w: R, to: 'center', up: 0.5 },
     jump: { x: c.cx - R / 2, y: c.cy - far, w: R, to: 'center', up: 0.5 }, crouch: { x: c.cx - R / 2, y: c.cy + far, w: R, to: 'center', up: 0.5 },
     left: { x: c.cx - far - 12, y: c.cy, w: 24, to: 'center', up: 0.5 }, right: { x: c.cx + far - 12, y: c.cy, w: 24, to: 'center', up: 0.5 },
   };
 }
 function onGlass(layout, out) {
-  const g = T.guide, places = placesOf(layout), glass = el('canvas', 'glass'), k = Math.min(3, window.devicePixelRatio || 1), { both } = layout.buttons;
+  const g = T.guide, places = placesOf(layout), glass = el('canvas', 'glass'), k = Math.min(3, window.devicePixelRatio || 1), { quick } = layout.buttons;
   glass.width = layout.w * k; glass.height = layout.h * k;
   const c = glass.getContext('2d'); c.scale(k, k); drawTouchOverlay(c, layout, null, { superReady: true });
   c.lineWidth = 4; c.strokeStyle = '#f2e6c0'; // nobody finds it by himself
-  c.beginPath(); c.arc(both.cx, both.cy, both.r + 6, 0, Math.PI * 2); c.stroke();
-  c.beginPath(); c.moveTo(both.cx - both.r - 6, both.cy); c.lineTo(places.throw.x + places.throw.w + 4, both.cy); c.stroke();
+  c.beginPath(); c.arc(quick.cx, quick.cy, quick.r + 6, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.moveTo(quick.cx - quick.r - 6, quick.cy); c.lineTo(places.throw.x + places.throw.w + 4, quick.cy); c.stroke();
   const at = (e, { x, y, w, to = 'left', up = 0 }) => { Object.assign(e.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, textAlign: to, transform: `translateY(${-100 * up}%)` }); return e; };
   const says = (place, what, how) => { const p = el('p', `at ${place}`); p.append(el('b', '', how ? `${what}: ` : what)); if (how) p.append(el('span', '', how)); return at(p, places[place]); };
   const foot = at(el('div', 'at out'), places.out); foot.append(out);

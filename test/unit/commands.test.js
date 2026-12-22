@@ -92,7 +92,7 @@ test('the words on the glass stand by their buttons, in the screen, and never on
   for (const v of VIEWPORTS) {
     const L = computeLayout(v), P = placesOf(L), b = L.buttons;
     for (const [name, p] of Object.entries(P)) { assert.ok(p.x >= L.left && p.x + p.w <= L.right && p.y >= 0 && p.y <= v.h, `${v.w}x${v.h} ${name}`); if (!['move', 'jump', 'crouch', 'left', 'right'].includes(name)) assert.ok(p.w >= 170, `${v.w}x${v.h} ${name}: ${p.w}`); }
-    assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.both.cy, 'its line goes in between'); assert.ok(P.super.x + P.super.w < b.super.x); assert.ok(P.throw.x > L.stick.center.cx + L.R);
+    assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.quick.cy, 'its line goes in between'); assert.ok(P.super.x + P.super.w < b.super.x); assert.ok(P.throw.x > L.stick.center.cx + L.R);
   }
 });
 

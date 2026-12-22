@@ -15,7 +15,7 @@ export function freshRound({ idx, charId, meter = 0, carisma = {}, ai = null }) 
     stun: 0, invuln: 0, crouching: false,
     jumpDir: 0, airAttackUsed: false,
     held: 0,
-    buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 },
+    buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, heavyAt: 0, lowLightAt: 0, lowHeavyAt: 0 },
     armorUsed: 0, // hits the current move has absorbed
     status: noStatus(), // ticks left of each (status.js)
     shock: 0, dazed: false, // the damage he has not got over yet, and whether he has been dizzy in this round

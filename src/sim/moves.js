@@ -107,9 +107,9 @@ export function trySpecial(state, f) {
 // The command of each button on the ground, by its name in `buf`.
 const SLOTS = { light: 'light', heavy: 'heavy', lowLight: 'kickLight', lowHeavy: 'kickHeavy' };
 // Two buttons pressed together are a move of their own, by its id: no more than `within` ticks from one to the other. For each of them `buf` has the tick of the match it was pressed at
-// (`lightAt`): the buffers would not do, they stand still in a hitstop, and two presses far apart would look like one.
-const PAIRS = { throw: { buttons: ['light', 'lowLight'], within: RULES.THROW_WINDOW } };
-const together = ({ buf }, { buttons: [a, b], within }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= within;
+// (`lightAt`): the buffers would not do, they stand still in a hitstop, and two presses far apart would look like one. `alone`: only standing, and with no direction.
+const PAIRS = { throw: { buttons: ['light', 'lowLight'], within: RULES.THROW_WINDOW }, glory: { buttons: ['heavy', 'lowHeavy'], within: RULES.THROW_WINDOW, alone: true } };
+const together = ({ buf, held, crouching }, { buttons: [a, b], within, alone }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= within && !(alone && (held || crouching));
 export const pairPressed = (f, id) => PAIRS[id].buttons.every((b) => f.buf[b] > 0) && together(f, PAIRS[id]);
 export function spendPair(f, id) { for (const b of PAIRS[id].buttons) f.buf[b] = 0; }
 function startPair(state, f, id) {

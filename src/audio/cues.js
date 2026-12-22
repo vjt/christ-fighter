@@ -17,8 +17,8 @@ const CUES = {
   fatality: one('fatality'),
   breaker: one('breaker'),
   roundEnd: () => [], // `ko` says it, or the clock
-  // No sound of their own yet: a move starts (`idx`, `move`), something leaves his hands, somebody lands or is thrown on the floor, the armor gives way, one is taken, he gets free, he is dizzy
-  swing: () => [], launch: () => [], land: () => [], armorBreak: () => [], held: () => [], letGo: () => [], dizzy: () => [],
+  // No sound of their own yet: a move starts (`idx`, `move`), something leaves his hands, somebody lands or is thrown on the floor, the armor gives way, one is taken, he gets free, he is dizzy, his Trasfigurazione is done
+  swing: () => [], launch: () => [], land: () => [], armorBreak: () => [], held: () => [], letGo: () => [], dizzy: () => [], charged: () => [],
 };
 // The sounds of the pages: the light goes to another button or another fighter, something is chosen, back, a fight begins.
 export const PRESSES = ['menu_move', 'menu_pick', 'menu_back', 'menu_fight'];

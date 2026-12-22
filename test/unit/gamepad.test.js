@@ -29,7 +29,7 @@ test('the four face buttons are the four attacks', () => {
   assert.equal(padToInput(pad({ 4: 1 })).pulses, IN.SPECIAL);
   assert.equal(padToInput(pad({ 6: 1 })).pulses, IN.LIGHT | IN.LOW_LIGHT, 'LT: the throw');
   assert.equal(padToInput(pad({ 5: 1 })).pulses, IN.SUPER);
-  assert.equal(padToInput(pad({ 7: 1 })).pulses, IN.SUPER);
+  assert.equal(padToInput(pad({ 7: 1 })).pulses, IN.HEAVY | IN.LOW_HEAVY, 'RT: the Trasfigurazione');
 });
 test('a button held over three polls pulses once', () => {
   const g = createGamepad(() => [pad({ 2: 1 })]);

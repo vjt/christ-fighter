@@ -1,20 +1,20 @@
 import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
-import { getMove, hasLiveProjectile, isOutOfReach } from '../sim/moves.js';
+import { getMove, hasLiveProjectile, isFallen, isOutOfReach } from '../sim/moves.js';
 import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
 
 // The parameters of each level. `wakePct`: how often he presses something, on each tick, while he is dizzy.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20 },
 };
 
-const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
+const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90, CALM_RANGE = 350;
 
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
 // `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `far` and `nearSpecial`:
@@ -79,7 +79,8 @@ function threatOf(state, f, o) {
   return null;
 }
 
-const THROW = IN.LIGHT | IN.LOW_LIGHT;
+const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
+const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
 // Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
 // and will be out of it when the hands get to him: before that no grab takes him.
 const SHUT = new Set(['walkB', 'crouch']);
@@ -161,10 +162,13 @@ export function cpuInput(state, idx) {
   if (landed && chance(state, level.chainPct)) {
     return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
   }
-  if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
-  // dizzy, he is there to be taken: straight to him, and nobody steps back
-  const easy = o.action === 'dizzy';
+  // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
+  if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
+  else if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  // dizzy, or standing still for his Trasfigurazione, he is there to be taken: straight to him, and nobody steps back
+  const easy = o.action === 'dizzy' || isStill(o);
   if (easy && dist > plan.melee) { ai.hold = fwd; return fwd; }
+  if (!easy && f.status.charged === 0 && (dist > CALM_RANGE || isFallen(o)) && chance(state, level.gloryPct)) return GLORY;
   // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it
   if (dist > plan.melee) {
     const trap = trapAhead(state, f);

@@ -31,14 +31,20 @@ const LAMPS = 2, GLOW = 7.5, OPEN = 1.55, SHADOW = 1.3, BODY = 1.2; // radians, 
 const depth = (y) => FAR - FAR / (1 - y / EYE);
 
 // The material of one of them: his own, and two things that the file does not know.
-// `worn`: his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads: there he takes the
-// colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay.
+// `clothes`: his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads: there he takes the
+// colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay. In the same way it is of gold after a Trasfigurazione.
 // `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.
-const FLASH = 0.4;
-function skinOf(material, { own, other }, worn, flash) {
-  const m = material.clone(), usual = new Color(own), dye = new Color(other).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b));
+const FLASH = 0.4, GILT = 0xffc53a;
+// What he wears, for skinOf: `wear(gold)` changes it.
+function clothesOf({ own, other }, second) {
+  const usual = new Color(own), dyeOf = (c) => new Color(c).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b)), his = dyeOf(other), gold = dyeOf(GILT), dye = { value: his }, worn = { value: 0 };
+  const wear = (golden) => { dye.value = golden ? gold : his; worn.value = golden || second ? 1 : 0; }; wear(false);
+  return { dye, worn, wear };
+}
+function skinOf(material, { dye, worn }, flash) {
+  const m = material.clone();
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { dye: { value: dye }, worn: { value: worn ? 1 : 0 }, flash: { value: flash.color }, flashes: flash.on });
+    Object.assign(shader.uniforms, { dye, worn, flash: { value: flash.color }, flashes: flash.on });
     shader.fragmentShader = `uniform vec3 dye, flash;\nuniform float worn, flashes;\n${shader.fragmentShader.replace('#include <roughnessmap_fragment>', `$&
       #ifdef USE_ROUGHNESSMAP
         diffuseColor.rgb = mix(diffuseColor.rgb, dye * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), texelRoughness.r * worn);
@@ -101,10 +107,10 @@ export function createScene(canvas) {
   let cast = [], triangles = 0, bytes = 0;
   // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour.
   function actor({ model, look, char, other }) {
-    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }; // `own`: what goes away with him; mesh and pictures are of the model
+    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look.dye, other); // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
-      own.push(o.material = skinOf(o.material, look.dye, other, flash));
+      own.push(o.material = skinOf(o.material, clothes, flash));
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
@@ -118,7 +124,7 @@ export function createScene(canvas) {
       // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel has none of it, and is not there.
       dress(one, segs, way) {
         this.away = !!one.box; if (this.away) { things.hide(); return; }
-        flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
+        clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },
       leave() { scene.remove(puppet.root); things.leave(); for (const x of own) x.dispose(); },

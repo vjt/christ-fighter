@@ -4,6 +4,7 @@ import giuseppe from './characters/giuseppe.js';
 import asinello from './characters/asinello.js';
 import bue from './characters/bue.js';
 import madonna from './characters/madonna.js';
+import { GLORY } from './glory.js';
 import { throwOf } from './throw.js';
 
 function deepFreeze(o) {
@@ -14,10 +15,10 @@ function deepFreeze(o) {
   return o;
 }
 
-const withThrow = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c.hold) } });
+const withAll = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c.hold), glory: GLORY } }); // the moves that everybody has
 
 // Every fighter; ROSTER_ORDER is who the player can meet.
-export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna }).map(([id, c]) => [id, withThrow(c)])));
+export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna }).map(([id, c]) => [id, withAll(c)])));
 export const ROSTER_ORDER = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna'];
 // Scala Santa: the animals, the family, then the two stars. Who is not in ROSTER_ORDER yet is not on it.
 export const LADDER_ORDER = ['asinello', 'bue', 'giuseppe', 'madonna', 'babbo', 'gesu'];

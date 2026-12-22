@@ -2,7 +2,7 @@ import { IN, RULES } from './constants.js';
 import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
-import { isShaken } from './status.js';
+import { isShaken, setStatus } from './status.js';
 import { becomesPair, getMove, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export function isActionable(f) {
@@ -105,6 +105,7 @@ function act(state, f) {
     return;
   }
 
+  if (f.action === 'attack' && getMove(f).still && (f.held || BUFS.some((k) => f.buf[k] === RULES.BUFFER_TICKS))) become(f, 'idle'); // he has moved: it is lost, and he does at once what is pressed
   if (f.action === 'attack') {
     const m = getMove(f);
     const active = m.active || 0;
@@ -136,6 +137,7 @@ function act(state, f) {
         return;
       }
       become(f, m.air ? 'jump' : 'idle');
+      if (m.gives) { setStatus(f, m.gives); state.events.push({ type: 'charged', idx: f.idx }); }
     }
   }
 

@@ -36,6 +36,7 @@ export const T = {
   mangerSign: 'TORNO SUBITO',
   crossSign: 'TORNO DOMENICA',
   breaker: 'ROTTO!',
+  charged: 'TRASFIGURATO!',
   wake: 'PREMI TUTTO!', // to a player who is dizzy
   resurrection: ['PRIMO GIORNO…', 'SECONDO GIORNO…', 'IL TERZO GIORNO…', 'È RISORTO!'],
   // Every move that is not a plain blow.
@@ -46,7 +47,7 @@ export const T = {
     raglio: 'RAGLIO', rotolata: 'ROTOLATA', impennata: 'IMPENNATA', doppio: 'DOPPIO CALCIO', ihoh: 'IH-OH!',
     fiato: 'FIATO', incornata: 'INCORNATA', zoccolata: 'ZOCCOLATA', scornata: 'SCORNATA', aratura: 'ARATURA',
     sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'CODATA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
-    throw: 'PRESA',
+    throw: 'PRESA', glory: 'TRASFIGURAZIONE',
   },
   poisoned: 'VELENO',
   hits: 'COLPI!',
@@ -120,6 +121,7 @@ export const T = {
   caps: { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'SPAZIO', Escape: 'ESC' },
   swipe: 'striscia',
   spot: 'tocca fra i due VELOCE',
+  strongSpot: 'tocca fra i due FORTE',
   holding: '+',
   dirs: { forward: 'avanti', back: 'indietro', up: 'su', down: 'giù', punch: 'pugno', kick: 'calcio', either: 'colpo' },
   // The card of a fighter (app/card.js).
@@ -128,7 +130,7 @@ export const T = {
   combo: 'COMBO',
   then: 'poi',
   or: 'o',
-  about: { throw: 'e prendi chi para' }, // the moves that everybody has, by kind
+  about: { throw: 'e prendi chi para', glory: 'e stai fermo 3 secondi: il prossimo colpo vale di più' }, // the moves that everybody has, by kind
   ring: 'tre volte, ad anello giallo',
   only: 'solo contro',
   arrows: 'MOSSE CON LE FRECCE',

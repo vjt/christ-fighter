@@ -87,11 +87,12 @@ function running(rig, f, pose, scale, much) {
 // hitbox is), a little past it, and back to the stance. The harder the move hits, the wider the swing. A move that
 // `turns` rolls that many times in its active ticks, one that `runs` runs. `via`: the pose the start-up goes through, in
 // place of a wind-up; `then`: the one that follows if the move hits.
-const VIA = 0.65, THROW = 8; // a share of the start-up; ticks
+const VIA = 0.65, THROW = 8, RAISE = 24; // a share of the start-up; ticks
 function attackPose(char, f, m, from, stance) {
   const rig = rigOf(char), POSES = rig.poses, pose = POSES[m.pose];
   const force = strikeOf(m).hitstop, active = m.active || 0;
   const mix = f.y === 0 ? blendPlanted : blend;
+  if (m.still) return mix(rig, from, blendPlanted(rig, pose, POSES.breath, 0.08 * (1 - Math.cos(f.actionTick / 11))), easeInOut(clamp01(f.actionTick / RAISE))); // he gets into it, and stays there breathing
   if (movePhase(f, m) === 'startup') {
     const t = f.actionTick / m.startup;
     if (m.via) return t < VIA ? mix(rig, from, POSES[m.via], easeOut(t / VIA)) : mix(rig, POSES[m.via], pose, ((t - VIA) / (1 - VIA)) ** 2);

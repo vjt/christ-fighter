@@ -5,7 +5,7 @@ import { createMatch } from '../../src/sim/match.js';
 import { newFight, place, run, tap } from '../helpers/sim.js';
 
 const clean = (s) => {
-  for (const f of s.fighters) { assert.equal(f.armorUsed, 0); assert.deepEqual(f.status, { poison: 0 }); }
+  for (const f of s.fighters) { assert.equal(f.armorUsed, 0); assert.deepEqual(f.status, { poison: 0, charged: 0 }); }
   assert.deepEqual(s.hazards, []);
 };
 

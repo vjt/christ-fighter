@@ -15,7 +15,7 @@ for (const [kind, pairs] of [['painted', PAIRS], ['3d', [['babbo', 'babbo']]]]) 
   test.setTimeout(180_000); await page.setViewportSize({ width: 844, height: 390 }); const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch${kind === '3d' ? ',figures=3d' : ''}`);
   await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
-  const spot = await sb(page, () => window.__sb.layout.buttons.both), finger = touchDriver(page), name = `throw-${kind}-${a}`;
+  const spot = await sb(page, () => window.__sb.layout.buttons.quick), finger = touchDriver(page), name = `throw-${kind}-${a}`;
   for (const [side, sides] of [['left', 1], ['right', -1]]) {
     const start = async (when) => { await near(page, sides); const stopped = stopAt(page, when); await finger.tap(spot.cx, spot.cy); await stopped; await page.waitForTimeout(400); };
     await start("s.fighters[1].action === 'held' && (s.fighters[1].actionTick = 8)"); // a slow machine plays many ticks in a frame, and the hold has ten

@@ -6,7 +6,8 @@ import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
 import { createEffects } from './effects.js';
-import { drawStars } from './stars.js';
+import { createGlory } from './glory.js';
+import { createStars } from './stars.js';
 import { createHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
@@ -25,7 +26,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
-  const motion = createMotion(), hands = createHands();
+  const motion = createMotion(), hands = createHands(), stars = createStars(), glory = createGlory({ calm });
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
@@ -87,12 +88,12 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     effects.drawFloor(back, scene, state.tick);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
     lying(false);
-    inCroce.behind(back, scene, state, lamps);
+    inCroce.behind(back, scene, state, lamps); glory(back, scene, state, cast);
     figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug });
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
-    effects.drawHits(ctx, scene, state.tick); drawStars(ctx, scene, state);
+    effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state));
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);

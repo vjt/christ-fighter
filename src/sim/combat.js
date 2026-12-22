@@ -4,7 +4,7 @@ import { worldBox, hurtbox, overlap } from './boxes.js';
 import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
-import { dealsOf, setStatus } from './status.js';
+import { dealsOf, endByBlow, setStatus } from './status.js';
 import { become } from './state.js';
 import { backBit, isActionable, letGo, opponentOf, takenOf } from './fighter.js';
 import { callCarisma } from './carismi/index.js';
@@ -175,4 +175,5 @@ export function resolveCombat(state) {
     // whoever a blow of this very tick has thrown is out of reach of the others
     if (!isFallen(h.def)) applyHit(state, h.att, h.def, h.data, h.blocked, h.x, h.y, h.moveId);
   }
+  if (state.events.some((e) => e.type === 'hit' && !e.blocked)) state.fighters.forEach(endByBlow); // of one, on the other: it is both of them
 }

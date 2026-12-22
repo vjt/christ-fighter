@@ -115,14 +115,15 @@ test('at the wall and at the farthest distance nobody ends out of the stage, or 
   }
 });
 test('the computer throws who only guards crouched, and beats him; the easy one hardly ever does', () => {
-  const blows = {};
+  const often = {}; // blows in a minute: the matches of the easy one last longer
   for (const level of ['chierichetto', 'parroco', 'inquisitore']) {
-    blows[level] = 0;
+    let blows = 0, ticks = 0;
     for (const id of ROSTER_ORDER) for (const seed of [1, 2]) {
       const s = createMatch({ chars: [id, 'giuseppe'], cpu: [level, null], seed });
-      while (s.phase !== 'matchEnd') { const [f, o] = s.fighters; step(s, [cpuInput(s, 0), IN.DOWN | (o.x > f.x ? IN.RIGHT : IN.LEFT)]); blows[level] += s.events.filter((e) => e.type === 'hit' && e.move === 'throw').length; }
+      while (s.phase !== 'matchEnd') { const [f, o] = s.fighters; step(s, [cpuInput(s, 0), IN.DOWN | (o.x > f.x ? IN.RIGHT : IN.LEFT)]); ticks += s.phase === 'fight'; blows += s.events.filter((e) => e.type === 'hit' && e.move === 'throw').length; }
       if (level !== 'chierichetto') assert.equal(s.result.winner, 0, `${id}, ${level}, seed ${seed}`);
     }
+    often[level] = (blows * 3600) / ticks;
   }
-  assert.ok(blows.chierichetto * 5 < blows.parroco && blows.parroco < blows.inquisitore, JSON.stringify(blows));
+  assert.ok(often.chierichetto * 5 < often.parroco && often.parroco < often.inquisitore, JSON.stringify(often));
 });

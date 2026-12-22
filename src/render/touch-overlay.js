@@ -44,8 +44,9 @@ export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick 
   disc(ctx, b.lowLight, T.btnKick, T.btnFast, D, !!pressed.lowLight);
   disc(ctx, b.lowHeavy, T.btnKick, T.btnStrong, D, !!pressed.lowHeavy);
 
-  const t = b.both, on = pressed.light && pressed.lowLight; // the spot of the throw: a link between the two
-  ctx.beginPath(); ctx.arc(t.cx, t.cy, t.r, 0, Math.PI * 2); ctx.fillStyle = on ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)'; ctx.fill();
+  for (const [t, on] of [[b.quick, pressed.light && pressed.lowLight], [b.strong, pressed.heavy && pressed.lowHeavy]]) { // the spots between two buttons: a link
+    ctx.beginPath(); ctx.arc(t.cx, t.cy, t.r, 0, Math.PI * 2); ctx.fillStyle = on ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)'; ctx.fill();
+  }
 
   const p = b.super;
   const lit = superReady || pressed.super;
