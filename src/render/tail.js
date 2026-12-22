@@ -131,7 +131,8 @@ export function layTail(rig, pose, floor = 0) {
     last = a + 360 * Math.round((last - a) / 360); // the turn nearest to the bone before
     angles[b.id] = last; short[b.id] = Math.hypot(dx, dy) / b.len; depth[b.id] = (at[i].z + at[i + 1].z) / 2;
   });
-  return { ...pose, root, angles, short, depth, tail: { mode: 'laid', at: at.map((p) => [p.x, p.y - floor, p.z]), free: isFree(pose.tail) } };
+  // `was`: what it was laid from, or settled from before that. Who lays bones of his own between two tails needs both of them (figures/solid/serpent.js)
+  return { ...pose, root, angles, short, depth, tail: { mode: 'laid', at: at.map((p) => [p.x, p.y - floor, p.z]), free: isFree(pose.tail) }, was: pose.tail.was || pose.tail };
 }
 
 // The lowest point of a tail, by the heights of its joints, hip first.
@@ -144,7 +145,7 @@ export function settleTail(rig, pose) {
   const bones = tailOf(rig), laid = layTail(rig, pose), hangs = (at) => lowestOf(bones, at.map(({ y }) => y));
   const at = laid.tail.at.map(([x, y, z]) => ({ x, y, z })), over = hangs(at);
   const sunk = chained(bones, at.map((p, i) => (i ? { ...p, y: p.y - over } : p)), 0), left = hangs(sunk);
-  return { ...pose, root: { dx: laid.root.dx, dy: laid.root.dy - left }, tail: { mode: 'laid', at: sunk.map((p) => [p.x, p.y - left, p.z]) } };
+  return { ...pose, root: { dx: laid.root.dx, dy: laid.root.dy - left }, tail: { mode: 'laid', at: sunk.map((p) => [p.x, p.y - left, p.z]), was: pose.tail.was || pose.tail } };
 }
 
 // Between two tails, `t` as in blend().

@@ -76,6 +76,7 @@ export async function theFight(page, name, { tap }) {
 }
 
 // The voices that the game has: this browser reads every one of them, and none is longer than its file says; those of two fighters come on the page before the fight. Both browsers of CI read AAC: one that did not would prove nothing here.
+const MS = 48 / 1024; // in frames: a file says how long it is in whole milliseconds, so that one of 114.03 frames says 114
 export async function theVoices(page, name) {
   const ids = Object.keys(VOICES), many = (id) => { const { moves, ...rest } = VOICES[id]; return new Set([...Object.values(rest), ...Object.values(moves)].flatMap(Object.keys)).size; };
   const { errors } = await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`), key = () => page.keyboard.press('Enter'), all = await page.evaluate(async (files) => {
@@ -84,7 +85,7 @@ export async function theVoices(page, name) {
     return out;
   }, [...ids.flatMap((id) => { const { moves, ...rest } = VOICES[id]; return [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries).map(([f, n]) => [`${id}/${f}`, n]); }), ...Object.entries(HERALD).map(([f, n]) => [`prete/${f}`, n])]);
   const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'); console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
-  expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 && has <= frames - 1) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
+  expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 - MS && has <= frames - 1 + MS) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
   await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
   await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.keyboard.press('KeyL'); await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);

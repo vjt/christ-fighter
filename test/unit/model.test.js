@@ -134,6 +134,27 @@ for (const file of FILES) {
     }
   });
 
+  // An elbow gets out of the belly by going round, and it has to do that by degrees. All or nothing, a hair more of belly threw it 30 units in a tick in which the drawing hardly moved.
+  // Seen from the shoulder. The hand is that of the model: from the guard to a blow it goes farther than the drawn one. Asked of who fights: the mannequin has the arms of nobody.
+  if (file.startsWith('assets/')) test(`${file}: from one tick to the next an elbow goes little farther than the drawing or his own hand`, async () => {
+    const a = await actor(file), U = M / size, far = (p, q) => Math.hypot(...p.map((x, i) => x - q[i]));
+    for (const facing of [1, -1]) for (const id of [...Object.keys(c.moves), 'down']) {
+      const { f, next } = scene(a, facing), m = c.moves[id], look = () => {
+        const { way, by } = next();
+        return ['F', 'B'].map((s) => {
+          const his = way > 0 ? s : s === 'F' ? 'B' : 'F', [u, l] = [by[`arm${s}_u`], by[`arm${s}_l`]], [at, elbow, hand] = [`arm${his}_u`, `arm${his}_l`, `hand${his}`].map(a.at);
+          return { s, elbow: elbow.sub(at).multiplyScalar(U).toArray(), goes: [hand.sub(at).multiplyScalar(U).toArray(), [u.x2 - u.x1, u.y2 - u.y1], [l.x2 - u.x1, l.y2 - u.y1]] };
+        });
+      };
+      next(4); let was = look(); Object.assign(f, m ? { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      for (let i = 1; i <= 60; i++) {
+        const now = look(); if (m && f.action === 'idle') break;
+        now.forEach(({ s, elbow, goes }, n) => { const by = far(elbow, was[n].elbow), most = Math.max(...goes.map((p, j) => far(p, was[n].goes[j]))) + 12; assert.ok(by <= most, `${id}, facing ${facing}, tick ${i}: elbow ${s} goes ${by.toFixed(1)}, at most ${most.toFixed(1)}`); });
+        was = now;
+      }
+    }
+  });
+
   test(`${file}: the boots stand on the floor, not in it`, async () => {
     const a = await actor(file), pts = followers(a.puppet.root), U = M / size;
     // with weights on the toes the whole boot; without, it is stiff, and only its ball can be right

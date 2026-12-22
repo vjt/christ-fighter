@@ -5,6 +5,8 @@ export const SOUNDS = {
   guard_light: { guard_light: 11 },
   guard_heavy: { guard_heavy: 18 },
   armor_hit: { armor_hit: 21 },
+  swing_heavy: { swing_heavy: 13 },
+  body_fall: { body_fall: 31 },
   superflash: { superflash: 48 },
   ko: { ko: 76 },
   round_start: { round_start: 39 },
