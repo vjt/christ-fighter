@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { browser, settle } from '../helpers/audio.js';
+import { boot } from '../helpers/dom.js';
+
+// What a page asks for before anybody has touched it, in the order in which it does: thousands of bytes at most, as the files are. A server sends the code packed, a third of this.
+// A number here goes up only in a commit that says why. The film has its own place, it is not in the repository.
+const MOST = { code: 430, pictures: 1050, sounds: 160, music: 1000 };
+
+const size = (files) => files.reduce((n, f) => n + fs.statSync(f).size, 0), here = (url) => decodeURIComponent(new URL(url, 'file:///').pathname).replace(/^.*\/(?=assets\/)/, '');
+// A module and all that it cannot start without: what is imported on the way, when it is needed, is not in it.
+function modules(file, all = new Set()) {
+  if (all.has(file)) return all;
+  all.add(file); for (const [, to] of fs.readFileSync(file, 'utf8').matchAll(/^(?:import|export)\b[^;'"]*['"](\.[^'"]+)['"]/gm)) modules(path.join(path.dirname(file), to), all);
+  return all;
+}
+test('the first page is not heavier than it is said to be, and has nothing of the 3D in it', async () => {
+  const env = browser(), asked = [], e = await boot({ hash: 'seed=1', audio: env.Audio, fetch: async (url) => { asked.push(here(url)); return { ok: true, text: async () => '', arrayBuffer: async () => new ArrayBuffer(8) }; } });
+  for (let i = 0; i < 3; i++) { await e.settle(); await settle(); e.frame(3); }
+  const code = [...modules('src/main.js')], sounds = asked.filter((f) => f.startsWith('assets/sfx/')), music = asked.filter((f) => f.startsWith('assets/music/')), pictures = e.images.map((i) => here(i.src));
+  assert.deepEqual(code.filter((f) => /vendor|figures\/solid/.test(f)), []); assert.ok(code.length > 50 && pictures.length > 5 && sounds.length > 10 && music.length === 1, `${[code, pictures, sounds, music].map((l) => l.length)}`);
+  assert.deepEqual(asked.filter((f) => f.startsWith('assets/') && !sounds.includes(f) && !music.includes(f)), []);
+  const weighs = { code: size(['index.html', 'css/style.css', ...code]), pictures: size(pictures), sounds: size(sounds), music: size(music) };
+  for (const [what, most] of Object.entries(MOST)) assert.ok(weighs[what] <= most * 1000, `${what}: ${weighs[what]} bytes, more than ${most}000`);
+  console.log(JSON.stringify(weighs));
+});

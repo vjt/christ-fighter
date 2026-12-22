@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { cpuInput } from '../../src/ai/cpu.js';
 import { ROSTER_ORDER, getChar } from '../../src/data/roster.js';
+import { step } from '../../src/sim/step.js';
 import { boot } from '../helpers/dom.js';
 import { strictContext } from '../helpers/strict.js';
 
@@ -23,11 +25,15 @@ async function stage(hash) {
 }
 
 ROSTER_ORDER.forEach((a, i) => {
-  test(`${a} against each of the others: the round that decides, up to the end of the match`, async () => {
+  test(`${a} against each of the others: the round that decides, up to the end of the match, and it is the one that would be played in the dark`, async () => {
     for (const b of ROSTER_ORDER.slice(i)) {
       const e = await stage(`cpu=inquisitore,cpu1=inquisitore,seed=${i + 1},p1=${a},p2=${b}`);
       e.sb.state.wins = [1, 1];
-      e.film(() => e.sb.screen === 'fight');
+      const twin = structuredClone(e.sb.state); // the same match, that nobody draws
+      e.film(() => e.sb.screen === 'fight', { seen(s) {
+        while (twin.tick < s.tick) step(twin, [cpuInput(twin, 0), cpuInput(twin, 1)]);
+        if (JSON.stringify(twin) !== JSON.stringify(s)) assert.deepEqual(s, twin, 'to draw is only to read');
+      } });
     }
   });
   test(`every move of ${a}, on who stands in front of him and in the empty air`, async () => {

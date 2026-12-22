@@ -9,7 +9,7 @@ on a phone held in landscape. Vanilla JS, Canvas 2D, a deterministic 60 Hz simul
 
 ```
 node tools/serve.mjs 8137      # static server on http://127.0.0.1:8137/
-node --test test/unit/         # unit tests
+node --test "test/unit/*.test.js"   # unit tests, Node 24
 tools/test-browser.sh          # browser tests (Playwright, docker only)
 ```
 
