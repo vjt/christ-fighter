@@ -1,7 +1,7 @@
 import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
-import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase } from '../sim/moves.js';
+import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
 import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
 
@@ -99,9 +99,8 @@ const SHUT = new Set(['walkB', 'crouch']);
 const guards = (o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : SHUT.has(o.action));
 const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
-// Until when he gives room: from the end of a string of his, from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
+// Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
 const BEATEN = new Set(['held', 'hitstun', 'knockdown', 'down', 'getup']);
-const strikes = (m) => !!(m.hitbox || m.projectile || m.hazard); // not the chimney, the Moltiplicazione or the Trasfigurazione: nobody has to breathe after those
 function roomOf(state, f, o, ai, level) {
   if (state.config.cpu[o.idx]) return false;
   const busy = (f.action === 'attack' && strikes(getMove(f))) || BEATEN.has(f.action), over = ai.busy && !busy; ai.busy = busy;
