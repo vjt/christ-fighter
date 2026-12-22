@@ -11,11 +11,11 @@ const QUIET = 10 * 60, RUNS = 3 * 60; // ticks of the clock: without a blow, and
 // Before the fight, on the page that comes first.
 export const meeting = ([a, b]) => ({ say: ['brothers', `name_${a}`, 'versus', `name_${b}`], waits: true });
 
-// The end of the match. One player: it is said to him. None or two: it is said of the winner. A last round won without a scratch is said too.
+// The end of the match. One player: it is said to him. None or two: it is said of the winner. A last round won without a scratch is said too: between two people in place of the leave he takes.
 function verdict({ result: { winner }, config: { cpu }, fighters }) {
   if (winner === null) return ['go'];
-  const { charId, hp } = fighters[winner], men = [0, 1].filter((i) => !cpu[i]), clean = hp === getChar(charId).stats.hp ? ['perfect'] : [];
-  return men.length === 1 ? [men[0] === winner ? 'you_win' : 'you_lose', ...clean] : ['has_won', `name_${charId}`, ...clean, 'go'];
+  const { charId, hp } = fighters[winner], men = [0, 1].filter((i) => !cpu[i]), clean = hp === getChar(charId).stats.hp;
+  return men.length === 1 ? [men[0] === winner ? 'you_win' : 'you_lose', ...(clean ? ['perfect'] : [])] : ['has_won', `name_${charId}`, clean ? 'perfect' : 'go'];
 }
 
 export function lineOf(state) {

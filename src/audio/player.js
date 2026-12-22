@@ -156,6 +156,8 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
       const two = chars && [...chars]; waiting = two; if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
       gather(two); await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
+    // The page that says how the match went is left: who was still speaking of it stops.
+    farewell() { speech?.hush(cut); },
     // The player has changed his mind: from his touch. In a pause time stands still: what he does not want to hear any more would be heard when it goes on, be it in another match.
     follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
