@@ -6,12 +6,13 @@ import { T } from '../data/strings.js';
 import { rigOf } from '../data/rigs/index.js';
 import { solve } from './rig.js';
 import { createBlood } from './blood.js';
+import { VENOM } from './props.js';
 import { worldToScreen } from './view.js';
 
 const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44 }; // ticks
 const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a', CREAM = '#fff3b0';
 const DASH_DUST_EVERY = 4; // ticks
-const GOLD = '#ffd54a', VENOM = '#b06cf0', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
+const GOLD = '#ffd54a', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
 const SNOUT = 34; // units from between the eyes to where a bray is seen first
 
 // Always the same number for the same i, 0..1: the shape of a spark needs no dice.

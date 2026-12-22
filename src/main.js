@@ -158,13 +158,14 @@ function syncUi() {
 let bout = game.bout;
 // What the player asks for on a page.
 function act(type, extra = {}) {
-  const from = game.screen;
+  const from = game.screen, ended = game.result;
   game.dispatch({ type, ...extra });
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars); } // a thumb still on the stick goes on; a press is dropped by syncUi
   if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // the models that are not here yet
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
+  if (ended && !game.result) sound.farewell();
   if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
