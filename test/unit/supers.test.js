@@ -125,15 +125,15 @@ test('Aratura: the clods fly up and back from his hooves and come down, eight at
   assert.equal(clods(seen.find((x) => x.t === 45)).length, 0, 'none when he has stopped');
 });
 
-test('Peccato: the four coils are closed on the box when it opens, and the apple is bitten only if it hits', () => {
+test('Peccato: the five coils are closed on the box when it opens, and the apple is bitten only if it hits', () => {
   const seen = watch(['madonna', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), coils = (x) => x.drawn.filter((d) => d.sheet === open.drawn[0].sheet), apple = (x) => x.drawn.find((d) => d.x === 125 && d.wide === 56 * 1.3);
-  assert.ok(open.hit); assert.deepEqual(coils(open).map((d) => [d.x, d.wide]), [[48, 80], [100, 80], [152, 80], [204, 80]], 'her box is from 20 to 230 ahead');
-  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => coils(x).length), [0, 1, 1, 2, 2, 3, 3, 4], 'one after the other');
-  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => [apple(x).up, apple(x).col]), Array.from({ length: 8 }, (_, i) => [118 + 26 * (8 - i), 0]), 'it comes down whole');
-  assert.equal(apple(open).col, 1, 'bitten'); assert.equal(open.drawn.length, 4 + 1 + 6, 'and the venom goes up');
-  const still = seen.filter((x) => x.stop > 0); assert.equal(still.length, 16); assert.notDeepEqual(still[1].drawn.slice(5), still[0].drawn.slice(5), 'also in the stop');
+  assert.ok(open.hit); assert.deepEqual(coils(open).map((d) => [d.x, d.wide]), [[40, 80], [78, 80], [116, 80], [154, 80], [192, 80]], 'her box is from 20 to 230 ahead');
+  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => coils(x).length), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], 'one after the other');
+  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => [apple(x).up, apple(x).col]), Array.from({ length: 10 }, (_, i) => [118 + 26 * (10 - i), 0]), 'it comes down whole');
+  assert.equal(apple(open).col, 1, 'bitten'); assert.equal(open.drawn.length, 5 + 1 + 6, 'and the venom goes up');
+  const still = seen.filter((x) => x.stop > 0); assert.equal(still.length, 16); assert.notDeepEqual(still[1].drawn.slice(6), still[0].drawn.slice(6), 'also in the stop');
   const missed = watch(['madonna', 'babbo'], [300, 1000]).filter((x) => x.calls > 0);
-  assert.ok(missed.every((x) => !x.hit && apple(x).col === 0 && x.drawn.length <= 5), 'nobody has bitten'); assert.equal(missed.at(-1).t, 25);
+  assert.ok(missed.every((x) => !x.hit && apple(x).col === 0 && x.drawn.length <= 6), 'nobody has bitten'); assert.equal(missed.at(-1).t, 25);
 });
 
 test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {

@@ -220,7 +220,7 @@ function paintApple(g, bitten) {
   g.globalCompositeOperation = 'destination-out'; dot(g, 55, 27, 11);
 }
 function paintVenom(g) { g.fillStyle = '#6dff8f'; dot(g, 6, 6, 4.2); g.fillStyle = '#eaffef'; dot(g, 4.8, 7.4, 1.3); }
-const COILS = 4, TURN = 2, FIRST_COIL = 48, COIL_GAP = 52, EDEN = { x: 125, up: 118, fall: 26, size: 1.3 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens: 20 to 230 ahead of her; the apple: where it stops, units a tick it falls; ticks to the end
+const COILS = 5, TURN = 2, FIRST_COIL = 40, COIL_GAP = 38, EDEN = { x: 125, up: 118, fall: 26, size: 1.3 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens, where the first is and units to the next, each over half of the one before: her box is 20 to 230 ahead; the apple: where it stops, units a tick it falls; ticks to the end
 function peccato(ctx, t, tick, f) {
   coil ??= sheetOf(80, 100, 1, 1, paintCoil); apple ??= sheetOf(56, 60, 2, 1, paintApple, { px: PX * EDEN.size }); venom ??= sheetOf(12, 12, 1, 1, paintVenom);
   const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
