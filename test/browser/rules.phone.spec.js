@@ -57,5 +57,8 @@ test('the new rules, the Moltiplicazione', async ({ page }) => {
   await keys(page, 'KeyK'); await go(page, 8); await see('doubles-4-strike'); await go(page, 40);
   // the other one strikes the nearest of them, which is a double: he is put before it
   await sb(page, () => { const { fighters: [f, o], doubles: all } = window.__sb.state, x = Math.max(...all.map((d) => f.x + d.dx)); o.x = Math.max(x, f.x) + 95; }); await go(page, 2); await sb(page, () => { window.__sb.state.fighters[1].buf.light = 8; }); for (let i = 0; i < 20 && (await doubles()) === 2; i++) await go(page, 1);
-  await go(page, 8); await see('doubles-5-loaves'); await go(page, 22); await see('doubles-6-fallen'); expect(errors).toEqual([]);
+  await go(page, 8); await see('doubles-5-loaves'); await go(page, 22); await see('doubles-6-fallen');
+  // the moment of a super, of who has the gold and his doubles beside him
+  await stand(480, 760); await sb(page, (all) => { const { fighters: [f], doubles } = window.__sb.state; f.status.charged = 1; f.meter = all; doubles.splice(0, 9, { owner: 0, dx: -105, life: 200 }, { owner: 0, dx: 105, life: 200 }); }, RULES.METER_MAX); await go(page, 2);
+  await keys(page, 'KeyB'); await go(page, 12); expect((await look(page)).move).toBe('cacciata'); await see('doubles-7-super'); await go(page, 36); await see('doubles-8-super-goes'); expect(errors).toEqual([]);
 });

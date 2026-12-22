@@ -1,5 +1,6 @@
 import { FONT } from '../data/font.js';
 import { forceOf } from '../sim/moves.js';
+import { HEAVY } from '../audio/cues.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { rigOf } from '../data/rigs/index.js';
@@ -8,7 +9,7 @@ import { createBlood } from './blood.js';
 import { worldToScreen } from './view.js';
 
 const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44 }; // ticks
-const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a';
+const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a', CREAM = '#fff3b0';
 const DASH_DUST_EVERY = 4; // ticks
 const GOLD = '#ffd54a', VENOM = '#b06cf0', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
 const SNOUT = 34; // units from between the eyes to where a bray is seen first
@@ -60,8 +61,11 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], force = forceOf(ev, state);
       const color = ev.blocked ? BLOCK_COLOR : getChar(att.charId).skin.fx;
       const dir = Math.sign(def.x - att.x) || att.facing;
-      list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color },
-        { kind: 'text', born, x: ev.x, y: ev.y, color, text: ev.blocked ? T.blocked : `-${ev.damage}` });
+      list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color });
+      // A number only for a strong blow, a special or a super that is not one of a combo: a quick blow has none, and a combo gives its sum when it ends (comic.js).
+      // It is cream: in the colour of who hits it is lost on a coat of that colour.
+      if (ev.blocked) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color, text: T.blocked });
+      else if (ev.combo < 2 && (force >= HEAVY || getChar(att.charId).moves[ev.move].kind !== 'normal')) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color: CREAM, text: `-${ev.damage}` });
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
     } else if (ev.type === 'letGo') { // they push each other away
