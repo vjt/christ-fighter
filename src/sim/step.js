@@ -3,6 +3,7 @@ import { updateBreakers, updateFighters, updateHold, physics, places } from './f
 import { resolveCombat } from './combat.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
+import { updateDoubles } from './doubles.js';
 import { tickStatus } from './status.js';
 import { specialDir } from './moves.js';
 import { callCarisma } from './carismi/index.js';
@@ -39,6 +40,7 @@ export function step(state, inputs) {
   physics(state, from);
   updateProjectiles(state);
   updateHazards(state);
+  updateDoubles(state);
   resolveCombat(state);
   tickStatus(state);
   for (const f of state.fighters) callCarisma(state, f, 'onTick');

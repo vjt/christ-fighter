@@ -4,6 +4,7 @@ import { worldBox, hurtbox, overlap } from './boxes.js';
 import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
+import { dropDoubles, strikeDoubles } from './doubles.js';
 import { dealsOf, endByBlow, setStatus } from './status.js';
 import { become } from './state.js';
 import { backBit, isActionable, letGo, opponentOf, takenOf } from './fighter.js';
@@ -61,10 +62,10 @@ function collectHits(state) {
     if (att.action !== 'attack' || att.moveConnect !== null) continue;
     const move = getMove(att);
     if (!move || !move.hitbox || movePhase(att, move) !== 'active') continue;
-    const def = state.fighters[1 - att.idx];
+    const def = state.fighters[1 - att.idx], box = worldBox(att, move.hitbox);
+    strikeDoubles(state, def, box); // and it goes on
     if (isInvulnerable(def) || (move.grab && slipsGrab(def))) continue;
     const hb = hurtbox(def, getChar(def.charId));
-    const box = worldBox(att, move.hitbox);
     if (hb && overlap(box, hb)) {
       hits.push({ att, def, data: move, moveId: att.moveId, ...contact(box, hb) });
     }
@@ -80,6 +81,7 @@ function collectHits(state) {
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
   if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
+  state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)); });
   const sprung = touching(state.hazards, 'hazard', hazardBox, () => false);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
   for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
@@ -125,6 +127,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
     if (att.moveId === moveId) att.moveConnect = 'block';
   } else {
+    dropDoubles(state, def.idx);
     damage = damageOf(att, data, def.comboHits);
     // a move id that already hit in this combo knocks down, so no combo can loop
     const repeat = def.comboMoves.includes(moveId);
@@ -154,6 +157,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 
 // Taken: for a while nothing happens to either (updateHold in fighter.js).
 function take(state, att, def) {
+  dropDoubles(state, def.idx);
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
   become(def, 'held', { vx: 0 }); state.freeze = 0; // his super of this very tick ends here, and so does the flash: nobody has longer to get free
   spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });

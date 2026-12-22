@@ -40,7 +40,7 @@ export function createSolid() {
     set detail(on) { detail = on; scene.shadow = on; }, // see renderer.js
     reach: (i) => scene.cast[i].reach, // he has fought: he is on the stage
     floor(ctx, view, cast, lamps) { flatShadows(ctx, view, cast, lamps, (one) => !detail || one.box); }, // the others have theirs with the bodies
-    draw(ctx, view, cast, lamps, state) {
+    draw(ctx, view, cast, lamps, state, { doubles = [] } = {}) {
       const who = cast.map(({ char, other }) => `${char.id} ${other}`).join();
       if (who !== standing) {
         standing = who; scene.stand(cast.map(({ char, other }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, other })));
@@ -48,6 +48,7 @@ export function createSolid() {
       }
       const fresh = cut(state), ticks = fresh ? 1 : state.tick - tick; tick = state.tick;
       cast.forEach((one, i) => { if (fresh || one.gone || !scene.cast[i].here) scene.cast[i].springs.reset(); scene.cast[i].here = !one.gone; scene.act(i, one, ticks); });
+      scene.double(doubles);
       scene.draw({
         view: { ...view, floor: STAGE.FLOOR_Y }, w, h, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle: (w / 2 - view.offX) / view.scale, shown: cast.length,
       });

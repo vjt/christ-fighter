@@ -19,7 +19,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
     for (const [k, v] of Object.entries(c.stats)) assert.ok(Number.isInteger(v) && v > 0, `${k} ${v}`);
     const { special, super: sup, ...stances } = c.commands;
     for (const named of [...Object.values(stances).flatMap(Object.values), ...Object.values(special), sup]) assert.ok(c.moves[named], named);
-    for (const dir of ['n', 'f', 'u']) assert.ok(special[dir], `special.${dir}`);
+    for (const dir of ['n', 'f', 'u', 'b']) assert.ok(special[dir], `special.${dir}`);
     assert.equal(c.moves[sup].kind, 'super');
     for (const k of ['color', 'accent', 'fx', 'alt']) assert.match(c.skin[k], /^#[0-9a-f]{6}$/, k);
     assert.notEqual(c.skin.alt, c.skin.color);

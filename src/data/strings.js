@@ -42,7 +42,7 @@ export const T = {
   // Every move that is not a plain blow.
   moves: {
     regalo: 'REGALO', slitta: 'SLITTA', camino: 'CANNA FUMARIA', comignolo: 'GIÙ DAL CAMINO', tormenta: 'TORMENTA DI RENNE',
-    pesce: 'PANI E PESCI', acque: 'SULLE ACQUE', ascensione: 'ASCENSIONE', cacciata: 'CACCIATA DAL TEMPIO',
+    pesce: 'PANI E PESCI', acque: 'SULLE ACQUE', ascensione: 'ASCENSIONE', moltiplica: 'MOLTIPLICAZIONE', cacciata: 'CACCIATA DAL TEMPIO',
     martello: 'MARTELLO', pialla: 'PIALLA', sega: 'SEGA', chiodo: 'CHIODO', bottega: 'BOTTEGA',
     raglio: 'RAGLIO', rotolata: 'ROTOLATA', impennata: 'IMPENNATA', doppio: 'DOPPIO CALCIO', ihoh: 'IH-OH!',
     fiato: 'FIATO', incornata: 'INCORNATA', zoccolata: 'ZOCCOLATA', scornata: 'SCORNATA', aratura: 'ARATURA',

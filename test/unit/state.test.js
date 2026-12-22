@@ -27,6 +27,3 @@ test('a parcel flies level', () => {
   assert.deepEqual([vy, g], [0, 0]);
   for (let i = 0; i < 30; i++) { run(s, 1); assert.equal(s.projectiles[0].y, y); }
 });
-test('back and SPECIALE is the up special for who has no special of his own there', () => {
-  const s = place(newFight({ chars: ['gesu', 'babbo'] }), 300, 700); tap(s, IN.SPECIAL | IN.LEFT); assert.equal(s.fighters[0].moveId, 'ascensione');
-});

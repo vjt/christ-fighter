@@ -1,6 +1,6 @@
 import { createCamera } from './camera.js';
 import { computeView } from './view.js';
-import { castOf } from './figures/cast.js';
+import { castDoubles, castOf } from './figures/cast.js';
 import { createPainted } from './figures/painted.js';
 import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
@@ -8,6 +8,7 @@ import { drawTouchOverlay } from './touch-overlay.js';
 import { createEffects } from './effects.js';
 import { drawHearths, drawSoot } from './chimney.js';
 import { createGlory } from './glory.js';
+import { createLoaves } from './loaves.js';
 import { createStars } from './stars.js';
 import { createHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
@@ -27,7 +28,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
-  const motion = createMotion(), hands = createHands(), stars = createStars(), glory = createGlory({ calm });
+  const motion = createMotion(), hands = createHands(), stars = createStars(), glory = createGlory({ calm }), loaves = createLoaves();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
@@ -68,7 +69,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [] } = {}) { // `bare`: the scene alone, behind a menu
     effects.watch(state);
-    for (const e of events) { effects.add(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); }
+    for (const e of events) { effects.add(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); loaves.note(e, state); }
     if (flags.poses) {
       drawPoseSheet(ctx, view, { only: flags.poses === true ? null : flags.poses, debug: !!flags.debug });
       return;
@@ -90,11 +91,11 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
     lying(false);
     inCroce.behind(back, scene, state, lamps); glory.behind(back, scene, state, cast); drawHearths(back, scene, state);
-    figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug });
+    figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
     lying(true); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
-    effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state);
+    loaves.draw(ctx, scene, state.tick); effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state));
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);

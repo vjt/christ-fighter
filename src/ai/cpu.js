@@ -3,15 +3,16 @@ import { IN, RULES } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
 import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase } from '../sim/moves.js';
 import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
+import { doublesOf, doubleX } from '../sim/doubles.js';
 
-// The parameters of each level. `wakePct`: how often he presses something, on each tick, while he is dizzy.
+// The parameters of each level. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10, fooledPct: 40 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20, fooledPct: 20 },
 };
 
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90, CALM_RANGE = 350;
@@ -44,10 +45,11 @@ export function press(state, f, token) {
 // One of a list. A list of one is no choice, so it takes no roll.
 export const pick = (state, list) => (list.length === 1 ? list[0] : list[randInt(state, list.length)]);
 
-// A special that would throw a second projectile, or lay a trap while the last one is still there.
+// A special that would throw a second projectile, or lay a trap or call his doubles while the last ones are still there.
 function isOut(state, f, token) {
   const { commands: { special }, moves } = getChar(f.charId), id = special[token] || special.n;
   return (!!moves[id].projectile && hasLiveProjectile(state, f.idx))
+    || (!!moves[id].doubles && doublesOf(state, f.idx).length > 0)
     || (!!moves[id].hazard && state.hazards.some((h) => h.owner === f.idx && h.move === id));
 }
 
@@ -79,6 +81,15 @@ function threatOf(state, f, o) {
   return null;
 }
 
+// Whom he goes at: the other one, or a double that he takes for him, until it is gone or he has it behind him. One roll for each Moltiplicazione, when he sees it.
+function believed(state, f, ai, level) {
+  const o = opponentOf(state, f), all = doublesOf(state, o.idx);
+  if (!all.length) ai.fooled = null;
+  else if (ai.fooled === null) ai.fooled = chance(state, level.fooledPct) ? pick(state, all).dx : 0;
+  const d = ai.fooled && all.find(({ dx }) => dx === ai.fooled), x = d && doubleX(state, d);
+  return d && (x - f.x) * f.facing > 0 ? { ...o, x } : o;
+}
+
 const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
 const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
 const isOpen = (f) => f.action === 'attack' && !!getMove(f).open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
@@ -104,9 +115,9 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null };
   const ai = f.ai, plan = PLANS[f.charId];
-  const o = opponentOf(state, f);
+  const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
 
   // 0. taken by a throw: one roll, and out with the same two buttons

@@ -196,7 +196,7 @@ export function drawNail(ctx, { sx, sy }, k, angle) {
 }
 
 const made = new Map();
-const picture = (key, make) => { if (!made.has(key)) made.set(key, make()); return made.get(key); };
+export const picture = (key, make) => { if (!made.has(key)) made.set(key, make()); return made.get(key); };
 const parcel = (color) => picture(color, () => canvas(S + 2 * EDGE, S + 2 * EDGE, (g) => paintParcel(g, color)));
 const fish = () => picture('fish', () => canvas(FISH.w, FISH.h, paintFish));
 
@@ -211,7 +211,7 @@ export function drawParcel(ctx, view, { x, y, w, h, color, angle = 0 }) {
 
 // A fish in the box w x h at (x, y), a little larger than it; it swims: a wave runs down the body.
 const SLICES = 15;
-function drawFish(ctx, view, { x, y, w, h, dir, tick }) {
+export function drawFish(ctx, view, { x, y, w, h, dir, tick }) {
   const c = worldToScreen(view, x, y + h / 2), k = (1.5 * w * view.scale) / FISH.w, img = fish(), sw = FISH.w / SLICES;
   ctx.save();
   ctx.translate(c.sx, c.sy); ctx.scale(dir * k, k);

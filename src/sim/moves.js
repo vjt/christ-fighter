@@ -75,13 +75,11 @@ export function startMove(state, f, moveId, stance = 'stand') {
   state.events.push({ type: 'swing', idx: f.idx, move: moveId });
 }
 
-// The special the pending press selects: back selects the up special for who has none of his own there, a
-// direction with no move falls back to neutral. null if it cannot start now.
+// The special the pending press selects: a direction with no move falls back to neutral. null if it cannot start now.
 function specialMoveId(state, f) {
   const sp = getChar(f.charId).commands.special;
   const side = { [f.facing === 1 ? 'r' : 'l']: 'f', [f.facing === 1 ? 'l' : 'r']: 'b' }[f.buf.sdir] || f.buf.sdir;
-  const dir = side === 'b' && !sp.b ? 'u' : side;
-  const id = sp[dir] || sp.n;
+  const id = sp[side] || sp.n;
   const m = getChar(f.charId).moves[id];
   if (m.projectile && hasLiveProjectile(state, f.idx)) return null; // one projectile at a time
   return id;

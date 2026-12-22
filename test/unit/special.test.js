@@ -59,13 +59,6 @@ test('camino cannot be hit early', () => {
   assert.equal(f0.hp, HP(s, 0));
 });
 
-test('back is the up special, for who has none of his own there', () => {
-  let s = place(newFight({ chars: ['gesu', 'babbo'] }), 300, 700);
-  tap(s, IN.SPECIAL | IN.SW_LEFT); assert.equal(s.fighters[0].moveId, 'ascensione');
-  s = place(newFight({ chars: ['gesu', 'babbo'] }), 300, 700);
-  tap(s, IN.SPECIAL | IN.LEFT); assert.equal(s.fighters[0].moveId, 'ascensione');
-});
-
 test('a direction without a move falls back to neutral', () => {
   const s = place(newFight(), 300, 700);
   tap(s, IN.SPECIAL | IN.DOWN);

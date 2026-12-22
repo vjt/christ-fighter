@@ -1,4 +1,5 @@
 import { EYE as HIGH } from '../../camera.js';
+import { PALE } from '../../skin-cutout.js';
 import { WALL } from '../../stage.js';
 import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
@@ -7,8 +8,8 @@ import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
 import { createSprings } from './springs.js';
 import { createThings } from './things.js';
 import {
-  cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
-  SpotLight, Vector3, WebGLRenderer,
+  cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, Group, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
+  SkinnedMesh, SpotLight, Vector3, WebGLRenderer,
 } from '../../../vendor/three.js';
 
 // The two who fight in 3D, on a transparent picture, lit by the lanterns. One unit is a metre, a hundred of the game; the
@@ -34,7 +35,7 @@ const depth = (y) => FAR - FAR / (1 - y / EYE);
 // `clothes`: his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads: there he takes the
 // colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay. In the same way it is of gold after a Trasfigurazione.
 // `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.
-const FLASH = 0.4, GILT = 0xffc53a;
+const FLASH = 0.4, GILT = 0xffc53a, PALED = 0.42, BEHIND = -0.3; // the doubles: how much of their colour, and metres behind the plane
 // What he wears, for skinOf: `wear(gold)` changes it.
 function clothesOf({ own, other }, second) {
   const usual = new Color(own), dyeOf = (c) => new Color(c).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b)), his = dyeOf(other), gold = dyeOf(GILT), dye = { value: his }, worn = { value: 0 };
@@ -118,16 +119,28 @@ export function createScene(canvas) {
     });
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet);
     const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
-    scene.add(puppet.root); const things = createThings(scene, puppet);
+    scene.add(puppet.root); const things = createThings(scene, puppet), copies = [];
+    // One more of him, `x` metres from him: the same mesh on the same bones, without shadows. Each is made when it is first needed.
+    const copy = () => {
+      const all = new Group(), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } };
+      m.traverse((o) => {
+        if (!o.isSkinnedMesh) return;
+        const c = new SkinnedMesh(o.geometry, skinOf(o.material, clothes, pale)); c.bindMode = 'detached'; c.bind(o.skeleton, o.bindMatrix); // the bones say where it is on the stage, and from there its own place moves it
+        c.matrixAutoUpdate = false; c.matrix.copy(o.bindMatrix); c.frustumCulled = false; own.push(c.material); all.add(c);
+      });
+      scene.add(all); return all;
+    };
     return {
-      puppet, springs, things, away: false, reach: { near: near * tall, far: far * tall },
+      puppet, springs, things, copies, away: false,
+      double(xs) { while (copies.length < xs.length) copies.push(copy()); copies.forEach((c, i) => { c.visible = i < xs.length; if (c.visible) c.position.set(xs[i], 0, BEHIND); }); },
+      reach: { near: near * tall, far: far * tall },
       // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel, or gone, has none of it, and is not there.
       dress(one, segs, way) {
         this.away = !!one.box || one.gone; if (this.away) { things.hide(); return; }
         clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },
-      leave() { scene.remove(puppet.root); things.leave(); for (const x of own) x.dispose(); },
+      leave() { scene.remove(puppet.root, ...copies); things.leave(); for (const x of own) x.dispose(); },
     };
   }
   // What is on the stage: all the triangles, and what the models take, mesh and pictures, once each.
@@ -169,6 +182,8 @@ export function createScene(canvas) {
       for (let n = 0; n < ticks; n++) springs.tick();
       cast[i].dress(one, segs, way);
     },
+    // The doubles of those on the stage (castDoubles), after they have taken their poses.
+    double(all) { cast.forEach((a, i) => a.double(all.filter(({ of }) => of === i).map(({ f }) => f.x / M - a.puppet.root.position.x))); },
     // the pictures, the mesh, the shadow and the surface it draws on, four samples a pixel: counted, not measured
     get memory() { return bytes + (shades ? lit * MAP * MAP * 4 : 0) + wide * high * (4 + 4 * 8); },
     // Off: the light goes through him, his own shadow is neither made nor read; the page puts the flat one of the game under him.

@@ -73,6 +73,10 @@ function gilded(coat, back) {
   return cv;
 }
 
+// A double: his colours as they are in the night, without the lantern.
+export const PALE = '#8fa9d6'; const PALED = 0.42;
+export function paint(id, alt) { const art = loaded.get(id); if (art?.ready) tinted(art.coats[alt ? 1 : 0], PALE, PALED); }
+
 // Starts loading the pictures of the characters in `flashes`, which gives the colour of the hits of each. The copies are
 // made on load, not on the first hit of a match. The second colour is worn against one's double, so only his hits land on it.
 export function loadArt(flashes) {
@@ -105,14 +109,15 @@ export const artReady = () => [...loaded.values()].every((a) => a.ready);
 // `scale` is the fighter's size against the rig (stats.h / 200), `turn` that of the shoulders in the pose,
 // `swing` how far each loose piece is from its rest, `flash` a colour or null, `lamp` where the lantern is on the
 // screen, or null for no light, `alt`: in his second colour, `held`: draws what is in the near hand, behind the fist,
-// `gold`: he is all of gold, `glow`: he is on his way to it, `shows`: which of the bones to draw, if not all.
-export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, held = null, shows = () => true }) {
+// `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
+export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
   const atlas = ATLAS[char.id], art = loaded.get(char.id), coat = art.coats[alt ? 1 : 0];
   const byId = Object.fromEntries(segs.map((s) => [s.id, s]));
   const loose = Object.entries(atlas.loose);
   if (glow > 0) { gilded(coat, false); gilded(coat, true); }
   const draw = (pc, seg, bone, across) => {
-    const src = flash ? tinted(coat, flash, FLASH_ALPHA)
+    const src = pale ? tinted(coat, PALE, PALED)
+      : flash ? tinted(coat, flash, FLASH_ALPHA)
       : gold ? gilded(coat, isBack(bone))
       : isBack(bone) ? tinted(coat, ...BACK_TINT) : coat.img;
     ctx.save();

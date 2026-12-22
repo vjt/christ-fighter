@@ -8,12 +8,12 @@ export default {
            jumpSquat: 3, w: 56, h: 200, crouchH: 130 },
   carisma: { id: 'resurrezione', label: 'Resurrezione', params: {} },
   canFinish: false,
-  ai: { flurry: 'L' },
+  ai: { far: ['n', 'n', 'b'], flurry: 'L' },
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
     air:     { light: 'jL', heavy: 'jH' },
-    special: { n: 'pesce', f: 'acque', u: 'ascensione' },
+    special: { n: 'pesce', f: 'acque', u: 'ascensione', b: 'moltiplica' },
     super:   'cacciata',
   },
   moves: {
@@ -85,6 +85,8 @@ export default {
              hitstun: 20, blockstun: 16, hitstop: 10, push: 8, guard: 'mid',
              hitbox: { x: 56, y: 90, w: 80, h: 80 }, advance: 12, projInvuln: true,
              cancel: ['super'], pose: 'glide' },
+    // of loaves, fishes and himself: two more, and nobody knows which one is true but for the light over his head
+    moltiplica: { kind: 'special', startup: 12, active: 2, recovery: 14, guard: 'mid', hitbox: null, doubles: { apart: 105, life: 300 }, cancel: [], pose: 'heave' },
     ascensione: { kind: 'special', startup: 4, active: 12, recovery: 0, damage: 110, chip: 10,
                   knockdown: true, blockstun: 16, hitstop: 10, push: 8, guard: 'mid',
                   hitbox: { x: 40, y: 120, w: 64, h: 110 }, rise: 16, landRecovery: 12, invuln: [0, 6],
