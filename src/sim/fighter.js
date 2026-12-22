@@ -2,7 +2,7 @@ import { IN, RULES } from './constants.js';
 import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
-import { becomesThrow, bothQuick, getMove, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
+import { becomesPair, getMove, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export function isActionable(f) {
   return f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
@@ -46,12 +46,12 @@ export function updateBreakers(state) {
 export function letGo(state) {
   for (const f of state.fighters) {
     become(f, 'idle', { vx: RULES.LET_GO * (Math.sign(f.x - opponentOf(state, f).x) || -f.facing) });
-    f.buf.light = 0; f.buf.lowLight = 0;
+    spendPair(f, 'throw');
   }
   state.events.push({ type: 'letGo' });
 }
 export const takenOf = (state) => state.fighters.find((f) => f.action === 'held' && !f.moveId);
-export function updateHold(state) { const f = takenOf(state); if (f && bothQuick(f)) letGo(state); }
+export function updateHold(state) { const f = takenOf(state); if (f && pairPressed(f, 'throw')) letGo(state); }
 
 export const BUFS = ['light', 'heavy', 'lowLight', 'lowHeavy', 'special', 'super'];
 
@@ -98,7 +98,7 @@ function act(state, f) {
   if (f.action === 'attack') {
     const m = getMove(f);
     const active = m.active || 0;
-    if (becomesThrow(state, f, m)) return;
+    if (becomesPair(state, f, m)) return;
     if (m.advance && f.actionTick >= m.startup && f.actionTick < m.startup + active) {
       f.x += f.facing * m.advance;
     }

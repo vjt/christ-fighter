@@ -41,6 +41,12 @@ for (const id of ROSTER_ORDER) {
     for (const [gap, n] of [[38, 1], [42, 0]]) assert.equal(thrown(play(close([id, 'gesu'], gap), 60, at(0, BOTH), () => IN.DOWN)), n, `${gap}`);
   });
 }
+test('a special that came with a quick button, by a motion of the stick, gives way to the throw as the blow of that button does; not one that was there before the two', () => {
+  for (const id of ROSTER_ORDER) for (const [a, b] of [[IN.LIGHT, IN.LOW_LIGHT], [IN.LOW_LIGHT, IN.LIGHT]]) for (const swipe of [0, IN.SW_UP, IN.SW_LEFT, IN.SW_RIGHT]) {
+    for (const gap of [1, 2, 3, 4]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.SPECIAL | swipe | a : 0) | (i === gap ? b : 0)); assert.equal(thrown(r), gap <= RULES.THROW_WINDOW ? 1 : 0, `${id}, ${swipe}, ${gap}: ${r.moves}`); }
+    for (const [t, u] of [[1, 1], [1, 2], [2, 4]]) { const r = play(close([id, 'babbo']), 12, (i) => (i === 0 ? IN.SPECIAL | swipe : 0) | (i === t ? a : 0) | (i === u ? b : 0)); assert.ok(!r.moves.includes('throw'), `${id}, ${swipe}, ${t} and ${u}: ${r.moves}`); }
+  }
+});
 test('a quick blow alone is as quick as ever', () => {
   const s = close(['babbo', 'gesu']), r = play(s, 30, at(0, IN.LIGHT)); assert.deepEqual(r.hits.map((e) => e.move), [getChar('babbo').commands.stand.light]);
 });

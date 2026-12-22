@@ -1,7 +1,7 @@
 import { getChar } from '../data/roster.js';
 import { RULES } from './constants.js';
 import { worldBox, hurtbox, overlap } from './boxes.js';
-import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles } from './moves.js';
+import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
 import { setStatus } from './status.js';
@@ -156,7 +156,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 function take(state, att, def) {
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
   become(def, 'held', { vx: 0 });
-  def.buf.light = 0; def.buf.lowLight = 0; state.events.push({ type: 'held', idx: def.idx });
+  spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.
 function throwHim(state, def) {

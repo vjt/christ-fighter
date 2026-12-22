@@ -8,6 +8,8 @@ import { specialDir } from './moves.js';
 import { callCarisma } from './carismi/index.js';
 import { updateRoundFlow, checkRoundEnd } from './round.js';
 
+const BUTTONS = Object.entries({ light: IN.LIGHT, heavy: IN.HEAVY, lowLight: IN.LOW_LIGHT, lowHeavy: IN.LOW_HEAVY, special: IN.SPECIAL, super: IN.SUPER }); // as `buf` calls them
+
 function cleanInput(bits) {
   if ((bits & (IN.LEFT | IN.RIGHT)) === (IN.LEFT | IN.RIGHT)) bits &= ~(IN.LEFT | IN.RIGHT);
   if ((bits & (IN.UP | IN.DOWN)) === (IN.UP | IN.DOWN)) bits &= ~(IN.UP | IN.DOWN);
@@ -21,12 +23,8 @@ export function step(state, inputs) {
     const bits = cleanInput(inputs[i] | 0);
     const f = state.fighters[i];
     f.held = bits & IN_DIRS;
-    if (bits & IN.LIGHT) { f.buf.light = RULES.BUFFER_TICKS; f.buf.lightAt = state.tick; }
-    if (bits & IN.HEAVY) f.buf.heavy = RULES.BUFFER_TICKS;
-    if (bits & IN.LOW_LIGHT) { f.buf.lowLight = RULES.BUFFER_TICKS; f.buf.lowLightAt = state.tick; }
-    if (bits & IN.LOW_HEAVY) f.buf.lowHeavy = RULES.BUFFER_TICKS;
-    if (bits & IN.SPECIAL) { f.buf.special = RULES.BUFFER_TICKS; f.buf.sdir = specialDir(bits); }
-    if (bits & IN.SUPER) f.buf.super = RULES.BUFFER_TICKS;
+    for (const [name, bit] of BUTTONS) if (bits & bit) { f.buf[name] = RULES.BUFFER_TICKS; if (`${name}At` in f.buf) f.buf[`${name}At`] = state.tick; }
+    if (bits & IN.SPECIAL) f.buf.sdir = specialDir(bits);
   }
   state.tick += 1;
   state.phaseTicks += 1;

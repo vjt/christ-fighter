@@ -104,21 +104,34 @@ export function trySpecial(state, f) {
   return true;
 }
 
-// The two quick buttons pressed together: no more than THROW_WINDOW ticks from one to the other. `lightAt` and `lowLightAt` are the ticks of the match they were pressed at: the
-// buffers would not do, they stand still in a hitstop, and two presses far apart would look like one.
-const together = ({ buf }) => Math.abs(buf.lightAt - buf.lowLightAt) <= RULES.THROW_WINDOW;
-export const bothQuick = (f) => f.buf.light > 0 && f.buf.lowLight > 0 && together(f);
-export function startThrow(state, f) {
-  f.buf.light = 0; f.buf.lowLight = 0;
-  startMove(state, f, 'throw', 'stand');
+// The command of each button on the ground, by its name in `buf`.
+const SLOTS = { light: 'light', heavy: 'heavy', lowLight: 'kickLight', lowHeavy: 'kickHeavy' };
+// Two buttons pressed together are a move of their own, by its id: no more than `window` ticks from one to the other. For each of them `buf` has the tick of the match it was pressed at
+// (`lightAt`): the buffers would not do, they stand still in a hitstop, and two presses far apart would look like one.
+const PAIRS = { throw: { buttons: ['light', 'lowLight'], window: RULES.THROW_WINDOW } };
+const together = ({ buf }, { buttons: [a, b], window }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= window;
+export const pairPressed = (f, id) => PAIRS[id].buttons.every((b) => f.buf[b] > 0) && together(f, PAIRS[id]);
+export function spendPair(f, id) { for (const b of PAIRS[id].buttons) f.buf[b] = 0; }
+function startPair(state, f, id) {
+  spendPair(f, id);
+  startMove(state, f, id, 'stand');
   return true;
 }
+// Whether that button began what he is doing: a blow of its own, or a special it was pressed for, by a motion of the stick. It is not spent by that one, and counts down with it.
+function begunBy(f, move, button) {
+  const { stand, crouch } = getChar(f.charId).commands;
+  if (move.kind === 'normal') return [stand, crouch].some((c) => c[SLOTS[button]] === f.moveId);
+  return move.kind === 'special' && f.buf[button] > 0 && f.buf[button] <= RULES.BUFFER_TICKS - f.actionTick;
+}
 // The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes within the window, and the blow has touched nobody,
-// that blow becomes the throw.
-export function becomesThrow(state, f, move) {
-  if (move.kind !== 'normal' || move.air || f.moveConnect !== null || !together(f)) return false;
-  const { stand, crouch } = getChar(f.charId).commands, punch = [stand.light, crouch.light].includes(f.moveId), kick = [stand.kickLight, crouch.kickLight].includes(f.moveId);
-  return ((punch && f.buf.lowLight > 0) || (kick && f.buf.light > 0)) && startThrow(state, f);
+// that blow becomes the move of the two.
+export function becomesPair(state, f, move) {
+  if (move.air || f.moveConnect !== null) return false;
+  for (const [id, pair] of Object.entries(PAIRS)) {
+    const [a, b] = pair.buttons;
+    if (together(f, pair) && ((f.buf[b] > 0 && begunBy(f, move, a)) || (f.buf[a] > 0 && begunBy(f, move, b)))) return startPair(state, f, id);
+  }
+  return false;
 }
 
 // Pending presses, in priority order. Only the commands that exist are wired; an unwired
@@ -131,7 +144,7 @@ export function tryCommands(state, f) {
     stance = 'air';
   } else {
     if (trySuper(state, f) || trySpecial(state, f)) return true;
-    if (bothQuick(f)) return startThrow(state, f);
+    for (const id of Object.keys(PAIRS)) if (pairPressed(f, id)) return startPair(state, f, id);
     stance = (f.held & IN.DOWN) ? 'crouch' : 'stand';
   }
   // The high buttons are the arms, the low buttons the legs; DOWN (the stance) is what crouches.
