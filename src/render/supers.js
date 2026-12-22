@@ -87,9 +87,9 @@ function tormenta(ctx, t, tick) {
 }
 
 // --- La Cacciata dal Tempio: the whip of cords, a table of the money changers turned over, and its coins in the air -----------------------
-const WHIP = { x: 34, up: 128, long: 90, back: 1.1, lash: 9, lasts: 26 }; // his hand, ahead and up; units of cord; radians: half of how far back over his shoulder it goes; ticks of one lash; ticks he lashes for
-const TABLE = { x: 70, up: 10, vx: 6, vy: 15, fall: 0.55, turn: 0.3, flies: 27, early: 5 }; // beside what he moves by himself; it is in the air already when the box opens
-const COINS = 9, PURSE = { x: 50, up: 110, every: 2.5, flies: 16, early: 4 }, TEMPLE = 32;
+const WHIP = { x: 34, up: 128, long: 90, back: 1.1, lash: 9, lasts: 26, thick: 6 }; // his hand, ahead and up; units of cord; radians: half of how far back over his shoulder it goes; ticks of one lash; ticks he lashes for
+const TABLE = { x: 70, up: 10, vx: 6, vy: 15, fall: 0.55, turn: 0.3, flies: 27, early: 5, size: 1.5 }; // beside what he moves by himself; it is in the air already when the box opens
+const COINS = 9, PURSE = { x: 50, up: 110, every: 2.5, flies: 16, early: 4, size: 1.6 }, CRACK = 2, TEMPLE = 32; // how big the coins and the crack are drawn
 function paintTable(g) {
   g.fillStyle = '#f2c94c'; dot(g, 30, 41, 4); dot(g, 39, 41, 4); dot(g, 34.5, 47, 4); // what is on it
   g.strokeStyle = '#6b4320'; line(g, 6, 16, 30, 11, 5); line(g, 6, 64, 30, 69, 5); line(g, 3, 14, 17, 66, 17);
@@ -102,23 +102,23 @@ function paintBit(g, col) { // a coin seen flat, the same on its edge, the crack
 }
 let table = null, bits = null;
 function cacciata(ctx, t, tick) {
-  table ??= sheetOf(80, 56, 1, 1, paintTable).img; bits ??= sheetOf(32, 32, 3, 1, paintBit);
+  table ??= sheetOf(80, 56, 1, 1, paintTable, { px: PX * TABLE.size }).img; bits ??= sheetOf(32, 32, 3, 1, paintBit, { px: PX * CRACK });
   ctx.globalAlpha = part((TEMPLE - t) / 6);
   const flown = t + TABLE.early;
   if (flown < TABLE.flies) { // it turns in the air: the one thing here that is not put as it is
-    ctx.save(); ctx.translate(TABLE.x + TABLE.vx * flown, -TABLE.up - TABLE.vy * flown + TABLE.fall * flown * flown - 28); ctx.rotate(TABLE.turn * flown); ctx.drawImage(table, -40, -28, 80, 56); ctx.restore();
+    ctx.save(); ctx.translate(TABLE.x + TABLE.vx * flown, -TABLE.up - TABLE.vy * flown + TABLE.fall * flown * flown - 28); ctx.rotate(TABLE.turn * flown); ctx.drawImage(table, -40 * TABLE.size, -28 * TABLE.size, 80 * TABLE.size, 56 * TABLE.size); ctx.restore();
   }
   for (let i = 0; i < COINS; i++) {
     const a = t + PURSE.early - PURSE.every * i;
-    if (a >= 0 && a < PURSE.flies) put(ctx, bits, ((tick + i) >> 1) & 1, 0, PURSE.x + (3 + 7 * noise(i)) * a, PURSE.up - 16 + (7 + 6 * noise(i + 20)) * a - 0.55 * a * a);
+    if (a >= 0 && a < PURSE.flies) put(ctx, bits, ((tick + i) >> 1) & 1, 0, PURSE.x + (3 + 7 * noise(i)) * a, PURSE.up - 16 * PURSE.size + (7 + 6 * noise(i + 20)) * a - 0.55 * a * a, PURSE.size);
   }
   if (t < 0 || t >= WHIP.lasts) return;
   // a lash: straight ahead when the box opens, back over his shoulder, and ahead again; the middle of the cord is late on its end
   const turn = (2 * Math.PI) / WHIP.lash, now = WHIP.back * (Math.cos(turn * t) - 1), was = WHIP.back * (Math.cos(turn * (t - 2.2)) - 1);
   const x = WHIP.x + WHIP.long * Math.cos(now), y = -WHIP.up + WHIP.long * Math.sin(now);
   ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(WHIP.x, -WHIP.up); ctx.quadraticCurveTo(WHIP.x + 0.55 * WHIP.long * Math.cos(was), -WHIP.up + 0.55 * WHIP.long * Math.sin(was), x, y);
-  ctx.strokeStyle = '#1c120a'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#e2c488'; ctx.lineWidth = 3.5; ctx.stroke();
-  if (Math.cos(turn * t) > 0.7) put(ctx, bits, 2, 0, x, -y - 16); // it cracks where it is straight
+  ctx.strokeStyle = '#1c120a'; ctx.lineWidth = WHIP.thick + 4; ctx.stroke(); ctx.strokeStyle = '#e2c488'; ctx.lineWidth = WHIP.thick; ctx.stroke();
+  if (Math.cos(turn * t) > 0.7) put(ctx, bits, 2, 0, x, -y - 16 * CRACK, CRACK); // it cracks where it is straight
 }
 
 // --- La Bottega: all the tools of the workshop come down on the box ----------------------------------------------------------------------
@@ -154,7 +154,7 @@ function bottega(ctx, t) {
 // --- L'Ih-Oh: he runs and brays; the bray goes before him, the dust stays behind ----------------------------------------------------------
 let puff = null, bray = null;
 function paintPuff(g) { const soft = g.createRadialGradient(32, 32, 2, 32, 32, 30); soft.addColorStop(0, 'rgba(216, 194, 156, 0.95)'); soft.addColorStop(1, 'rgba(216, 194, 156, 0)'); g.fillStyle = soft; g.fillRect(0, 0, 64, 64); }
-function paintBray(g) { g.strokeStyle = '#fff3b0'; g.lineWidth = 7; g.beginPath(); g.arc(-60, 70, 96, -0.62, 0.62); g.stroke(); } // one wave of it: an arc, open behind
+function paintBray(g) { g.strokeStyle = '#fff3b0'; g.lineWidth = 10; g.beginPath(); g.arc(-62, 70, 96, -0.6, 0.6); g.stroke(); } // one wave of it: an arc, open behind
 const WAVES = 3, PITCH = 12, MOUTH = { x: 30, up: 110, far: 110 }; // of the bray: how many; ticks one takes to go; where they start, ahead of him and up, and how far they get: his box is 10 to 130 ahead, 40 to 180 up
 const TRAIL = 2, HANGS = 14, DUSTY = 34; // dust: a puff every two ticks he runs for; ticks it hangs; ticks from when the box opens to the end
 function ihoh(ctx, t, tick, f, move) {
@@ -184,17 +184,17 @@ function paintClod(g, kind) { // three of them, the last with grass on it
   g.fillStyle = '#80593a'; g.beginPath(); g.moveTo(at[2], at[3]); g.lineTo(at[4], at[5]); g.lineTo(12, 11); g.fill(); // where the light is on it
   if (kind === 2) { g.strokeStyle = '#5c9a46'; line(g, 1.6, 9, 16, 7, 22); line(g, 1.6, 12, 17, 13, 23); line(g, 1.6, 15, 16, 18, 21); }
 }
-const HEAPS = 36, FLY = { every: 1.5, lasts: 12, most: 20 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
+const HEAPS = 36, HEAP = 2, FLY = { every: 1.5, lasts: 12, most: 20, size: 1.4 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
 function aratura(ctx, t, tick, f, move, back) {
-  clods ??= sheetOf(24, 24, 3, 1, paintClod); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
+  clods ??= sheetOf(24, 24, 3, 1, paintClod, { px: PX * HEAP }); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
   const ran = Math.min(t, move.active);
   ctx.globalAlpha = part((move.active + move.recovery - t) / 10); // it closes when he has done
-  ctx.fillStyle = '#1d120a'; ctx.fillRect(back, 3, 20 - back, 7); // the furrow, in front of the line they stand on
-  for (let x = back + HEAPS / 2, i = 0; x < 10; x += HEAPS, i++) put(ctx, clods, i % 3, 0, x, -6 - 3 * noise(i), 1.5);
+  ctx.fillStyle = '#1d120a'; ctx.fillRect(back, 4, 20 - back, 10); // the furrow, in front of the line they stand on
+  for (let x = back + HEAPS / 2, i = 0; x < 10; x += HEAPS, i++) put(ctx, clods, i % 3, 0, x, -8 - 3 * noise(i), HEAP);
   for (let n = 0; n < FLY.most; n++) { // thrown up and back from his hooves, where he was then
     const born = FLY.every * n, a = t - born, vy = 9 + 7 * noise(n + 7);
     if (born > move.active || a < 0 || a >= FLY.lasts) continue;
-    put(ctx, clods, n % 3, 0, 24 - move.advance * (ran - born) - (1 + 5 * noise(n)) * a, vy * a * (1 - a / FLY.lasts));
+    put(ctx, clods, n % 3, 0, 24 - move.advance * (ran - born) - (1 + 5 * noise(n)) * a, vy * a * (1 - a / FLY.lasts), FLY.size);
   }
   if (t >= move.active) return;
   ctx.globalAlpha = 0.6;
@@ -204,9 +204,11 @@ function aratura(ctx, t, tick, f, move, back) {
 // --- Il Peccato: the coils close on the box, the apple comes down in the middle of it; who is hit has bitten it ------------------------------
 let coil = null, apple = null, venom = null;
 function paintCoil(g) { // one turn of the serpent
-  g.strokeStyle = '#2f9a4d'; g.lineWidth = 15; g.beginPath(); g.ellipse(40, 50, 28, 38, 0, 0, 2 * Math.PI); g.stroke();
-  g.strokeStyle = '#b9f09a'; g.lineWidth = 4; g.beginPath(); g.ellipse(40, 50, 24, 34, 0, 0.3, 2.6); g.stroke(); // its belly, inside
-  g.fillStyle = '#1f6b34'; for (let i = 0; i < 10; i++) dot(g, 40 + 31 * Math.cos(i * 0.628 + 0.2), 50 + 41 * Math.sin(i * 0.628 + 0.2), 2.4); // the scales of its back
+  const lean = -0.3; // it leans, as a turn of a spring does
+  g.translate(40, 50); g.rotate(lean);
+  g.strokeStyle = '#2f9a4d'; g.lineWidth = 20; g.beginPath(); g.ellipse(0, 0, 20, 36, 0, 0, 2 * Math.PI); g.stroke();
+  g.strokeStyle = '#c4f2a6'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, 13, 29, 0, 0, 2 * Math.PI); g.stroke(); // its belly, inside
+  g.fillStyle = '#1b5e2e'; for (let i = 0; i < 12; i++) dot(g, 25 * Math.cos(i * 0.5236 + 0.2), 41 * Math.sin(i * 0.5236 + 0.2), 3); // the scales of its back
 }
 function paintApple(g, bitten) {
   g.strokeStyle = '#5b3a1c'; line(g, 3, 28, 40, 31, 53);
@@ -218,14 +220,14 @@ function paintApple(g, bitten) {
   g.globalCompositeOperation = 'destination-out'; dot(g, 55, 27, 11);
 }
 function paintVenom(g) { g.fillStyle = '#6dff8f'; dot(g, 6, 6, 4.2); g.fillStyle = '#eaffef'; dot(g, 4.8, 7.4, 1.3); }
-const COILS = 3, TURN = 3, EDEN = { x: 125, up: 118, fall: 26, size: 1.3 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens: 20 to 230 ahead of her; the apple: where it stops, units a tick it falls; ticks to the end
+const COILS = 4, TURN = 2, FIRST_COIL = 48, COIL_GAP = 52, EDEN = { x: 125, up: 118, fall: 26, size: 1.3 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens: 20 to 230 ahead of her; the apple: where it stops, units a tick it falls; ticks to the end
 function peccato(ctx, t, tick, f) {
   coil ??= sheetOf(80, 100, 1, 1, paintCoil); apple ??= sheetOf(56, 60, 2, 1, paintApple, { px: PX * EDEN.size }); venom ??= sheetOf(12, 12, 1, 1, paintVenom);
   const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
   ctx.globalAlpha = much;
   for (let i = 0; i < COILS; i++) {
     const size = part((t + TURN * (COILS - i)) / TURN);
-    if (size > 0) put(ctx, coil, 0, 0, 55 + 65 * i, 20 + 50 * (1 - size) + 5 * Math.sin(tick * 0.3 + 2 * i), size);
+    if (size > 0) put(ctx, coil, 0, 0, FIRST_COIL + COIL_GAP * i, 20 + 50 * (1 - size) + 5 * Math.sin(tick * 0.3 + 2 * i), size);
   }
   put(ctx, apple, f.moveConnect === 'hit' ? 1 : 0, 0, EDEN.x, up, EDEN.size);
   if (f.moveConnect !== 'hit') return;

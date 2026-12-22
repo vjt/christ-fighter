@@ -75,7 +75,7 @@ test('Tormenta di Renne: from the other side it is the same, mirrored', () => {
 test('Cacciata dal Tempio: when the box opens the whip is straight ahead and cracks, the table and the first coins are in the air', () => {
   const seen = watch(['gesu', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), cord = open.said.find(([k]) => k === 'quadraticCurveTo');
   assert.ok(open.hit); assert.deepEqual(cord.slice(3), [34 + 90, -128], 'its end: 90 units from his hand');
-  assert.deepEqual(open.drawn.filter((d) => d.col === 2).map((d) => [d.x, d.up + 16]), [[124, 128]], 'the crack, on its end');
+  assert.deepEqual(open.drawn.filter((d) => d.col === 2).map((d) => [d.x, d.up + d.wide / 2]), [[124, 128]], 'the crack, on its end');
   assert.equal(open.drawn.filter((d) => d.col < 2).length, 2, 'coins');
   const table = open.said.find(([k]) => k === 'translate'); assert.ok(table[1] > 70 && -table[2] > 60, `the table: ${table}`);
   assert.equal(seen.find((x) => x.calls > 0).t, -5, 'the table goes up as soon as the game moves again');
@@ -107,9 +107,9 @@ test('Ih-Oh: the bray goes before him and does not stop for the blow, the dust s
 
 test('Aratura: the furrow is open from where he began to where he is, also when a wall stops him, with its heaps where they were', () => {
   for (const at of [[380, 560], [1300, 1450]]) {
-    const seen = watch(['bue', 'babbo'], at), run = seen.filter((x) => x.calls > 0), heaps = (x) => x.drawn.filter((d) => d.wide === 36).map((d) => d.x + x.x);
+    const seen = watch(['bue', 'babbo'], at), run = seen.filter((x) => x.calls > 0), heaps = (x) => x.drawn.filter((d) => d.wide === 48).map((d) => d.x + x.x);
     assert.equal(run[0].t, 0); assert.equal(run.at(-1).t, 59, 'as long as the move');
-    for (const x of run) assert.deepEqual(x.rects[0], [at[0] - x.x, 3, 20 - (at[0] - x.x), 7], `tick ${x.t}`);
+    for (const x of run) assert.deepEqual(x.rects[0], [at[0] - x.x, 4, 20 - (at[0] - x.x), 10], `tick ${x.t}`);
     const far = Math.max(...run.map((x) => x.x)) - at[0]; assert.ok(at[0] > 1000 ? far < 250 : far > 300, `he has gone ${far}, of the 360 of his ticks`);
     for (const x of run) assert.deepEqual(heaps(x), heaps(x).map((_, i) => at[0] + 18 + 36 * i), `tick ${x.t}`);
     assert.equal(heaps(run.at(-1)).length, Math.ceil((run.at(-1).x - at[0] - 8) / 36));
@@ -117,7 +117,7 @@ test('Aratura: the furrow is open from where he began to where he is, also when 
 });
 
 test('Aratura: the clods fly up and back from his hooves and come down, eight at most', () => {
-  const seen = watch(['bue', 'babbo'], [380, 560]), clods = (x) => x.drawn.filter((d) => d.wide === 24);
+  const seen = watch(['bue', 'babbo'], [380, 560]), clods = (x) => x.drawn.filter((d) => d.wide === 24 * 1.4);
   assert.ok(seen.every((x) => clods(x).length <= 8 && clods(x).every((d) => d.up >= 0)));
   const one = seen.filter((x) => x.stop === 0 && x.t >= 0 && x.t < 12).map((x) => clods(x)[0]); // the first of them, born as the box opens
   assert.equal(one.length, 12); assert.deepEqual([one[0].x, one[0].up], [24, 0]); assert.ok(one.every((d, i) => !i || d.x < one[i - 1].x), 'back');
@@ -125,15 +125,15 @@ test('Aratura: the clods fly up and back from his hooves and come down, eight at
   assert.equal(clods(seen.find((x) => x.t === 45)).length, 0, 'none when he has stopped');
 });
 
-test('Peccato: the three coils are closed on the box when it opens, and the apple is bitten only if it hits', () => {
+test('Peccato: the four coils are closed on the box when it opens, and the apple is bitten only if it hits', () => {
   const seen = watch(['madonna', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), coils = (x) => x.drawn.filter((d) => d.sheet === open.drawn[0].sheet), apple = (x) => x.drawn.find((d) => d.x === 125 && d.wide === 56 * 1.3);
-  assert.ok(open.hit); assert.deepEqual(coils(open).map((d) => [d.x, d.wide]), [[55, 80], [120, 80], [185, 80]], 'her box is from 20 to 230 ahead');
-  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => coils(x).length), [0, 1, 1, 1, 2, 2, 2, 3, 3], 'one after the other');
-  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => [apple(x).up, apple(x).col]), Array.from({ length: 9 }, (_, i) => [118 + 26 * (9 - i), 0]), 'it comes down whole');
-  assert.equal(apple(open).col, 1, 'bitten'); assert.equal(open.drawn.length, 3 + 1 + 6, 'and the venom goes up');
-  const still = seen.filter((x) => x.stop > 0); assert.equal(still.length, 16); assert.notDeepEqual(still[1].drawn.slice(4), still[0].drawn.slice(4), 'also in the stop');
+  assert.ok(open.hit); assert.deepEqual(coils(open).map((d) => [d.x, d.wide]), [[48, 80], [100, 80], [152, 80], [204, 80]], 'her box is from 20 to 230 ahead');
+  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => coils(x).length), [0, 1, 1, 2, 2, 3, 3, 4], 'one after the other');
+  assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => [apple(x).up, apple(x).col]), Array.from({ length: 8 }, (_, i) => [118 + 26 * (8 - i), 0]), 'it comes down whole');
+  assert.equal(apple(open).col, 1, 'bitten'); assert.equal(open.drawn.length, 4 + 1 + 6, 'and the venom goes up');
+  const still = seen.filter((x) => x.stop > 0); assert.equal(still.length, 16); assert.notDeepEqual(still[1].drawn.slice(5), still[0].drawn.slice(5), 'also in the stop');
   const missed = watch(['madonna', 'babbo'], [300, 1000]).filter((x) => x.calls > 0);
-  assert.ok(missed.every((x) => !x.hit && apple(x).col === 0 && x.drawn.length <= 4), 'nobody has bitten'); assert.equal(missed.at(-1).t, 25);
+  assert.ok(missed.every((x) => !x.hit && apple(x).col === 0 && x.drawn.length <= 5), 'nobody has bitten'); assert.equal(missed.at(-1).t, 25);
 });
 
 test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {
