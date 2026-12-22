@@ -1,7 +1,7 @@
 import { IN, IN_DIRS } from '../sim/constants.js';
 
 // The specials with the directions, for keyboard and gamepad: a second way in, beside the special button. A motion ends in a punch or a
-// kick, and in its place goes out the word that the special button or a swipe would send: the match never knows how it was asked for.
+// kick, and with it goes out the word that the special button or a swipe would send: the match never knows how it was asked for.
 // By special, for who tells the player of them: the words are in strings.js.
 export const MOTIONS = { n: ['down', 'forward', 'punch'], f: ['back', 'forward', 'punch'], u: ['down', 'forward', 'kick'], b: ['down', 'back', 'either'] };
 // The tap back of `f` has to be a short one.
@@ -9,7 +9,14 @@ const STEP = 8; // ticks: the longest a direction in between may last, a tap bac
 const PUNCHES = IN.LIGHT | IN.HEAVY, KICKS = IN.LOW_LIGHT | IN.LOW_HEAVY, BUTTONS = PUNCHES | KICKS;
 const both = (dirs, a) => (dirs & a) === a;
 
-// `source`: a keyboard or a pad. `sees()`: 1 or -1, the side the other fighter is on; 0 when no motion is to be read: not in a fight, or in the air.
+// The side the other one is on, for the motions of who plays; 0 when none is to be read: out of the fight, in the air, and while he is held or reels from a blow. There
+// a button is his way out, and with the directions that he had just made in his guard it would go out as a special.
+const HELPLESS = new Set(['held', 'hitstun']);
+export function toward({ phase, fighters: [f, o] }) {
+  return phase === 'fight' && f.y === 0 && !HELPLESS.has(f.action) ? Math.sign(o.x - f.x) || f.facing : 0;
+}
+
+// `source`: a keyboard or a pad. `sees()`: 1 or -1, the side the other fighter is on; 0 when no motion is to be read (`toward`).
 // `wanted()`: whether the player has them on.
 export function withMotions(source, { sees, wanted = () => true }) {
   let now = 0, held = []; // what was held, one after the other: { dirs, from }, the last one now
@@ -58,7 +65,8 @@ export function withMotions(source, { sees, wanted = () => true }) {
       const word = read(button, toward);
       if (!word) return r;
       held = []; // a motion is good for one blow
-      return { held: word.still ? 0 : r.held, pulses: word.pulses }; // with a direction held the neutral one would come out as another
+      // the button goes with it: if the special cannot start, because what he has thrown is still flying, the blow does
+      return { held: word.still ? 0 : r.held, pulses: word.pulses | button }; // with a direction held the neutral one would come out as another
     },
     releaseAll() { held = []; source.releaseAll?.(); },
   };

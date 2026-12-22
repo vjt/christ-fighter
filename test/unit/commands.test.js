@@ -35,7 +35,7 @@ test('the motions that the card tells give the special they stand beside, on bot
   for (const [slot, words] of Object.entries(MOTIONS)) for (const side of [1, -1]) for (const button of { punch: [IN.LIGHT, IN.HEAVY], kick: [IN.LOW_LIGHT, IN.LOW_HEAVY], either: [IN.LIGHT, IN.HEAVY, IN.LOW_LIGHT, IN.LOW_HEAVY] }[words[2]]) {
     const DIR = { down: IN.DOWN, forward: side > 0 ? IN.RIGHT : IN.LEFT, back: side > 0 ? IN.LEFT : IN.RIGHT }, held = [0, DIR[words[0]], DIR[words[0]], DIR[words[1]], DIR[words[1]]]; let i = 0, out;
     const s = withMotions({ poll: () => ({ held: held[i], pulses: ++i === held.length ? button : 0 }) }, { sees: () => side }); for (const _ of held) out = s.poll(0);
-    const swipe = { n: 0, u: IN.SW_UP, f: side > 0 ? IN.SW_RIGHT : IN.SW_LEFT, b: side > 0 ? IN.SW_LEFT : IN.SW_RIGHT }[slot]; assert.equal(out.pulses, IN.SPECIAL | swipe, `${slot}, ${side}`);
+    const swipe = { n: 0, u: IN.SW_UP, f: side > 0 ? IN.SW_RIGHT : IN.SW_LEFT, b: side > 0 ? IN.SW_LEFT : IN.SW_RIGHT }[slot]; assert.equal(out.pulses, IN.SPECIAL | swipe | button, `${slot}, ${side}`);
   }
 });
 

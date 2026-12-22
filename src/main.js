@@ -10,7 +10,7 @@ import { createRenderer } from './render/renderer.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
-import { withMotions } from './input/motions.js';
+import { toward, withMotions } from './input/motions.js';
 import { createGestures } from './input/gesture.js';
 import { createGamepad } from './input/gamepad.js';
 import { createHands } from './input/hands.js';
@@ -67,12 +67,7 @@ window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') h
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
 const sound = createSound({ level: () => options.value('sound') });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
-// The side the other one is on, for the player's motions; 0 when none is to be read.
-function toward() {
-  const [f, o] = state.fighters;
-  return state.phase === 'fight' && f.y === 0 ? Math.sign(o.x - f.x) || f.facing : 0;
-}
-const motions = { sees: toward, wanted: () => options.get('arrows') };
+const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
 const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail'), watch: (sheet) => watchContext(sheet, {
