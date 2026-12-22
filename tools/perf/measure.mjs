@@ -1,9 +1,11 @@
 // Measures the game in a real browser, with the browser's own tracing and profiler, and prints one line of JSON for each measure: `PERF <name> <json>`.
 // It runs where the browser tests run (.github/workflows/perf.yml), never on a machine that is shared.
-//   node tools/perf/measure.mjs <part> [root]      part: net | start | frame2d | frame3d | still;  root: the game to measure, this checkout if not given
+//   node tools/perf/measure.mjs <part> [root]      part: net | start | frame2d | frame3d | still | published;  root: the game to measure, this checkout if not given
 // What a machine without a graphics chip cannot say is not here: see the notes at the end of each part.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { allocatedByPart, byPart, callsByPart, counters, profilesOf, traceSummary } from './lib.mjs';
 import { serve } from './serve.mjs';
@@ -270,11 +272,39 @@ async function still(browser, server) {
   await o.close();
 }
 
+// --- the game as it is published --------------------------------------------------------------------------------------------------------------
+// Steps 1 and 2 of the real tools/deploy.sh, on a folder of this machine: nothing is remote.
+function publish(dest, build) {
+  const text = fs.readFileSync('tools/deploy.sh', 'utf8'), cut = (from, to) => { const i = text.indexOf(from); return text.slice(i, text.indexOf(to, i)); };
+  execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${cut('# 1. ', '# 2. ')}\n${cut('# 2. ', '# 3. ')}`],
+    { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', SB_PUBLIC_URL: 'https://example.invalid', TRIAL: '' } });
+}
+// Every address the published game asks for must answer; and who comes back after a new build, in which nothing but its name has changed, asks the line only for what is in the build.
+async function published(browser) {
+  const folder = (url) => { const p = new URL(url).pathname.split('/'); return p.length > 2 ? `${p[1]}/` : 'the page and beside it'; };
+  const sum = (list) => { const by = {}; for (const r of list) { const k = folder(r.url); by[k] ??= { requests: 0, kB: 0 }; by[k].requests += 1; by[k].kB = round(by[k].kB + (r.bytes || 0) / 1000); } return by; };
+  const bad = (list) => list.filter((r) => (r.failed && r.failed !== 'net::ERR_ABORTED') || r.status >= 400 || r.end === undefined) // given up by the page (the film that is skipped) is not an address that fails
+   .map((r) => `${r.status ?? r.failed ?? 'no answer'} ${new URL(r.url).pathname}`);
+  for (const [what, hash, solid] of [['2D', COMPUTERS, false], ['3D', `${COMPUTERS},p1=babbo,p2=babbo,figures=3d`, true]]) {
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'published-'));
+    publish(dest, 'aaaaaaaaaaaa');
+    const there = await serve(dest, { secure: false }), o = await open(browser, there, PHONE, { seen: false }), watch = await watchNetwork(o.cdp);
+    await o.go(hash); await o.fighting(solid); const settled = await watch.quiet();
+    const first = watch.list();
+    say(`published | ${what} | first visit`, { protocol: there.protocol, requests: first.length, kB: round(first.reduce((n, r) => n + (r.bytes || 0), 0) / 1000), by: sum(first), unanswered: bad(first), settled, errors: [...o.errors] });
+    publish(dest, 'bbbbbbbbbbbb');
+    await o.page.reload({ waitUntil: 'commit' }); await o.fighting(solid); await watch.quiet();
+    const again = watch.list().slice(first.length), line = again.filter((r) => !r.cached && r.bytes > 0);
+    say(`published | ${what} | back after a new build`, { asked: again.length, fromTheLine: line.length, kB: round(line.reduce((n, r) => n + r.bytes, 0) / 1000), by: sum(line), unanswered: bad(again), build: await o.page.evaluate(() => document.querySelector('meta[name="sb-build"]').content), errors: [...o.errors] });
+    await o.close(); await there.close(); fs.rmSync(dest, { recursive: true });
+  }
+}
+
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-certificate-errors'] });
 const server = await serve(root, { film: FILM });
-say(`about | ${part}`, { browser: browser.version(), protocol: server.protocol, processors: (await import('node:os')).cpus().length, model: (await import('node:os')).cpus()[0]?.model });
+say(`about | ${part}`, { browser: browser.version(), protocol: server.protocol, processors: os.cpus().length, model: os.cpus()[0]?.model });
 try {
-  await ({ net, start, frame2d: (b, s) => frame(b, s, false), frame3d: (b, s) => frame(b, s, true), still })[part](browser, server);
+  await ({ net, start, frame2d: (b, s) => frame(b, s, false), frame3d: (b, s) => frame(b, s, true), still, published })[part](browser, server);
 } catch (e) { say(`failed | ${part}`, { error: String(e.stack || e) }); process.exitCode = 1; }
 fs.mkdirSync('test-results/perf', { recursive: true });
 fs.writeFileSync(path.join('test-results/perf', `${part}.json`), JSON.stringify(results, null, 1));

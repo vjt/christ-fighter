@@ -1,11 +1,12 @@
-# The measures of tools/perf/measure.mjs, each part on a machine of its own: what is downloaded, the main thread at the start, a frame of a fight, what goes on when nothing moves.
+# The measures of tools/perf/measure.mjs, each part on a machine of its own: what is downloaded, the main thread at the start, a frame of a fight, what goes on when nothing moves,
+# and the game as tools/deploy.sh publishes it.
 # They print and assert nothing: `PERF <name> <json>` in the log, and the same in the artifact. A machine of GitHub has no graphics chip: what only a phone can say is not here.
 #   gh workflow run perf.yml --ref <branch>
 name: perf
 on:
   workflow_dispatch:
     inputs:
-      parts: { description: 'which parts, as a JSON list', default: '["net","start","frame2d","frame3d","still"]' }
+      parts: { description: 'which parts, as a JSON list', default: '["net","start","frame2d","frame3d","still","published"]' }
   push:
     branches: [perf]
 
@@ -16,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.parts || '["net","start","frame2d","frame3d","still"]') }}
+        part: ${{ fromJSON(inputs.parts || '["net","start","frame2d","frame3d","still","published"]') }}
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --ipc=host --init

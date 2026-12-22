@@ -39,8 +39,9 @@ export function modulesOf(root, entry) {
 }
 
 // `root`: what is served. `film`: how many bytes the film has where the game is published; the stand-in of the tests is made as long as that.
+// `secure: false`: HTTP/1.1 without a certificate, for what is asked of the browser's cache: with a certificate made here it keeps less than it does for a real one.
 // Returns { url, protocol, close(), name(on) }: with name(true) the page names all its modules (rel=modulepreload), which it does not do yet: a trial of what that is worth.
-export async function serve(root, { film = 0 } = {}) {
+export async function serve(root, { film = 0, secure = true } = {}) {
   root = path.resolve(root);
   const kept = new Map(); // by file: { body, head }
   const standIn = path.join(root, 'test/browser/film.mp4'), page = path.join(root, 'index.html');
@@ -55,7 +56,7 @@ export async function serve(root, { film = 0 } = {}) {
     if (file === page && named) body = Buffer.from(String(body).replace('</head>', `${modulesOf(root, 'src/main.js').map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}\n</head>`));
     const ext = path.extname(file), head = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : 'max-age=2592000' };
     if (TEXT.has(ext)) { body = zlib.gzipSync(body, { level: 6 }); head['content-encoding'] = 'gzip'; head.vary = 'Accept-Encoding'; } else head['accept-ranges'] = 'bytes';
-    const one = { body, head }; kept.set(file, one); return one;
+    const one = { body, head }; if (ext !== '.html') kept.set(file, one); return one; // a page can be published anew while we serve
   }
   function answer(req, res) {
     let rel;
@@ -71,9 +72,9 @@ export async function serve(root, { film = 0 } = {}) {
     const from = Number(part[1]), to = Math.min(part[2] ? Number(part[2]) : Infinity, body.length - 1);
     res.writeHead(206, { ...head, 'content-length': to - from + 1, 'content-range': `bytes ${from}-${to}/${body.length}` }); res.end(body.subarray(from, to + 1));
   }
-  const tls = certificate(), server = tls ? http2.createSecureServer({ ...tls, allowHTTP1: true }, answer) : http.createServer(answer);
+  const tls = secure ? certificate() : null, server = tls ? http2.createSecureServer({ ...tls, allowHTTP1: true }, answer) : http.createServer(answer);
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, protocol: tls ? 'h2' : 'http/1.1', name(on) { named = on; kept.delete(page); }, close: () => new Promise((r) => { server.close(r); server.closeAllConnections?.(); }) };
+  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, protocol: tls ? 'h2' : 'http/1.1', name(on) { named = on; }, close: () => new Promise((r) => { server.close(r); server.closeAllConnections?.(); }) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
