@@ -12,6 +12,7 @@ export const T = {
   pressAny: 'PREMI UN TASTO', // of the keyboard or of the pad: no page is told of a pad before one of its buttons is pressed
   film: 'VIDEO',
   skipTouch: 'TOCCA PER SALTARE',
+  forSound: 'TOCCA PER L’AUDIO',
   skipKey: 'UN TASTO PER SALTARE',
   iosHint: 'iPhone: Condividi → Aggiungi a Home per lo schermo intero',
   round: 'ROUND',
@@ -51,7 +52,6 @@ export const T = {
   combo3: 'BENEDETTO!',
   combo5: 'MIRACOLOSO!',
   combo7: 'APOCALITTICO!',
-  rotate: 'GIRA IL TELEFONO PORCO DIO!',
   pause: 'PAUSA',
   quit: 'ESCI',
   fpsMean: 'fps in media',

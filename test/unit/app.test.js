@@ -29,7 +29,7 @@ test('a thumb left on the stick through the result screen walks in the rematch',
   e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2);
   Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 0 } });
   e.until(() => e.sb.screen === 'result');
-  e.button('RIVINCITA').click();
+  e.button('RIVINCITA').click(); e.button('BOTTE!').click();
   e.until(() => e.sb.state.phase === 'fight');
   const [f] = e.sb.state.fighters, x = f.x;
   e.ticks(5);
@@ -41,7 +41,7 @@ test('START opens a fight that runs; a button held while the phone turns is no n
   const start = () => { push(pad, 9, true); e.frame(3); push(pad, 9, false); e.frame(2); };
   e.frame(); start(); assert.equal(e.sb.screen, 'select');
   e.button('SFIDA').click(); assert.equal(e.sb.screen, 'opponent');
-  start(); assert.equal(e.sb.screen, 'fight'); assert.equal(e.sb.paused, false);
+  start(); assert.equal(e.sb.screen, 'guide'); start(); assert.equal(e.sb.screen, 'fight'); assert.equal(e.sb.paused, false);
   start(); assert.equal(e.sb.paused, true); start(); assert.equal(e.sb.paused, false);
 
   const other = newPad(), g = await inFight('', { coarse: false, pads: () => [other] }), [f] = g.sb.state.fighters;
@@ -75,7 +75,7 @@ test('the right button of the pad goes back where a page has a back, once howeve
   const pad = newPad(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), hold = (i) => { push(pad, i, true); e.frame(30); }, free = (i) => { push(pad, i, false); e.frame(2); }, tap = (i) => { hold(i); free(i); };
   e.frame(2); tap(0); assert.equal(e.sb.screen, 'select'); tap(1); assert.equal(e.sb.screen, 'select', 'there is no way back, and it is no yes'); tap(0); assert.equal(e.sb.screen, 'opponent');
   e.button('MOSSE').click(); assert.ok(e.buttons().includes('INDIETRO')); hold(1); assert.ok(!e.buttons().includes('INDIETRO') || e.sb.screen === 'opponent'); assert.equal(e.sb.screen, 'opponent', 'the card only, and not the page under it'); free(1);
-  tap(1); assert.equal(e.sb.screen, 'select'); tap(0); tap(0); e.until(() => e.sb.state.phase === 'fight'); const [f] = e.sb.state.fighters;
+  tap(1); assert.equal(e.sb.screen, 'select'); tap(0); tap(0); assert.equal(e.sb.screen, 'guide'); tap(0); e.until(() => e.sb.state.phase === 'fight'); const [f] = e.sb.state.fighters;
   tap(1); assert.equal(e.sb.paused, false); assert.ok(e.sb.state.tick > 0); e.until(() => f.action === 'idle');
   tap(9); assert.equal(e.sb.paused, true); hold(1); assert.equal(e.sb.paused, false); assert.equal(f.action, 'idle', 'the button that closed the pause is no blow'); free(1); hold(1); assert.equal(e.sb.paused, false);
 });

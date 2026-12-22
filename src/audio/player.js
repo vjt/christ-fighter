@@ -141,7 +141,7 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
           ctx = new globalThis.AudioContext(); out = ctx.createGain(); more = ctx.createGain(); effects = ctx.createGain(); tune = ctx.createGain();
           out.connect(desk(ctx)); more.connect(out); effects.connect(out); tune.connect(more); turn();
         } catch { broken = true; return; }
-        open();
+        open(); ctx.resume().catch(() => { /* at the next touch */ }); // also while nobody can see the page: then it may start by itself when he does
       }
       settle();
     },

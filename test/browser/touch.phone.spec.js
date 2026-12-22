@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, sb, shot, touchDriver, synthPointer } from './helpers.js';
+import { boot, endMatch, press, sb, shot, synthPointer, touchDriver } from './helpers.js';
 
 const HASH = 'autostart,cpu=off,seed=1,touch';
 const RIGHT = 2;
@@ -41,7 +41,7 @@ test('a thumb left on the stick through the result screen still walks in the rem
   await page.waitForFunction((r) => window.__sb.held === r, RIGHT);
   await endMatch(page, 0);
   await page.waitForFunction(() => window.__sb.screen === 'result');
-  await page.getByRole('button', { name: 'RIVINCITA' }).click();
+  await press(page, 'RIVINCITA', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight');
   expect(await sb(page, () => window.__sb.held)).toBe(RIGHT);
   const x0 = await f0(page, 'x');

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, sb, shot } from './helpers.js';
+import { boot, endMatch, press, sb, shot } from './helpers.js';
 
 const NOTCH = 59, LOW = 21;
 // The box of the counter and whether its white letters are on the canvas there. The place is the one the page draws at.
@@ -56,16 +56,15 @@ test('the counter comes with a link opened on the page that is there, and goes w
 test('Scala Santa on the smallest screen: the two numbers fit on every step', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await boot(page, 'touch,seed=3,fps');
-  await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
-  await page.getByRole('button', { name: 'SCALA SANTA' }).click();
+  await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA', 'BOTTE!');
   const rungs = await sb(page, () => window.__sb.game.ladder.rungs.length), line = page.locator('p.fps');
   for (let i = 0; i < rungs; i++) {
     await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.fps.now !== null);
     await endMatch(page, i === 1 ? 1 : 0);
     await expect(line).toBeVisible(); await whole(page, 568, 320);
-    if (i === 1) { await page.getByRole('button', { name: 'RIPROVA' }).click(); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.fps.now !== null); await endMatch(page, 0); await expect(line).toBeVisible(); await whole(page, 568, 320); }
+    if (i === 1) { await press(page, 'RIPROVA', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.fps.now !== null); await endMatch(page, 0); await expect(line).toBeVisible(); await whole(page, 568, 320); }
     if (i === 0) await shot(page, 'fps-rung');
-    if (i + 1 < rungs) await page.getByRole('button', { name: 'AVANTI' }).click();
+    if (i + 1 < rungs) await press(page, 'AVANTI', 'BOTTE!');
   }
   await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible(); await expect(line).toBeVisible();
   await shot(page, 'fps-summit');

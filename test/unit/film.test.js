@@ -117,6 +117,41 @@ test('with the phone upright, or the page away, it waits', async () => {
   assert.equal(e.sees(), 'film');
 });
 test('it is asked for after the pictures, not among them', async () => {
-  const e = await page('plays', { page: { image: () => 'never' } });
-  e.frame(30); await e.settle(); assert.deepEqual(e.asked, []);
+  for (const how of [page, upright]) { const e = await how('plays', { page: { image: () => 'never' } }); e.frame(30); await e.settle(); assert.deepEqual(e.asked, []); }
+});
+
+// A page that opens with the phone upright, and is turned.
+const upright = (film, opts = {}) => page(film, { ...opts, page: { w: 390, h: 844, ...opts.page } });
+const turn = (e, up = false) => { Object.assign(e, up ? { w: 390, h: 844 } : { w: 844, h: 390 }); e.win.fire('resize'); return e; };
+test('a phone that opens upright: turned, it shows the film, then the title; each time that it opens, and once', async () => {
+  const local = new Map();
+  for (const day of ['the first', 'another']) {
+    const e = await upright('plays', { local }); assert.equal(e.rotate.dataset.up, 'yes'); assert.equal(e.sees(), 'title'); assert.equal(e.asked.length, 1, 'before he turns it'); assert.equal(e.videos.length, 1, 'the one that was asked what it can play');
+    turn(e); assert.equal(e.rotate.dataset.up, 'no'); assert.equal(e.sees(), 'film', day); const video = last(e); assert.match(video.src, /^blob:/); assert.equal(video.plays, 1); assert.equal(video.running, true);
+    turn(e, true); assert.equal(video.running, false, 'it waits'); turn(e); assert.equal(video.running, true); assert.equal(video.plays, 2);
+    e.film().fire('touchend'); assert.equal(e.sees(), 'title'); turn(e, true); turn(e); assert.equal(e.sees(), 'title', 'not again'); start(e); assert.equal(e.sees(), 'select'); turn(e, true); turn(e); assert.equal(e.sees(), 'select');
+  }
+});
+test('to who spares his bytes it does not come by itself', async () => {
+  for (const how of [upright, page]) { const f = await how('plays', { page: { connection: { saveData: true } } }); f.frame(5); await f.settle(); assert.deepEqual(f.asked, []); turn(f); assert.equal(f.sees(), 'title'); f.button('VIDEO').click(); assert.equal(f.sees(), 'film'); }
+});
+test('turned before all of it is here: the title, and nothing starts by itself later; VIDEO is there', async () => {
+  let come; const e = await upright('plays', { answer: () => new Promise((r) => { come = r; }), local: new Map([['sb-film', 'seen']]) });
+  turn(e); assert.equal(e.sees(), 'title'); come({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }); await e.settle(); e.frame(3); assert.equal(e.sees(), 'title'); turn(e, true); turn(e); assert.equal(e.sees(), 'title');
+  e.button('VIDEO').click(); assert.match(last(e).src, /^blob:/); e.film().fire('touchend'); start(e); assert.equal(e.sees(), 'select');
+});
+test('a page that begins with a fight has no film, whatever way the phone was', async () => {
+  const e = await upright('plays', { page: { hash: 'autostart,seed=1' } }); assert.deepEqual(e.asked, []); turn(e); assert.equal(e.sees(), 'fight');
+});
+test('turned and never touched it starts without sound, and says so: the first touch gives it, the second goes on', async () => {
+  const e = turn(await upright('wants a touch')), video = last(e), says = () => e.film().children[1].textContent; await e.settle();
+  assert.equal(video.muted, true); assert.equal(video.running, true); assert.equal(says(), 'TOCCA PER L’AUDIO'); assert.equal(e.film().dataset.mute, 'yes');
+  e.film().fire('touchend'); assert.equal(e.sees(), 'film'); assert.equal(video.muted, false); assert.equal(video.running, true); assert.equal(says(), 'TOCCA PER SALTARE'); e.film().fire('touchend'); assert.equal(e.sees(), 'title');
+});
+test('a touch on the poster turns the page where it can, and the film has its sound', async () => {
+  const e = await upright('wants a touch'); e.rotate.click(); await e.settle(); assert.equal(e.wholes, 1); assert.equal(e.sees(), 'title');
+  turn(e); await e.settle(); assert.equal(last(e).muted, false); assert.equal(last(e).running, true); assert.equal(e.film().children[1].textContent, 'TOCCA PER SALTARE');
+});
+test('who wants no sound has none, and nobody asks him for a touch', async () => {
+  const e = turn(await upright('wants a touch', { local: new Map([['sb-sound', 'no']]) })); await e.settle(); assert.equal(last(e).muted, true); assert.equal(last(e).running, true); assert.equal(e.film().children[1].textContent, 'TOCCA PER SALTARE'); e.film().fire('touchend'); assert.equal(e.sees(), 'title');
 });

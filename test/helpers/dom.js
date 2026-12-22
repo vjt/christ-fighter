@@ -29,8 +29,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, guide = false, full = false } = {}) { // `audio`: a class in place of AudioContext; `guide`: as on a device that has not seen the first screen yet
-  if (!guide && !local.has('sb-guide')) local.set('sb-guide', 'keys pad touch');
+  local = new Map(), film = '', canonical = null, audio, full = false, connection } = {}) { // `audio`: a class in place of AudioContext
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -57,22 +56,23 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     getContext(type) { if (type !== '2d') return null; return (this.ctx ??= context(this, this === env.game ? env.log : null)); }
     getBoundingClientRect() { return { left: 0, top: 0, width: env.w, height: env.h }; }
   }
-  // `film`: '' for a browser that cannot play it, 'plays', 'refuses' (no sound without a touch), 'breaks', 'no blob' (it
+  // `film`: '' for a browser that cannot play it, 'plays', 'refuses' (whatever it is asked), 'wants a touch' (to be heard), 'breaks', 'no blob' (it
   // plays only from an address), 'waits' (for data that never come)
   class Video extends El {
-    constructor() { super('video'); this.plays = 0; this.readyState = 0; this.running = false; env.videos.push(this); }
+    constructor() { super('video'); this.plays = 0; this.touched = false; this.readyState = 0; this.running = false; env.videos.push(this); }
     canPlayType() { return film && 'probably'; }
     async play() {
       this.plays += 1;
-      if (film === 'refuses') throw Object.assign(new Error('no touch'), { name: 'NotAllowedError' });
+      if (film === 'refuses' || (film === 'wants a touch' && !this.muted && !this.touched)) throw Object.assign(new Error('no touch'), { name: 'NotAllowedError' });
       if (film === 'waits') return new Promise(() => {});
       if (film === 'breaks' || (film === 'no blob' && this.src.startsWith('blob:'))) { queueMicrotask(() => this.fire('error')); return; }
       this.running = true; this.readyState = 4; this.fire('playing');
     }
     pause() { this.running = false; }
+    load() { this.touched = true; } // it is called from a touch, or for nothing
   }
   const make = (tag) => (tag === 'canvas' ? new Canvas() : tag === 'video' ? new Video() : new El(tag));
-  env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); env.rotate.hidden = true; const probe = make('div');
+  env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); const probe = make('div');
   const ids = { game: env.game, ui: env.ui, rotate: env.rotate, 'safe-probe': probe };
   doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null;
   doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
@@ -97,7 +97,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   set('window', win); set('document', doc); set('Image', Img); set('screen', {});
   set('location', { hash: hash ? '#' + hash : '', href: 'http://x/', reload() { env.reloads += 1; } });
   set('performance', { now: () => env.now });
-  set('navigator', { getGamepads: () => pads(), standalone: false });
+  set('navigator', { getGamepads: () => pads(), standalone: false, connection });
   set('matchMedia', win.matchMedia);
   set('getComputedStyle', () => ({ paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));
   set('requestAnimationFrame', (fn) => { env.frames.push(fn); return env.frames.length; });
@@ -117,7 +117,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.until = (fn, max = 20000) => { let i = 0; while (!fn()) { if (i++ > max) throw new Error('never happened'); env.frame(); } };
   // a finger: pointer events, target is the canvas unless a panel covers it
   const pt = (id, x, y) => ({ pointerId: id, clientX: x, clientY: y, timeStamp: env.now });
-  env.down = (id, x, y) => { if (!env.ui.children.length && env.rotate.hidden) env.game.fire('pointerdown', pt(id, x, y)); };
+  env.down = (id, x, y) => { if (!env.ui.children.length && env.rotate.dataset.up !== 'yes') env.game.fire('pointerdown', pt(id, x, y)); };
   env.move = (id, x, y) => win.fire('pointermove', pt(id, x, y));
   env.up = (id, x = 0, y = 0) => win.fire('pointerup', pt(id, x, y));
   env.key = (code, repeat = false) => win.fire('keydown', { code, repeat, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code });

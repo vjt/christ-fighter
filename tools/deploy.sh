@@ -51,12 +51,13 @@ wait_for "the models" $SB_REMOTE "test \"\$(cat '$RDEST'/m/*/*.glb | cksum)\" = 
 # 2. Only then the page that points at them.
 sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
     -e "s|src=\"src/main.js\"|src=\"b/$BUILD/src/main.js\"|" \
+    -e "s|as=\"image\" href=\"assets/|as=\"image\" href=\"b/$BUILD/assets/|" \
     -e "s|name=\"sb-build\" content=\"dev\"|name=\"sb-build\" content=\"$BUILD\"|" \
     -e "s|rel=\"canonical\" href=\"./\"|rel=\"canonical\" href=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:url\" content=\"./\"|property=\"og:url\" content=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:image\" content=\"share.jpg\"|property=\"og:image\" content=\"$SB_PUBLIC_URL/share.jpg\"|" \
     index.html > "$DEST/index.html.tmp"
-[ "$(grep -c "$BUILD" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html markers not found" >&2; exit 1; }
+[ "$(grep -c "$BUILD" "$DEST/index.html.tmp")" -eq 4 ] || { echo "index.html markers not found" >&2; exit 1; }
 [ "$(grep -cF "\"$SB_PUBLIC_URL/" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}

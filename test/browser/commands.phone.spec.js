@@ -7,7 +7,7 @@ const TITLE = { name: 'TOCCA PER INIZIARE' };
 for (const [w, h] of [[932, 430], [568, 320]]) {
   test(`the first screen and COMANDI by touch on ${w}x${h}, closed by a tap anywhere`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    const { errors } = await boot(page, 'touch,seed=3,cpu=off', { guide: true }), td = touchDriver(page), open = page.locator('.guide.touch');
+    const { errors } = await boot(page, 'touch,seed=3,cpu=off'), td = touchDriver(page), open = page.locator('.guide.touch');
     for (const b of await page.locator('#ui button').all()) { const r = await b.boundingBox(); expect(r.x >= 0 && r.x + r.width <= w && r.y + r.height <= h, JSON.stringify(r)).toBe(true); }
     await shot(page, `commands-${w}-title`); await page.getByRole('button', { name: 'COMANDI' }).click(); await expect(open).toBeVisible(); await readable(page, `commands-${w}`);
     await td.tap(12, 12); await expect(page.getByRole('button', TITLE)).toBeVisible();

@@ -79,7 +79,7 @@ test('with the flag: the number while he plays, the two of the fight on the paus
   e.log.length = 0; e.frame(5); assert.deepEqual(says(e), [], 'the number is not left behind the pause');
   e.button('RIPRENDI').click(); e.frame(120); end(e);
   assert.equal(e.sb.screen, 'result'); assert.match(line(e).join(), /^\d\d fps in media, 20 nel secondo peggiore$/);
-  e.button('RIVINCITA').click(); e.frame(100); e.key('Escape'); assert.deepEqual(line(e), ['60 fps in media, 60 nel secondo peggiore'], 'of this fight, not of the one before');
+  e.button('RIVINCITA').click(); e.button('BOTTE!').click(); e.frame(100); e.key('Escape'); assert.deepEqual(line(e), ['60 fps in media, 60 nel secondo peggiore'], 'of this fight, not of the one before');
 });
 
 test('without the flag nothing of it is there, and a link that adds it counts in the page that is open', async () => {

@@ -54,9 +54,9 @@ test('the files are asked for once; the sound begins at a touch and not before, 
   late.touch(); late.load(); await settle(); late.hear(tick({ type: 'ko' })); assert.equal(other.played.length, 1);
 });
 test('silenced by a call: what happens meanwhile is not played, and the next touch asks to go on', async () => {
-  const env = browser(), sound = await player(env); env.state = 'interrupted';
-  sound.hear(tick({ type: 'ko' })); assert.deepEqual(env.played, []); sound.touch(); assert.equal(env.resumed, 1); env.state = 'running'; await settle(); assert.deepEqual(env.played, []);
-  sound.hear(tick({ type: 'ko' })); assert.equal(env.played.length, 1); sound.touch(); assert.equal(env.resumed, 1); assert.equal(env.made, 1);
+  const env = browser(), sound = await player(env); env.state = 'interrupted'; const n = env.resumed;
+  sound.hear(tick({ type: 'ko' })); assert.deepEqual(env.played, []); sound.touch(); assert.equal(env.resumed, n + 1); env.state = 'running'; await settle(); assert.deepEqual(env.played, []);
+  sound.hear(tick({ type: 'ko' })); assert.equal(env.played.length, 1); sound.touch(); assert.equal(env.resumed, n + 1); assert.equal(env.made, 1);
 });
 test('never the same variant twice in a row, each time a little different; the rest is as it is', async () => {
   const env = browser(), sound = await player(env); for (let i = 0; i < 60; i++) sound.hear(tick(hit('L1')));
@@ -87,7 +87,7 @@ const [ALL, SOME, NONE] = T.sounds.map((w) => `${T.sound}: ${w}`), TUNES = Objec
 test('SUONO is in the title and in the pause, it is kept, and in the fight it is heard', async () => {
   const env = browser(), local = new Map(), e = await page(env, 'seed=1,cpu=off', { coarse: false, local }); e.frame(3); await e.settle(); assert.ok(env.asked.length > 10);
   e.button(ALL).click(); e.button(SOME).click(); assert.equal(local.get('sb-sound'), 'no'); assert.equal(e.sb.screen, 'title'); e.button(NONE).click(); await e.settle(); assert.equal(env.made, 1);
-  e.key('Enter'); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight'); assert.deepEqual(effects(env), ['round_start']);
+  e.key('Enter'); e.button('SCALA SANTA').click(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); assert.deepEqual(effects(env), ['round_start']);
   e.key('Escape'); assert.ok(e.buttons().includes(T.commands)); e.button(ALL).click(); e.button(SOME).click(); e.key('Escape'); const { state } = e.sb; Object.assign(state.fighters[1], { x: state.fighters[0].x + 90 }); e.key('KeyJ'); e.ticks(20);
   assert.ok(e.sb.log.some((x) => x.type === 'hit')); assert.deepEqual(effects(env), ['round_start']); assert.equal((await page(browser(), 'seed=1', { local })).buttons().includes(NONE), true);
 });
@@ -103,9 +103,9 @@ test('a press on a page is heard by what it did: a move, a choice, back, and a f
   assert.deepEqual(press('COMANDI'), ['menu_pick']); assert.deepEqual(key('Escape'), ['menu_back']); press('COMANDI'); assert.deepEqual(press('INDIETRO'), ['menu_back']); assert.deepEqual(key('Escape'), [], 'there is no way back from the title');
   assert.deepEqual(key('Enter'), ['menu_pick']); assert.deepEqual(press('GESÙ'), ['menu_pick'], 'with a finger, to touch is to choose'); assert.deepEqual(key('ArrowRight'), ['menu_move'], 'on the row of the faces'); assert.deepEqual(key('ArrowRight'), ['menu_move'], 'and along it');
   const [a, b] = env.played.filter((p) => p.name === 'menu_move').slice(-2); assert.equal(a.node.stopped, env.now + 0.03); assert.equal(b.node.stopped, undefined); assert.equal(e.sb.game.config.chars[0], 'giuseppe');
-  assert.deepEqual(press('SFIDA'), ['menu_pick']); assert.deepEqual(key('Escape'), ['menu_back']); press('SFIDA'); assert.deepEqual(press('BOTTE!'), ['menu_fight']); const fanfare = env.played.at(-1).node; e.until(() => e.sb.state.phase === 'fight'); assert.equal(fanfare.stopped, undefined);
+  assert.deepEqual(press('SFIDA'), ['menu_pick']); assert.deepEqual(key('Escape'), ['menu_back']); press('SFIDA'); assert.deepEqual(press('BOTTE!'), ['menu_pick'], 'the commands come first'); assert.deepEqual(key('KeyX'), ['menu_fight']); const fanfare = env.played.at(-1).node; e.until(() => e.sb.state.phase === 'fight'); assert.equal(fanfare.stopped, undefined);
   assert.deepEqual([key('Escape'), key('ArrowDown'), press('COMANDI'), press('INDIETRO'), press('RIPRENDI')], [[], [], [], [], []]);
-  Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 0 } }); e.until(() => e.sb.screen === 'result'); assert.deepEqual(press('RIVINCITA'), ['menu_fight']);
+  Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 0 } }); e.until(() => e.sb.screen === 'result'); assert.deepEqual(press('RIVINCITA'), ['menu_pick']); assert.deepEqual(press('BOTTE!'), ['menu_fight']);
   const silent = browser(), t = await page(silent, 'seed=1', { coarse: false }); t.frame(3); await t.settle(); t.key('ArrowDown'); assert.deepEqual(silent.played, [], 'nobody has touched it yet');
 });
 test('who wants no sound sees the film without it', async () => {

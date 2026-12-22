@@ -20,7 +20,7 @@ export async function gallery(page, start, tag) {
   const press = (name) => page.getByRole('button', { name }).click(), screen = (s) => page.waitForFunction((x) => window.__sb.screen === x, s);
   await page.waitForFunction(() => window.__sb.artReady);
   await at('title'); await press(start); await screen('select'); await at('select');
-  await press('SFIDA'); await screen('opponent'); await at('opponent'); await press('BOTTE!'); await screen('fight');
+  await press('SFIDA'); await screen('opponent'); await at('opponent'); await press('BOTTE!'); await screen('guide'); await press('BOTTE!'); await screen('fight');
   await page.waitForFunction(() => window.__sb.state.phase === 'fight' && !window.__sb.paused);
   await page.keyboard.press('KeyP'); await page.waitForFunction(() => window.__sb.paused); await at('pause'); await press('RIPRENDI');
   await endMatch(page, 0); await screen('result'); await at('result');

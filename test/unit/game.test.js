@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createGame } from '../../src/app/game.js';
 import { ladderOf, LADDER_ORDER, ROSTER_ORDER } from '../../src/data/roster.js';
 
-const d = (g, type, extra = {}) => g.dispatch({ type, ...extra });
+const ask = (g, type, extra = {}) => g.dispatch({ type, ...extra });
+const d = (g, type, extra) => { ask(g, type, extra); if (g.screen === 'guide') ask(g, 'guided'); return g; }; // past the commands, that come before every fight
 
 test('the whole flow', () => {
   const g = createGame({});
@@ -22,9 +23,11 @@ test('the whole flow', () => {
   d(g, 'next'); d(g, 'fight'); d(g, 'pause', { reason: 'user' }); d(g, 'quit'); assert.equal(g.screen, 'select');
   assert.equal(g.paused, false);
 });
-test('the first screen stands between the choice and the fight, and only there', () => {
-  const g = createGame({}); d(g, 'guide'); d(g, 'guided'); assert.equal(g.screen, 'title');
-  d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'guide'); assert.equal(g.screen, 'guide'); d(g, 'matchEnd', { result: { winner: 0 } }); d(g, 'wait'); assert.equal(g.screen, 'guide'); d(g, 'guided'); assert.equal(g.screen, 'fight'); d(g, 'wait'); assert.equal(g.screen, 'loading');
+test('the commands stand before every fight, and only there: a duel, its rematch, each rung of the ladder', () => {
+  const g = createGame({}), won = { result: { winner: 0 } }, goes = (...types) => types.map((t) => { ask(g, t, won); return g.screen; });
+  assert.deepEqual(goes('guided', 'start', 'next', 'fight', 'matchEnd', 'wait', 'guided'), ['title', 'select', 'opponent', 'guide', 'guide', 'guide', 'fight']);
+  assert.deepEqual(goes('wait', 'ready', 'matchEnd', 'rematch', 'guided', 'matchEnd', 'change'), ['loading', 'fight', 'result', 'guide', 'fight', 'result', 'select']);
+  assert.deepEqual(goes('ladder', 'guided', 'matchEnd', 'climb', 'guided'), ['guide', 'fight', 'rung', 'guide', 'fight']);
 });
 test('the opponent is chosen, and may be your double', () => {
   const g = createGame({});
@@ -143,9 +146,9 @@ test('a match that waits for its models stands before the fight, and begins when
   d(g, 'ladder'); d(g, 'wait'); assert.ok(g.ladder); d(g, 'quit'); assert.deepEqual([g.screen, g.ladder], ['select', null], 'the way back');
 });
 test('a new match is asked for by who fights, climbs or tries again, and by nothing else', () => {
-  const g = createGame({}), bouts = (...types) => types.map((t) => { d(g, t, { result: won }); return g.bout; });
-  assert.deepEqual(bouts('start', 'next', 'fight', 'guide', 'guided', 'wait', 'ready', 'matchEnd', 'rematch', 'quit'), [0, 0, 1, 1, 1, 1, 1, 1, 2, 2]);
-  assert.deepEqual(bouts('ladder', 'matchEnd', 'climb'), [3, 3, 4]);
+  const g = createGame({}), bouts = (...types) => types.map((t) => { ask(g, t, { result: won }); return g.bout; });
+  assert.deepEqual(bouts('start', 'next', 'fight', 'guided', 'wait', 'ready', 'matchEnd', 'rematch', 'guided', 'quit'), [0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
+  assert.deepEqual(bouts('ladder', 'guided', 'matchEnd', 'climb'), [3, 3, 3, 4]);
 });
 test('the page is the screen, but for the pause that the player can end; that one ends without a reason, the others do not', () => {
   const g = createGame({ autostart: true }); assert.equal(g.page, 'fight');

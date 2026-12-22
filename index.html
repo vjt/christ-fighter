@@ -28,11 +28,17 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="image" href="assets/poster.webp" media="(orientation: portrait) and (pointer: coarse)">
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="ui"></div>
-<div id="rotate" hidden></div>
+<!-- What a phone held upright shows, first of all and before the game is here: that is why these words are not in strings.js. -->
+<div id="rotate">
+<h1>CHRIST<br>FIGHTER</h1>
+<p>GIRA IL TELEFONO <b>PORCO DIO!</b></p>
+<small>Non gira? Toccami, o togli il blocco della rotazione.</small>
+</div>
 <div id="safe-probe"></div>
 <script type="module" src="src/main.js"></script>
 </body>

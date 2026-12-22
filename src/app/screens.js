@@ -42,7 +42,7 @@ function stairs({ rungs, at }) {
   const s = el('div', 'stairs');
   rungs.forEach((id, i) => {
     const step = el('div', `step ${i < at ? 'beaten' : i === at ? 'next' : 'waiting'}`), riser = el('i');
-    riser.style.height = `${(i + 1) * 9}px`;
+    riser.style.height = `${(i + 1) * 0.5625}rem`;
     step.append(face(id), riser); s.append(step);
   });
   return s;
@@ -86,7 +86,7 @@ function commands(s, { hands, layout }, label, onward) {
   s.append(...guidePage({ hands, layout, out })); return out;
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
-const skipGuide = ({ guide, hands, act }) => { guide.done(hands.way); act('guided'); };
+const skipGuide = ({ act }) => act('guided');
 
 // The screens, one entry each: main.js asks here, and does not know them by name. Each of these is given what the page may need, `app` of main.js.
 //   page(s, app)   puts on `s` what is to be seen, and returns the button that is the way on: it looks like no other, and it is what Enter presses
@@ -105,6 +105,7 @@ const skipGuide = ({ guide, hands, act }) => { guide.done(hands.way); act('guide
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
 //   music          the piece of the pages plays; it does not after a fight, until the player goes on from there
+//   listens        what is heard goes on as it was, music or silence
 export const SCREENS = {
   title: {
     renews: true, music: true, calls: true,
@@ -146,7 +147,7 @@ export const SCREENS = {
       return main;
     },
   },
-  guide: { hands: true, music: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
+  guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   loading: {
     fights: true,
     back: ({ act }) => act('quit'),

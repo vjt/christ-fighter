@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, sb, shot, touchDriver } from './helpers.js';
+import { boot, press, sb, shot, touchDriver } from './helpers.js';
 
 // The throw as it is played: a thumb on the spot between the two quick buttons, and the game held still on the tick that is to be seen. Painted and in 3D, on both sides.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
@@ -13,7 +13,7 @@ async function near(page, sides) {
 }
 for (const [kind, pairs] of [['painted', PAIRS], ['3d', [['babbo', 'babbo']]]]) for (const [a, b] of pairs) test(`the throw, ${kind}: ${a} on ${b}`, async ({ page }) => {
   test.setTimeout(180_000); await page.setViewportSize({ width: 844, height: 390 }); const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch${kind === '3d' ? ',figures=3d' : ''}`);
-  await page.waitForFunction(() => window.__sb.artReady); for (const name of ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!']) await page.getByRole('button', { name }).click();
+  await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   const spot = await sb(page, () => window.__sb.layout.buttons.both), finger = touchDriver(page), name = `throw-${kind}-${a}`;
   for (const [side, sides] of [['left', 1], ['right', -1]]) {

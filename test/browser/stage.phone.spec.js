@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, sb, shot } from './helpers.js';
+import { boot, press, sb, shot } from './helpers.js';
 
 // The stage and its camera, painted and in 3D, on a phone and on a large sharp screen. It says how it looks, not how fast it is: there is no graphics card here.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 2 });
@@ -9,7 +9,7 @@ const LOOKS = { limit: [[225, 1375]], jump: [[620, 960], [{ action: 'jump', y: 1
 for (const [size, viewport] of Object.entries(SIZES)) for (const [kind, flags] of [['painted', 'p1=babbo,p2=gesu'], ['3d', 'p1=babbo,p2=babbo,figures=3d']]) {
   test(`the stage, ${size}, ${kind}`, async ({ page }) => {
     test.setTimeout(240_000); await page.setViewportSize(viewport); const { errors } = await boot(page, `${flags},cpu=off,seed=1${size === '844' ? ',touch' : ''}`);
-    await page.waitForFunction(() => window.__sb.artReady); for (const name of ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!']) await page.getByRole('button', { name }).click();
+    await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
     await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 90_000 });
     if (kind === '3d') expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
     for (const [look, [x, poses = [{}, {}]]] of Object.entries(LOOKS)) {

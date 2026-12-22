@@ -58,7 +58,7 @@ test('P6 portrait pauses, landscape resumes without a time jump', async ({ page 
   await boot(page, HASH);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#rotate')).toBeVisible();
-  await expect(page.locator('#rotate')).toHaveText('GIRA IL TELEFONO PORCO DIO!');
+  await expect(page.locator('#rotate p')).toHaveText('GIRA IL TELEFONO PORCO DIO!');
   await page.waitForFunction(() => window.__sb.paused);
   await shot(page, 'rotate');
   await page.setViewportSize({ width: 320, height: 568 }); // the narrowest: no word goes out at the sides
