@@ -7,37 +7,37 @@ import { STAGE } from '../sim/constants.js';
 // picture with them; what must not die in that stop (snow, dust) goes by the tick of the game.
 // The shapes are painted once, at the first super that needs them; in a frame there are only copies of them.
 
-const PX = 2; // pixels a unit in what is painted here: more than a phone shows of one
+const PX = 2; // pixels a unit in what is painted here, if it is drawn as big as it is painted: more than a phone shows of one
 // Always the same number for the same i, 0..1.
 const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const part = (v) => Math.max(0, Math.min(1, v));
 
 // A sheet of pictures, `cols` by `rows`, each w by h units. `paint(g, col, row)` draws one, in units from the lower left corner of its own, y up.
 // `edge`: a dark line all around each, so that it is read on any wall: its shape in one colour, moved to the eight sides, under it.
-function sheetOf(w, h, cols, rows, paint, edge = '#1c120a') {
-  const blank = () => { const cv = document.createElement('canvas'); cv.width = w * PX * cols; cv.height = h * PX * rows; return cv; };
+function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
+  const blank = () => { const cv = document.createElement('canvas'); cv.width = w * px * cols; cv.height = h * px * rows; return cv; };
   const ink = blank(), g = ink.getContext('2d');
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-    g.save(); g.setTransform(PX, 0, 0, -PX, col * w * PX, (row + 1) * h * PX); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.save(); g.setTransform(px, 0, 0, -px, col * w * px, (row + 1) * h * px); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.lineCap = 'round'; g.lineJoin = 'round';
     paint(g, col, row); g.restore();
   }
-  if (!edge) return ink;
+  if (!edge) return { img: ink, w, h, px };
   const shade = blank(), s = shade.getContext('2d'), out = blank(), o = out.getContext('2d');
   s.drawImage(ink, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = edge; s.fillRect(0, 0, shade.width, shade.height);
-  for (let i = 0; i < 8; i++) o.drawImage(shade, 1.5 * Math.cos((i * Math.PI) / 4), 1.5 * Math.sin((i * Math.PI) / 4));
+  for (let i = 0; i < 8; i++) o.drawImage(shade, 0.75 * px * Math.cos((i * Math.PI) / 4), 0.75 * px * Math.sin((i * Math.PI) / 4));
   o.drawImage(ink, 0, 0);
-  return out;
+  return { img: out, w, h, px };
 }
 // One picture of a sheet: its middle at x, its foot `up` over the floor, `size` times as big.
-function put(ctx, sheet, w, h, col, row, x, up, size = 1) {
-  ctx.drawImage(sheet, col * w * PX, row * h * PX, w * PX, h * PX, x - (w * size) / 2, -up - h * size, w * size, h * size);
+function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
+  ctx.drawImage(img, col * w * px, row * h * px, w * px, h * px, x - (w * size) / 2, -up - h * size, w * size, h * size);
 }
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
 const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };
 function line(g, width, ...at) { g.lineWidth = width; g.beginPath(); g.moveTo(at[0], at[1]); for (let i = 2; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.stroke(); }
 
 // --- La Tormenta di Renne: the team comes down from the sky behind him, is all over the box when it opens, and gallops away, in the snow -----
-const DEER = { w: 132, h: 116, steps: 4 }; // the cell of one, in units; the pictures of its gallop
+const DEER = { w: 132, h: 116, steps: 4, size: 1.5 }; // the cell of one, in units; the pictures of its gallop; how big it is drawn: its back is at the height of his belt
 const COAT = '#a0703c', FAR = '#6e4a26', HOOF = '#2c1b0e', PALE = '#efe2c8', HORN = '#e6d3a4';
 // The four legs at each step of the gallop: [hip x, the angle of the thigh, the angle of the shin on it], degrees from straight down, forward positive.
 const GALLOP = [
@@ -68,21 +68,21 @@ function paintDeer(g, step, lead) { // the second row: the one with the red nose
 }
 let deer = null;
 const TEAM = 5, FIRST = 60, GAP = 100; // how many; units ahead of him the last of them comes down at; units from one to the next: 60 to 460, the box is 0 to 500
-const ROW = [22, 56, 4, 64, 36], LATE = [0, 1, 0, 1, 0], BACK_FIRST = [3, 1, 4, 0, 2]; // units over the floor each gallops at; ticks after the box opens it gets there; the order they are drawn in: the higher are farther
+const ROW = [16, 44, 2, 52, 28], LATE = [0, 1, 0, 1, 0], BACK_FIRST = [3, 1, 4, 0, 2]; // units over the floor each gallops at; ticks after the box opens it gets there; the order they are drawn in: the higher are farther
 const DIVE = 12, SPEED = 26, FALL = 30; // ticks it takes to come down; units a tick forward, and down
-const FLAKES = 12, GUST = 620, STORM = 26; // snow: how many, units it blows over; ticks from when the box opens to the end
+const FLAKES = 12, GUST = 660, STORM = 26; // snow: how many, units it blows over; ticks from when the box opens to the end
 function tormenta(ctx, t, tick) {
-  deer ??= sheetOf(DEER.w, DEER.h, DEER.steps, 2, paintDeer);
+  deer ??= sheetOf(DEER.w, DEER.h, DEER.steps, 2, paintDeer, { px: PX * DEER.size });
   const much = Math.min(part((t + DIVE + 1) / 3), part((STORM - t) / 6));
   ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.8 * much;
   for (let i = 0; i < FLAKES; i++) { // the wind has it: short strokes, all one way
-    const x = (noise(i) * GUST + tick * (18 + 12 * noise(i + 31))) % GUST, y = 24 + 190 * noise(i + 57) + 8 * Math.sin(tick * 0.5 + i);
-    ctx.fillRect(x - 80, -y, 12 + 16 * noise(i + 9), 2.6);
+    const x = (noise(i) * GUST + tick * (18 + 12 * noise(i + 31))) % GUST, y = 24 + 230 * noise(i + 57) + 8 * Math.sin(tick * 0.5 + i);
+    ctx.fillRect(x - 100, -y, 18 + 26 * noise(i + 9), 3.4);
   }
   ctx.globalAlpha = much;
   for (let j = 0; j < TEAM; j++) {
     const i = BACK_FIRST[j], since = t - LATE[i], up = since < 0 ? ROW[i] - FALL * since : ROW[i] + 4 * Math.abs(Math.sin(since * 0.9 + i));
-    put(ctx, deer, DEER.w, DEER.h, (t + DIVE + 2 * i) % DEER.steps, i === TEAM - 1 ? 1 : 0, FIRST + GAP * i + SPEED * since, up);
+    put(ctx, deer, (t + DIVE + 2 * i) % DEER.steps, i === TEAM - 1 ? 1 : 0, FIRST + GAP * i + SPEED * since, up, DEER.size);
   }
 }
 
@@ -102,7 +102,7 @@ function paintBit(g, col) { // a coin seen flat, the same on its edge, the crack
 }
 let table = null, bits = null;
 function cacciata(ctx, t, tick) {
-  table ??= sheetOf(80, 56, 1, 1, paintTable); bits ??= sheetOf(32, 32, 3, 1, paintBit);
+  table ??= sheetOf(80, 56, 1, 1, paintTable).img; bits ??= sheetOf(32, 32, 3, 1, paintBit);
   ctx.globalAlpha = part((TEMPLE - t) / 6);
   const flown = t + TABLE.early;
   if (flown < TABLE.flies) { // it turns in the air: the one thing here that is not put as it is
@@ -110,7 +110,7 @@ function cacciata(ctx, t, tick) {
   }
   for (let i = 0; i < COINS; i++) {
     const a = t + PURSE.early - PURSE.every * i;
-    if (a >= 0 && a < PURSE.flies) put(ctx, bits, 32, 32, ((tick + i) >> 1) & 1, 0, PURSE.x + (3 + 7 * noise(i)) * a, PURSE.up - 16 + (7 + 6 * noise(i + 20)) * a - 0.55 * a * a);
+    if (a >= 0 && a < PURSE.flies) put(ctx, bits, ((tick + i) >> 1) & 1, 0, PURSE.x + (3 + 7 * noise(i)) * a, PURSE.up - 16 + (7 + 6 * noise(i + 20)) * a - 0.55 * a * a);
   }
   if (t < 0 || t >= WHIP.lasts) return;
   // a lash: straight ahead when the box opens, back over his shoulder, and ahead again; the middle of the cord is late on its end
@@ -118,7 +118,7 @@ function cacciata(ctx, t, tick) {
   const x = WHIP.x + WHIP.long * Math.cos(now), y = -WHIP.up + WHIP.long * Math.sin(now);
   ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(WHIP.x, -WHIP.up); ctx.quadraticCurveTo(WHIP.x + 0.55 * WHIP.long * Math.cos(was), -WHIP.up + 0.55 * WHIP.long * Math.sin(was), x, y);
   ctx.strokeStyle = '#1c120a'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#e2c488'; ctx.lineWidth = 3.5; ctx.stroke();
-  if (Math.cos(turn * t) > 0.7) put(ctx, bits, 32, 32, 2, 0, x, -y - 16); // it cracks where it is straight
+  if (Math.cos(turn * t) > 0.7) put(ctx, bits, 2, 0, x, -y - 16); // it cracks where it is straight
 }
 
 // By the move: what draws it, and the ticks it is seen for, before its box opens and after.
