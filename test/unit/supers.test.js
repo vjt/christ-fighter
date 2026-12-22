@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { getMove } from '../../src/sim/moves.js';
@@ -17,8 +18,13 @@ function paper() {
 }
 let sheets = 0; // the canvases made for the pictures
 globalThis.document = { createElement: () => { sheets += 1; return { getContext: () => paper().ctx }; } };
+// The paintings: which were asked for, in that order; `come`: they are here.
+const asked = []; let come = true;
+globalThis.Image = class { get naturalWidth() { return come ? 1 : 0; } set src(url) { asked.push(url); } };
+const files = () => asked.map((url) => url.replace(/^.*\/(?=assets\/)/, ''));
 
 const VIEW = { scale: 0.5, offX: 10, offY: 20 }, near = (v) => Math.round(v * 1e6) / 1e6;
+const deer = (x) => x.drawn.filter((d) => d.col < 2); // of what a Tormenta draws: the team, without the red nose of its first
 const known = new Map(), sheetOf = (img) => known.get(img) ?? known.set(img, known.size).size - 1; // which sheet a picture is of: a number for each, in the order they are first seen
 // The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
 // and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
@@ -40,6 +46,22 @@ function watch(chars, at = [380, 580], second = 0, bare = false) { // `bare`: he
   return seen;
 }
 
+test('the paintings are asked for with the fighter whose super is made of them, at the first frame he is in, once; they are in the repository', () => {
+  const s = place(newFight({ chars: ['madonna', 'bue'] }), 380, 580), p = paper(), supers = createSupers();
+  assert.deepEqual(files(), []); supers.draw(p.ctx, VIEW, s, []);
+  assert.deepEqual(files(), ['assets/supers/coil.webp', 'assets/supers/apple.webp', 'assets/supers/clods.webp']);
+  assert.equal(p.said.length, 0, 'and nothing is drawn');
+  for (let i = 0; i < 3; i++) { step(s, [0, 0]); supers.draw(p.ctx, VIEW, s, []); createSupers().draw(p.ctx, VIEW, s, []); }
+  assert.equal(asked.length, 3, 'not again, nor by another fight');
+  for (const f of files()) assert.ok(fs.statSync(f).size < 45_000, `${f}: ${fs.statSync(f).size} bytes`);
+});
+
+test('a painting that has not come is not drawn, and the rest of the super is', () => {
+  come = false; const late = watch(['babbo', 'gesu']).find((x) => x.t === 0); come = true;
+  assert.equal(late.drawn.length, 0); assert.equal(late.rects.length, 12, 'the snow');
+  assert.equal(watch(['babbo', 'gesu']).find((x) => x.t === 0).drawn.length, 6);
+});
+
 test('nothing is drawn when nobody does a super', () => {
   const s = place(newFight({ chars: ['babbo', 'gesu'] }), 380, 580), p = paper(), supers = createSupers();
   for (let i = 0; i < 30; i++) { step(s, [i ? 0 : IN.HEAVY, 0]); for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s, []); }
@@ -48,18 +70,21 @@ test('nothing is drawn when nobody does a super', () => {
 
 test('Tormenta di Renne: the team is all over the box at the tick it opens, the red nose in front', () => {
   const seen = watch(['babbo', 'gesu']), open = seen.find((x) => x.t === 0);
-  assert.ok(open.hit, 'he is hit at that tick'); assert.equal(open.drawn.length, 5);
-  assert.deepEqual(open.drawn.map((d) => d.x).sort((a, b) => a - b), [60, 134, 260, 334, 460], 'the box is from 0 to 500 ahead');
-  assert.ok(open.drawn.every((d) => d.up >= 0 && d.up < 100), 'on the floor, or about to be');
-  const lead = open.drawn.filter((d) => d.row === 1); assert.equal(lead.length, 1); assert.equal(lead[0].x, 460);
+  assert.ok(open.hit, 'he is hit at that tick'); assert.equal(open.drawn.length, 6); assert.equal(deer(open).length, 5);
+  assert.deepEqual(deer(open).map((d) => d.x).sort((a, b) => a - b), [60, 134, 260, 334, 460], 'the box is from 0 to 500 ahead');
+  assert.ok(deer(open).every((d) => d.up >= 0 && d.up < 100 && d.wide === 204), 'on the floor, or about to be');
+  const first = deer(open).find((d) => d.x === 460), nose = open.drawn.filter((d) => d.col === 2); assert.equal(nose.length, 1); assert.equal(open.drawn[open.drawn.indexOf(first) + 1], nose[0], 'over it');
+  assert.deepEqual([near(nose[0].x - first.x), near(nose[0].up - first.up)], [[179.4, 101.6], [175.1, 95.6]][first.col].map((v, i) => near(v - [102, 92][i])), 'on its nose, where the painting has it');
   assert.deepEqual(open.frame, [0.5, 0, 0, 0.5, 10 + open.x * 0.5, 20 + STAGE.FLOOR_Y * 0.5], 'in units from the floor under him');
 });
 
 test('Tormenta di Renne: it comes down from the sky in 12 ticks, the first of them while the game still stands for the name', () => {
   const seen = watch(['babbo', 'gesu']), first = seen.findIndex((x) => x.calls > 0);
   assert.equal(seen[first].t, -12); assert.equal(seen[first].freeze, 6); assert.ok(seen.slice(0, first).every((x) => x.calls === 0));
-  assert.ok(seen[first].drawn.every((d) => d.up > 350), 'from over the picture');
-  for (let i = first + 1; seen[i].t < 0; i++) assert.ok(seen[i].drawn.every((d, j) => d.x - seen[i - 1].drawn[j].x === 26 && d.up - seen[i - 1].drawn[j].up === -30), `tick ${seen[i].t}`);
+  assert.ok(deer(seen[first]).every((d) => d.up > 350), 'from over the picture');
+  for (let i = first + 1; seen[i].t < 0; i++) assert.ok(deer(seen[i]).every((d, j) => d.x - deer(seen[i - 1])[j].x === 26 && d.up - deer(seen[i - 1])[j].up === -30), `tick ${seen[i].t}`);
+  const gallop = seen.filter((x) => x.calls > 0 && x.stop === 0).map((x) => deer(x).map((d) => d.col)); // the picture of each, in the order they are drawn: 3, 1, 4, 0, 2 of the team
+  assert.deepEqual(gallop.slice(0, 7).map((cols) => cols[3]), [0, 0, 0, 1, 1, 1, 0], 'a picture for three ticks, then the other'); assert.ok(gallop.every((cols) => new Set(cols).size === 2), 'never all on the same one');
   assert.equal(seen.filter((x) => x.calls > 0).at(-1).t, 25, 'and is gone 26 ticks after'); assert.ok(seen.at(-1).calls === 0);
 });
 
@@ -138,8 +163,8 @@ test('Aratura: the clods fly up and back from his hooves and come down, eight at
 });
 
 test('Peccato: the five coils are closed on the box when it opens, and the apple is bitten only if it hits', () => {
-  const seen = watch(['madonna', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), coils = (x) => x.drawn.filter((d) => d.sheet === open.drawn[0].sheet), apple = (x) => x.drawn.find((d) => d.x === 125 && d.wide === 56 * 1.3);
-  assert.ok(open.hit); assert.deepEqual(coils(open).map((d) => [d.x, d.wide]), [[40, 80], [78, 80], [116, 80], [154, 80], [192, 80]], 'her box is from 20 to 230 ahead');
+  const seen = watch(['madonna', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), coils = (x) => x.drawn.filter((d) => d.sheet === open.drawn[0].sheet), apple = (x) => x.drawn.find((d) => d.x === 125 && d.wide === 74);
+  assert.ok(open.hit); assert.deepEqual(coils(open).map((d) => [d.x, d.wide]), [[40, 88], [78, 88], [116, 88], [154, 88], [192, 88]], 'her box is from 20 to 230 ahead');
   assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => coils(x).length), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], 'one after the other');
   assert.deepEqual(seen.filter((x) => x.t < 0 && x.calls > 0).map((x) => [apple(x).up, apple(x).col]), Array.from({ length: 10 }, (_, i) => [118 + 26 * (10 - i), 0]), 'it comes down whole');
   assert.equal(apple(open).col, 1, 'bitten'); assert.equal(open.drawn.length, 5 + 1 + 6, 'and the venom goes up');
