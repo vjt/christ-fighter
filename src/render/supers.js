@@ -201,6 +201,41 @@ function aratura(ctx, t, tick, f, move, back) {
   for (let i = 0; i < 2; i++) put(ctx, puff, 0, 0, 30 - 50 * i + 8 * Math.sin(tick * 0.7 + i), -22, 1); // dust at his hooves, as long as he runs
 }
 
+// --- Il Peccato: the coils close on the box, the apple comes down in the middle of it; who is hit has bitten it ------------------------------
+let coil = null, apple = null, venom = null;
+function paintCoil(g) { // one turn of the serpent
+  g.strokeStyle = '#2f9a4d'; g.lineWidth = 15; g.beginPath(); g.ellipse(40, 50, 28, 38, 0, 0, 2 * Math.PI); g.stroke();
+  g.strokeStyle = '#b9f09a'; g.lineWidth = 4; g.beginPath(); g.ellipse(40, 50, 24, 34, 0, 0.3, 2.6); g.stroke(); // its belly, inside
+  g.fillStyle = '#1f6b34'; for (let i = 0; i < 10; i++) dot(g, 40 + 31 * Math.cos(i * 0.628 + 0.2), 50 + 41 * Math.sin(i * 0.628 + 0.2), 2.4); // the scales of its back
+}
+function paintApple(g, bitten) {
+  g.strokeStyle = '#5b3a1c'; line(g, 3, 28, 40, 31, 53);
+  g.fillStyle = '#3fae5a'; oval(g, 39, 50, 8, 4, 0.5); // leaf
+  g.fillStyle = '#d8262a'; dot(g, 20, 26, 16); dot(g, 36, 26, 16); oval(g, 28, 21, 19, 16);
+  g.fillStyle = '#ff8f86'; oval(g, 16, 33, 3.5, 7, 0.5);
+  if (!bitten) return;
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#f7ecc8'; dot(g, 51, 27, 14); // its flesh, where the teeth went
+  g.globalCompositeOperation = 'destination-out'; dot(g, 55, 27, 11);
+}
+function paintVenom(g) { g.fillStyle = '#6dff8f'; dot(g, 6, 6, 4.2); g.fillStyle = '#eaffef'; dot(g, 4.8, 7.4, 1.3); }
+const COILS = 3, TURN = 3, EDEN = { x: 125, up: 118, fall: 26, size: 1.3 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens: 20 to 230 ahead of her; the apple: where it stops, units a tick it falls; ticks to the end
+function peccato(ctx, t, tick, f) {
+  coil ??= sheetOf(80, 100, 1, 1, paintCoil); apple ??= sheetOf(56, 60, 2, 1, paintApple, { px: PX * EDEN.size }); venom ??= sheetOf(12, 12, 1, 1, paintVenom);
+  const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
+  ctx.globalAlpha = much;
+  for (let i = 0; i < COILS; i++) {
+    const size = part((t + TURN * (COILS - i)) / TURN);
+    if (size > 0) put(ctx, coil, 0, 0, 55 + 65 * i, 20 + 50 * (1 - size) + 5 * Math.sin(tick * 0.3 + 2 * i), size);
+  }
+  put(ctx, apple, f.moveConnect === 'hit' ? 1 : 0, 0, EDEN.x, up, EDEN.size);
+  if (f.moveConnect !== 'hit') return;
+  for (let i = 0; i < DROPS; i++) { // and the venom goes up from it
+    const gone = ((tick + 3 * i) % 18) / 18;
+    ctx.globalAlpha = much * (1 - gone);
+    put(ctx, venom, 0, 0, EDEN.x + 60 * (noise(i) - 0.5) + 6 * Math.sin(tick * 0.4 + i), up + 30 + 70 * gone, 1 + gone);
+  }
+}
+
 // By the move: what draws it, and the ticks it is seen for, before its box opens and after.
 const DRAWN = {
   tormenta: { draw: tormenta, before: DIVE, after: STORM },
@@ -208,6 +243,7 @@ const DRAWN = {
   bottega: { draw: bottega, before: HIGH, after: BENCH },
   ihoh: { draw: ihoh, before: 0, after: DUSTY },
   aratura: { draw: aratura, before: 0, after: Infinity }, // as long as the move
+  peccato: { draw: peccato, before: TURN * COILS, after: GARDEN },
 };
 
 export function createSupers() {
