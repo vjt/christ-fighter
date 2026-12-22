@@ -1,11 +1,10 @@
 import { T } from '../../data/strings.js';
 import { dice } from '../dice.js';
-import { gradient, glow, ridge, straw, wood } from './brushes.js';
+import { FONT, gradient, glow, ridge, straw, wood } from './brushes.js';
 import { BACK, FAR } from './stage.js';
 
 // The stable at night, seen from inside: painted here, no picture. Coordinates are view units with y down (arenas/stage.js).
 const BEAM = [112, 142], CORD = 54; // the lanterns hang from the beam, on a cord so long
-const FONT = 'Georgia, "Times New Roman", serif';
 
 // What stands where. `openings`: between the plank walls; `posts`: [x, the sides its braces go to]; `spread`: how far the hills go on behind the walls,
 // `houses`: [the first, how many], `palms`: [x, height], `twinkle`: [from, how wide, how many]; the comet and the stars are in the sky, that goes with the camera.

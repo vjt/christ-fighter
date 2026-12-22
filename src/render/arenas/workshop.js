@@ -1,4 +1,6 @@
+import { T } from '../../data/strings.js';
 import { dice } from '../dice.js';
+import { board, hung, lines } from './brushes.js';
 import { BACK } from './stage.js';
 
 // San Giuseppe's workshop, at night: a wall of stone and timber with his tools, a gate open on the yard and the moon, two oil lanterns that hang from the long beam before
@@ -12,6 +14,13 @@ function drift(ctx, t) {
   for (const d of DUST) ctx.fillRect(d.x + d.sway * Math.sin(t / 41 + d.at), 60 + ((d.y + t * d.speed) % 330), d.size * 1.6, d.size);
 }
 
+// What he makes to order, on a board over the bench.
+const SIGN = [553, 240];
+function sign(g, b, rnd) {
+  const [x, y] = SIGN;
+  hung(g, x, y - 12, 24, 20); board(g, rnd, x, y, lines(T.workshopSign, 9), { tone: [150, 124, 88] });
+}
+
 export default {
   id: 'workshop', music: null,
   planes: [
@@ -19,6 +28,7 @@ export default {
     { id: 'yard', far: 0.55, clear: true, picture: 'yard', box: [529, 197, 1071, 378], through: GATE, sealed: true },
     { id: 'floor', far: null, clear: false, picture: 'floor', box: [-1545, 396, 3029, 706] },
     { id: 'wall', far: BACK, clear: true, picture: 'wall', box: [-360, -280, 1928, 420], alive: drift },
+    { id: 'sign', far: BACK, clear: true, seed: 5, box: [SIGN[0] - 50, SIGN[1] - 36, SIGN[0] + 50, SIGN[1] + 24], paint: sign },
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[276, 452, 540, 548], [-276, 476, -36, 548], [1164, 476, 1260, 548], [1668, 476, 1812, 548]] },
   ],
   lamps: LAMPS.map((x) => ({ hook: [x, 28], cord: 162 })),
