@@ -26,6 +26,7 @@ export const RULES = {
   ROUND_TICKS: 3600, ROUNDS_TO_WIN: 2, MAX_ROUNDS: 5, INTRO_TICKS: 90, KO_TICKS: 90,
   BUFFER_TICKS: 8, SCALING: [100, 100, 80, 70, 60, 50, 40],
   METER_MAX: 1000, BREAKER_COST: 500, METER_TAKEN_PCT: 60, METER_BLOCK: 8, FLASH_TICKS: 40,
+  THROW_WINDOW: 3, HOLD_TICKS: 10, LET_GO: 8, // the throw: ticks between its two buttons, how long he can still get free, how fast they part if he does
   KD_VY: 9, KD_VX: 4, DOWN_TICKS: 24, GETUP_TICKS: 14,
   FINISH_BEATS: [90, 180, 270], FINISH_WINDOW: 40,
   FATALITY_TICKS: 150, FINISH_FAIL_TICKS: 60,

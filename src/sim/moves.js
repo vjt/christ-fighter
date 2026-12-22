@@ -107,6 +107,21 @@ export function trySpecial(state, f) {
   return true;
 }
 
+// The two quick buttons, no more than THROW_WINDOW ticks apart, both still waiting.
+export const bothQuick = ({ buf }) => buf.light > 0 && buf.lowLight > 0 && Math.abs(buf.light - buf.lowLight) <= RULES.THROW_WINDOW;
+export function startThrow(state, f) {
+  f.buf.light = 0; f.buf.lowLight = 0;
+  startMove(state, f, 'throw', 'stand');
+  return true;
+}
+// The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes within the window, and the blow has touched nobody,
+// that blow becomes the throw.
+export function becomesThrow(state, f, move) {
+  if (move.kind !== 'normal' || move.air || f.moveConnect !== null || f.actionTick > RULES.THROW_WINDOW) return false;
+  const { stand, crouch } = getChar(f.charId).commands, punch = [stand.light, crouch.light].includes(f.moveId), kick = [stand.kickLight, crouch.kickLight].includes(f.moveId);
+  return ((punch && f.buf.lowLight > 0) || (kick && f.buf.light > 0)) && startThrow(state, f);
+}
+
 // Pending presses, in priority order. Only the commands that exist are wired; an unwired
 // press just waits in the buffer. The stance picks the command table.
 export function tryCommands(state, f) {
@@ -117,6 +132,7 @@ export function tryCommands(state, f) {
     stance = 'air';
   } else {
     if (trySuper(state, f) || trySpecial(state, f)) return true;
+    if (bothQuick(f)) return startThrow(state, f);
     stance = (f.held & IN.DOWN) ? 'crouch' : 'stand';
   }
   // The high buttons are the arms, the low buttons the legs; DOWN (the stance) is what crouches.

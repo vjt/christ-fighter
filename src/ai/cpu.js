@@ -2,16 +2,16 @@ import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
 import { getMove, hasLiveProjectile, isOutOfReach } from '../sim/moves.js';
-import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
+import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
 
-// The nine parameters of each level.
+// The parameters of each level.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60 },
 };
 
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
@@ -78,6 +78,10 @@ function threatOf(state, f, o) {
   return null;
 }
 
+const THROW = IN.LIGHT | IN.LOW_LIGHT;
+const guards = (state, o) => o.y === 0 && (o.action === 'blockstun' || (isActionable(o) && (o.held & backBit(state, o)) !== 0));
+const reachOfThrow = (f, o) => { const { x, w } = getChar(f.charId).moves.throw.hitbox; return x + w / 2 + getChar(o.charId).stats.w / 2; };
+
 // Pure function of the state; the dice come from the generator inside it, so call it
 // exactly once per tick. It decides every thinkEvery ticks and holds the choice between;
 // a block is the exception: it reacts to an attack as it begins, after a reaction delay.
@@ -98,6 +102,9 @@ export function cpuInput(state, idx) {
   const ai = f.ai, plan = PLANS[f.charId];
   const o = opponentOf(state, f);
   const dist = Math.abs(o.x - f.x);
+
+  // 0. taken by a throw: one roll, and out with the same two buttons
+  if (f.action === 'held') return !f.moveId && f.actionTick === 0 && chance(state, level.techPct) ? THROW : 0;
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. No guard stops a grab: jump away from it. Some have an answer of their own
@@ -161,7 +168,9 @@ export function cpuInput(state, idx) {
     ai.hold = fwd;
     return fwd;
   }
-  // 6. near: attack, or step back
+  // 6. near: who guards, or has just guarded, is thrown
+  if (guards(state, o) && dist <= reachOfThrow(f, o) && chance(state, level.throwPct)) return THROW;
+  // attack, or step back
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));
     let r = randInt(state, 100);

@@ -78,7 +78,7 @@ export default {
                  cancel: ['super'], pose: 'stomp', via: 'knee' },
     scornata: { kind: 'special', grab: true, startup: 7, active: 3, recovery: 30, damage: 140, chip: 0,
                 knockdown: true, launch: { vx: 3, vy: 16 }, blockstun: 0, hitstop: 18, push: 0, guard: 'mid',
-                hitbox: { x: 62, y: 60, w: 64, h: 110 },
+                hitbox: { x: 67, y: 60, w: 76, h: 110 },
                 cancel: [], pose: 'toss', then: 'heave' },
   },
   skin: { type: 'dummy', color: '#6b4a3a', accent: '#efe6d2', fx: '#7fe0ff', alt: '#8d99ad', hat: 'none', bulk: 1.45 },

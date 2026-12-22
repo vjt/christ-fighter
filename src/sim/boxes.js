@@ -14,7 +14,7 @@ export function worldBox(f, box) {
 // Where a fighter can be hit. A move may make him low, or thin, or lean out of his place: its own `hurtbox` counts
 // until its recovery, from the tick `from` if it has one.
 export function hurtbox(f, char) {
-  if (isFallen(f)) return null;
+  if (isFallen(f) || f.action === 'held') return null; // nothing else touches the two of a throw
   const m = f.action === 'attack' ? getMove(f) : null;
   if (m && m.hurtbox && f.actionTick >= (m.hurtbox.from || 0) && movePhase(f, m) !== 'recovery') return worldBox(f, m.hurtbox);
   const s = char.stats;

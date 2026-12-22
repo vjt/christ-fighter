@@ -1,5 +1,5 @@
 import { IN, IN_DIRS, RULES } from './constants.js';
-import { updateBreakers, updateFighter, physics, places } from './fighter.js';
+import { updateBreakers, updateFighter, updateHold, physics, places } from './fighter.js';
 import { resolveCombat } from './combat.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
@@ -36,6 +36,7 @@ export function step(state, inputs) {
   if (!state.fighters.some((f) => callCarisma(state, f, 'timerStopped'))) state.timer -= 1;
   const from = places(state);
   updateBreakers(state);
+  updateHold(state);
   updateFighter(state, state.fighters[0]);
   updateFighter(state, state.fighters[1]);
   physics(state, from);

@@ -1,7 +1,7 @@
 import { IN, RULES, STAGE } from './constants.js';
 import { getChar } from '../data/roster.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
-import { getMove, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
+import { becomesThrow, bothQuick, getMove, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export function createFighter(idx, charId) {
   const c = getChar(charId);
@@ -63,6 +63,18 @@ export function updateBreakers(state) {
   }
 }
 
+// The two of a throw are both `held`, and it is the one with a move who has taken the other. Who is taken gets free with the same two buttons: they part, and nobody is hurt.
+// After HOLD_TICKS it is a blow like any other (combat.js).
+export function letGo(state) {
+  for (const f of state.fighters) {
+    Object.assign(f, { action: 'idle', actionTick: 0, moveId: null, moveConnect: null, crouching: false, vx: RULES.LET_GO * (Math.sign(f.x - opponentOf(state, f).x) || -f.facing) });
+    f.buf.light = 0; f.buf.lowLight = 0;
+  }
+  state.events.push({ type: 'letGo' });
+}
+export const takenOf = (state) => state.fighters.find((f) => f.action === 'held' && !f.moveId);
+export function updateHold(state) { const f = takenOf(state); if (f && bothQuick(f)) letGo(state); }
+
 export const BUFS = ['light', 'heavy', 'lowLight', 'lowHeavy', 'special', 'super'];
 
 // Per-tick state machine and own motion of one fighter.
@@ -76,6 +88,7 @@ function act(state, f) {
   if (f.action === 'risorge') return; // the Carisma runs the sequence
   const stats = getChar(f.charId).stats;
   f.actionTick += 1;
+  if (f.action === 'held') return;
 
   // the guard is judged at the contact, so he may still go down or stand up in it (and turn: see physics)
   if (f.action === 'blockstun') f.crouching = (f.held & IN.DOWN) !== 0;
@@ -109,6 +122,7 @@ function act(state, f) {
   if (f.action === 'attack') {
     const m = getMove(f);
     const active = m.active || 0;
+    if (becomesThrow(state, f, m)) return;
     if (m.advance && f.actionTick >= m.startup && f.actionTick < m.startup + active) {
       f.x += f.facing * m.advance;
     }

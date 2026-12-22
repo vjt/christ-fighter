@@ -5,7 +5,7 @@ import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjecti
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
 import { setStatus } from './status.js';
-import { backBit, isActionable } from './fighter.js';
+import { backBit, isActionable, letGo, opponentOf, takenOf } from './fighter.js';
 import { callCarisma } from './carismi/index.js';
 
 const gainMeter = (f, n) => { f.meter = Math.min(RULES.METER_MAX, f.meter + n); };
@@ -161,8 +161,26 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
   });
 }
 
+// Taken: for a while nothing happens to either (updateHold in fighter.js).
+function take(att, def) {
+  Object.assign(att, { action: 'held', actionTick: 0, vx: 0 });
+  Object.assign(def, { action: 'held', actionTick: 0, vx: 0, moveId: null, moveConnect: null, stun: 0, crouching: false });
+  def.buf.light = 0; def.buf.lowLight = 0;
+}
+// He did not get free: the blow, and the one who threw him goes on from the end of his move.
+function throwHim(state, def) {
+  const att = opponentOf(state, def), move = getMove(att);
+  Object.assign(att, { action: 'attack', actionTick: move.startup + move.active });
+  applyHit(state, att, def, move, false, Math.floor((att.x + def.x) / 2), 120, att.moveId);
+}
+
 export function resolveCombat(state) {
-  for (const h of collectHits(state)) {
+  const taken = takenOf(state); if (taken && taken.actionTick >= RULES.HOLD_TICKS) throwHim(state, taken);
+  const all = collectHits(state), throws = all.filter((h) => h.data.kind === 'throw');
+  if (throws.length === 2) letGo(state); // each has taken the other
+  else if (throws.length && !all.some((h) => h.def === throws[0].att)) take(throws[0].att, throws[0].def); // a blow that lands on this very tick is quicker than his hands
+  for (const h of all) {
+    if (h.data.kind === 'throw' || h.def.action === 'held') continue;
     // whoever a blow of this very tick has thrown is out of reach of the others
     if (!isFallen(h.def)) applyHit(state, h.att, h.def, h.data, h.blocked, h.x, h.y, h.moveId);
   }
