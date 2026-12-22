@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { rateOf } from '../../src/app/line.js';
+import { FILM } from '../../src/data/film.js';
+import { filmOf } from '../../tools/film.mjs';
 import { boot } from '../helpers/dom.js';
 
 // The film before the game: once on a device, never waited for, and what skips it presses nothing else.
 const page = (film, opts = {}) => {
   const asked = [], local = opts.local || new Map();
-  const fetch = async (url) => {
+  const fetch = async (url, o) => { opts.urls?.push(String(url));
     if (!String(url).endsWith('.mp4')) return { ok: true, text: async () => '' };
-    asked.push(url); if (opts.answer) return opts.answer();
+    asked.push(url); if (opts.answer) return opts.answer(o);
     return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
   };
   return boot({ hash: 'seed=1', film, local, fetch, ...opts.page }).then(async (e) => {
@@ -134,6 +140,38 @@ test('a phone that opens upright: turned, it shows the film, then the title; eac
 });
 test('to who spares his bytes it does not come by itself', async () => {
   for (const how of [upright, page]) { const f = await how('plays', { page: { connection: { saveData: true } } }); f.frame(5); await f.settle(); assert.deepEqual(f.asked, []); turn(f); assert.equal(f.sees(), 'title'); f.button('VIDEO').click(); assert.equal(f.sees(), 'film'); }
+});
+test('turned before all of it is here: from its address, if the line brings it faster than it is shown, and the download stops', async () => {
+  const slow = FILM.bytes / FILM.seconds, signals = []; let come;
+  for (const [line, sees] of [[Math.ceil(slow), 'film'], [Math.floor(slow), 'title'], [0, 'title']]) {
+    const e = await upright('plays', { answer: (o) => { signals.push(o.signal); return new Promise((r) => { come = r; }); }, page: { line } }); turn(e); assert.equal(e.sees(), sees, `${line} bytes a second`); assert.equal(signals.at(-1).aborted, sees === 'film');
+    if (sees === 'title') { turn(e, true); turn(e); e.frame(3); assert.equal(e.sees(), 'title', 'decided once'); continue; }
+    const video = last(e); assert.match(video.src, /\/assets\/intro\.mp4$/); assert.equal(video.running, true); video.fire('ended'); assert.equal(e.sees(), 'title'); come(null);
+  }
+});
+test('turned before the pictures are here: the film has its turn when they are, if he is still on the title', async () => {
+  for (const leaves of [false, true]) {
+    const held = [], e = await upright('plays', { page: { line: 1e6, image: (src, img) => { held.push(img); return 'later'; } } }); turn(e); e.frame(5); assert.equal(e.sees(), 'title'); if (leaves) start(e);
+    for (const img of held) { Object.assign(img, { complete: true, naturalWidth: 1000, naturalHeight: 1000 }); img.onload?.(); img.fire('load'); } e.frame(3); await e.settle(); assert.equal(e.sees(), leaves ? 'select' : 'film');
+    if (!leaves) { assert.deepEqual(e.asked, [], 'only the player asks for it'); assert.match(last(e).src, /\/assets\/intro\.mp4$/); }
+  }
+});
+test('the sounds leave the line to the film for who opens the page upright, and to nobody else', async () => {
+  const urls = [], count = () => urls.filter((u) => /\.(mp3|m4a|ogg|opus)$/.test(u)).length; let come; const answer = () => new Promise((r) => { come = () => r({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }); });
+  for (const [how, waits] of [[upright, true], [page, false]]) { urls.length = 0; const e = await how('plays', { answer, urls }); e.frame(5); await e.settle(); assert.equal(count() === 0, waits); come(); await e.settle(); e.frame(2); assert.ok(count() > 0); }
+  urls.length = 0; const e = turn(await upright('plays', { answer, urls, page: { line: 1e6 } })); await e.settle(); e.frame(5); assert.equal(e.sees(), 'film'); assert.equal(count(), 0, 'it is shown while it comes'); last(e).fire('ended'); e.frame(2); assert.ok(count() > 0);
+});
+test('it stops before its first picture: the title, if nobody asked for it', async () => {
+  const e = turn(await upright('waits', { answer: () => new Promise(() => {}), page: { line: 1e6 } })); assert.equal(e.sees(), 'film'); last(e).fire('stalled'); assert.equal(e.sees(), 'title');
+  e.button('VIDEO').click(); last(e).fire('stalled'); assert.equal(e.sees(), 'film', 'he has asked for it');
+});
+test('how fast the line is: what came from the network, in the time in which something was coming', () => {
+  const file = (transferSize, requestStart, responseEnd) => ({ transferSize, requestStart, responseEnd });
+  assert.equal(rateOf([]), 0); assert.equal(rateOf([file(0, 0, 100)]), 0, 'it was kept'); assert.equal(rateOf([file(1000, 0, 500), file(3000, 250, 1000)]), 4000, 'two at once'); assert.equal(rateOf([file(3000, 5000, 5500), file(1000, 0, 500), file(500, 100, 200)]), 4500, 'the pause does not count');
+});
+test('the numbers of the film are those of the file, and one that has its index at the end is refused', () => {
+  assert.deepEqual(filmOf('test/browser/film.mp4'), FILM); const d = fs.readFileSync('test/browser/film.mp4'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'film-')), at = path.join(dir, 'a.mp4'), first = d.readUInt32BE(0), moov = d.readUInt32BE(first); assert.equal(d.toString('latin1', first + 4, first + 8), 'moov');
+  fs.writeFileSync(at, Buffer.concat([d.subarray(0, first), d.subarray(first + moov), d.subarray(first, first + moov)])); assert.throws(() => filmOf(at), /index/); fs.rmSync(dir, { recursive: true });
 });
 test('turned before all of it is here: the title, and nothing starts by itself later; VIDEO is there', async () => {
   let come; const e = await upright('plays', { answer: () => new Promise((r) => { come = r; }), local: new Map([['sb-film', 'seen']]) });

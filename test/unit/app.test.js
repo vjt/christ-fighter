@@ -84,8 +84,8 @@ test('Enter presses what has the focus, once however long it is held', async () 
   const e = await boot({ hash: 'seed=1', coarse: false });
   e.key('Enter'); for (let i = 0; i < 5; i++) e.key('Enter', true);
   assert.equal(e.sb.screen, 'select');
-  while (focus(e) !== 'INQUISITORE') e.key('ArrowLeft');
-  e.key('Enter');
+  while (focus(e) !== 'PARROCO') e.key('ArrowLeft');
+  e.key('ArrowRight'); assert.equal(focus(e), 'INQUISITORE'); e.key('Enter');
   assert.equal(e.sb.screen, 'select'); assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
   assert.equal(focus(e), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); // the main button again
 });
@@ -100,12 +100,19 @@ test('in the row of the faces who has the focus is chosen, with the keys and wit
   e.key('ArrowDown'); assert.equal(who(), 'GESÙ'); e.key('Enter'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu'], 'and he goes on');
 });
 
+test('the difficulty is chosen as the saints are: one comes in on the chosen one, and moving chooses', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), level = () => e.sb.game.config.cpu[1], push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
+  e.frame(2); e.key('Enter'); while (focus(e) !== 'MOSSE') e.key('ArrowUp'); assert.equal(level(), 'parroco');
+  push1(13); assert.deepEqual([focus(e), level()], ['PARROCO', 'parroco'], 'on the chosen one, not on the first of the row'); push1(15); assert.deepEqual([focus(e), level()], ['INQUISITORE', 'inquisitore']); e.key('ArrowLeft'); e.key('ArrowLeft'); assert.deepEqual([focus(e), level()], ['CHIERICHETTO', 'chierichetto']);
+  push1(13); assert.deepEqual([focus(e), level()], ['SCALA SANTA', 'chierichetto']); push1(12); assert.deepEqual([focus(e), level()], ['CHIERICHETTO', 'chierichetto']); push1(12); assert.equal(focus(e), 'MOSSE');
+});
+
 test('the pad chooses too: one step each time it is pushed', async () => {
   const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] });
   e.frame(2); e.key('Enter'); e.frame(2); assert.equal(focus(e), 'SFIDA');
   push(pad, 14, true); e.frame(5); assert.equal(focus(e), 'SCALA SANTA'); push(pad, 14, false); e.frame();
-  pad.axes[0] = -1; e.frame(5); assert.equal(focus(e), 'INQUISITORE'); pad.axes[0] = 1; e.frame(5); assert.equal(focus(e), 'SCALA SANTA');
-  pad.axes[0] = -1; e.frame(); pad.axes[0] = 0; e.frame();
+  pad.axes[0] = -1; e.frame(5); assert.equal(focus(e), 'PARROCO'); pad.axes[0] = 1; e.frame(5); assert.equal(focus(e), 'INQUISITORE');
+  pad.axes[0] = 0; e.frame();
   push(pad, 0, true); e.frame(2);
   assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
 });

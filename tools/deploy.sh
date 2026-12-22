@@ -27,7 +27,7 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
 ! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
 mkdir -p "$DEST/b/$BUILD"
 cp -R src css assets ${TRIAL:+trial} "$DEST/b/$BUILD/"
-cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"
+cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"; { echo '// Written by tools/deploy.sh.'; node tools/film.mjs "$FILM"; } > "$DEST/b/$BUILD/src/data/film.js"
 rm -f "$DEST/b/$BUILD/trial/"*.glb
 # The models go beside the builds, by what is in them: who has one keeps it from a build to the next. The build is told where they are.
 {
@@ -52,12 +52,13 @@ wait_for "the models" $SB_REMOTE "test \"\$(cat '$RDEST'/m/*/*.glb | cksum)\" = 
 sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
     -e "s|src=\"src/main.js\"|src=\"b/$BUILD/src/main.js\"|" \
     -e "s|as=\"image\" href=\"assets/|as=\"image\" href=\"b/$BUILD/assets/|" \
+    -e "s|type=\"font/woff2\" href=\"assets/|type=\"font/woff2\" href=\"b/$BUILD/assets/|" \
     -e "s|name=\"sb-build\" content=\"dev\"|name=\"sb-build\" content=\"$BUILD\"|" \
     -e "s|rel=\"canonical\" href=\"./\"|rel=\"canonical\" href=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:url\" content=\"./\"|property=\"og:url\" content=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:image\" content=\"share.jpg\"|property=\"og:image\" content=\"$SB_PUBLIC_URL/share.jpg\"|" \
     index.html > "$DEST/index.html.tmp"
-[ "$(grep -c "$BUILD" "$DEST/index.html.tmp")" -eq 4 ] || { echo "index.html markers not found" >&2; exit 1; }
+[ "$(grep -c "$BUILD" "$DEST/index.html.tmp")" -eq 6 ] || { echo "index.html markers not found" >&2; exit 1; }
 [ "$(grep -cF "\"$SB_PUBLIC_URL/" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}

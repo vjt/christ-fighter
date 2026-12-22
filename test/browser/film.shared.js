@@ -67,4 +67,12 @@ export function filmTests(name) {
     if (first.muted) { expect(first.says).toBe('TOCCA PER L’AUDIO'); await page.touchscreen.tap(422, 195); const then = await now(); console.log('TURN', name, 'then', JSON.stringify(then)); expect([then.screen, then.muted, then.paused, then.says]).toEqual(['film', false, false, 'TOCCA PER SALTARE']); }
     await page.touchscreen.tap(422, 195); await expect.poll(async () => (await now()).screen).toBe('title'); expect(errors).toEqual([]);
   });
+  test('a phone that is turned before all of the film is here, on a line that is fast enough: it is played while it comes', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 }); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    let asked = 0; await page.route('**/assets/intro.mp4', (r) => (r.request().resourceType() === 'fetch' ? void (asked += 1) : r.continue())); // the download of the page never ends
+    await page.goto('./#seed=1'); for (let i = 0; i < 60 && !asked; i++) await page.waitForTimeout(250); if (!asked) { expect(await plays(page)).toBe(''); return; }
+    await page.waitForTimeout(500); await page.setViewportSize({ width: 844, height: 390 });
+    const now = () => page.evaluate(() => { const v = document.querySelector('.film video'); return { screen: window.__sb.screen, from: v?.src.slice(0, 4), at: v?.currentTime, files: performance.getEntriesByType('resource').filter((e) => e.transferSize > 0).length }; });
+    await expect.poll(async () => (await now()).at).toBeGreaterThan(0.3); const seen = await now(); console.log('TURN', name, 'early', JSON.stringify(seen)); expect([seen.screen, seen.from]).toEqual(['film', 'http']); expect(errors).toEqual([]);
+  });
 }

@@ -1,3 +1,16 @@
+/* Our letters, the same everywhere: Barlow Condensed (assets/fonts/OFL.txt), cut to what the game writes by tools/art/font.py. Until they are here a page is shown in those of the device. Their name is in src/data/font.js too. */
+@font-face { font-family: Game; font-weight: 100 700; font-display: swap; src: url(../assets/fonts/barlow-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: Game; font-weight: 701 900; font-display: swap; src: url(../assets/fonts/barlow-condensed-900.woff2) format("woff2"); }
+/* Those of the device until then, as wide and as high as ours, or the lines would break in other places when ours come: those that Apple and Windows have, those of Android, those of many a Linux.
+   How much narrower they are made is measured on the words of the game, by tools/art/font.py. */
+@font-face { font-family: Near; font-weight: 100 700; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Arimo"); size-adjust: 80%; ascent-override: 125%; descent-override: 25%; line-gap-override: 0%; }
+@font-face { font-family: Near; font-weight: 701 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Arimo Bold"); size-adjust: 76%; ascent-override: 132%; descent-override: 26%; line-gap-override: 0%; }
+@font-face { font-family: NearRoboto; font-weight: 100 700; src: local("Roboto"), local("Roboto Regular"), local("Roboto-Regular"); size-adjust: 80%; ascent-override: 125%; descent-override: 25%; line-gap-override: 0%; }
+@font-face { font-family: NearRoboto; font-weight: 701 900; src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto"); size-adjust: 81%; ascent-override: 123%; descent-override: 25%; line-gap-override: 0%; }
+@font-face { font-family: NearDejaVu; font-weight: 100 700; src: local("DejaVu Sans"), local("DejaVuSans"); size-adjust: 70%; ascent-override: 143%; descent-override: 29%; line-gap-override: 0%; }
+@font-face { font-family: NearDejaVu; font-weight: 701 900; src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold"); size-adjust: 65%; ascent-override: 154%; descent-override: 31%; line-gap-override: 0%; }
+/* --n: how large the small words are, in rem, on every page. */
+:root { --font: Game, Near, NearRoboto, NearDejaVu, system-ui, sans-serif; --n: 1.25; --small: calc(var(--n) * 1rem); }
 /* One size for all that is on a page, and it follows the screen: what fills 960x540 fills as much of anything larger. No phone is as high as that, and there a rem is 16 px. */
 html { font-size: max(16px, min(100vw / 60, 100vh / 33.75)); }
 html, body {
@@ -13,7 +26,8 @@ html, body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font);
+  line-height: 1.2; /* that of our letters, whatever is shown */
 }
 /* .sheet: what is under it when the bodies are in 3D (renderer.js) */
 #game, .sheet {
@@ -82,8 +96,8 @@ html, body {
   text-align: center;
 }
 .panel h1 { margin: 0; font-weight: 900; font-size: 9vmin; letter-spacing: 0.04em; }
-.panel p { margin: 0; font-size: max(1.125rem, 4vmin); opacity: 0.85; }
-.panel .hint { font-size: max(1.125rem, 3vmin); opacity: 0.6; }
+.panel p { margin: 0; font-size: max(var(--small), 4vmin); opacity: 0.85; }
+.panel .hint { font-size: max(var(--small), 3vmin); opacity: 0.6; }
 /* A button is an outline. The one that goes on (data-main, one a screen) is full, red, larger, and calls. Cream is what is chosen. Yellow is the light that moves, and nothing else on any page. */
 .panel button {
   min-width: 3.5rem;
@@ -93,7 +107,7 @@ html, body {
   border-radius: 1.875rem;
   background: none;
   color: #f2e6c0;
-  font: 900 max(1.125rem, 3.2vmin)/1.15 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 900 max(var(--small), 3.2vmin)/1.15 var(--font);
 }
 .panel [data-main] {
   position: relative;
@@ -118,10 +132,10 @@ html, body {
 #ui[data-way="pad"] button:focus, #ui[data-way="keys"] button:focus-visible { outline: max(0.25rem, 0.6vmin) solid #ffd54a; outline-offset: 0.25rem; }
 #ui:not([data-way="touch"]) [data-main]:not(:focus)::after, #ui:not([data-way="touch"]) [data-main]:focus-visible::after, #ui[data-way="pad"] [data-main]::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .panel [data-main]::after { animation: none; } }
-.panel button .line { display: block; font-size: max(1.125rem, 2.5vmin); font-weight: 500; }
+.panel button .line { display: block; font-size: max(var(--small), 2.5vmin); font-weight: 500; }
 
 .panel h1.compact { font-size: max(1.375rem, 6vmin); line-height: 1.2; }
-.panel h2 { margin: 0; font-size: max(1.125rem, 4vmin); }
+.panel h2 { margin: 0; font-size: max(var(--small), 4vmin); }
 .panel .tiles, .panel .row { display: flex; gap: 0.5rem; justify-content: center; align-items: center; }
 .panel .row { gap: 0.5rem 1rem; flex-wrap: wrap; }
 .panel .row[hidden] { display: none; }
@@ -145,10 +159,10 @@ html, body {
 .panel .summit { width: clamp(5rem, 36vh, 16.25rem); }
 .panel .summit canvas { border-color: #f2e6c0; }
 .panel .strip { display: flex; flex-direction: column; min-height: 2.875rem; line-height: 1.2; }
-.panel .strip strong { font-size: max(1.25rem, 4.4vmin); }
-.panel .strip span { font-size: max(1.125rem, 2.8vmin); }
+.panel .strip strong { font-size: max(1.1 * var(--small), 4.4vmin); }
+.panel .strip span { font-size: max(var(--small), 2.8vmin); }
 .panel .level { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; }
-.panel .label { font-size: max(1.125rem, 2.4vmin); line-height: 1.15; letter-spacing: 0.08em; opacity: 0.7; }
+.panel .label { font-size: max(var(--small), 2.4vmin); line-height: 1.15; letter-spacing: 0.08em; opacity: 0.7; }
 .panel .pills { display: flex; border: 0.125rem solid rgba(242, 230, 192, 0.55); border-radius: 0.875rem; } /* one bar, three places */
 .panel .pill { padding: 0 0.875rem; border: 0; border-radius: 0; }
 .panel .pill + .pill { border-left: 0.125rem solid rgba(242, 230, 192, 0.55); }
@@ -156,12 +170,12 @@ html, body {
 .panel .pill:last-child { border-radius: 0 0.6875rem 0.6875rem 0; }
 #ui .panel .pill:focus { position: relative; z-index: 1; } /* its ring is over the two beside it */
 .panel [aria-pressed="true"] { background: #f2e6c0; color: #1b1b3a; }
-.panel .credits { list-style: none; margin: 0; padding: 0; font-size: max(1.125rem, 3.2vmin); line-height: 1.5; }
-.panel .keys { display: grid; grid-template-columns: auto auto; column-gap: 1rem; align-items: baseline; margin: 0; text-align: left; font-size: max(1.125rem, 3vmin); line-height: 1.5; }
+.panel .credits { list-style: none; margin: 0; padding: 0; font-size: max(var(--small), 3.2vmin); line-height: 1.5; }
+.panel .keys { display: grid; grid-template-columns: auto auto; column-gap: 1rem; align-items: baseline; margin: 0; text-align: left; font-size: max(var(--small), 3vmin); line-height: 1.5; }
 .panel kbd {
   display: inline-block; box-sizing: border-box; min-width: 1.6em; padding: 0 0.35em;
   border: 0.125rem solid rgba(242, 230, 192, 0.8); border-radius: 0.375rem; background: rgba(242, 230, 192, 0.14);
-  font: 900 1em/1.15 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center;
+  font: 900 1em/1.15 var(--font); text-align: center;
 }
 .panel .keys dt { font-weight: 900; }
 .panel .keys dd { margin: 0; opacity: 0.85; }
@@ -170,19 +184,19 @@ html, body {
 /* The controls where they are: the stage is seen under them. */
 .panel.guide.touch { display: block; background: rgba(11, 16, 38, 0.66); text-align: left; }
 .panel .glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.panel .at { position: absolute; font-size: 18px; line-height: 1.15; opacity: 1; text-shadow: 0 0 4px #0b1026, 0 0 4px #0b1026; }
+.panel .at { position: absolute; font-size: calc(var(--n) * 16px); line-height: 1.15; opacity: 1; text-shadow: 0 0 4px #0b1026, 0 0 4px #0b1026; }
 .panel .at b { font-weight: 900; }
 .panel .at.out { display: flex; justify-content: center; }
-.panel .at.out button { min-height: 44px; font-size: 20px; padding: 0 20px; }
-/* The card of a fighter: his picture and his story, and his moves. */
-.panel h1 small { font-size: max(1.125rem, 0.6em); font-weight: 500; letter-spacing: 0; }
-.panel .card { --words: max(1.125rem, min(3.2vh, 1.8vw)); display: flex; gap: 2rem; align-items: flex-start; justify-content: center; max-width: min(92vw, 100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-.panel .who { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; flex: 1 1 0; }
-.panel .who canvas { width: clamp(7.5rem, 32vh, 25rem); border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
+.panel .at.out button { min-height: 44px; font-size: calc(var(--n) * 17.6px); padding: 0 20px; }
+/* The card of a fighter: his picture with his story beside it, and his moves under them. */
+.panel h1 small { font-size: max(var(--small), 0.6em); font-weight: 500; letter-spacing: 0; }
+.panel .card { --words: max(var(--small), min(3.2vh, 1.8vw)); display: flex; flex-direction: column; gap: 1rem; align-items: center; max-width: min(92vw, 100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+.panel .who { display: flex; align-items: center; gap: 1.5rem; }
+.panel .who canvas { flex: none; width: clamp(7.5rem, 20vh, 25rem); border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
 .panel .told { display: flex; flex-direction: column; gap: 0.375rem; text-align: left; }
 .panel .told p { font-size: var(--words); line-height: 1.25; opacity: 1; }
 .panel .told .facts { font-weight: 700; }
-.panel .moves { flex: none; font-size: var(--words); }
+.panel .moves { font-size: var(--words); line-height: 1.35; }
 .panel .turn { display: none; }
 .panel .plate { display: flex; gap: 1rem; align-items: center; justify-content: center; }
 .panel .plate .strip { text-align: left; }
@@ -193,7 +207,7 @@ html, body {
   box-sizing: border-box; width: 100%; padding: 0.5rem 0.75rem;
   border: 0.125rem solid rgba(242, 230, 192, 0.55); border-radius: 0.75rem;
   background: rgba(242, 230, 192, 0.08); color: #f2e6c0;
-  font: 500 1.125rem/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* under 16 px an iPhone enlarges the page */
+  font: 500 var(--small)/1.3 var(--font); /* under 16 px an iPhone enlarges the page */
   user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; touch-action: manipulation; resize: none;
 }
 .panel textarea { height: 26vh; }
@@ -206,9 +220,9 @@ html, body {
   position: absolute;
   right: calc(1rem + env(safe-area-inset-right, 0px));
   bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  color: #f2e6c0; font-size: 1.125rem; font-weight: 900; opacity: 0.7; text-shadow: 0 0 0.25rem #000, 0 0 0.25rem #000;
+  color: #f2e6c0; font-size: var(--small); font-weight: 900; paint-order: stroke; -webkit-text-stroke: 0.2em #000; /* a film may be bright under it */
 }
-.film[data-mute="yes"] span { font-size: 1.375rem; opacity: 1; }
+.film[data-mute="yes"] span { font-size: 1.375rem; }
 @media (max-height: 460px) {
   .panel { gap: 0.5rem; }
   .panel h1 { font-size: 7vmin; }
@@ -222,12 +236,11 @@ html, body {
   .panel.guide .keys { row-gap: 0.25rem; }
   .panel .keys { column-gap: 0.625rem; }
   .panel .columns { gap: 0 1rem; }
-  .panel .card { gap: 0; align-items: center; }
-  .panel .who { flex-direction: row; gap: 1rem; }
+  .panel .who { gap: 1rem; }
   .panel .who canvas { width: clamp(7.5rem, 40vh, 10.625rem); }
   .panel .told { gap: 0.25rem; }
   .panel .told p { line-height: 1.15; }
-  .panel .moves { flex: 0 1 auto; row-gap: 0.125rem; line-height: 1.15; } /* a long combo goes on two lines */
+  .panel .moves { row-gap: 0.125rem; line-height: 1.15; } /* a long combo goes on two lines */
   .panel .turn { display: inline-block; } /* one page at a time */
   .panel .card[data-page="who"] .moves, .panel .card[data-page="moves"] .who { display: none; }
   .panel.about .row { gap: 0.5rem; flex-wrap: nowrap; }
@@ -235,6 +248,9 @@ html, body {
 }
 @media (max-height: 340px) { /* the smallest phone: some air under the last button */
   .panel { gap: 0.375rem; padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)); }
-  .panel .keys { line-height: 1.05; }
+  .panel .keys, .panel .moves { line-height: 1.05; }
+  .panel h1.compact { line-height: 1; }
+  .panel.guide .keys { row-gap: 0.125rem; grid-auto-rows: minmax(1.25em, auto); }
+  .panel .moves { row-gap: 0; }
   .panel .tile { width: clamp(3.75rem, min(13vw, 20vh), 9.375rem); }
 }

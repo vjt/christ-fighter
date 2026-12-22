@@ -9,7 +9,7 @@ import path from 'node:path';
 const part = (from, to) => { const t = fs.readFileSync('tools/deploy.sh', 'utf8'), i = t.indexOf(from); return t.slice(i, t.indexOf(to, i)); };
 const STEPS = `${part('# 1. ', '# 2. ')}\n${part('OLD=\n', 'echo "DEPLOYED')}`;
 
-const run = (dest, build, trial, cwd = '.') => execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } });
+const run = (dest, build, trial, cwd = '.') => { if (cwd !== '.') fs.cpSync('tools/film.mjs', path.join(cwd, 'tools/film.mjs')); execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } }); };
 
 test('an old build published again is a new one: it is not removed as old', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-')), left = () => fs.readdirSync(path.join(dest, 'b')).sort();
@@ -20,7 +20,7 @@ test('an old build published again is a new one: it is not removed as old', () =
     publish('two'); age('two', 2);
     publish('one'); // the way back
     assert.deepEqual(left(), ['one', 'two']);
-    assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'b/one/assets/intro.mp4')), fs.readFileSync('test/browser/film.mp4')); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
+    assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'b/one/assets/intro.mp4')), fs.readFileSync('test/browser/film.mp4')); assert.match(fs.readFileSync(path.join(dest, 'b/one/src/data/film.js'), 'utf8'), /^export const FILM = \{ bytes: 94514, seconds: 9\.417 \};$/m); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
     age('one', 1.5); publish('three');
     assert.deepEqual(left(), ['one', 'three']); // two was replaced more than a day ago
   } finally { fs.rmSync(dest, { recursive: true }); }

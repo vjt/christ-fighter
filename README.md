@@ -19,5 +19,6 @@ The fighters in 3D, a trial: [docs/model.md](docs/model.md).
 
 [GPL-3.0-or-later](LICENSE), or other terms on request to the author.
 Not ours: `src/vendor/three.js` is [MIT](src/vendor/three.LICENSE).
+The letters, `assets/fonts/`, are [Barlow Condensed](https://github.com/jpt/barlow), cut to what the game writes ([SIL OFL 1.1](assets/fonts/OFL.txt)).
 `assets/poster.webp`, what a phone held upright shows, is ours, painted with [Z-Image](https://github.com/Tongyi-MAI/Z-Image) (Apache 2.0).
 `assets/music/menu.m4a` is not GPL: non-commercial use only ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).

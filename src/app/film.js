@@ -1,17 +1,19 @@
+import { FILM } from '../data/film.js';
 import { T } from '../data/strings.js';
 
 // The film before the game: Babbo Natale and his wave on Gesù. It is shown once on a device, at the first touch on the
 // title, and again from its button there; to who opened the page with the phone upright, each time, when he turns it.
-// The game never waits for it: by itself it starts only when all of it is here, and whatever goes wrong with it goes on
-// to the next screen.
+// The game never waits for it: by itself it starts only when all of it is here, or, for who turns the phone, on a line that brings it faster
+// than it is shown. Whatever goes wrong with it goes on to the next screen.
 const FILE = 'assets/intro.mp4', TYPE = 'video/mp4', PLAYS = `${TYPE}; codecs="avc1.64001E, mp4a.40.2"`;
 const KEY = 'sb-film';
 
-// `store`: what lasts on the device, or null. `spare`: who holds the device wants no bytes that he did not ask for. `get`: a promise of the answer of the server for an address.
-export function createFilm({ store, spare = false, get = (url) => fetch(url) }) {
+// `store`: what lasts on the device, or null. `spare`: who holds the device wants no bytes that he did not ask for. `rate`: how fast the line is, bytes a second (line.js).
+export function createFilm({ store, spare = false, rate = () => 0 }) {
   const url = new URL(`../../${FILE}`, import.meta.url).href;
   const can = document.createElement('video').canPlayType(PLAYS) !== '';
-  let here = null, asked = false, seen = false, wanted = false, player = null, on = null; // `on`: { video, over, still, dumb } while it is on the screen
+  let here = null, asked = false, seen = false, wanted = false, player = null, on = null; // `on`: { video, over, dumb, still, far } while it is on the screen
+  let coming = null, alone = false; // the download that is going on, to stop it; whether it starts by itself, and nobody has asked for it
   try { seen = store?.getItem(KEY) === 'seen'; } catch { /* not kept: once for each page */ }
 
   // Refused: no sound without a touch, and then it starts without; a phone that spares its battery may refuse that too.
@@ -26,20 +28,25 @@ export function createFilm({ store, spare = false, get = (url) => fetch(url) }) 
   return {
     can,
     get due() { return !seen && here !== null; },
-    get here() { return here !== null; },
+    // Whether it takes the line: it is coming, or shown while it comes.
+    get busy() { return coming !== null || !!on?.far; },
+    // Whether it starts for who turns the phone now: all of it is here, or all of it would be before its end. What has come of it is not counted: a player cannot take it over.
+    rolls() { alone = here !== null || (can && !spare && FILM.bytes <= FILM.seconds * rate()); return alone; },
     // To be called before load(): it will be shown also to who has seen it.
     wanted() { wanted = true; },
     load() {
       if (!can || asked || spare || (seen && !wanted)) return;
       asked = true;
-      get(url).then((r) => (r.ok ? r.arrayBuffer() : null))
+      coming = new AbortController();
+      fetch(url, { signal: coming.signal }).then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((data) => { if (data) here = URL.createObjectURL(new Blob([data], { type: TYPE })); })
-        .catch(() => { /* no film today */ });
+        .catch(() => { /* no film today */ }).finally(() => { coming = null; });
     },
     // From a touch before the film: the player that will show it may be heard then, though nobody touches it. Safari wants that of each player, Chromium of the page.
     touched() { if (!can || on) return; player ??= document.createElement('video'); player.load(); },
     // The screen with the film on it, already playing. Without a touch now or before it has no sound, and the first touch gives it. `mute`: the player wants none.
     show({ fine, end, mute = false }) {
+      const waits = !alone; alone = false; if (!here) coming?.abort(); // the line is for the player
       const s = document.createElement('section'), video = player ?? document.createElement('video'), hint = document.createElement('span'); player = null;
       const dumb = (yes) => { video.muted = yes || mute; s.dataset.mute = yes ? 'yes' : 'no'; hint.textContent = yes ? T.forSound : fine ? T.skipKey : T.skipTouch; };
       s.className = 'film'; dumb(false); video.setAttribute('playsinline', ''); video.setAttribute('disablepictureinpicture', '');
@@ -56,19 +63,19 @@ export function createFilm({ store, spare = false, get = (url) => fetch(url) }) 
       const next = () => {
         if (!on) return;
         if (from.length === 0) { over(); return; }
-        video.src = from.shift();
+        on.far = from.length === 1; video.src = from.shift();
         if (!on.still) play();
       };
       video.addEventListener('ended', over); video.addEventListener('error', next);
       // Three seconds without data, and no picture yet. From memory that is a failure; from the address it is a slow line,
-      // and the film waits for it, with the word on the screen that says how to skip.
-      video.addEventListener('stalled', () => { if (video.readyState < 2 && from.length > 0) next(); });
+      // and the film waits for it, if somebody asked for it, with the word on the screen that says how to skip.
+      video.addEventListener('stalled', () => { if (video.readyState < 2 && (from.length > 0 || !waits)) next(); });
       // the last event of a touch or of a click, so that nothing of it is left for the button that comes out under it
       const touched = () => { if (s.dataset.mute === 'yes') dumb(false); else over(); };
       s.addEventListener('touchend', (e) => { e.preventDefault(); touched(); }, { passive: false });
       s.addEventListener('click', touched);
       s.append(video, hint);
-      on = { video, over, dumb, still: false };
+      on = { video, over, dumb, still: false, far: false }; // `still`: it waits; `far`: it is played from its address
       next();
       return s;
     },

@@ -7,6 +7,7 @@ import { createAccumulator, startLoop } from './app/loop.js';
 import { createStats } from './app/stats.js';
 import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
+import { paceOf } from './render/pace.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
@@ -20,7 +21,9 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
+import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
+import { FAMILY, WEIGHTS } from './data/font.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
@@ -73,7 +76,7 @@ const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail:
   lost: () => { renderer.lose(); again(); onPause('context'); }, goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
 }) });
 const stats = createStats();
-const acc = createAccumulator();
+const acc = createAccumulator({ rate: () => paceOf(state) });
 
 function measure() {
   layout = computeLayout({ w: window.innerWidth, h: window.innerHeight, insets: shell?.insets() });
@@ -129,7 +132,7 @@ async function send() {
   return how;
 }
 
-const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData });
+const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData, rate: () => rateOf(performance.getEntriesByType('resource')) });
 function hold() { const away = game.reasons.has('rotate') || document.visibilityState === 'hidden'; film.hold(away); sound.hold(away); } // nobody sees the page, or not as it is
 document.addEventListener('visibilitychange', hold);
 
@@ -164,11 +167,15 @@ function act(type, extra = {}) {
   anew(); // the screen may have changed, or only a selection
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
-let poster = false; // the page was opened with the phone upright, and he has not turned it yet
+let poster = false; // the page was opened with the phone upright, and the film has not had its turn yet
+// Its turn is when the phone is turned, or, if they were not here yet, when the pictures of the game are: then the line is free, and one knows how fast it is. It is decided once.
+function roll() {
+  if (!poster || game.reasons.has('rotate') || !renderer.artReady()) return;
+  poster = false; if (game.page === 'title' && !sheet && film.rolls()) act('film');
+}
 function onResume(r) {
-  const turned = r === 'rotate' && poster; if (turned) poster = false;
   game.dispatch({ type: 'resume', reason: r }); syncUi(); hold();
-  if (turned && game.page === 'title' && film.here) act('film');
+  roll();
 }
 
 shell = createShell({
@@ -201,15 +208,15 @@ ui.addEventListener('click', ({ target }) => { const b = target.closest('button'
 const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
 function wayOn() { return ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
 const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
-// One button on or back. In the row of the faces, who has the focus is chosen: one comes in on him, and goes out with up and down (`across`).
+// One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
 function moveFocus(d, across) {
   const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
   if (!all.length) return;
-  const faces = all.filter((b) => b.dataset.tile), inside = faces.includes(all[at]);
-  let to = next(inside && across ? all.indexOf(faces.at(d > 0 ? -1 : 0)) : at);
-  if (!inside && faces.includes(all[to])) to = all.indexOf(faces.find((b) => b.getAttribute('aria-pressed') === 'true'));
+  const row = (b) => (b?.dataset.of ? all.filter((x) => x.dataset.of === b.dataset.of) : []), inside = row(all[at]);
+  let to = next(inside.length && across ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
+  if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true'));
   all[to].focus();
-  if (inside && faces.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
+  if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');
 }
 
@@ -268,6 +275,9 @@ function onTick() {
 }
 
 // What the picture depends on: it is drawn again only when some of it changes. All that moves in it goes by the ticks, so a screen that is faster than they are shows the same one twice.
+// What is written on a canvas does not change by itself when our letters come: the scene is drawn again then, and the page that writes on one is made again.
+let letters = false;
+Promise.all(WEIGHTS.map((w) => document.fonts.load(`${w} 16px ${FAMILY}`))).then(() => { letters = true; if (here().hands) anew(); }, () => { /* those of the device stay */ });
 let drawn = null;
 const again = () => { drawn = null; };
 document.addEventListener('visibilitychange', again); // a page left in the background may lose its canvas
@@ -300,13 +310,14 @@ function onFrame() {
     else if (start && page.start) page.start(app());
     else pressFocused();
   }
-  if (renderer.artReady()) sound.load(); // after the pictures, not among them
+  roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
+  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) sound.load(); // after the pictures, not among them, and after the film for who opens the page upright
   if (stands() && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
   const menu = game.page !== 'fight';
-  const now = JSON.stringify([menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv, flags.fps && !still ? fps.now : null]);
+  const now = JSON.stringify([letters, menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv, flags.fps && !still ? fps.now : null]);
   if (now === drawn) return;
   drawn = now;
   renderer.draw(state, {

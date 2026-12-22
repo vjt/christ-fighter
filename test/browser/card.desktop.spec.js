@@ -15,16 +15,17 @@ test('the card of a link', async ({ page }) => {
     stage.style.cssText = `position:fixed;left:0;top:0;width:${960 * k}px;height:${540 * k}px;visibility:hidden`;
     card.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${w}px;height:${h}px`; card.width = 2 * w; card.height = 2 * h; document.body.append(stage, card);
     const renderer = (await at('src/render/renderer.js')).createRenderer(stage); renderer.resize();
-    window.card = { stage, card, renderer, ...(await at('src/data/strings.js')), ...(await at('src/sim/match.js')) };
+    await document.fonts.ready;
+    window.card = { stage, card, renderer, ...(await at('src/data/strings.js')), ...(await at('src/data/font.js')), ...(await at('src/sim/match.js')) };
   }, CARD);
   await page.waitForFunction(() => window.card.renderer.artReady());
   await page.evaluate(([{ w, h, k, top }, held]) => {
-    const { stage, card, renderer, T, createMatch } = window.card, s = createMatch({ chars: ['babbo', 'gesu'], cpu: [null, null], seed: 1 });
+    const { stage, card, renderer, T, FONT, createMatch } = window.card, s = createMatch({ chars: ['babbo', 'gesu'], cpu: [null, null], seed: 1 });
     Object.assign(s, { phase: 'fight', phaseTicks: 40 }); s.fighters.forEach((f, i) => Object.assign(f, { action: 'attack' }, held[i]));
     for (let i = 0; i < 40; i++) { s.tick++; renderer.draw(s); } // what hangs comes to rest
     const g = card.getContext('2d'), left = 960 / 2 - w / k / 2; g.setTransform(2, 0, 0, 2, 0, 0);
     g.drawImage(stage, left * k * 2, top * k * 2, w * 2, h * 2, 0, 0, w, h);
-    g.font = '900 124px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = `900 124px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.lineWidth = 17; g.strokeStyle = '#000'; g.strokeText(T.title, w / 2, 62); g.fillStyle = '#f2e6c0'; g.fillText(T.title, w / 2, 62);
   }, [CARD, HELD]);
   await shot(page, 'card', { x: 0, y: 0, width: CARD.w, height: CARD.h });
