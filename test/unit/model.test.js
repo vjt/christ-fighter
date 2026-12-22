@@ -110,7 +110,7 @@ for (const file of FILES) {
 
   test(`${file}: in guard the elbows hang and the face is free; a fist goes round the beard, not through it`, async () => {
     const a = await actor(file), pts = followers(a.puppet.root), HAIR = bonesWith(look, 'arms').flatMap((ids) => ids.map((id, i) => [id, ids[i + 1]])), U = M / size, down = { crouch: IN.DOWN };
-    const thick = HAIR.map(([id, next]) => thickness(pts[id], a.puppet.bones[next]?.position) / a.puppet.size);
+    const thick = HAIR.map(([id, next]) => thickness(pts[id], a.puppet.bones[next]?.position) / a.puppet.size), flesh = fleshOf(a.puppet.root, /^(hips|torso|belly|head)/);
     const out = (hand) => Math.min(...HAIR.map(([id, next], i) => { // units from the middle of the fist to the beard
       const p = a.at(hand), from = a.at(id), l = (next ? a.at(next) : from.clone()).sub(from), t = Math.max(0, Math.min(1, p.clone().sub(from).dot(l) / (l.lengthSq() || 1)));
       return p.distanceTo(from.addScaledVector(l, t)) * U - thick[i];
@@ -121,7 +121,8 @@ for (const file of FILES) {
         const { s, f, show } = scene(a, facing); for (let i = 0; i < 40; i++) { if (what === 'blockstun') Object.assign(f, { action: what, stun: 60 }); run(s, 1, down[what] || 0); show(); }
         assert.equal(f.action, what); const y = (id) => a.at(id).y * U; high[what] = y(`hand${near}`);
         assert.ok(y(`arm${near}_l`) < y(`arm${near}_u`) - (what === 'blockstun' ? 3 : 15), `${what}, facing ${facing}: elbow at ${y(`arm${near}_l`).toFixed(1)}, shoulder at ${y(`arm${near}_u`).toFixed(1)}`);
-        const before = (a.at(`hand${near}`).z - a.at('head').z) * U; assert.ok(before > 25, `${what}, facing ${facing}: the near fist is ${before.toFixed(1)} before the middle of the head`);
+        const fist = `hand${near}`, turn = a.puppet.bones[fist].matrixWorld; assert.ok(a.at(fist).z > a.at('head').z, `${what}, facing ${facing}: the near fist is not before the head`);
+        flesh.bend(); const deep = Math.max(...pts[fist].filter(([, w]) => w > 0.5).map(([p]) => flesh.depth(p.clone().applyMatrix4(turn)) * U)); assert.ok(deep < 1, `${what}, facing ${facing}: the near fist is ${deep.toFixed(1)} in the trunk or the head`);
         for (const h of ['handF', 'handB']) assert.ok(out(h) > -1, `${what}, facing ${facing}: ${h} is ${out(h).toFixed(1)} from the beard`);
       }
       assert.ok(high.blockstun > high.idle + 5, 'who blocks has his fists higher');
