@@ -48,8 +48,7 @@ const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && 
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
 const where = Object.hasOwn(ARENAS, flags.place ?? '') ? flags.place : 'stable';
 const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), feel = createLook({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
-stage.enter((await ARENAS.stable()).default); // it is painted, and here at once: the place that was asked for is drawn when its pictures have come
-if (where !== 'stable') stage.enter((await ARENAS[where]()).default).then(() => scene?.light(stage.place));
+stage.enter((await ARENAS[where]()).default);
 let state, motion, poses;
 function begin() {
   camera.cut();

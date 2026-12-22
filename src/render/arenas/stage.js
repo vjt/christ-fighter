@@ -32,7 +32,7 @@ export const BACK = floorShift(1, FAR);    // what stands there goes this much o
 const MARGIN = 12;    // units painted beyond the screen, for the shake
 const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is all behind the fighters, soft and dark, and a large sharp screen would ask for four, 154 MB of them
 const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
-const TRIES = 3;      // a picture that fails so many times does not come: its place is given up
+const TRIES = 3;      // a picture that fails so many times does not come
 
 // The corners go dark, so the eye stays on the fight.
 function paintDark(g, b) {
@@ -52,8 +52,10 @@ const arrived = (img) => new Promise((done) => {
 export function createStage({ calm = () => false, camera, get = loadPicture, swing = () => 0 }) {
   const canvas = () => document.createElement('canvas');
   const light = canvas(), dark = canvas();
-  let place = null, planes = [], hung = [], pictures = {}, coming = null, screen = null, nearer = false; // `coming`: the place that was asked for and is not all here; `hung`: the picture of each lamp that hangs; `screen`: what resize() was last asked; `nearer`: something is before the bodies
+  let place = null, planes = [], hung = [], pictures = {}, asked = null, ready = false, screen = null, nearer = false; // `asked`: the place whose pictures were asked for before one goes there; `hung`: the picture of each lamp that hangs; `screen`: what resize() was last asked; `nearer`: something is before the bodies
   const held = () => [...planes.flatMap((p) => p.bits), ...hung.filter(Boolean)].map((x) => x.cv); // the canvases of the place
+  const picturesOf = (p) => Object.fromEntries([...p.planes, p.lamp].filter((x) => x.picture).map((x) => [x.picture, get(`assets/arenas/${p.id}/${x.picture}.webp`)]));
+  const quit = (all) => { for (const img of all) img.onerror = null; }; // one that has not come is not asked for again
   let key = null, all = null, still = null, at = 0, tick = 0; // `all`: what the screen shows at the full size, `still`: that view
   const range = ({ offX, offY, scale }, cssW, cssH) => {
     const l = -offX / scale - MARGIN, t = -offY / scale - MARGIN;
@@ -85,39 +87,39 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
   }
 
   return {
-    // The place of the next fight. Its pictures are asked for; when they are all here, what the one before held is let go and this one is painted: until then the one
-    // before is drawn. Says, later, whether it came: not if a picture failed, nor if it was given up meanwhile (`stay`, or another place asked for). A place
-    // that has no pictures is here at once.
+    // The pictures of a place, asked for before one goes there: it says, later, whether they all came. Not if one of them failed, nor if another place was asked
+    // for meanwhile, or none (null). What is drawn does not change: `enter` does that.
+    ask(next) {
+      if (asked?.place === next) return asked.came;
+      if (asked) { quit(asked.all); asked.done(false); asked = null; }
+      if (!next) return Promise.resolve(false);
+      const got = picturesOf(next), all = Object.values(got), mine = { place: next, got, all, here: 0 };
+      mine.came = new Promise((done) => { mine.done = done; });
+      asked = mine;
+      for (const img of all) arrived(img).then((came) => { if (asked !== mine) return; if (!came) this.ask(null); else if (++mine.here === all.length) mine.done(true); });
+      if (!all.length) mine.done(true);
+      return mine.came;
+    },
+    // How much of what was asked for is here, from 0 to 1.
+    get part() { return asked?.all.length ? asked.here / asked.all.length : 1; },
+    // The place of the next fight, or none (null): what the one before held is let go. If its pictures are here (`ask`) it is painted now; else they are asked for,
+    // and nothing is drawn until they have all come.
     enter(next) {
-      this.stay();
-      const asked = Object.fromEntries([...next.planes, next.lamp].filter((p) => p.picture).map((p) => [p.picture, get(`assets/arenas/${next.id}/${p.picture}.webp`)]));
-      const all = Object.values(asked);
-      return new Promise((done) => {
-        const mine = { all, here: 0, done }, move = () => {
-          for (const cv of held()) cv.width = cv.height = 0;
-          place = next; pictures = asked; key = null; coming = null;
-          planes = place.planes.map((p) => ({ ...p, bits: [], cut: null }));
-          hung = place.lamps.map(({ hook }) => (hook ? { cv: canvas() } : null));
-          light.width = light.height = 256;
-          glow(light.getContext('2d'), 128, 128, 128, place.lamp.glow);
-          if (screen) this.resize(...screen);
-          done(true);
-        };
-        if (!all.length) { move(); return; }
-        coming = mine;
-        for (const img of all) arrived(img).then((came) => { if (coming !== mine) return; if (!came) this.stay(); else if (++mine.here === all.length) move(); });
-      });
+      for (const cv of held()) cv.width = cv.height = 0;
+      if (!ready) quit(Object.values(pictures));
+      const mine = asked?.place === next ? asked : null;
+      if (mine) { asked = null; mine.done(false); }
+      place = next; key = null; ready = false; planes = []; hung = []; pictures = {};
+      if (!next) return;
+      planes = place.planes.map((p) => ({ ...p, bits: [], cut: null }));
+      hung = place.lamps.map(({ hook }) => (hook ? { cv: canvas() } : null));
+      light.width = light.height = 256;
+      glow(light.getContext('2d'), 128, 128, 128, place.lamp.glow);
+      pictures = mine?.got ?? picturesOf(next);
+      const all = Object.values(pictures), here = () => { if (place !== next) return; ready = true; if (screen) this.resize(...screen); };
+      if (!all.length || mine?.here === all.length) here(); else Promise.all(all.map(arrived)).then((came) => { if (came.every(Boolean)) here(); });
     },
-    // What was asked for and is not here is given up: the place that is drawn stays.
-    stay() {
-      if (!coming) return;
-      for (const img of coming.all) img.onerror = null; // one that has not come is not asked for again
-      const { done } = coming; coming = null; done(false);
-    },
-    // Whether a place was asked for and is not here yet, and how much of it is, from 0 to 1.
-    get coming() { return !!coming; },
-    get part() { return coming ? coming.here / coming.all.length : 1; },
-    get ready() { return !!place && !coming; },
+    get ready() { return ready; },
     get place() { return place; },
     // what the planes take, once painted: counted, as wide and high as they are
     get memory() { return [light, dark, ...held()].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
@@ -125,7 +127,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
     resize(cssW, cssH, dpr, view) {
       screen = [cssW, cssH, dpr, view];
       const sights = camera.sights(), now = JSON.stringify([cssW, cssH, dpr, sights, place?.id]);
-      if (key === now || !view.scale || !place) return; // a rotation reports its new size three times
+      if (key === now || !view.scale || !ready) return; // a rotation reports its new size three times
       key = now;
       all = range(view, cssW, cssH); still = view;
       const seen = sights.map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
