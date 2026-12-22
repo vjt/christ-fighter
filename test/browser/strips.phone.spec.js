@@ -3,26 +3,30 @@ import { boot, press, sb } from './helpers.js';
 
 // Strips of pictures of a fight, tick by tick: what a blow, a guard, a special, a super, a throw, a K.O. and a win look like, painted and in 3D.
 // They prove nothing, they are to be looked at: so they run only when asked for by name (`gh workflow run one.yml -f test='strip: strong'`), and come out
-// of the log with tools/ci-strips.sh. The page is not left to its own clock: each step here is one tick and one picture, or a few ticks and the picture of the last.
+// of the log with tools/ci-strips.sh. The page is not left to its own clock: each step here is one tick, or a few, and the picture of the last.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 test.skip(!process.env.TEST && !process.env.ONLY, 'only by name');
 
 const SIZE = { width: 844, height: 390 };
 const PAIRS = { painted: 'p1=babbo,p2=gesu,cpu=off,seed=1,touch', solid: 'p1=babbo,p2=babbo,cpu=off,seed=1,touch,figures=3d' };
 const WIDE = { id: 'wide', crop: null, w: 520, h: 240, cols: 3, rows: 6 }, CLOSE = { id: 'close', crop: [212, 50, 420, 300], w: 420, h: 300, cols: 3, rows: 5 };
+const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the words are read
 
 // `at`: where the two stand; `keys`: [tick, key, ...] pressed together at that tick; `plan`: [from, to, every]: the ticks that are shown, counted from the first key;
-// `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done.
+// `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done;
+// `who`: the two, when they are not those of PAIRS: painted only, there is no body in 3D for them yet.
+const SUPER = [[1, 31, 6], [34, 112, 2]]; // the name, then what the super is made of
 const SCENES = {
   light: { at: [420, 510], keys: [[0, 'KeyJ']], plan: [[3, 20, 1]], strips: [WIDE, CLOSE] },
   strong: { at: [420, 510], keys: [[0, 'KeyK']], plan: [[7, 36, 1]], strips: [WIDE, CLOSE] },
   guard: { at: [420, 500], keys: [[0, 'KeyK']], guards: true, plan: [[7, 30, 1]], strips: [WIDE, CLOSE] },
-  combo: { at: [420, 510], keys: [[0, 'KeyJ'], [6, 'KeyJ'], [12, 'KeyJ'], [18, 'KeyJ'], [24, 'KeyJ'], [30, 'KeyJ']], plan: [[4, 74, 2]], strips: [WIDE] },
+  combo: { at: [420, 510], keys: [[0, 'KeyJ'], [6, 'KeyJ'], [14, 'KeyJ']], plan: [[4, 64, 2], [68, 140, 6]], strips: [WIDE, BIG] },
   special: { at: [380, 580], keys: [[0, 'ArrowRight', 'KeyL']], plan: [[10, 45, 1]], strips: [WIDE] },
-  super: { at: [380, 580], full: true, keys: [[0, 'Space']], plan: [[1, 40, 3], [41, 76, 1]], strips: [WIDE] },
-  throw: { at: [420, 505], keys: [[0, 'KeyJ', 'KeyN']], plan: [[3, 32, 1], [35, 56, 3]], strips: [WIDE, CLOSE] },
+  super: { at: [380, 580], full: true, keys: [[0, 'Space']], plan: SUPER, strips: [WIDE, CLOSE] },
+  ...Object.fromEntries(['gesu', 'giuseppe', 'asinello', 'bue', 'madonna'].map((id) => [`super-${id}`, { who: [id, 'babbo'], at: [380, 560], full: true, keys: [[0, 'Space']], plan: SUPER, strips: [WIDE, CLOSE] }])),
+  throw: { at: [420, 505], keys: [[0, 'KeyJ', 'KeyN']], plan: [[3, 32, 1], [35, 86, 3]], strips: [WIDE, CLOSE] },
   jump: { at: [420, 510], keys: [[0, 'ArrowUp']], plan: [[1, 46, 3]], strips: [WIDE] },
-  ko: { at: [420, 510], weak: true, keys: [[0, 'KeyK']], plan: [[8, 34, 1], [40, 100, 6], [106, 196, 6]], strips: [WIDE] },
+  ko: { at: [420, 510], weak: true, keys: [[0, 'KeyK']], plan: [[8, 34, 1], [40, 100, 6], [106, 196, 6]], strips: [WIDE, BIG] },
   win: { at: [420, 510], weak: true, last: true, taps: true, keys: [[0, 'KeyK']], plan: [[100, 370, 10], [376, 520, 6], [530, 640, 10]], strips: [WIDE] },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
@@ -50,8 +54,12 @@ function install() {
     open(list) { strips.length = 0; for (const s of list) strips.push({ ...s, pages: [], n: 0 }); },
     // `n` ticks and one picture; shown in the strips if it has a `label`
     step(n, label = null) {
-      const f = next, s = window.__sb.state, was = s.tick; next = null; now += n * TICK; f(now);
-      if (s.tick !== was + n) throw new Error(`${s.tick - was} ticks in place of ${n}`);
+      const s = window.__sb.state, to = s.tick + n;
+      for (let pictures = 0; s.tick < to; pictures++) { // one at a time, as the screen asks for them: where the fight is seen slowly a tick takes more than one
+        if (pictures > 4 * n) throw new Error(`${to - s.tick} ticks of ${n} did not come`);
+        const f = next; next = null; now += TICK; f(now);
+      }
+      if (s.tick !== to) throw new Error(`${s.tick - to} ticks more than ${n}`);
       const [a, b] = s.fighters;
       if (label !== null) snap(`${label} ${s.phase}${s.phaseTicks} stop${s.hitstop} freeze${s.freeze} ${a.action}${a.moveId ?? ''}/${b.action} ${b.hp}`);
       return { phase: s.phase, phaseTicks: s.phaseTicks, due: s.phase === 'finish' && s.phaseTicks >= BEATS[s.finish.beat] - 5 };
@@ -63,7 +71,8 @@ function install() {
 const step = (page, n, label) => page.evaluate(([n, label]) => window.__strip.step(n, label), [n, label ?? null]);
 async function keys(page, all) { for (const k of all) await page.keyboard.down(k); for (const k of [...all].reverse()) await page.keyboard.up(k); }
 
-for (const [kind, flags] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) test(`strip: ${name}, ${kind}`, async ({ page }) => {
+for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === 'painted') test(`strip: ${name}, ${kind}`, async ({ page }) => {
+  const flags = scene.who ? pair.replace(/p1=\w+,p2=\w+/, `p1=${scene.who[0]},p2=${scene.who[1]}`) : pair;
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
   const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
