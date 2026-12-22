@@ -108,6 +108,12 @@ export const T = {
   changeSaint: 'CAMBIA SANTO',
   credits_btn: 'RICONOSCIMENTI',
   commands: 'COMANDI',
+  // The page after the commands: what one does not find out by pressing.
+  rules: 'REGOLE',
+  ruleNames: { dizzy: 'STORDITO' },
+  ruleHow: {
+    dizzy: 'troppe botte di fila: premi tutto e ti svegli prima', comignolo: 'e ti spunta alle spalle', moltiplica: 'e diventa tre: quello vero ha l’aureola',
+  },
   commandsHint: 'Come si gioca: vedi COMANDI',
   padGone: 'Il pad si è scollegato',
   // The first screen, which is also COMANDI (app/guide.js), and how a thing is done (input/hands.js). No key and no button is named here: they come from the tables of the inputs.

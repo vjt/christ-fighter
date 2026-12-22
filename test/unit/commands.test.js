@@ -88,6 +88,16 @@ test('before every fight the commands are shown, with what he has in his hands; 
   begins(); assert.equal(e.sb.state.fighters[0].moveId, null, 'the key that closed it is no blow'); e.frame(40); push(pad, 2); e.frame(3); push(pad, 2, false); e.frame(30); assert.ok(fights(), 'he changes to the pad in the middle of it: nothing');
   over(); e.button(T.rematch).click(); on('pad'); e.frame(3); push(pad, 1); e.frame(2); assert.ok(fights(), 'B too'); push(pad, 1, false); begins(); over(); e.button(T.rematch).click(); on('pad'); finger(e); on('touch'); page(e).click(); assert.ok(fights());
 });
+test('REGOLE, from the commands: the five rules with who has them, in the words of what he holds; back where one was', async () => {
+  const pad = newPad('Xbox'), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), tap = (i) => { push(pad, i); e.frame(2); push(pad, i, false); e.frame(2); }, rules = () => (/\brules\b/.test(page(e)?.className ?? '') ? told(e) : null), five = ['STORDITO', 'TRASFIGURAZIONE', 'RAFFICA', 'GIÙ DAL CAMINO', 'MOLTIPLICAZIONE'];
+  const says = (what, ...words) => { const row = how(e)[told(e).indexOf(what)]; for (const w of words) assert.ok(row.includes(w), `${what}: ${w}: ${row}`); };
+  e.button('COMANDI').click(); e.button('REGOLE').click(); assert.deepEqual(rules(), five); says('TRASFIGURAZIONE', 'K + M', '3 secondi'); says('RAFFICA', 'GESÙ J ×7', 'L’ASINELLO N ×8'); says('GIÙ DAL CAMINO', 'BABBO NATALE L + indietro'); says('MOLTIPLICAZIONE', 'GESÙ L + indietro', 'aureola');
+  finger(e); assert.deepEqual(rules(), five); says('TRASFIGURAZIONE', 'tocca fra i due FORTE'); says('GIÙ DAL CAMINO', 'striscia indietro'); push(pad, 13); e.frame(2); push(pad, 13, false); e.frame(2); says('TRASFIGURAZIONE', 'RT'); says('RAFFICA', 'X ×7', 'B ×8');
+  tap(1); assert.equal(rules(), null); assert.equal(way(e), 'pad', 'B goes back to the commands'); tap(1); assert.equal(way(e), null);
+  e.button('COMANDI').click(); e.key('ArrowDown'); e.button('REGOLE').click(); e.key('Escape'); assert.equal(way(e), 'keys'); e.key('Escape'); assert.equal(way(e), null);
+  e.button('PREMI UN TASTO').click(); e.button('SCALA SANTA').click(); assert.equal(e.sb.screen, 'guide'); e.button('REGOLE').click(); assert.deepEqual(rules(), five); e.frame(30); assert.equal(e.sb.screen, 'guide', 'the fight waits'); e.button('INDIETRO').click(); assert.equal(way(e), 'keys'); assert.equal(e.sb.screen, 'guide');
+  push(pad, 13); e.frame(2); push(pad, 13, false); e.frame(2); assert.equal(way(e), 'pad'); assert.ok(!e.buttons().includes('REGOLE'), 'every button of the pad begins the fight there'); tap(0); assert.equal(e.sb.screen, 'fight');
+});
 test('the words on the glass stand by their buttons, in the screen, and never on a button', () => {
   for (const v of VIEWPORTS) {
     const L = computeLayout(v), P = placesOf(L), b = L.buttons;

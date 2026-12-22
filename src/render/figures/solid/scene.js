@@ -35,7 +35,7 @@ const depth = (y) => FAR - FAR / (1 - y / EYE);
 // `clothes`: his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads: there he takes the
 // colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay. In the same way it is of gold after a Trasfigurazione.
 // `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.
-const FLASH = 0.4, GILT = 0xffc53a, PALED = 0.42, BEHIND = -0.3; // the doubles: how much of their colour, and metres behind the plane
+const FLASH = 0.4, GILT = 0xffc53a, PALED = 0.26, BEHIND = -0.3; // the doubles: how much of their colour, and metres behind the plane
 // What he wears, for skinOf: `wear(gold)` changes it.
 function clothesOf({ own, other }, second) {
   const usual = new Color(own), dyeOf = (c) => new Color(c).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b)), his = dyeOf(other), gold = dyeOf(GILT), dye = { value: his }, worn = { value: 0 };

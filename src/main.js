@@ -95,7 +95,7 @@ const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
 let loopCtl = null;
 let uiKey = null;
 let wasRunning = false;
-let sheet = null; // open over another page: 'credits', 'keys', 'card' or 'feedback'
+let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card' or 'feedback'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again

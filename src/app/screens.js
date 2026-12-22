@@ -4,7 +4,7 @@ import { CPU_LEVELS } from '../ai/cpu.js';
 import { cardPage } from './card.js';
 import { button, choice, el, face } from './elements.js';
 import { LIMITS } from './feedback.js';
-import { guidePage } from './guide.js';
+import { guidePage, rulesPage } from './guide.js';
 
 // A button with a short line under its name that says what it does.
 function explained(label, line, onClick) {
@@ -79,11 +79,11 @@ const noise = ({ options }) => choice(T.sound, 'sound', options, T.sounds);
 const detail = ({ solid, options }) => (solid ? choice(T.detail, 'detail', options, [T.high, T.low]) : '');
 // The line with the last two, where there is one of them.
 const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.solid && !app.feedback?.can; return r; };
-// The commands (guide.js): a tap anywhere is the same as the button.
-function commands(s, { hands, layout }, label, onward) {
-  const out = button(label, () => { /* the page hears it */ });
+// The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
+function commands(s, { hands, layout, open, game }, label, onward) {
+  const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
   s.className += ` guide ${hands.way}`; s.addEventListener('click', onward);
-  s.append(...guidePage({ hands, layout, out })); return out;
+  s.append(...guidePage({ hands, layout, out, rules })); return out;
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided');
@@ -206,9 +206,10 @@ export const SCREENS = {
 };
 
 // The pages that open over a screen, and go back to it. They have no way on, but for the one to write to us.
-const close = ({ open }) => open(null);
+const close = ({ open }) => open(null), toCommands = ({ open, game }) => open(game.page === 'guide' ? null : 'keys');
 export const SHEETS = {
   keys: { hands: true, back: close, page(s, app) { commands(s, app, T.back, () => close(app)).dataset.back = '1'; } },
+  rules: { hands: true, back: toCommands, page(s, app) { s.className += ' rules'; const back = button(T.back, () => toCommands(app)); back.dataset.back = '1'; s.append(...rulesPage({ hands: app.hands, back })); } },
   card: { hands: true, back: close, page(s, app) { card(s, app, ...SCREENS[app.game.page].card(app.game)); } },
   credits: {
     back: close,

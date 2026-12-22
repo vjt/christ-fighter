@@ -74,7 +74,7 @@ function gilded(coat, back) {
 }
 
 // A double: his colours as they are in the night, without the lantern.
-export const PALE = '#8fa9d6'; const PALED = 0.42;
+export const PALE = '#8fa9d6'; const PALED = 0.26;
 export function paint(id, alt) { const art = loaded.get(id); if (art?.ready) tinted(art.coats[alt ? 1 : 0], PALE, PALED); }
 
 // Starts loading the pictures of the characters in `flashes`, which gives the colour of the hits of each. The copies are

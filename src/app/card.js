@@ -9,10 +9,10 @@ const SPECIALS = ['n', 'f', 'u', 'b'];
 export const comboOf = (id) => { const own = getChar(id).ai?.route ?? []; return own.length > AI_DEFAULT.route.length ? own : AI_DEFAULT.route; };
 
 // The Raffica: the same button, and how many times it strikes.
-const flurryOf = (id) => { const { ai, commands: { stand }, moves } = getChar(id); if (!ai?.flurry) return null; let n = 0; for (let m = stand[ai.flurry === 'K' ? 'kickLight' : 'light']; m; m = moves[m].chain) n += 1; return Array(n).fill(ai.flurry); };
+export const flurryOf = (id) => { const { ai, commands: { stand }, moves } = getChar(id); if (!ai?.flurry) return null; let n = 0; for (let m = stand[ai.flurry === 'K' ? 'kickLight' : 'light']; m; m = moves[m].chain) n += 1; return Array(n).fill(ai.flurry); };
 
 // A combo, one press after the other; the same one more than once is said once.
-function inTurn(tokens, hands) {
+export function inTurn(tokens, hands) {
   const runs = []; for (const t of tokens) if (runs.at(-1)?.t === t) runs.at(-1).n += 1; else runs.push({ t, n: 1 });
   return runs.flatMap(({ t, n }, i) => [...(i ? [T.then] : []), ...hands.how(t), ...(n > 1 ? [`×${n}`] : [])]);
 }
