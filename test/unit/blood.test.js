@@ -45,12 +45,12 @@ test('what is to come later is not seen before', () => {
   assert.equal(paint(blood, 19).calls, 0); assert.equal(paint(blood, 20).air.length, 12);
 });
 test('for the bodies in 3D: as many drops, longer the faster they go, one in three a round speck, a fainter edge', () => {
-  const tails = (soft, tick) => { // [how long, how wide] each is, in units; a speck is as long as it is wide
-    const blood = createBlood({ soft }), all = []; let from = null; blood.spray(0, HIT, STRONG);
+  const tails = (longDrops, tick) => { // [how long, how wide] each is, in units; a speck is as long as it is wide
+    const blood = createBlood({ longDrops }), all = []; let from = null; blood.spray(0, HIT, STRONG);
     const ctx = new Proxy({}, { get: (_, k) => (...a) => { if (k === 'moveTo') from = a; if (k === 'arc') all.push(a[3] === 0 ? [2 * a[2], 2 * a[2]] : [Math.hypot(a[0] - from[0], a[1] - from[1]) + a[2], 2 * a[2]]); }, set: () => true });
     blood.drawAir(ctx, view, tick); return all;
   };
-  const soft = tails(true, 6), hard = tails(false, 6), mean = (all) => all.reduce((s, [l, w]) => s + l / w, 0) / all.length;
-  assert.equal(soft.length, 12); assert.equal(soft.filter(([l, w]) => l === w).length, 4);
-  assert.ok(mean(soft) > 1.3 * mean(hard), `${mean(soft)} ${mean(hard)}`);
+  const long = tails(true, 6), hard = tails(false, 6), mean = (all) => all.reduce((s, [l, w]) => s + l / w, 0) / all.length;
+  assert.equal(long.length, 12); assert.equal(long.filter(([l, w]) => l === w).length, 4);
+  assert.ok(mean(long) > 1.3 * mean(hard), `${mean(long)} ${mean(hard)}`);
 });

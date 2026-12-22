@@ -46,7 +46,7 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const TODAY = { ...STAGE }, wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, plan: WIDE_STABLE, camera }), effects = createEffects({ calm, soft: flags.blood !== 'painted' }), combo = createComboTracker();
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, plan: WIDE_STABLE, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker();
 let state, motion, loose, poses;
 function begin() {
   Object.assign(STAGE, wide() ? WIDE : TODAY); camera.cut();
