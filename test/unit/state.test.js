@@ -5,7 +5,7 @@ import { createMatch } from '../../src/sim/match.js';
 import { newFight, place, run, tap } from '../helpers/sim.js';
 
 const clean = (s) => {
-  for (const f of s.fighters) { assert.equal(f.armorUsed, 0); assert.deepEqual(f.status, { poison: 0 }); }
+  for (const f of s.fighters) { assert.equal(f.armorUsed, 0); assert.deepEqual(f.status, { poison: 0, charged: 0 }); }
   assert.deepEqual(s.hazards, []);
 };
 
@@ -26,11 +26,4 @@ test('a parcel flies level', () => {
   const [{ y, vy, g }] = s.projectiles;
   assert.deepEqual([vy, g], [0, 0]);
   for (let i = 0; i < 30; i++) { run(s, 1); assert.equal(s.projectiles[0].y, y); }
-});
-test('back and SPECIALE is the up special for who has no special of his own there', () => {
-  for (const [chars, move] of [[['babbo', 'gesu'], 'camino'], [['gesu', 'babbo'], 'ascensione']]) {
-    const s = place(newFight({ chars }), 300, 700);
-    tap(s, IN.SPECIAL | IN.LEFT);
-    assert.equal(s.fighters[0].moveId, move);
-  }
 });

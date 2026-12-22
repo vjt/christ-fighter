@@ -2,9 +2,9 @@ import { IN, SWIPE_MS } from '../sim/constants.js';
 import { hitTest } from './touch-layout.js';
 import { stickBits } from './stick.js';
 
-const BUTTON_BIT = { light: IN.LIGHT, heavy: IN.HEAVY, lowLight: IN.LOW_LIGHT, lowHeavy: IN.LOW_HEAVY, both: IN.LIGHT | IN.LOW_LIGHT, super: IN.SUPER }; // fire on down
+const BUTTON_BIT = { light: IN.LIGHT, heavy: IN.HEAVY, lowLight: IN.LOW_LIGHT, lowHeavy: IN.LOW_HEAVY, quick: IN.LIGHT | IN.LOW_LIGHT, strong: IN.HEAVY | IN.LOW_HEAVY, super: IN.SUPER }; // fire on down
 export const swipeDist = (D) => Math.max(28, 0.4 * D);
-const SWIPERS = new Set(['light', 'heavy', 'lowLight', 'lowHeavy', 'both', 'super', 'swipe']);
+const SWIPERS = new Set(['light', 'heavy', 'lowLight', 'lowHeavy', 'quick', 'strong', 'super', 'swipe']);
 
 // Pointer events in, held bits and pulses out. No DOM, no clock: t is always supplied.
 // A pointer's role is decided once on `down` and never changes.
@@ -78,7 +78,7 @@ export function createGestures(getLayout) {
     },
     view() {
       const pressed = { light: false, heavy: false, lowLight: false, lowHeavy: false, super: false };
-      for (const { role } of pointers.values()) { if (role in pressed) pressed[role] = true; if (role === 'both') pressed.light = pressed.lowLight = true; }
+      for (const { role } of pointers.values()) { if (role in pressed) pressed[role] = true; if (role === 'quick') pressed.light = pressed.lowLight = true; if (role === 'strong') pressed.heavy = pressed.lowHeavy = true; }
       return { stick: stick ? { ...stick } : null, pressed };
     },
   };

@@ -1,8 +1,9 @@
 import { IN, IN_DIRS, RULES } from './constants.js';
-import { updateBreakers, updateFighter, updateHold, physics, places } from './fighter.js';
+import { updateBreakers, updateFighters, updateHold, physics, places } from './fighter.js';
 import { resolveCombat } from './combat.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
+import { updateDoubles } from './doubles.js';
 import { tickStatus } from './status.js';
 import { specialDir } from './moves.js';
 import { callCarisma } from './carismi/index.js';
@@ -23,7 +24,10 @@ export function step(state, inputs) {
     const bits = cleanInput(inputs[i] | 0);
     const f = state.fighters[i];
     f.held = bits & IN_DIRS;
-    for (const [name, bit] of BUTTONS) if (bits & bit) { f.buf[name] = RULES.BUFFER_TICKS; if (`${name}At` in f.buf) f.buf[`${name}At`] = state.tick; }
+    for (const [name, bit] of BUTTONS) if (bits & bit) {
+      f.buf[name] = RULES.BUFFER_TICKS; if (`${name}At` in f.buf) f.buf[`${name}At`] = state.tick;
+      if (f.action === 'dizzy' && state.phase === 'fight') f.stun -= RULES.DIZZY_PRESS; // here, so that it counts also while everything stands still
+    }
     if (bits & IN.SPECIAL) f.buf.sdir = specialDir(bits);
   }
   state.tick += 1;
@@ -35,11 +39,11 @@ export function step(state, inputs) {
   const from = places(state);
   updateBreakers(state);
   updateHold(state);
-  updateFighter(state, state.fighters[0]);
-  updateFighter(state, state.fighters[1]);
+  updateFighters(state);
   physics(state, from);
   updateProjectiles(state);
   updateHazards(state);
+  updateDoubles(state);
   resolveCombat(state);
   tickStatus(state);
   for (const f of state.fighters) callCarisma(state, f, 'onTick');

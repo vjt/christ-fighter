@@ -9,6 +9,8 @@ import { loadPicture } from './picture.js';
 const isBack = (bone) => bone.includes('B');
 const BACK_TINT = ['#05060f', 0.38];
 const FLASH_ALPHA = 0.4;
+export const GILT = '#ffc53a';
+const GILDED = 0.75, SHINE = 0.6;
 
 // Canvas matrix [a, b, c, d, e, f] that puts a piece on its segment. `frame` is { P, k, facing }:
 // P maps fighter-local units (y up) to the screen, k is screen pixels per local unit.
@@ -58,6 +60,22 @@ function tinted(coat, color, alpha) {
   }
   return cv;
 }
+// All of him in gold: the colour is that of the metal, the light and the dark are his own. `back`: the limbs behind him. Made while he stands still to have it.
+function gilded(coat, back) {
+  const key = `gold${back}`; let cv = coat.tints.get(key);
+  if (!cv) {
+    const from = back ? tinted(coat, ...BACK_TINT) : coat.img; cv = document.createElement('canvas'); cv.width = coat.img.naturalWidth; cv.height = coat.img.naturalHeight;
+    const g = cv.getContext('2d'); g.drawImage(from, 0, 0);
+    g.fillStyle = GILT; for (const [how, much] of [['color', GILDED], ['overlay', SHINE]]) { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillRect(0, 0, cv.width, cv.height); } // a red as dark as his coat would only be brown
+    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(from, 0, 0); // it has filled the empty places too
+    coat.tints.set(key, cv);
+  }
+  return cv;
+}
+
+// A double: his colours as they are in the night, without the lantern.
+export const PALE = '#8fa9d6'; const PALED = 0.26;
+export function paint(id, alt) { const art = loaded.get(id); if (art?.ready) tinted(art.coats[alt ? 1 : 0], PALE, PALED); }
 
 // Starts loading the pictures of the characters in `flashes`, which gives the colour of the hits of each. The copies are
 // made on load, not on the first hit of a match. The second colour is worn against one's double, so only his hits land on it.
@@ -91,13 +109,16 @@ export const artReady = () => [...loaded.values()].every((a) => a.ready);
 // `scale` is the fighter's size against the rig (stats.h / 200), `turn` that of the shoulders in the pose,
 // `swing` how far each loose piece is from its rest, `flash` a colour or null, `lamp` where the lantern is on the
 // screen, or null for no light, `alt`: in his second colour, `held`: draws what is in the near hand, behind the fist,
-// `shows`: which of the bones to draw, if not all.
-export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, held = null, shows = () => true }) {
+// `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
+export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
   const atlas = ATLAS[char.id], art = loaded.get(char.id), coat = art.coats[alt ? 1 : 0];
   const byId = Object.fromEntries(segs.map((s) => [s.id, s]));
   const loose = Object.entries(atlas.loose);
+  if (glow > 0) { gilded(coat, false); gilded(coat, true); }
   const draw = (pc, seg, bone, across) => {
-    const src = flash ? tinted(coat, flash, FLASH_ALPHA)
+    const src = pale ? tinted(coat, PALE, PALED)
+      : flash ? tinted(coat, flash, FLASH_ALPHA)
+      : gold ? gilded(coat, isBack(bone))
       : isBack(bone) ? tinted(coat, ...BACK_TINT) : coat.img;
     ctx.save();
     const m = pieceMatrix(pc, seg, frame, (across * scale) / atlas.unit);

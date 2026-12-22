@@ -56,6 +56,7 @@ jobs:
           done
 
   fonts: # the pages again without our letters, on a machine whose font is a wide one, as on many a Linux: nothing may go off the screen
+    if: ${{ !inputs.only }}
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble

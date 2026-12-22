@@ -10,7 +10,7 @@
 @font-face { font-family: NearDejaVu; font-weight: 100 700; src: local("DejaVu Sans"), local("DejaVuSans"); size-adjust: 70%; ascent-override: 143%; descent-override: 29%; line-gap-override: 0%; }
 @font-face { font-family: NearDejaVu; font-weight: 701 900; src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold"); size-adjust: 65%; ascent-override: 154%; descent-override: 31%; line-gap-override: 0%; }
 /* --n: how large the small words are, in rem, on every page. */
-:root { --font: Game, Near, NearRoboto, NearDejaVu, system-ui, sans-serif; --n: 1.25; --small: calc(var(--n) * 1rem); }
+:root { --font: Game, Near, NearRoboto, NearDejaVu, system-ui, sans-serif; --n: 1.25; --small: calc(var(--n) * 1rem); --broad: min(92vw, 100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); /* the most that a list or a card takes */ }
 /* One size for all that is on a page, and it follows the screen: what fills 960x540 fills as much of anything larger. No phone is as high as that, and there a rem is 16 px. */
 html { font-size: max(16px, min(100vw / 60, 100vh / 33.75)); }
 html, body {
@@ -190,7 +190,17 @@ html, body {
 .panel .at.out button { min-height: 44px; font-size: calc(var(--n) * 17.6px); padding: 0 20px; }
 /* The card of a fighter: his picture with his story beside it, and his moves under them. */
 .panel h1 small { font-size: max(var(--small), 0.6em); font-weight: 500; letter-spacing: 0; }
-.panel .card { --words: max(var(--small), min(3.2vh, 1.8vw)); display: flex; flex-direction: column; gap: 1rem; align-items: center; max-width: min(92vw, 100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+.panel .card { --words: max(var(--small), min(3.2vh, 1.8vw)); display: flex; flex-direction: column; gap: 1rem; align-items: center; max-width: var(--broad); }
+/* A page of words, as large as the screen lets it be. --long: its longest line, in letters' heights. */
+.panel.big { --long: 31; --high: 5.5vh; --words: min(var(--broad) / var(--long), var(--high)); }
+.panel.big.guide { --long: 26; --high: 5vh; }
+#ui[data-way="touch"] .big { --long: 36; } /* the names of the zones of the glass */
+.panel.big :is(.keys, p, button) { font-size: max(var(--small), var(--words)); }
+.panel.big .hint { font-size: max(var(--small), 0.8 * var(--words)); }
+.panel.big [data-main] { font-size: max(1.5rem, 1.2 * var(--words)); }
+.panel.big h1.compact { font-size: max(1.375rem, 1.4 * var(--words)); }
+.panel.rules .keys { max-width: var(--broad); line-height: 1.35; row-gap: 0.35em; }
+.panel.rules dd { text-wrap: balance; } /* no word alone on its line */
 .panel .who { display: flex; align-items: center; gap: 1.5rem; }
 .panel .who canvas { flex: none; width: clamp(7.5rem, 20vh, 25rem); border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
 .panel .told { display: flex; flex-direction: column; gap: 0.375rem; text-align: left; }
@@ -250,6 +260,7 @@ html, body {
   .panel { gap: 0.375rem; padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)); }
   .panel .keys, .panel .moves { line-height: 1.05; }
   .panel h1.compact { line-height: 1; }
+  .panel.rules .keys { row-gap: 0.25rem; line-height: 1.1; }
   .panel.guide .keys { row-gap: 0.125rem; grid-auto-rows: minmax(1.25em, auto); }
   .panel .moves { row-gap: 0; }
   .panel .tile { width: clamp(3.75rem, min(13vw, 20vh), 9.375rem); }

@@ -17,7 +17,7 @@ function allIntegers(v, path = 'state') {
 
 const { LEFT, RIGHT, UP, DOWN } = IN;
 const STICK = [0, LEFT, RIGHT, LEFT, RIGHT, DOWN, DOWN | LEFT, DOWN | RIGHT, UP, UP | LEFT, UP | RIGHT];
-const PRESSES = [IN.LIGHT, IN.LIGHT, IN.HEAVY, IN.LOW_LIGHT, IN.LOW_HEAVY, IN.SUPER, IN.SPECIAL,
+const PRESSES = [IN.LIGHT, IN.LIGHT, IN.HEAVY, IN.LOW_LIGHT, IN.LOW_HEAVY, IN.LIGHT | IN.LOW_LIGHT, IN.HEAVY | IN.LOW_HEAVY, IN.SUPER, IN.SPECIAL,
   ...[IN.SW_LEFT, IN.SW_RIGHT, IN.SW_UP, IN.SW_DOWN].map((way) => IN.SPECIAL | way)];
 
 // A hand that knows nothing of the game: it holds the stick somewhere for 3 to 27 ticks and presses about ten times a
@@ -33,7 +33,7 @@ function hand(next, ahead) {
       const mood = next(12);
       rest = mood === 0; mash = mood > 7 ? any() : 0;
       stick = rest ? 0 : sticks[next(sticks.length)];
-      left = rest ? 300 : mash ? 40 : 3 + next(25);
+      left = rest ? 300 : mash ? 80 : 3 + next(25); // as long as the longest string
     }
     if (rest) return 0;
     if (mash) return stick | (left % 5 === 0 ? mash : 0);

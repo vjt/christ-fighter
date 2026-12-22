@@ -27,7 +27,10 @@ test('from the title to the fight and back with the pad alone, on a television',
     least[name] = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#ui .panel *')].filter((e) => e.offsetParent !== null && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))));
     expect(least[name], name).toBeGreaterThanOrEqual(FAR);
   };
-  await page.waitForFunction(() => window.__sb.artReady); await look('title'); await tap(START); await on('select'); await look('select');
+  const to = async (name) => { const b = page.getByRole('button', { name, exact: true }); for (let i = 0; i < 6 && !(await b.evaluate((e) => e === document.activeElement)); i++) await tap(DOWN); await expect(b).toBeFocused(); };
+  await page.waitForFunction(() => window.__sb.artReady); await look('title');
+  await to('COMANDI'); await tap(A); await expect(page.locator('.guide.pad')).toBeVisible(); await to('REGOLE'); await tap(A); await expect(page.locator('.rules')).toBeVisible(); await look('rules'); await tap(B); await expect(page.locator('.guide.pad')).toBeVisible(); await tap(B); await on('title');
+  await tap(START); await on('select'); await look('select');
   await tap(DOWN); await tap(DOWN); const card = page.getByRole('button', { name: 'MOSSE', exact: true }); await expect(card).toBeFocused();
   expect(await card.evaluate((b) => { const s = getComputedStyle(b); return [s.outlineStyle, parseFloat(s.outlineWidth) >= 6, s.outlineColor]; }), 'the light is seen').toEqual(['solid', true, YELLOW]);
   expect(await page.locator('[data-main]').evaluate((b) => [getComputedStyle(b).outlineStyle, getComputedStyle(b, '::after').animationName]), 'and nothing else calls').toEqual(['none', 'none']); await shot(page, 'tv-light'); await tap(A); await expect(page.locator('.told')).toBeVisible(); await look('card');
@@ -35,7 +38,7 @@ test('from the title to the fight and back with the pad alone, on a television',
   await expect(page.locator('.guide.pad')).toBeVisible(); await look('guide'); await tap(A); await page.waitForFunction(() => window.__sb.state.phase === 'fight' && !window.__sb.paused); await shot(page, 'tv-fight');
   await sb(page, () => { window.__asleep = window.__pads; window.__pads = [null]; }); await page.waitForFunction(() => window.__sb.paused); await expect(page.getByText('Il pad si è scollegato')).toBeVisible(); await look('asleep');
   await sb(page, () => { window.__pads = window.__asleep; }); await tap(B); await page.waitForFunction(() => !window.__sb.paused);
-  console.log('SMALLEST', JSON.stringify(least)); expect(errors).toEqual([]);
+  console.log('SMALLEST', JSON.stringify(least)); expect(Math.min(least.guide, least.rules), 'the commands and the rules fill the screen').toBeGreaterThanOrEqual(53); expect(errors).toEqual([]);
 });
 
 const NO_WHOLE = () => { Element.prototype.requestFullscreen = undefined; }; // a full screen window cannot be made smaller

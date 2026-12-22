@@ -1,4 +1,5 @@
 import { FILM } from '../data/film.js';
+import { urlOf } from '../data/url.js';
 import { T } from '../data/strings.js';
 
 // The film before the game: Babbo Natale and his wave on Gesù. It is shown once on a device, at the first touch on the
@@ -10,7 +11,7 @@ const KEY = 'sb-film';
 
 // `store`: what lasts on the device, or null. `spare`: who holds the device wants no bytes that he did not ask for. `rate`: how fast the line is, bytes a second (line.js).
 export function createFilm({ store, spare = false, rate = () => 0 }) {
-  const url = new URL(`../../${FILE}`, import.meta.url).href;
+  const url = urlOf(FILE);
   const can = document.createElement('video').canPlayType(PLAYS) !== '';
   let here = null, asked = false, seen = false, wanted = false, player = null, on = null; // `on`: { video, over, dumb, still, far } while it is on the screen
   let coming = null, alone = false; // the download that is going on, to stop it; whether it starts by itself, and nobody has asked for it

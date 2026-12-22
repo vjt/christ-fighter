@@ -9,23 +9,24 @@ const LOW = 0.3;         // of his health: under it the bar is red
 const GOOD = 3;          // the blow of a combo that makes him proud
 
 // Who may interrupt whom, in the same mouth: only what is worth more. `SPEAKS`: the rest is turned down while it lasts; not for a cry, and not for the last one either.
-export const WORTH = { attack: 0, pain: 1, moves: 2, super: 3, strong: 3, hurt: 3, win: 3, ko: 4 };
+export const WORTH = { attackLight: 0, attackHeavy: 0, painLight: 1, painHeavy: 1, moves: 2, super: 3, strong: 3, hurt: 3, win: 3, ko: 4 };
 export const SPEAKS = new Set(['moves', 'super', 'strong', 'hurt', 'win']);
 
-const often = (move) => (strikeOf(move).hitstop < HEAVY ? SOMETIMES : 1);
+// A cry of the attack or of the pain, by how strong the blow is.
+const cry = (idx, what, move) => (strikeOf(move).hitstop < HEAVY ? { idx, what: `${what}Light`, odds: SOMETIMES } : { idx, what: `${what}Heavy`, odds: 1 });
 const moveOf = (state, idx, id) => getChar(state.fighters[idx].charId).moves[id];
 
 const SAYS = {
   swing(e, state) {
     const move = moveOf(state, e.idx, e.move);
-    if (move.kind === 'super') return []; // the flash says it
-    return [move.kind === 'special' ? { idx: e.idx, what: 'moves', move: e.move } : { idx: e.idx, what: 'attack', odds: often(move) }];
+    if (move.kind === 'super' || move.still) return []; // the flash says it; who stands still is silent
+    return [move.kind === 'special' ? { idx: e.idx, what: 'moves', move: e.move } : cry(e.idx, 'attack', move)];
   },
   superflash: (e) => [{ idx: e.idx, what: 'super' }],
   hit(e, state) {
     if (e.blocked || e.armored) return [];
     const f = state.fighters[e.defender], low = LOW * getChar(f.charId).stats.hp, fell = f.hp < low && f.hp + e.damage >= low;
-    return [{ idx: e.defender, what: fell ? 'hurt' : 'pain', odds: fell ? 1 : often(moveOf(state, e.attacker, e.move)) }, ...(e.combo === GOOD ? [{ idx: e.attacker, what: 'strong' }] : [])];
+    return [fell ? { idx: e.defender, what: 'hurt' } : cry(e.defender, 'pain', moveOf(state, e.attacker, e.move)), ...(e.combo === GOOD ? [{ idx: e.attacker, what: 'strong' }] : [])];
   },
   ko: (e) => [{ idx: e.loser, what: 'ko' }],
   matchEnd: (e, { result }) => (result.winner === null ? [] : [{ idx: result.winner, what: 'win' }]),

@@ -1,14 +1,15 @@
 import fs from 'node:fs';
 import { expect } from '@playwright/test';
 import { boot, sb, shot } from './helpers.js';
+import { HERALD, VOICES } from '../../src/data/voices.js';
 import { framesOf } from '../../tools/sounds.mjs';
 
-// The music and the voices in a real browser. No voice is here yet: they are effects of the game under other names, and with them goes a short tune of ours (loop.mjs).
+// The music and the voices in a real browser. In most of these the voices are effects of the game under other names, and with them goes a short tune of ours (loop.mjs).
 const here = (f) => new URL(f, import.meta.url).pathname, LOOP = [0.4, 5.2];
-const VOICE = { attack: { hit_light_1: 14 }, pain: { hit_light_2: 15 }, ko: { ko: 76 }, super: { fatality: 119 }, strong: { breaker: 39 }, hurt: { breaker: 39 }, win: { match_end: 55 }, moves: { regalo: { resurrection: 72 }, pesce: { resurrection: 72 } } };
+const VOICE = { attackLight: { hit_light_1: 14 }, attackHeavy: { hit_light_1: 14 }, painLight: { hit_light_2: 15 }, painHeavy: { hit_light_2: 15 }, ko: { ko: 76 }, super: { fatality: 119 }, strong: { breaker: 39 }, hurt: { breaker: 39 }, win: { match_end: 55 }, moves: { regalo: { resurrection: 72 }, pesce: { resurrection: 72 } } };
 async function give(page) {
-  const say = (name, what) => page.route(`**/src/data/${name}.js*`, (r) => r.fulfill({ contentType: 'text/javascript', body: `export const ${name.toUpperCase()} = ${JSON.stringify(what)};` }));
-  await say('music', { stable: { file: 'loop', loop: LOOP, gain: 0.355 } }); await say('voices', { babbo: VOICE, gesu: VOICE });
+  const say = (name, all) => page.route(`**/src/data/${name}.js*`, (r) => r.fulfill({ contentType: 'text/javascript', body: Object.entries(all).map(([k, what]) => `export const ${k} = ${JSON.stringify(what)};`).join('\n') }));
+  await say('music', { MUSIC: { stable: { file: 'loop', loop: LOOP, gain: 0.355 } } }); await say('voices', { VOICES: { babbo: VOICE, gesu: VOICE }, HERALD: {} });
   await page.route('**/assets/music/loop.m4a', (r) => r.fulfill({ contentType: 'audio/mp4', body: fs.readFileSync(here('loop.m4a')) }));
   await page.route('**/assets/voices/**', (r) => r.fulfill({ contentType: 'audio/mp4', body: fs.readFileSync(here(`../../assets/sfx/${r.request().url().split('/').pop()}`)) }));
 }
@@ -73,3 +74,26 @@ export async function theFight(page, name, { tap }) {
   await button('RIPRENDI')[tap](); if (reads) { const { at } = await music(); await expect.poll(state).toBe('running'); await expect.poll(async () => (await music()).at).toBeGreaterThan(at); }
   await page.keyboard.press('Escape'); await button('ESCI')[tap](); expect(await music()).toBeNull(); expect(asked.length).toBe(new Set(asked).size); expect(errors).toEqual([]);
 }
+
+// The voices that the game has: this browser reads every one of them, and none is longer than its file says; those of two fighters come on the page before the fight. Both browsers of CI read AAC: one that did not would prove nothing here.
+export async function theVoices(page, name) {
+  const ids = Object.keys(VOICES), many = (id) => { const { moves, ...rest } = VOICES[id]; return new Set([...Object.values(rest), ...Object.values(moves)].flatMap(Object.keys)).size; };
+  const { errors } = await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`), key = () => page.keyboard.press('Enter'), all = await page.evaluate(async (files) => {
+    const from = location.href.split('#')[0], ctx = new OfflineAudioContext(1, 1, 48000), out = {};
+    for (const [path, frames] of files) { try { const b = await ctx.decodeAudioData(await (await fetch(new URL(`assets/voices/${path}.m4a`, from))).arrayBuffer()); out[path] = [+(b.duration * 48000 / 1024).toFixed(2), frames]; } catch (e) { out[path] = String(e); } }
+    return out;
+  }, [...ids.flatMap((id) => { const { moves, ...rest } = VOICES[id]; return [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries).map(([f, n]) => [`${id}/${f}`, n]); }), ...Object.entries(HERALD).map(([f, n]) => [`prete/${f}`, n])]);
+  const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'); console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
+  expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 && has <= frames - 1) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
+  await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
+  await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
+  await page.keyboard.press('KeyL'); await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
+}
+
+// The net is away for a moment while the voices are asked for: `file` does not come once. At the beginning of the fight it is asked for again.
+export async function theNet(page, file) {
+  const ids = Object.keys(VOICES).slice(0, 2); let n = 0; await page.route(`**/${file}`, (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); }); await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => n, file).toBe(1); expect(await sb(page, () => window.__sb.sound.voices)).toEqual([]);
+  await page.keyboard.press('Enter'); await expect.poll(() => sb(page, () => window.__sb.sound.voices.length), file).toBeGreaterThan(20); expect(n, file).toBe(2);
+}
+export const PARTS = ['src/audio/speech.js', 'src/audio/herald.js'];

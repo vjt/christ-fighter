@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { modulesOf } from '../../tools/modules.mjs';
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -23,11 +24,26 @@ for (const f of [...files('src').filter((p) => !p.includes('vendor')), ...files(
   });
 }
 
-test('who plays without the flag asks for nothing of the 3D: no file of it comes with the page', () => {
+// What a page asks for before it runs, from its first module on (`seen`), and what it may ask for afterwards (`later`).
+function graph(entry) {
   const seen = new Set(), later = [], walk = (f) => {
     if (seen.has(f)) return; seen.add(f); const src = fs.readFileSync(f, 'utf8');
     for (const [, p] of src.matchAll(/^(?:import|export)[^'"]*?from\s+'([^']+)'/gm)) walk(path.join(path.dirname(f), p));
     for (const [, p] of src.matchAll(/import\('([^']+)'\)/g)) later.push(path.join(path.dirname(f), p));
   };
-  walk('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor|stored/.test(f)), []); assert.deepEqual(later, ['src/render/figures/solid.js'], 'asked for by the flag');
+  walk(entry); return { seen, later };
+}
+
+test('who plays without the flag asks for nothing of the 3D: no file of it comes with the page', () => {
+  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/audio/herald.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/voices.js', 'src/render/figures/solid.js'], 'that one by the flag, these by who is about to fight');
+  assert.deepEqual([...graph('src/audio/speech.js').seen].filter((f) => !seen.has(f) && !later.includes(f)), [], 'what speech.js needs is on the page, or is asked for before it');
+});
+
+test('the tool that names the modules of the page for the deploy names those, all and no other', () => {
+  assert.deepEqual(modulesOf('.', 'src/main.js').sort(), [...graph('src/main.js').seen].sort());
+});
+
+test('the address of a file of assets/ is made in one place: data/url.js; the models have theirs still', () => {
+  const makes = files('src').filter((f) => !f.includes('vendor') && fs.readFileSync(f, 'utf8').includes('import.meta.url'));
+  assert.deepEqual(makes.sort(), ['src/data/url.js', 'src/render/figures/solid/models/index.js']);
 });

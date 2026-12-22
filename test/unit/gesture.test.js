@@ -31,14 +31,17 @@ test('the ring is fixed: the landing point does not matter, the offset from the 
   g.move(1, C.cx - 60, C.cy, 32);
   assert.equal(g.poll(32).held, IN.LEFT);
 });
-test('the spot halfway between the two quick buttons is both of them at once, the throw; a swipe from there is still a special', () => {
+test('the spot halfway between the two quick buttons is both of them at once, the throw, and between the two strong ones the Trasfigurazione; a swipe from there is still a special', () => {
   for (const v of VIEWPORTS) {
-    const l = computeLayout(v), { both, light, lowLight, heavy, lowHeavy, super: p } = l.buttons, g = createGestures(() => l), far = (b) => Math.hypot(b.cx - both.cx, b.cy - both.cy) - b.r - both.r;
-    for (const [dx, dy] of [[0, 0], [both.r - 1, 0], [0, 1 - both.r]]) assert.equal(hitTest(l, both.cx + dx, both.cy + dy), 'both', `${v.w}: ${dx},${dy}`);
-    assert.ok(both.r >= 14 && far(heavy) >= 8 && far(lowHeavy) >= 8 && p.y + p.h + 8 <= both.cy - both.r, `${v.w}`);
-    for (const b of [light, lowLight]) assert.ok(Math.abs(b.cy - both.cy) > both.r + 0.2 * b.r, `${v.w}: the middle of a button is that button`);
-    g.down(2, both.cx, both.cy, 0); assert.equal(g.poll(0).pulses, IN.LIGHT | IN.LOW_LIGHT); assert.deepEqual([g.view().pressed.light, g.view().pressed.lowLight, g.view().pressed.heavy], [true, true, false]);
-    g.move(2, both.cx + l.D, both.cy, 60); assert.equal(g.poll(60).pulses, IN.SPECIAL | IN.SW_RIGHT); g.up(2); assert.equal(g.view().pressed.light, false);
+    const l = computeLayout(v), { light, lowLight, heavy, lowHeavy, super: p } = l.buttons;
+    for (const [name, own, others, pulses, lit] of [['quick', [light, lowLight], [heavy, lowHeavy], IN.LIGHT | IN.LOW_LIGHT, [true, true, false, false]], ['strong', [heavy, lowHeavy], [light, lowLight], IN.HEAVY | IN.LOW_HEAVY, [false, false, true, true]]]) {
+      const spot = l.buttons[name], g = createGestures(() => l), far = (b) => Math.hypot(b.cx - spot.cx, b.cy - spot.cy) - b.r - spot.r;
+      for (const [dx, dy] of [[0, 0], [spot.r - 1, 0], [0, 1 - spot.r]]) assert.equal(hitTest(l, spot.cx + dx, spot.cy + dy), name, `${v.w}: ${dx},${dy}`);
+      assert.ok(spot.r >= 14 && others.every((b) => far(b) >= 8) && p.y + p.h + 8 <= spot.cy - spot.r, `${v.w}`);
+      for (const b of own) assert.ok(Math.abs(b.cy - spot.cy) > spot.r + 0.2 * b.r, `${v.w}: the middle of a button is that button`);
+      g.down(2, spot.cx, spot.cy, 0); assert.equal(g.poll(0).pulses, pulses); const { pressed } = g.view(); assert.deepEqual([pressed.light, pressed.lowLight, pressed.heavy, pressed.lowHeavy], lit);
+      g.move(2, spot.cx + l.D, spot.cy, 60); assert.equal(g.poll(60).pulses, IN.SPECIAL | IN.SW_RIGHT); g.up(2); assert.equal(g.view().pressed.light, false); assert.equal(g.view().pressed.heavy, false);
+    }
   }
 });
 test('a button fires once per press', () => {

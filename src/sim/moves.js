@@ -8,6 +8,8 @@ export function getMove(f) {
 
 // What a move hits with: itself, what it throws, or what it leaves on the floor. Damage, hitstop and the rest are there.
 export const strikeOf = (move) => move.projectile || move.hazard || move;
+// Whether it can hit anybody at all: not the chimney, the Moltiplicazione or the Trasfigurazione.
+export const strikes = (move) => !!(move.hitbox || move.projectile || move.hazard);
 // How hard a hit lands, for who draws it and who plays it: the hitstop of the move, from 4 (a jab) to 20 (the coils).
 export const forceOf = (hit, state) => strikeOf(getChar(state.fighters[hit.attacker].charId).moves[hit.move]).hitstop;
 
@@ -32,6 +34,12 @@ export function isInvulnerable(f) {
   if (f.invuln > 0) return true;
   const m = f.action === 'attack' ? getMove(f) : null;
   return !!(m && m.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
+}
+
+// Not on the stage, from a tick of his move to another (`gone`): nobody touches him, he is in nobody's way, and he is not seen.
+export function isGone(f) {
+  const { gone } = (f.action === 'attack' && getMove(f)) || {};
+  return !!gone && f.actionTick >= gone[0] && f.actionTick <= gone[1];
 }
 
 // In the active ticks of a move that has `flag`.
@@ -69,13 +77,11 @@ export function startMove(state, f, moveId, stance = 'stand') {
   state.events.push({ type: 'swing', idx: f.idx, move: moveId });
 }
 
-// The special the pending press selects: back selects the up special for who has none of his own there, a
-// direction with no move falls back to neutral. null if it cannot start now.
+// The special the pending press selects: a direction with no move falls back to neutral. null if it cannot start now.
 function specialMoveId(state, f) {
   const sp = getChar(f.charId).commands.special;
   const side = { [f.facing === 1 ? 'r' : 'l']: 'f', [f.facing === 1 ? 'l' : 'r']: 'b' }[f.buf.sdir] || f.buf.sdir;
-  const dir = side === 'b' && !sp.b ? 'u' : side;
-  const id = sp[dir] || sp.n;
+  const id = sp[side] || sp.n;
   const m = getChar(f.charId).moves[id];
   if (m.projectile && hasLiveProjectile(state, f.idx)) return null; // one projectile at a time
   return id;
@@ -107,13 +113,13 @@ export function trySpecial(state, f) {
 // The command of each button on the ground, by its name in `buf`.
 const SLOTS = { light: 'light', heavy: 'heavy', lowLight: 'kickLight', lowHeavy: 'kickHeavy' };
 // Two buttons pressed together are a move of their own, by its id: no more than `within` ticks from one to the other. For each of them `buf` has the tick of the match it was pressed at
-// (`lightAt`): the buffers would not do, they stand still in a hitstop, and two presses far apart would look like one.
-const PAIRS = { throw: { buttons: ['light', 'lowLight'], within: RULES.THROW_WINDOW } };
-const together = ({ buf }, { buttons: [a, b], within }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= within;
+// (`lightAt`): the buffers would not do, they stand still in a hitstop, and two presses far apart would look like one. `alone`: only standing, and with no direction.
+const PAIRS = { throw: { buttons: ['light', 'lowLight'], within: RULES.THROW_WINDOW }, glory: { buttons: ['heavy', 'lowHeavy'], within: RULES.THROW_WINDOW, alone: true } };
+const together = ({ buf, held, crouching }, { buttons: [a, b], within, alone }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= within && !(alone && (held || crouching));
 export const pairPressed = (f, id) => PAIRS[id].buttons.every((b) => f.buf[b] > 0) && together(f, PAIRS[id]);
 export function spendPair(f, id) { for (const b of PAIRS[id].buttons) f.buf[b] = 0; }
 function startPair(state, f, id) {
-  spendPair(f, id);
+  spendPair(f, id); f.buf.special = 0; // one that waited is older than this
   startMove(state, f, id, 'stand');
   return true;
 }
@@ -171,8 +177,10 @@ export function outcomeOpen(f) {
 }
 
 // A ground normal that has missed gives way to a special for as long as a swipe that began on its button
-// can still be recognised.
+// can still be recognised. A throw gives way only until its hands are out: later, who misses pays for it, and with a special
+// at the end a missed throw would be worth more than one that takes.
 export function trySwipeCancel(state, f, move) {
+  if (move.kind === 'throw') return f.actionTick <= move.startup && trySpecial(state, f);
   if (move.kind !== 'normal' || move.air) return false;
   const missedAt = move.startup + move.active;
   if (f.actionTick < missedAt || f.actionTick > Math.max(missedAt, SWIPE_TICKS)) return false;

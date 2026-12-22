@@ -95,7 +95,7 @@ const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
 let loopCtl = null;
 let uiKey = null;
 let wasRunning = false;
-let sheet = null; // open over another page: 'credits', 'keys', 'card' or 'feedback'
+let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card' or 'feedback'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
@@ -165,6 +165,7 @@ function act(type, extra = {}) {
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
+  if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
 let poster = false; // the page was opened with the phone upright, and the film has not had its turn yet
@@ -312,7 +313,7 @@ function onFrame() {
   }
   roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
-  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) sound.load(); // after the pictures, not among them, and after the film for who opens the page upright
+  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   if (stands() && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
@@ -349,6 +350,7 @@ window.__sb = {
   get stats() { return stats.summary(); },
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
+  get look() { return renderer.look(); }, // the look of a fight: a promise, kept when it is here or did not come. Who reads this asks for it
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them
   get filmReady() { return film.due; },
   get sound() { return sound.now; },

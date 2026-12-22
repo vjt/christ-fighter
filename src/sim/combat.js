@@ -4,17 +4,18 @@ import { worldBox, hurtbox, overlap } from './boxes.js';
 import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
-import { setStatus } from './status.js';
+import { dropDoubles, strikeDoubles } from './doubles.js';
+import { dealsOf, endByBlow, setStatus } from './status.js';
 import { become } from './state.js';
 import { backBit, isActionable, letGo, opponentOf, takenOf } from './fighter.js';
 import { callCarisma } from './carismi/index.js';
 
 const gainMeter = (f, n) => { f.meter = Math.min(RULES.METER_MAX, f.meter + n); };
 
-// Damage scaling by the number of hits already in the combo.
-export function scaledDamage(damage, hitsBefore) {
-  const sc = RULES.SCALING;
-  return Math.floor(damage * sc[Math.min(hitsBefore, sc.length - 1)] / 100);
+// What a blow takes off, wherever it is asked for: less the more hits the combo already has, more or less with what he who strikes carries. One rounding, at the end.
+export function damageOf(att, { damage }, hitsBefore) {
+  const { SCALING } = RULES;
+  return Math.floor((damage * SCALING[Math.min(hitsBefore, SCALING.length - 1)] * dealsOf(att)) / 10000);
 }
 
 // mid is blocked standing or crouching, high only standing, low only crouching.
@@ -61,10 +62,10 @@ function collectHits(state) {
     if (att.action !== 'attack' || att.moveConnect !== null) continue;
     const move = getMove(att);
     if (!move || !move.hitbox || movePhase(att, move) !== 'active') continue;
-    const def = state.fighters[1 - att.idx];
+    const def = state.fighters[1 - att.idx], box = worldBox(att, move.hitbox);
+    strikeDoubles(state, def, box); // and it goes on
     if (isInvulnerable(def) || (move.grab && slipsGrab(def))) continue;
     const hb = hurtbox(def, getChar(def.charId));
-    const box = worldBox(att, move.hitbox);
     if (hb && overlap(box, hb)) {
       hits.push({ att, def, data: move, moveId: att.moveId, ...contact(box, hb) });
     }
@@ -80,6 +81,7 @@ function collectHits(state) {
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
   if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
+  state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)); });
   const sprung = touching(state.hazards, 'hazard', hazardBox, () => false);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
   for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
@@ -88,17 +90,17 @@ function collectHits(state) {
 
 // A move with `armor: n` goes on through its first n hits, up to the end of its active ticks. A grab and a super
 // break it, and so does the hit that would take the last health.
-function armorHolds(def, data) {
+function armorHolds(att, def, data) {
   const own = def.action === 'attack' ? getMove(def) : null;
   return !!own && !!own.armor && def.armorUsed < own.armor && movePhase(def, own) !== 'recovery'
-    && !data.grab && data.kind !== 'super' && def.hp > scaledDamage(data.damage, 0);
+    && !data.grab && data.kind !== 'super' && def.hp > damageOf(att, data, 0);
 }
 
 // The hit costs health, and poisons if it does: who takes it does not flinch.
 function absorb(state, att, def, data, x, y, moveId) {
-  const damage = scaledDamage(data.damage, 0);
+  const damage = damageOf(att, data, 0);
   def.armorUsed += 1;
-  def.hp -= damage;
+  def.hp -= damage; def.shock += damage;
   gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
   if (data.status) setStatus(def, data.status);
   if (att.moveId === moveId) att.moveConnect = 'hit';
@@ -111,7 +113,7 @@ function absorb(state, att, def, data, x, y, moveId) {
 // `data` is a move, or the own numbers of a projectile or a hazard: damage, chip, hitstun / knockdown,
 // blockstun, hitstop, push.
 export function applyHit(state, att, def, data, blocked, x, y, moveId) {
-  if (!blocked && armorHolds(def, data)) return absorb(state, att, def, data, x, y, moveId);
+  if (!blocked && armorHolds(att, def, data)) return absorb(state, att, def, data, x, y, moveId);
   if (!blocked && def.action === 'attack' && def.armorUsed > 0) state.events.push({ type: 'armorBreak', idx: def.idx });
   const dir = Math.sign(def.x - att.x) || att.facing;
   let damage;
@@ -125,11 +127,12 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
     if (att.moveId === moveId) att.moveConnect = 'block';
   } else {
-    damage = scaledDamage(data.damage, def.comboHits);
+    dropDoubles(state, def.idx);
+    damage = damageOf(att, data, def.comboHits);
     // a move id that already hit in this combo knocks down, so no combo can loop
     const repeat = def.comboMoves.includes(moveId);
     def.comboMoves.push(moveId);
-    def.hp = Math.max(0, def.hp - damage);
+    def.hp = Math.max(0, def.hp - damage); def.shock += damage;
     // for the combo breaker: how and where this hit came, and no press carried over from before it
     def.hitHeight = data.height || 'high'; def.hitKind = data.kind || null;
     def.buf.heavy = 0; def.buf.lowHeavy = 0;
@@ -154,8 +157,9 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 
 // Taken: for a while nothing happens to either (updateHold in fighter.js).
 function take(state, att, def) {
+  dropDoubles(state, def.idx);
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
-  become(def, 'held', { vx: 0 });
+  become(def, 'held', { vx: 0 }); state.freeze = 0; // his super of this very tick ends here, and so does the flash: nobody has longer to get free
   spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.
@@ -175,4 +179,5 @@ export function resolveCombat(state) {
     // whoever a blow of this very tick has thrown is out of reach of the others
     if (!isFallen(h.def)) applyHit(state, h.att, h.def, h.data, h.blocked, h.x, h.y, h.moveId);
   }
+  if (state.events.some((e) => e.type === 'hit' && !e.blocked)) state.fighters.forEach(endByBlow); // of one, on the other: it is both of them
 }
