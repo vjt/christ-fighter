@@ -19,7 +19,12 @@ const BURIES = new Set(FATALITIES.filter((row) => row.buries).map(({ id }) => id
 const SOOT = '#120d0b', BLACK = 20; // the colour of who goes down a chimney and comes up another, and for how many ticks after
 const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.actionTick <= move.gone[1] + BLACK;
 
-// `actors`: the fighters, where they are drawn, `hidden` for one who is not to be: a scene draws him, or what is there in his place; `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
+// `actors`: the fighters, where they are drawn. A scene may say more of one of them, on the copy that it gives:
+//   hidden   he is not drawn: the scene draws him, or what is there in his place
+//   front    he is drawn over the other one, whoever strikes
+//   turn     he is turned over, in radians, about the middle of his body (half his height over his feet): more than zero, his head goes to where he faces
+//   y        less than zero: he is under the floor (below)
+// `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {
   return actors.map((f, i) => {
     const char = getChar(f.charId), { skin, stats } = char, pose = poses[i], size = stats.h / 200, move = f.action === 'attack' ? getMove(f) : null;

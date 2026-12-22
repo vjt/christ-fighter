@@ -5,7 +5,7 @@ import { getMove, movePhase } from '../sim/moves.js';
 import { bonesOf } from './body.js';
 import { solve } from './rig.js';
 import { drawHeld } from './props.js';
-import { worldToScreen } from './view.js';
+import { aboutMiddle, worldToScreen } from './view.js';
 import { drawCutout, GILT, hasArt, headTop, PALE } from './skin-cutout.js';
 import { lay } from './rigs.js';
 
@@ -81,8 +81,9 @@ function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, fl
 const PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0) };
 
 // What one of the cast covers of the floor, for his shadow: the body and the feet, not the arms.
-export function footprint({ f, body, bones }) {
-  const xs = bones.filter((s) => !s.id.startsWith('arm')).flatMap((s) => [body.x + body.facing * s.x1, body.x + body.facing * s.x2]);
+export function footprint({ f, char, body, bones }) {
+  const a = (f.turn ?? 0) * f.facing * body.facing, sin = Math.sin(a), cos = Math.cos(a), over = (x, y) => body.x + body.facing * (x * cos + (y - char.stats.h / 2) * sin); // where it is when he is turned over
+  const xs = bones.filter((s) => !s.id.startsWith('arm')).flatMap((s) => [over(s.x1, s.y1), over(s.x2, s.y2)]);
   return { l: Math.min(...xs), r: Math.max(...xs), up: Math.max(0, f.y) };
 }
 
@@ -90,9 +91,15 @@ export function footprint({ f, body, bones }) {
 export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool }, opts = {}) {
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
-  const under = f.y < 0; if (under) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, ctx.canvas.width, worldToScreen(view, f.x, 0).sy); ctx.clip(); } // down to the floor
-  drawFigure(ctx, frame, pose, c, { sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
-  if (under) ctx.restore();
+  const { turn = 0 } = f, moved = f.y < 0 || turn !== 0, mid = worldToScreen(view, f.x, f.y + c.stats.h / 2); let { lamp } = opts;
+  if (moved) ctx.save();
+  if (f.y < 0) { ctx.beginPath(); ctx.rect(0, 0, ctx.canvas.width, worldToScreen(view, f.x, 0).sy); ctx.clip(); } // down to the floor
+  if (turn) { // the paper is turned, and the lantern the other way: the light is on the side where it was
+    const a = turn * f.facing, dx = lamp && lamp.sx - mid.sx, dy = lamp && lamp.sy - mid.sy;
+    aboutMiddle(ctx, mid.sx, mid.sy, a); if (lamp) lamp = { sx: mid.sx + dx * Math.cos(a) + dy * Math.sin(a), sy: mid.sy - dx * Math.sin(a) + dy * Math.cos(a) };
+  }
+  drawFigure(ctx, frame, pose, c, { sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
+  if (moved) ctx.restore();
   if (m && m.hitbox && !pale && movePhase(f, m) === 'active' && !hasArt(c.id)) {
     const hb = worldBox(f, m.hitbox);
     ctx.globalAlpha = 0.35; ctx.fillStyle = c.skin.fx;

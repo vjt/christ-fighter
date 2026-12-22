@@ -155,7 +155,7 @@ export const T = {
   or: 'o',
   about: { throw: 'e prendi chi para', glory: 'e stai fermo 3 secondi: il prossimo colpo vale di più' }, // the moves that everybody has, by kind
   ring: 'tre volte, ad anello giallo',
-  only: 'solo contro',
+  against: 'contro',
   arrows: 'MOSSE CON LE FRECCE',
   sound: 'SUONO',
   sounds: ['TUTTO', 'SOLO EFFETTI', 'MUTO'],
