@@ -24,6 +24,7 @@ import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
 import { AFTER_FIGHT, buildScreen } from './app/menus.js';
+import { createSound } from './audio/player.js';
 
 const flags = parseFlags(location.hash);
 const canvas = document.getElementById('game');
@@ -49,7 +50,9 @@ const pads = () => (navigator.getGamepads ? navigator.getGamepads() : []);
 const gamepad = createGamepad(pads);
 let kept = null;
 try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
-const options = createOptions(kept);
+const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); });
+const sound = createSound({ wanted: () => options.get('sound') });
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 // The side the other one is on, for the player's motions; 0 when none is to be read.
 function toward() {
   const [f, o] = state.fighters;
@@ -129,7 +132,7 @@ function syncUi() {
   ui.replaceChildren();
   const name = screenKey();
   if (name === 'fight') return;
-  if (name === 'film') { ui.append(film.show({ fine: fine(), end: () => act('filmEnd') })); return; }
+  if (name === 'film') { ui.append(film.show({ fine: fine(), mute: !options.get('sound'), end: () => act('filmEnd') })); return; }
   const sec = buildScreen({ ...game, screen: name }, act, {
     fine: fine(), film: film.can, fps: flags.fps ? fps.fight : null, showIosHint: navigator.standalone === false, sheet, open,
     pad: fine() || [...pads()].some(Boolean), feedback, send, note, options,
@@ -218,6 +221,7 @@ function onTick() {
   gestures.setFinishMode(state.phase === 'finish');
   const tapped = state.phase === 'finish' && state.finish.winner === 0 && !cpu[0] && (human & IN.LIGHT);
   step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
+  sound.hear(state);
   const dt = performance.now() - t0;
   // for the eye only: the match does not know of a tap that came too soon
   const early = tapped && !state.events.some((e) => e.type === 'finishBeat') ? [{ type: 'finishEarly' }] : [];
@@ -257,7 +261,7 @@ function onFrame() {
     else if (name === 'film') { if (r.pulses || start) film.skip(); }
     else if (name !== 'fight' && (r.pulses || start)) pressFocused();
   }
-  if (game.screen === 'title' && renderer.artReady()) film.load(); // after the pictures, not among them
+  if (renderer.artReady()) { sound.load(); if (game.screen === 'title') film.load(); } // after the pictures, not among them
   fps.frame(t0, !still);
   const gv = gestures.view();
   const menu = screenKey() !== 'fight';
@@ -295,6 +299,7 @@ window.__sb = {
   get artReady() { return renderer.artReady(); },
   get solid() { return renderer.solid; }, // the bodies in 3D: { ready, on }, null without them
   get filmReady() { return film.due; },
+  get sound() { return sound.now; },
   get hudMetrics() { return renderer.hudMetrics(); },
   get fps() { return { now: fps.now, fight: fps.fight, box: fpsBox(renderer.view, layout) }; },
   get ring() { return renderer.ring(); },

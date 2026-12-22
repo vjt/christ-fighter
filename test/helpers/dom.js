@@ -29,7 +29,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null } = {}) {
+  local = new Map(), film = '', canonical = null, audio } = {}) { // `audio`: a class in place of AudioContext
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -97,6 +97,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   set('getComputedStyle', () => ({ paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));
   set('requestAnimationFrame', (fn) => { env.frames.push(fn); return env.frames.length; });
   set('cancelAnimationFrame', () => {});
+  set('AudioContext', audio);
   set('fetch', fetcher || (async () => ({ ok: true, text: async () => '' })));
   for (const o of [globalThis, win]) Object.defineProperty(o, 'sessionStorage', { configurable: true, get: storage || (() => store) });
   const lasts = { getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)) };

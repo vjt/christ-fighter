@@ -93,6 +93,7 @@ export const T = {
     ['Pausa', 'ESC o P'],
   ],
   arrows: 'MOSSE CON LE FRECCE',
+  sound: 'SUONO',
   yes: 'SÌ',
   no: 'NO',
   touches: [

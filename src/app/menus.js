@@ -24,6 +24,13 @@ function explained(label, line, onClick) {
   return b;
 }
 
+// A button that says what the player has chosen (options.js), and changes it. `then(on)`: what goes with it on the page.
+function choice(label, name, options, then = () => {}) {
+  const show = () => { const on = options.get(name); b.textContent = `${label}: ${on ? T.yes : T.no}`; then(on); };
+  const b = button('', (e) => { e.stopPropagation(); options.toggle(name); show(); });
+  show(); return b;
+}
+
 function face(id) {
   const c = el('canvas');
   c.width = c.height = 256;
@@ -96,6 +103,7 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
   s.dataset.screen = game.screen;
   let main = null;
   const write = feedback?.can ? button(T.feedback, () => open('feedback')) : ''; // on the screens that have it
+  const noise = () => choice(T.sound, 'sound', options);
   if (sheet === 'feedback') {
     const { go, parts } = letter(feedback, send, open);
     main = go; s.className += ' feedback'; s.append(...parts);
@@ -108,9 +116,7 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     }
     ways.append(button(T.back, () => open(null)));
     if (motions.length) { // whether they are wanted
-      const arrows = button('', (e) => { e.stopPropagation(); options.toggle('arrows'); show(); });
-      const show = () => { const on = options.get('arrows'); arrows.textContent = `${T.arrows}: ${on ? T.yes : T.no}`; for (const x of motions) x.hidden = !on; };
-      show(); ways.append(arrows);
+      ways.append(choice(T.arrows, 'arrows', options, (on) => { for (const x of motions) x.hidden = !on; }));
     }
     s.addEventListener('click', () => open(null)); // a tap anywhere else
     s.append(el('h1', 'compact', T.commands), list, ways);
@@ -122,7 +128,7 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     main = button(fine ? T.pressEnter : T.tapToStart, () => act('start'));
     const row = el('div', 'row');
     if (film) row.append(button(T.film, () => act('film')));
-    row.append(button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), write);
+    row.append(button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(), write);
     s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '', row);
     if (showIosHint) s.append(el('p', 'hint', T.iosHint));
   } else if (game.screen === 'select') {
@@ -163,7 +169,9 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
   } else if (game.screen === 'pause') {
     s.append(el('h1', '', T.pause));
     main = button(T.resume, () => act('resumeUser'));
-    s.append(main, button(T.commands, () => open('keys')), write, button(T.quit, () => act('quit')));
+    const commands = button(T.commands, () => open('keys')), row = el('div', 'row');
+    row.append(commands, noise()); // on one line: the smallest phone has no room for a fifth
+    s.append(main, row, write, button(T.quit, () => act('quit')));
   }
   if (fps && !sheet && AFTER_FIGHT.includes(game.screen)) s.append(el('p', 'fps', `${fps.mean} ${T.fpsMean}, ${fps.worst} ${T.fpsWorst}`));
   if (note) { const p = el('p', 'note', note); p.setAttribute('role', 'status'); s.append(p); }

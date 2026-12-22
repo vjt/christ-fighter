@@ -26,11 +26,11 @@ export function createFilm({ store, get = (url) => fetch(url) }) {
         .then((data) => { if (data) here = URL.createObjectURL(new Blob([data], { type: TYPE })); })
         .catch(() => { /* no film today */ });
     },
-    // The screen with the film on it, already playing: to be called from the touch that asks for it, or it has no sound.
-    show({ fine, end }) {
+    // The screen with the film on it, already playing: to be called from the touch that asks for it, or it has no sound. `mute`: the player wants none.
+    show({ fine, end, mute = false }) {
       const s = document.createElement('section'), video = document.createElement('video'), hint = document.createElement('span');
       s.className = 'film'; hint.textContent = fine ? T.skipKey : T.skipTouch;
-      video.setAttribute('playsinline', ''); video.setAttribute('disablepictureinpicture', '');
+      video.muted = mute; video.setAttribute('playsinline', ''); video.setAttribute('disablepictureinpicture', '');
       const over = () => {
         if (!on) return;
         on = null; video.pause();

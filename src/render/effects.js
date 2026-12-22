@@ -1,4 +1,4 @@
-import { strikeOf } from '../sim/moves.js';
+import { forceOf } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { rigOf } from '../data/rigs/index.js';
@@ -28,11 +28,6 @@ function soft(color) {
     spots.set(color, cv);
   }
   return spots.get(color);
-}
-
-// How hard a hit lands: the hitstop of the move, from 5 (a jab) to 14 (a super).
-function forceOf(ev, state) {
-  return strikeOf(getChar(state.fighters[ev.attacker].charId).moves[ev.move]).hitstop;
 }
 
 // What draws blood: a strong blow, a special or a super that lands. Not a grab, and not what hits without cutting: a cry, steam, spit.
