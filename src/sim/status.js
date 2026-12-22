@@ -1,16 +1,23 @@
-// What goes on hurting after the blow. `every`: ticks from one loss to the next.
+// What a fighter carries with him for a while, and what each of these does. How long it still lasts, in ticks, is in `f.status` under the same name; 0: he has it not.
+//   every, damage   so much health is gone every so many ticks
+//   deals           per cent of the damage of his blows
 export const STATUS = { poison: { every: 6, damage: 1 } };
+const ALL = Object.entries(STATUS);
+
+export const noStatus = () => Object.fromEntries(ALL.map(([id]) => [id, 0]));
 
 // A new dose restarts the clock, it does not add to the old one.
 export function setStatus(f, { id, ticks }) { f.status[id] = ticks; }
 
-// On the ticks the timer counts. Poison never takes the last point, and who is beaten has none.
+// What his blows do with all that he carries, in per cent.
+export const dealsOf = (f) => ALL.reduce((pct, [id, { deals = 100 }]) => (f.status[id] > 0 ? (pct * deals) / 100 : pct), 100);
+
+// On the ticks the timer counts. None of them takes the last point, and who is beaten has none.
 export function tickStatus(state) {
-  const { every, damage } = STATUS.poison;
-  for (const f of state.fighters) {
-    if (f.status.poison === 0) continue;
-    if (f.hp === 0) { f.status.poison = 0; continue; }
-    f.status.poison -= 1;
-    if (f.status.poison % every === 0 && f.hp > 1) f.hp -= damage;
+  for (const f of state.fighters) for (const [id, { every, damage }] of ALL) {
+    if (f.status[id] === 0) continue;
+    if (f.hp === 0) { f.status[id] = 0; continue; }
+    f.status[id] -= 1;
+    if (every && f.status[id] % every === 0 && f.hp > 1) f.hp -= damage;
   }
 }

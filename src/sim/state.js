@@ -1,5 +1,6 @@
 import { STAGE } from './constants.js';
 import { getChar } from '../data/roster.js';
+import { noStatus } from './status.js';
 
 // The state of a fighter: all there is in it, how a round begins, and how he goes from one thing to the next.
 
@@ -16,7 +17,7 @@ export function freshRound({ idx, charId, meter = 0, carisma = {}, ai = null }) 
     held: 0,
     buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 },
     armorUsed: 0, // hits the current move has absorbed
-    status: { poison: 0 }, // ticks left
+    status: noStatus(), // ticks left of each (status.js)
     comboHits: 0, comboMoves: [], hitHeight: 'high', hitKind: null,
     struck: false, // the push it is sliding with came from a strike, not from a projectile
     carisma,

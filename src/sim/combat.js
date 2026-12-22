@@ -4,17 +4,17 @@ import { worldBox, hurtbox, overlap } from './boxes.js';
 import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
-import { setStatus } from './status.js';
+import { dealsOf, setStatus } from './status.js';
 import { become } from './state.js';
 import { backBit, isActionable, letGo, opponentOf, takenOf } from './fighter.js';
 import { callCarisma } from './carismi/index.js';
 
 const gainMeter = (f, n) => { f.meter = Math.min(RULES.METER_MAX, f.meter + n); };
 
-// Damage scaling by the number of hits already in the combo.
-export function scaledDamage(damage, hitsBefore) {
-  const sc = RULES.SCALING;
-  return Math.floor(damage * sc[Math.min(hitsBefore, sc.length - 1)] / 100);
+// What a blow takes off, wherever it is asked for: less the more hits the combo already has, more or less with what he who strikes carries. One rounding, at the end.
+export function damageOf(att, { damage }, hitsBefore) {
+  const { SCALING } = RULES;
+  return Math.floor((damage * SCALING[Math.min(hitsBefore, SCALING.length - 1)] * dealsOf(att)) / 10000);
 }
 
 // mid is blocked standing or crouching, high only standing, low only crouching.
@@ -88,15 +88,15 @@ function collectHits(state) {
 
 // A move with `armor: n` goes on through its first n hits, up to the end of its active ticks. A grab and a super
 // break it, and so does the hit that would take the last health.
-function armorHolds(def, data) {
+function armorHolds(att, def, data) {
   const own = def.action === 'attack' ? getMove(def) : null;
   return !!own && !!own.armor && def.armorUsed < own.armor && movePhase(def, own) !== 'recovery'
-    && !data.grab && data.kind !== 'super' && def.hp > scaledDamage(data.damage, 0);
+    && !data.grab && data.kind !== 'super' && def.hp > damageOf(att, data, 0);
 }
 
 // The hit costs health, and poisons if it does: who takes it does not flinch.
 function absorb(state, att, def, data, x, y, moveId) {
-  const damage = scaledDamage(data.damage, 0);
+  const damage = damageOf(att, data, 0);
   def.armorUsed += 1;
   def.hp -= damage;
   gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
@@ -111,7 +111,7 @@ function absorb(state, att, def, data, x, y, moveId) {
 // `data` is a move, or the own numbers of a projectile or a hazard: damage, chip, hitstun / knockdown,
 // blockstun, hitstop, push.
 export function applyHit(state, att, def, data, blocked, x, y, moveId) {
-  if (!blocked && armorHolds(def, data)) return absorb(state, att, def, data, x, y, moveId);
+  if (!blocked && armorHolds(att, def, data)) return absorb(state, att, def, data, x, y, moveId);
   if (!blocked && def.action === 'attack' && def.armorUsed > 0) state.events.push({ type: 'armorBreak', idx: def.idx });
   const dir = Math.sign(def.x - att.x) || att.facing;
   let damage;
@@ -125,7 +125,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
     if (att.moveId === moveId) att.moveConnect = 'block';
   } else {
-    damage = scaledDamage(data.damage, def.comboHits);
+    damage = damageOf(att, data, def.comboHits);
     // a move id that already hit in this combo knocks down, so no combo can loop
     const repeat = def.comboMoves.includes(moveId);
     def.comboMoves.push(moveId);
