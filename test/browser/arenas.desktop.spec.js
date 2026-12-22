@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+import { boot } from './helpers.js';
+
+// The stable as a place (src/render/arenas/) against the stable of src/render/stage.js: both drawn in the same page, on canvases of their own, and compared pixel by pixel. One thing
+// is not as it was: the lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing. Outside the lanterns no pixel may differ; on them, by the rounding of one
+// picture laid on another. When stage.js is gone this test goes with it.
+const SCREENS = [[1280, 720, 1, false], [844, 390, 2, true], [1920, 1080, 2, false], [1024, 768, 2, true]];
+
+test('the stable as a place is the stable of today, pixel by pixel', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { errors } = await boot(page, 'seed=1');
+  const seen = await page.evaluate(async (SCREENS) => {
+    const at = (p) => import(new URL(p, document.baseURI).href);
+    const [{ createStage: old }, { createStage, BACK }, { default: stable }, { createCamera }, { computeView }, { computeLayout, coveredBy }] = await Promise.all(
+      ['src/render/stage.js', 'src/render/arenas/stage.js', 'src/render/arenas/stable.js', 'src/render/camera.js', 'src/render/view.js', 'src/input/touch-layout.js'].map(at));
+    const out = [];
+    for (const [w, h, dpr, thumbs] of SCREENS) {
+      const camera = createCamera(), a = old({ camera }), b = createStage({ camera }); b.enter(stable);
+      camera.resize(w, h, thumbs ? coveredBy(computeLayout({ w, h })) : undefined);
+      for (const stage of [a, b]) stage.resize(w, h, dpr, computeView(w, h));
+      const sheets = [a, b].map(() => { const c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; return c.getContext('2d', { willReadFrequently: true }); });
+      for (const [x0, x1] of [[715, 885], [50, 190], [1410, 1550], [225, 1375]]) for (const tick of [0, 40]) {
+        const state = { tick, fighters: [x0, x1].map((x) => ({ x, y: 0, charId: 'babbo' })) };
+        camera.cut(); camera.tick(state);
+        const view = camera.view(), [was, is] = [a, b].map((stage, i) => { const g = sheets[i]; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); stage.draw(g, view, state); return g.getImageData(0, 0, w * dpr, h * dpr).data; });
+        // the lanterns on the screen, with a pixel of room
+        const boxes = stable.lamps.map(({ hook: [x, y] }) => { const [l, t, r, bottom] = stable.lamp.box, px = (v, off) => (off + v * view.scale) * dpr; return [px(x + camera.look() * BACK + l, view.offX) - 1, px(y + t, view.offY) - 1, px(x + camera.look() * BACK + r, view.offX) + 1, px(y + bottom, view.offY) + 1]; });
+        let outside = 0, inside = 0, most = 0;
+        for (let i = 0; i < was.length; i++) {
+          const d = Math.abs(was[i] - is[i]); if (!d) continue;
+          const x = (i >> 2) % (w * dpr), y = Math.floor((i >> 2) / (w * dpr));
+          if (boxes.some(([l, t, r, bottom]) => x >= l && x <= r && y >= t && y <= bottom)) { inside += 1; most = Math.max(most, d); } else outside += 1;
+        }
+        out.push({ screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
+      }
+    }
+    return out;
+  }, SCREENS);
+  console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere`).join('\n'));
+  expect(seen.length).toBe(SCREENS.length * 8);
+  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(3); }
+  expect(errors).toEqual([]);
+});
