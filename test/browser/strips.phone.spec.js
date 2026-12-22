@@ -13,9 +13,11 @@ const WIDE = { id: 'wide', crop: null, w: 520, h: 240, cols: 3, rows: 6 }, CLOSE
 const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the words are read
 
 // `at`: where the two stand; `keys`: [tick, key, ...] pressed together at that tick; `plan`: [from, to, every]: the ticks that are shown, counted from the first key;
-// `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done;
+// `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done,
+// or only so many of its beats: the next is left to pass;
 // `who`: the two, when they are not those of PAIRS: painted only, there is no body in 3D for them yet.
 const SUPER = [[1, 31, 6], [34, 112, 2]]; // the name, then what the super is made of
+const FINISHER = { at: [420, 510], weak: true, last: true, keys: [[0, 'KeyK']], strips: [WIDE] }, WHOLE = [[100, 660, 10]], MISSED = [[100, 500, 10]]; // from the last blow to the end of the match and to what is still alive after it, a picture every ten ticks
 const SCENES = {
   light: { at: [420, 510], keys: [[0, 'KeyJ']], plan: [[3, 20, 1]], strips: [WIDE, CLOSE] },
   strong: { at: [420, 510], keys: [[0, 'KeyK']], plan: [[7, 36, 1]], strips: [WIDE, CLOSE] },
@@ -28,6 +30,12 @@ const SCENES = {
   jump: { at: [420, 510], keys: [[0, 'ArrowUp']], plan: [[1, 46, 3]], strips: [WIDE] },
   ko: { at: [420, 510], weak: true, keys: [[0, 'KeyK']], plan: [[8, 34, 1], [40, 100, 6], [106, 196, 6]], strips: [WIDE, BIG] },
   win: { at: [420, 510], weak: true, last: true, taps: true, keys: [[0, 'KeyK']], plan: [[100, 370, 10], [376, 520, 6], [530, 640, 10]], strips: [WIDE] },
+  finisher: { ...FINISHER, taps: true, plan: WHOLE }, 'finisher-miss': { ...FINISHER, taps: 2, plan: MISSED },
+  'finisher-asinello': { ...FINISHER, who: ['asinello', 'babbo'], taps: true, plan: WHOLE }, 'finisher-asinello-miss': { ...FINISHER, who: ['asinello', 'babbo'], taps: 2, plan: MISSED },
+  'finisher-bue': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE }, 'finisher-bue-miss': { ...FINISHER, who: ['bue', 'babbo'], taps: 2, plan: MISSED },
+  'finisher-madonna': { ...FINISHER, who: ['madonna', 'babbo'], taps: true, plan: WHOLE }, 'finisher-madonna-miss': { ...FINISHER, who: ['madonna', 'babbo'], taps: 2, plan: MISSED },
+  'finisher-giuseppe': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: true, plan: WHOLE }, 'finisher-giuseppe-miss': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: 2, plan: MISSED },
+  'finisher-gesu': { ...FINISHER, who: ['gesu', 'babbo'], taps: true, plan: WHOLE }, 'finisher-gesu-miss': { ...FINISHER, who: ['gesu', 'babbo'], taps: 2, plan: MISSED },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
@@ -62,7 +70,7 @@ function install() {
       if (s.tick !== to) throw new Error(`${s.tick - to} ticks more than ${n}`);
       const [a, b] = s.fighters;
       if (label !== null) snap(`${label} ${s.phase}${s.phaseTicks} stop${s.hitstop} freeze${s.freeze} ${a.action}${a.moveId ?? ''}/${b.action} ${b.hp}`);
-      return { phase: s.phase, phaseTicks: s.phaseTicks, due: s.phase === 'finish' && s.phaseTicks >= BEATS[s.finish.beat] - 5 };
+      return { phase: s.phase, phaseTicks: s.phaseTicks, due: s.phase === 'finish' && s.phaseTicks >= BEATS[s.finish.beat] - 5, beat: s.finish ? s.finish.beat : 0 };
     },
     close: () => strips.flatMap((s) => s.pages.map((cv, i) => ({ name: `${s.id}-${i + 1}`, url: cv.toDataURL('image/jpeg', 0.82) }))),
   };
@@ -92,7 +100,7 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   for (let t = 0; t < end;) {
     for (const [when, ...all] of scene.keys) if (when === t) await keys(page, all);
     const to = Math.min(t + MOST, stops.find((x) => x > t)), now = await step(page, to - t, shots.has(to) ? to : null); t = to;
-    if (scene.taps && now.due) await page.keyboard.press('KeyJ');
+    if (now.due && (scene.taps === true || now.beat < scene.taps)) await page.keyboard.press('KeyJ');
     if (now.phase === 'matchEnd' && now.phaseTicks > 100) break; // the page of the result comes next
   }
   for (const { name: part, url } of await sb(page, () => window.__strip.close())) {

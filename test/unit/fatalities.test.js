@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findFatality } from '../../src/sim/finish.js';
 import { FATALITIES } from '../../src/data/fatalities.js';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 
-test('the table: Babbo on anyone, Giuseppe on Gesu, Gesu never', () => {
+test('the table: each has one on anyone, and Giuseppe his own on Gesu', () => {
   assert.equal(findFatality('babbo', 'gesu').id, 'pacco_regalo');
   assert.equal(findFatality('babbo', 'babbo').id, 'pacco_regalo');
   assert.equal(findFatality('babbo', 'giuseppe').id, 'pacco_regalo');
   assert.equal(findFatality('giuseppe', 'gesu').id, 'in_croce');
-  for (const [w, l] of [['gesu', 'babbo'], ['gesu', 'giuseppe'], ['giuseppe', 'babbo'], ['giuseppe', 'giuseppe']]) assert.equal(findFatality(w, l), null, `${w} on ${l}`);
-  assert.equal(FATALITIES.length, 2);
+  const own = Object.fromEntries(FATALITIES.filter((f) => f.victim === '*').map((f) => [f.performer, f.id])); assert.deepEqual(Object.keys(own).sort(), [...ROSTER_ORDER].sort()); assert.equal(FATALITIES.length, 7);
+  for (const w of ROSTER_ORDER) for (const l of ROSTER_ORDER) assert.equal(findFatality(w, l).id, w === 'giuseppe' && l === 'gesu' ? 'in_croce' : own[w], `${w} on ${l}`);
 });
 test('the most specific row wins', () => {
   const t = [

@@ -7,7 +7,7 @@ export default {
   stats: { hp: 730, walkF: 11, walkB: 7, jumpVy: 18, jumpVx: 8, gravity: 1,
            jumpSquat: 3, w: 56, h: 200, crouchH: 130 },
   carisma: { id: 'resurrezione', label: 'Resurrezione', params: {} },
-  canFinish: false,
+  forgives: true, // who he does not finish
   ai: { far: ['n', 'n', 'b'], flurry: 'L' },
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },

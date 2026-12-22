@@ -11,3 +11,6 @@ export function computeView(cssW, cssH) {
 export function worldToScreen(view, x, y) {
   return { sx: view.offX + x * view.scale, sy: view.offY + (STAGE.FLOOR_Y - y) * view.scale };
 }
+
+// What is drawn after this is turned about a point, clockwise where y goes down.
+export function aboutMiddle(ctx, x, y, angle) { ctx.translate(x, y); ctx.rotate(angle); ctx.translate(-x, -y); }

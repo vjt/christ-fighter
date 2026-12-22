@@ -22,12 +22,13 @@ export function traceBody(ctx, f, segs, girth) {
 }
 
 // What stands at `x` lies on the floor as a shadow, away from the lantern. `trace(ctx)` adds its outline to
-// the path, in world units, y up. It is one path, so that parts that overlap are not darker.
-export function castShadow(ctx, scene, lamp, x, trace) {
+// the path, in world units, y up. It is one path, so that parts that overlap are not darker. `under`: a part of it is under the floor, and has no shadow.
+export function castShadow(ctx, scene, lamp, x, trace, under = false) {
   const k = scene.scale, g = ctx.createLinearGradient(0, 0, 0, TALL);
   g.addColorStop(0, 'rgba(0, 0, 0, 0.42)'); g.addColorStop(1, 'rgba(0, 0, 0, 0.1)');
   ctx.save();
   ctx.transform(k, 0, k * LEAN * (x - lamp.x), k * FLAT, scene.offX, scene.offY + STAGE.FLOOR_Y * k);
+  if (under) { ctx.beginPath(); ctx.rect(-1e4, 0, 2e4, 1e4); ctx.clip(); }
   ctx.beginPath(); trace(ctx);
   ctx.fillStyle = g; ctx.fill('nonzero');
   ctx.restore();
