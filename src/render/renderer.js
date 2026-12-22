@@ -125,7 +125,8 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     // Asks for all that comes late: when the title stands and the pictures are here (main.js), so that no fight waits for it. Gives the promise of the look, which says
     // whether it came: without it the fight is plain.
     look() { for (const name of Object.keys(DOORS)) ask(name); return came.look; },
-    // Asks for what no match begins without. A promise that says whether it is here: a page that begins with a fight waits for it (main.js).
+    // Asks for what no match begins without. A promise that says whether it is here: a page that begins with a fight waits for it (main.js), and so does whoever
+    // draws a fight with a renderer of his own. artReady() does not say it: that is for the title.
     things: () => Promise.all(holding.map((name) => ask(name))).then((all) => all.every(Boolean)),
     lacks,
     // These characters are about to fight. Their models are asked for, if there is any 3D, and what no match begins without; what did not come is asked for again,
