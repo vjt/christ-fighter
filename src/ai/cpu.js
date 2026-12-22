@@ -81,11 +81,12 @@ function threatOf(state, f, o) {
   return null;
 }
 
-// Whom he goes at: the other one, or a double that he takes for him, until it is gone or he has it behind him. One roll for each Moltiplicazione, when he sees it.
+// Whom he goes at: the other one, or a double that he takes for him, until it is gone, or he has it behind him, or the true one has struck him: a double hurts nobody. One roll for each Moltiplicazione, when he sees it.
 function believed(state, f, ai, level) {
   const o = opponentOf(state, f), all = doublesOf(state, o.idx);
   if (!all.length || state.events.some((e) => e.type === 'doubles' && e.idx === o.idx)) ai.fooled = null;
   if (all.length && ai.fooled === null) ai.fooled = chance(state, level.fooledPct) ? pick(state, all).dx : 0;
+  if (ai.fooled && state.events.some((e) => e.type === 'hit' && e.attacker === o.idx && !e.blocked)) ai.fooled = 0;
   const d = ai.fooled && all.find(({ dx }) => dx === ai.fooled), x = d && doubleX(state, d);
   return d && (x - f.x) * f.facing > 0 ? { ...o, x } : o;
 }
@@ -109,7 +110,7 @@ function roomOf(state, f, o, ai, level) {
   return state.tick < ai.room;
 }
 // How far from `o` nothing of his that is on the ground gets to `f`.
-function reachOf(o, f) {
+export function reachOf(o, f) {
   const { moves, commands: { stand } } = getChar(o.charId);
   return Math.max(...Object.values(stand).map((id) => moves[id].hitbox).filter(Boolean).map(({ x, w }) => x + w / 2)) + getChar(f.charId).stats.w / 2;
 }

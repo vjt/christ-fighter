@@ -35,14 +35,15 @@ function graph(entry) {
 }
 
 test('who plays without the flag asks for nothing of the 3D: no file of it comes with the page', () => {
-  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later, ['src/render/figures/solid.js'], 'asked for by the flag');
+  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/audio/herald.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/voices.js', 'src/render/figures/solid.js'], 'that one by the flag, these by who is about to fight');
+  assert.deepEqual([...graph('src/audio/speech.js').seen].filter((f) => !seen.has(f) && !later.includes(f)), [], 'what speech.js needs is on the page, or is asked for before it');
 });
 
 test('the tool that names the modules of the page for the deploy names those, all and no other', () => {
   assert.deepEqual(modulesOf('.', 'src/main.js').sort(), [...graph('src/main.js').seen].sort());
 });
 
-test('the address of a file of assets/ is made in one place: data/url.js; the film and the models have theirs still', () => {
+test('the address of a file of assets/ is made in one place: data/url.js; the models have theirs still', () => {
   const makes = files('src').filter((f) => !f.includes('vendor') && fs.readFileSync(f, 'utf8').includes('import.meta.url'));
-  assert.deepEqual(makes.sort(), ['src/app/film.js', 'src/data/url.js', 'src/render/figures/solid/models/index.js']);
+  assert.deepEqual(makes.sort(), ['src/data/url.js', 'src/render/figures/solid/models/index.js']);
 });
