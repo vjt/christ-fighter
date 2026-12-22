@@ -88,7 +88,9 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
   const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
-  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
+  if (scene.place) await expect.poll(() => sb(page, () => document.documentElement.dataset.place ?? 'stable'), { timeout: 30_000 }).toBe(scene.place); // it comes while the commands are shown
+  await press(page, 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   if (kind === 'solid') expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
   if (scene.place) expect(await sb(page, () => document.documentElement.dataset.place ?? 'stable')).toBe(scene.place);
