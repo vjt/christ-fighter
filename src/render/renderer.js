@@ -12,6 +12,7 @@ import { createImpact } from './impact.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
 import { createStage } from './stage.js';
+import { drawSupers } from './supers.js';
 import { getChar, ROSTER } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
@@ -93,6 +94,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
+    drawSupers(ctx, scene, state);
     effects.drawHits(ctx, scene, state.tick);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state)); director.front(ctx, view, state);

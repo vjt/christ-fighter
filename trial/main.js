@@ -29,6 +29,7 @@ import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
 import { createStage, WALL } from '../src/render/stage.js';
+import { drawSupers } from '../src/render/supers.js';
 import { drawTouchOverlay } from '../src/render/touch-overlay.js';
 import { computeView, worldToScreen } from '../src/render/view.js';
 import { IN, RULES, STAGE } from '../src/sim/constants.js';
@@ -154,7 +155,7 @@ function picture() {
   if (mode.view === 'drawn') drawn(view, lamps);
   else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
-  effects.drawHits(front, view, state.tick);
+  drawSupers(front, view, state); effects.drawHits(front, view, state.tick);
   drawHud(front, computeView(W, H), state, combo, Infinity); director.front(front, computeView(W, H), state);
   if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
 }

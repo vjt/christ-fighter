@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IN, RULES, STAGE } from '../../src/sim/constants.js';
+import { step } from '../../src/sim/step.js';
+import { getMove } from '../../src/sim/moves.js';
+import { drawSupers } from '../../src/render/supers.js';
+import { newFight, place } from '../helpers/sim.js';
+
+// A canvas that writes down what it is asked: the calls, and what is set.
+function paper() {
+  const said = [], grad = { addColorStop() {} };
+  const ctx = new Proxy({ canvas: { width: 844, height: 390 } }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? grad : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });
+  return { ctx, said, all: (k) => said.filter(([name]) => name === k).map(([, ...a]) => a) };
+}
+let sheets = 0; // the canvases made for the pictures
+globalThis.document = { createElement: () => { sheets += 1; return { getContext: () => paper().ctx }; } };
+
+const VIEW = { scale: 0.5, offX: 10, offY: 20 };
+// The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
+// and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
+function watch(chars, at = [380, 580], second = 0) {
+  const s = place(newFight({ chars }), ...at); s.fighters[second].meter = RULES.METER_MAX;
+  step(s, [0, 0]); // they turn to each other
+  const seen = [];
+  for (let i = 0; i < 200; i++) {
+    step(s, second ? [0, i ? 0 : IN.SUPER] : [i ? 0 : IN.SUPER, 0]);
+    const f = s.fighters[second], p = paper(), made = sheets; drawSupers(p.ctx, VIEW, s);
+    if (i && f.action !== 'attack') break;
+    const move = getMove(f);
+    seen.push({
+      t: f.actionTick - move.startup - s.freeze, freeze: s.freeze, stop: s.hitstop, hit: s.events.some((e) => e.type === 'hit'), x: f.x, facing: f.facing, calls: p.said.length, made: sheets - made,
+      frame: p.all('transform')[0], rects: p.all('fillRect'), drawn: p.all('drawImage').map(([, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ x: dx + dw / 2, up: -dy - dh, col: sx / sw, row: sy / sh })),
+    });
+  }
+  return seen;
+}
+
+test('nothing is drawn when nobody does a super', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 380, 580), p = paper();
+  for (let i = 0; i < 30; i++) { step(s, [i ? 0 : IN.HEAVY, 0]); drawSupers(p.ctx, VIEW, s); }
+  assert.equal(p.said.length, 0);
+});
+
+test('Tormenta di Renne: the team is all over the box at the tick it opens, the red nose in front', () => {
+  const seen = watch(['babbo', 'gesu']), open = seen.find((x) => x.t === 0);
+  assert.ok(open.hit, 'he is hit at that tick'); assert.equal(open.drawn.length, 5);
+  assert.deepEqual(open.drawn.map((d) => d.x).sort((a, b) => a - b), [60, 134, 260, 334, 460], 'the box is from 0 to 500 ahead');
+  assert.ok(open.drawn.every((d) => d.up >= 0 && d.up < 100), 'on the floor, or about to be');
+  const lead = open.drawn.filter((d) => d.row === 1); assert.equal(lead.length, 1); assert.equal(lead[0].x, 460);
+  assert.deepEqual(open.frame, [0.5, 0, 0, 0.5, 10 + open.x * 0.5, 20 + STAGE.FLOOR_Y * 0.5], 'in units from the floor under him');
+});
+
+test('Tormenta di Renne: it comes down from the sky in 12 ticks, the first of them while the game still stands for the name', () => {
+  const seen = watch(['babbo', 'gesu']), first = seen.findIndex((x) => x.calls > 0);
+  assert.equal(seen[first].t, -12); assert.equal(seen[first].freeze, 6); assert.ok(seen.slice(0, first).every((x) => x.calls === 0));
+  assert.ok(seen[first].drawn.every((d) => d.up > 350), 'from over the picture');
+  for (let i = first + 1; seen[i].t < 0; i++) assert.ok(seen[i].drawn.every((d, j) => d.x - seen[i - 1].drawn[j].x === 26 && d.up - seen[i - 1].drawn[j].up === -30), `tick ${seen[i].t}`);
+  assert.equal(seen.filter((x) => x.calls > 0).at(-1).t, 25, 'and is gone 26 ticks after'); assert.ok(seen.at(-1).calls === 0);
+});
+
+test('Tormenta di Renne: the blow stops the team with the bodies, and the snow goes on', () => {
+  const still = watch(['babbo', 'gesu']).filter((x) => x.stop > 0);
+  assert.equal(still.length, 14);
+  for (const x of still) assert.deepEqual(x.drawn, still[0].drawn);
+  assert.notDeepEqual(still[1].rects, still[0].rects); assert.equal(still[0].rects.length, 12);
+});
+
+test('Tormenta di Renne: from the other side it is the same, mirrored', () => {
+  const left = watch(['gesu', 'babbo'], [380, 580], 1).find((x) => x.t === 0), right = watch(['babbo', 'gesu']).find((x) => x.t === 0);
+  assert.equal(left.facing, -1); assert.deepEqual(left.frame, [-0.5, 0, 0, 0.5, 10 + 580 * 0.5, 20 + STAGE.FLOOR_Y * 0.5]);
+  assert.deepEqual(left.drawn, right.drawn);
+});
+
+test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {
+  for (const chars of [['babbo', 'gesu']]) {
+    const seen = watch(chars), again = watch(chars);
+    assert.ok(seen.some((x) => x.calls > 0), chars[0]);
+    for (const x of seen) assert.ok(x.calls <= 40, `${chars[0]}, tick ${x.t}: ${x.calls}`);
+    assert.ok(again.every((x) => x.made === 0), `${chars[0]}: nothing is made the second time`);
+  }
+});
