@@ -69,8 +69,7 @@ export function createBlood({ calm = () => false, longDrops = false } = {}) {
         ctx.arc(sx, sy, r, way - 1.9, way + 1.9); ctx.closePath();
       }
       ctx.lineJoin = 'round'; ctx.lineWidth = 1.6 * view.scale; ctx.strokeStyle = EDGE;
-      if (longDrops) ctx.globalAlpha = 0.5;
-      ctx.stroke(); ctx.globalAlpha = 1;
+      if (longDrops) { ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1; } else ctx.stroke();
       ctx.fillStyle = PAINT; ctx.fill();
       ctx.restore();
     },
