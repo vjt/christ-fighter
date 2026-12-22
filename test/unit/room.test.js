@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
+import { createMatch } from '../../src/sim/match.js';
+import { step } from '../../src/sim/step.js';
+import { newFight, place } from '../helpers/sim.js';
+
+// The computer gives room: after a string of its own, after it was hit, and until who was thrown down is up and has breathed.
+const LEVELS = ['chierichetto', 'parroco', 'inquisitore'], ORDERS = ROSTER_ORDER.map((a, i) => [a, ROSTER_ORDER[(i + 1) % 6]]);
+const mid = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const fight = (level, chars, seed, x = [500, 620]) => { const s = place(newFight({ chars, cpu: [null, level], seed }), ...x); s.fighters.forEach((f) => { f.carisma.used = true; }); return s; };
+// `me(s)`: what the player does. What is seen at every tick of the first round.
+function watch(s, me, ticks = 1500) {
+  const seen = [];
+  for (let t = 0; t < ticks && s.phase === 'fight'; t++) { step(s, [me(s), cpuInput(s, 1)]); const [a, b] = s.fighters; seen.push({ dist: Math.abs(a.x - b.x), on: b.action === 'attack', move: b.moveId, lies: ['knockdown', 'down', 'getup'].includes(a.action), hp: a.hp }); a.hp = getChar(a.charId).stats.hp; }
+  return seen;
+}
+// from the end of each attack to the next one
+function gaps(seen) { const all = []; let end = null; seen.forEach(({ on }, i) => { if (on && end !== null) { all.push(i - end); end = null; } if (!on && seen[i - 1]?.on) end = i; }); return all; }
+
+test('after a string of its own it goes away for as long as its level says, and comes back', () => {
+  const by = LEVELS.map((level) => mid(ORDERS.flatMap((chars, i) => gaps(watch(fight(level, chars, i + 1), () => 0)))));
+  assert.ok(by[0] >= CPU_LEVELS.chierichetto.room && by[1] >= CPU_LEVELS.parroco.room && by[2] < 20, String(by)); // the hardest goes on as it did
+  for (const chars of ORDERS) {
+    const seen = watch(fight('parroco', chars, 3), () => 0), away = seen.filter(({ dist }) => dist > 150).length; assert.ok(away > 0.2 * seen.length && gaps(seen).length >= 5, `${chars}: away ${away} of ${seen.length}, ${gaps(seen).length} attacks`);
+  }
+});
+test('nobody strikes who lies on the floor, nor at once when he gets up', () => {
+  for (const level of ['chierichetto', 'parroco']) for (const chars of ORDERS) {
+    const s = fight(level, chars, 2, [500, 640]), [a, b] = s.fighters; Object.assign(a, { action: 'down', actionTick: 0 });
+    let up = null, first = null; for (let t = 0; t < 600 && first === null; t++) { step(s, [0, cpuInput(s, 1)]); if (up === null && a.action === 'idle') up = t; if (b.action === 'attack') first = t; }
+    assert.ok(up !== null && first - up >= CPU_LEVELS[level].room, `${level} ${chars}: ${first - up}`);
+  }
+});
+test('it goes away after a blow too; with the wall behind there is no room to give, and it fights', () => {
+  for (const [x, away] of [[[500, 600], true], [[STAGE.WALL_R - 100, STAGE.WALL_R], false]]) {
+    let far = 0, struck = 0; for (let seed = 1; seed <= 20; seed++) {
+      const s = fight('chierichetto', ['babbo', 'gesu'], seed, x), [a, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 3 }); let went = false, hit = false;
+      for (let t = 0; t < CPU_LEVELS.chierichetto.room; t++) { step(s, [0, cpuInput(s, 1)]); went ||= Math.abs(a.x - b.x) > 150; hit ||= b.action === 'attack' && !getChar('gesu').moves[b.moveId].projectile; }
+      far += went; struck += hit;
+    }
+    if (away) assert.deepEqual([far, struck], [20, 0]); else assert.ok(struck >= 10, `${struck} of 20`);
+  }
+});
+test('while it walks away it guards as often as its level says, and not always', () => {
+  for (const level of ['chierichetto', 'parroco']) {
+    let blocked = 0, all = 0; for (let seed = 1; seed <= 300; seed++) {
+      const s = fight(level, ['babbo', 'babbo'], seed, [500, 610]), b = s.fighters[1]; Object.assign(b, { action: 'hitstun', stun: 1 }); let hit = null, shot = false; // who has just thrown something cannot guard
+      for (let t = 0; t < 60 && !hit; t++) { shot = b.action === 'attack'; step(s, [t === 4 ? IN.LOW_HEAVY : 0, cpuInput(s, 1)]); hit = s.events.find((e) => e.type === 'hit' && e.attacker === 0); }
+      if (hit && !shot) { all += 1; if (hit.blocked) blocked += 1; }
+    }
+    assert.ok(all > 200, `${all} landed`); assert.ok(Math.abs((100 * blocked) / all - CPU_LEVELS[level].blockPct) <= 9, `${level}: ${blocked} of ${all}`);
+  }
+});
+test('CHIERICHETTO is beaten by who has never played, and presses buttons as they come', () => {
+  const BUTTONS = [IN.LIGHT, IN.HEAVY, IN.LOW_LIGHT, IN.LOW_HEAVY, IN.SPECIAL, IN.SUPER], WAYS = [0, IN.LEFT, IN.RIGHT, IN.DOWN, IN.UP]; let won = 0, all = 0;
+  for (const a of ROSTER_ORDER) for (const b of ROSTER_ORDER) {
+    const s = createMatch({ chars: [a, b], cpu: [null, 'chierichetto'], seed: 11 }); let dice = 5, turn = 0, press = 0, way = 0;
+    const roll = (n) => { dice = (Math.imul(dice, 1664525) + 1013904223) >>> 0; return Math.floor((dice / 2 ** 32) * n); };
+    while (s.phase !== 'matchEnd' && s.phase !== 'finish') {
+      let bits = 0; if (s.tick >= turn) { way = WAYS[roll(WAYS.length)]; turn = s.tick + 15 + roll(45); } if (s.tick >= press) { bits = BUTTONS[roll(BUTTONS.length)]; press = s.tick + 8 + roll(17); }
+      step(s, [way | bits, cpuInput(s, 1)]);
+    }
+    all += 1; if ((s.finish ?? s.result).winner === 0) won += 1;
+  }
+  assert.ok(won >= 0.9 * all, `${won} of ${all}`);
+});

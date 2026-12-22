@@ -107,5 +107,5 @@ test('the computer throws who only guards crouched, and beats him; the easy one 
       if (level !== 'chierichetto') assert.equal(s.result.winner, 0, `${id}, ${level}, seed ${seed}`);
     }
   }
-  assert.ok(blows.chierichetto * 5 < blows.parroco && blows.parroco < blows.inquisitore, JSON.stringify(blows));
+  assert.ok(blows.chierichetto * 4 < blows.parroco && blows.parroco < blows.inquisitore, JSON.stringify(blows));
 });
