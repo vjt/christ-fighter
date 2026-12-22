@@ -165,6 +165,7 @@ function act(type, extra = {}) {
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
+  if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
 let poster = false; // the page was opened with the phone upright, and the film has not had its turn yet

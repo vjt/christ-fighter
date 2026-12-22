@@ -30,8 +30,8 @@ test('what is to be seen of each: the colour of a hit, a halo, a tool, a parcel'
   const tools = Object.fromEntries(Object.keys(getChar('giuseppe').moves).map((id) => { Object.assign(j, { action: 'attack', moveId: id, actionTick: 5 }); return [id, seen().b.tool]; }));
   assert.deepEqual([tools.H, tools.pialla.prop, tools.sega.prop, tools.L1], [{ prop: 'hammer', pose: 'bash' }, 'plane', 'saw', null]);
   Object.assign(j, { action: 'idle' }); assert.equal(seen().b.tool, null); j.holds = 'hammer'; assert.deepEqual(seen().b.tool, { prop: 'hammer', pose: 'idle' });
-  assert.equal(seen().b.box, null); Object.assign(j, { action: 'boxed' }); s.phaseTicks = 0; const { stats } = getChar('giuseppe'), first = seen().b.box; assert.deepEqual([first.w, first.h, first.color], [stats.w, stats.h, getChar('gesu').skin.color]);
-  s.phaseTicks = 200; const last = seen().b.box; assert.deepEqual([last.w, last.h], [last.side, last.side]);
+  assert.equal(seen().b.box, null); Object.assign(j, { action: 'boxed' }); Object.assign(s, { phase: 'fatality', phaseTicks: 0 }); const { stats } = getChar('giuseppe'), first = seen().b.box; assert.deepEqual([first.w, first.h, first.color], [stats.w, stats.h, getChar('gesu').skin.color]);
+  s.phaseTicks = 149; const last = seen().b.box; assert.deepEqual([last.w, last.h], [last.side, last.side]); Object.assign(s, { phase: 'matchEnd', phaseTicks: 0 }); assert.deepEqual(seen().b.box, last, 'and he stays so when the match ends');
 });
 test('the painted bodies know one lantern, the nearer: their shadows fall away from it, both the same way', () => {
   const painted = createPainted(), leans = (x0, x1) => { const { ctx, calls } = paper(); painted.floor(ctx, view, shown(place(newFight(), x0, x1)), LAMPS); return calls.filter(([k]) => k === 'transform').map(([, , , c]) => Math.sign(c)); };

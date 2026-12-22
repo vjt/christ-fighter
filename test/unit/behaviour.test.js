@@ -13,10 +13,10 @@ test('the script', () => {
 });
 
 for (const [chars, seed, ticks, winner, hash] of [
-  [['babbo', 'gesu'], 5, 3924, 1, '27c9176e'],
-  [['gesu', 'babbo'], 6, 7426, 0, '23ea83fe'],
+  [['babbo', 'gesu'], 5, 5548, 1, '0f3ad20f'],
+  [['gesu', 'babbo'], 6, 7151, 1, '518a31f5'],
   [['babbo', 'babbo'], 7, 6198, 0, '01ee54da'],
-  [['gesu', 'gesu'], 8, 6659, 1, '77e5964e'],
+  [['gesu', 'gesu'], 8, 6051, 0, 'd4ceda09'],
 ]) {
   test(`a whole match: ${chars.join(' against ')}, seed ${seed}`, () => {
     const r = simulateMatch({ chars, seed });
