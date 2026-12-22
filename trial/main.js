@@ -145,7 +145,7 @@ function lantern(view, name) {
 }
 // The whole picture of the game.
 function picture() {
-  camera.hold(feel.shot(state));
+  camera.hold(feel.shot(state, camera));
   const { dx, dy } = feel.shake(state), view = camera.view(), scale = view.scale, scene3 = scene, seen = gestures.view();
   view.offX += dx * scale; view.offY += dy * scale;
   base.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(base, view, state); feel.behind(base, view, state); effects.drawFloor(base, view, state.tick);
@@ -154,7 +154,7 @@ function picture() {
   else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
   feel.over(front, view, state, troupe()); effects.drawHits(front, view, state.tick);
-  drawHud(front, computeView(W, H), state, combo, Infinity); feel.front(front, computeView(W, H), state);
+  drawHud(front, computeView(W, H), state, combo, Infinity, feel.slam); feel.front(front, computeView(W, H), state);
   if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
 }
 function draw() {

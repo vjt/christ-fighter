@@ -34,6 +34,13 @@ export function bannerText(state) {
   }
 }
 
+// Ticks since that word came: FIGHT is said from tick 61 of the intro, and on into the fight.
+export function bannerAge(state) {
+  const t = state.phaseTicks;
+  return state.phase === 'intro' && t > 60 ? t - 61 : state.phase === 'fight' ? t + RULES.INTRO_TICKS - 61 : t;
+}
+const FULL = () => 1; // the size of a big word, when nobody says how it comes in
+
 // The big words stand on the beam of the stable, between the round pips and the lantern; the small ones go under
 // the lantern.
 export const BANNER = { y: 127, px: 72 }, UNDER = 228, BEATS = 494; // the words of the beats are on the floor, off the scene
@@ -56,6 +63,7 @@ export function createComboTracker() {
   return {
     note(ev, tick) { if (ev.type === 'resurrection' && ev.stage > 0) res = { stage: ev.stage, tick }; },
     resText(state) { return res && state.tick - res.tick < 70 && state.tick >= res.tick ? T.resurrection[res.stage - 1] : null; },
+    resAge(state) { return res ? state.tick - res.tick : 0; }, // ticks since that text came
     update(state) {
       if (cut(state)) { rec[0] = rec[1] = null; res = null; }
       for (const d of state.fighters) {
@@ -101,11 +109,11 @@ const RING = { x: 480, y: 270, r: 30 };
 export const ringAt = (view) => ({ x: view.offX + RING.x * view.scale, y: view.offY + RING.y * view.scale, r: RING.r * view.scale });
 
 // The finisher: "FINISCILO!", a ring closing onto a fixed one for the current beat,
-// the word of the last beat hit. The fixed ring is pale until a tap is good. `early`: ticks since a tap that was not.
-function drawFinish(ctx, view, state, early) {
-  const k = view.scale, fin = state.finish, p = state.phaseTicks;
+// the word of the last beat hit. The fixed ring is pale until a tap is good. `early`: ticks since a tap that was not. `slam`: see drawHud.
+function drawFinish(ctx, view, state, early, slam) {
+  const k = view.scale, fin = state.finish, p = state.phaseTicks, big = BANNER.px * slam(state, p); // each of the big words here comes with its phase
   if (state.phase === 'finish' && fin) {
-    drawCentred(ctx, view, T.finishIt, BANNER.y, BANNER.px, '#ffd54a');
+    drawCentred(ctx, view, T.finishIt, BANNER.y, big, '#ffd54a');
     const target = RULES.FINISH_BEATS[fin.beat];
     const left = target + RULES.FINISH_WINDOW - p; // ticks to the end of the window
     const good = left >= 0 && left <= 2 * RULES.FINISH_WINDOW, no = !good && early < NO_TICKS;
@@ -122,8 +130,8 @@ function drawFinish(ctx, view, state, early) {
   if (fin && (state.phase === 'finish' || state.phase === 'fatality')) {
     drawCentred(ctx, view, T.fatalities[fin.fatality].beats[fin.results.filter(Boolean).length - 1] || '', BEATS, 28, '#fff3b0');
   }
-  if (state.phase === 'fatality') drawCentred(ctx, view, T.fatalities[fin.fatality].name, BANNER.y, BANNER.px, '#ffd54a');
-  if (state.phase === 'finishFail') drawCentred(ctx, view, T.finishFail, BANNER.y, BANNER.px, '#e0503a');
+  if (state.phase === 'fatality') drawCentred(ctx, view, T.fatalities[fin.fatality].name, BANNER.y, big, '#ffd54a');
+  if (state.phase === 'finishFail') drawCentred(ctx, view, T.finishFail, BANNER.y, big, '#e0503a');
   if (state.phase === 'matchEnd' && state.result && state.result.forgiven) drawCentred(ctx, view, T.forgive, UNDER, 36, '#fff3b0');
 }
 
@@ -141,7 +149,8 @@ export function drawFps(ctx, view, layout, now) {
   ctx.fillText(`${now ?? '–'} fps`, x + w / 2, y + h / 2, 0.92 * w);
 }
 
-export function drawHud(ctx, view, state, combo = null, early = Infinity) {
+// `slam(state, age, waits)`: how large a big word is now, in times its size, `age` ticks after it came; 0: it is not said yet. `waits`: it is the word of a K.O. (comic.js).
+export function drawHud(ctx, view, state, combo = null, early = Infinity, slam = FULL) {
   const k = view.scale;
   ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
   ctx.textBaseline = 'alphabetic';
@@ -202,7 +211,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity) {
   }
   if (combo) {
     const rt = combo.resText(state);
-    if (rt) drawCentred(ctx, view, rt, BANNER.y, BANNER.px, '#fff3b0');
+    if (rt) drawCentred(ctx, view, rt, BANNER.y, BANNER.px * slam(state, combo.resAge(state)), '#fff3b0');
   }
   for (const f of state.fighters) {
     // a small halo while the Resurrezione is still unspent
@@ -215,7 +224,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity) {
       ctx.beginPath(); ctx.ellipse(x, y, 10 * k, 4 * k, 0, 0, Math.PI * 2); ctx.stroke();
     }
   }
-  drawFinish(ctx, view, state, early);
-  const banner = bannerText(state);
-  if (banner) drawCentred(ctx, view, banner, BANNER.y, BANNER.px, '#f2e6c0');
+  drawFinish(ctx, view, state, early, slam);
+  const banner = bannerText(state), big = banner ? slam(state, bannerAge(state), state.phase === 'ko') : 0;
+  if (big) drawCentred(ctx, view, banner, BANNER.y, BANNER.px * big, '#f2e6c0');
 }

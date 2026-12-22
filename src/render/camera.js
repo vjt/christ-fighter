@@ -45,6 +45,7 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
   return {
     get zoom() { return zoom; },
     get x() { return x; }, // what is in the middle of the screen
+    get rise() { return up; }, // units the floor is lower for who is in the air
     // `covered`: how much of the screen the controls cover on each side, in its pixels
     resize(width, height, covered = { left: 0, right: 0 }) {
       w = width; h = height; full = Math.min(w / FRAME.W, h / FRAME.H);

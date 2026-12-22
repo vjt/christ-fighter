@@ -15,10 +15,10 @@ import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
 
 // The look of a fight (look.js) is not in the first page. Its files, all asked for at once: one after the other, as each names the next, would be three journeys to the server.
-const LOOK = ['impact', 'director', 'words', 'supers', 'look'];
-// A fight without it: no stop and no shake of a blow, no moment of a super and nothing it is made of.
+const LOOK = ['impact', 'director', 'words', 'supers', 'comic', 'look'];
+// A fight without it: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O.; the words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 };
-const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {} };
+const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
 
 // `solid`: the bodies in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
 // and what is in front of them, which is `canvas` and takes the touches. Else all of it is on `canvas`.
@@ -81,7 +81,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     if (figures !== painted) { ctx.clearRect(0, 0, cssW, cssH); back = under.getContext('2d'); }
     // the scene is seen by the camera, and it shakes; the HUD and the buttons do not
     const placed = inCroce.cast(state), { dx, dy } = look.shake(state);
-    camera.hold(look.shot(state)); sight = camera.follow(state, placed);
+    camera.hold(look.shot(state, camera)); sight = camera.follow(state, placed);
     const scene = { ...sight, offX: sight.offX + dx * sight.scale, offY: sight.offY + dy * sight.scale };
     stage.draw(back, scene, state); look.behind(back, scene, state);
     const winner = ['matchEnd', 'finish', 'fatality', 'finishFail'].includes(state.phase)
@@ -101,7 +101,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     look.over(ctx, scene, state, cast);
     effects.drawHits(ctx, scene, state.tick);
     if (bare) return;
-    drawHud(ctx, view, state, combo, sign.since(state)); look.front(ctx, view, state);
+    drawHud(ctx, view, state, combo, sign.since(state), look.slam); look.front(ctx, view, state);
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);
     if (fps) drawFps(ctx, view, fps.layout, fps.now);
   }

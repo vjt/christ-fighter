@@ -3,7 +3,7 @@ import { boot, press, sb } from './helpers.js';
 
 // Strips of pictures of a fight, tick by tick: what a blow, a guard, a special, a super, a throw, a K.O. and a win look like, painted and in 3D.
 // They prove nothing, they are to be looked at: so they run only when asked for by name (`gh workflow run one.yml -f test='strip: strong'`), and come out
-// of the log with tools/ci-strips.sh. The page is not left to its own clock: each step here is one tick and one picture, or a few ticks and the picture of the last.
+// of the log with tools/ci-strips.sh. The page is not left to its own clock: each step here is one tick, or a few, and the picture of the last.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 test.skip(!process.env.TEST && !process.env.ONLY, 'only by name');
 
@@ -53,8 +53,12 @@ function install() {
     open(list) { strips.length = 0; for (const s of list) strips.push({ ...s, pages: [], n: 0 }); },
     // `n` ticks and one picture; shown in the strips if it has a `label`
     step(n, label = null) {
-      const f = next, s = window.__sb.state, was = s.tick; next = null; now += n * TICK; f(now);
-      if (s.tick !== was + n) throw new Error(`${s.tick - was} ticks in place of ${n}`);
+      const s = window.__sb.state, to = s.tick + n;
+      for (let pictures = 0; s.tick < to; pictures++) { // one at a time, as the screen asks for them: where the fight is seen slowly a tick takes more than one
+        if (pictures > 4 * n) throw new Error(`${to - s.tick} ticks of ${n} did not come`);
+        const f = next; next = null; now += TICK; f(now);
+      }
+      if (s.tick !== to) throw new Error(`${s.tick - to} ticks more than ${n}`);
       const [a, b] = s.fighters;
       if (label !== null) snap(`${label} ${s.phase}${s.phaseTicks} stop${s.hitstop} freeze${s.freeze} ${a.action}${a.moveId ?? ''}/${b.action} ${b.hp}`);
       return { phase: s.phase, phaseTicks: s.phaseTicks, due: s.phase === 'finish' && s.phaseTicks >= BEATS[s.finish.beat] - 5 };
