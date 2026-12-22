@@ -1,4 +1,5 @@
 import { followers, surfaceOf, thickness, trunkOf } from './mesh.js';
+import { least, valley } from './search.js';
 import { Group, Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { HUMANOID } from '../../../data/rigs/humanoid.js';
 import { soleOf } from '../../rig.js';
@@ -17,6 +18,7 @@ const STRAIGHT = 0.999; // of the length of a limb
 const TURN = 8;       // ticks
 const OUT = 0.6;      // how much an arm that is stretched comes to the plane where the two fight
 const AROUND = 1.9;   // radians: how far an elbow may go out of the plane of the pose, to get round the belly
+const STEPS = 5;      // in so many it gets out of it: each leaves half of what it could free going straight out
 const CUFF = 0.8;     // of the forearm: from here on it is cuff
 const HANGS = 0.35;   // radians: how far out the elbows are in guard
 const STRIKE = 3;     // ticks from the guard to where the game says: less than the start-up of the quickest blow
@@ -102,12 +104,13 @@ export function createPuppet(model, look, stands = 0.8) {
       const [u, w, e] = [upper, lower, end].map((id) => (face > 0 ? id : TWIN(id))), s = offset(u, 'hips').applyQuaternion(world.hips).add(hips);
       return Math.hypot(face * by[lower].x2 * k - s.x, by[lower].y2 * k - s.y) - STRAIGHT * (offset(w, u).length() + offset(e, w).length());
     }
+    const unturn = world.torso.clone().invert(), sunk = (p, r) => Math.max(inTrunk(p, unturn, place.torso, r), inBeard(p, r));
     for (const l of LIMBS) {
       const his = (id) => (face > 0 ? id : TWIN(id)), upper = his(l.upper), lower = his(l.lower), end = his(l.end);
       const s = offset(upper, l.from).applyQuaternion(world[l.from]).add(place[l.from]);
       const a = offset(lower, upper).length(), b = offset(end, lower).length(), goal = by[l.lower];
       const e = flat(goal.x2 * k, goal.y2 * k, s.z);
-      const near = l.upper.endsWith('F_u') ? 1 : -1, free = (p, r) => !inside(p, world.torso, place.torso, r) && !bearded(p, r); // of the pose, not of the man
+      const near = l.upper.endsWith('F_u') ? 1 : -1; // of the pose, not of the man
       if (l.kind === 'arm') {
         const g = by[l.upper], drawn = Math.hypot(goal.x2 - g.x1, goal.y2 - g.y1) / ARM, off = Math.hypot(e.x - s.x, e.y - s.y);
         const back = guard.on * Math.max(0, 1 - (guard.bent * drawn * (a + b)) / off); // of the way to the shoulder
@@ -115,26 +118,36 @@ export function createPuppet(model, look, stands = 0.8) {
         e.z *= 1 - OUT * Math.max(0, Math.min(1, (face * (e.x - s.x)) / (a + b)));
         // as far as the arm still gets there: where the hand is on the screen comes first
         const z = e.z, room = Math.sqrt(Math.max(0, (STRAIGHT * (a + b)) ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z);
-        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist) && !headed(e, fist); e.z = z; return ok; });
+        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = !sunk(e, fist) && !headed(e, fist); e.z = z; return ok; });
         sockets[l.end] = { at: s, long: a + b };
         if (nails[l.end]) e.lerp(flat((l.end === 'handB' ? reach.near : -reach.far) * k, reach.high * k, s.z), nails[l.end]);
       }
-      const line = e.clone().sub(s), far = Math.max(Math.abs(a - b) + 1e-4, Math.min(STRAIGHT * (a + b), line.length() || 1e-6)); line.normalize();
-      const side = ahead(line).multiplyScalar(l.fold); side.addScaledVector(line, -side.dot(line)).normalize();
-      const along = (a * a - b * b + far * far) / (2 * far), out = Math.sqrt(Math.max(0, a * a - along * along));
+      // The elbow is somewhere on a ring round the line from `s` to `e`: so far `along` it, so `wide` from it. `side`: where the plane of the pose has it, `away`: out of that plane, on the side of this arm.
+      const line = new Vector3(), side = new Vector3(), away = new Vector3(), longest = STRAIGHT * (a + b); let far, along, wide;
+      const ring = () => {
+        far = Math.max(Math.abs(a - b) + 1e-4, Math.min(longest, line.subVectors(e, s).length() || 1e-6)); line.normalize();
+        side.copy(ahead(line)).multiplyScalar(l.fold); side.addScaledVector(line, -side.dot(line)).normalize(); away.crossVectors(line, side); if (away.z * near < 0) away.negate();
+        along = (a * a - b * b + far * far) / (2 * far); wide = Math.sqrt(Math.max(0, a * a - along * along));
+      };
+      // From the shoulder to the elbow when that is `x` round the line, and how the limb folds there. `hinge`: what it folds round.
+      const elbow = (x, to) => to.copy(line).multiplyScalar(along).addScaledVector(side, wide * Math.cos(x)).addScaledVector(away, wide * Math.sin(x));
+      const fold = (x) => {
+        const first = elbow(x, new Vector3()), hinge = side.clone().multiplyScalar(Math.cos(x)).addScaledVector(away, Math.sin(x)).cross(line).multiplyScalar(l.fold);
+        return { first, second: line.clone().multiplyScalar(far).sub(first), hinge };
+      };
+      ring(); let round = 0;
       if (l.kind === 'arm') {
-        const away = new Vector3().crossVectors(line, side); if (away.z * near < 0) away.negate(); // out of the plane, on the side of this arm
-        const flatSide = side.clone(), swing = (x) => side.copy(flatSide).multiplyScalar(Math.cos(x)).addScaledVector(away, Math.sin(x));
-        const round = guard.on < 1 ? least(AROUND, (x) => { swing(x); return free(line.clone().multiplyScalar(along).addScaledVector(side, out).add(s), arm); }) : 0;
-        const down = flatSide.y > 0 ? Math.PI : 0, own = round + (HANGS - round) * guard.on; // on the cross the elbow is under the line from the shoulder to the hand
-        swing(own + (down - own) * (nails[l.end] ?? 0));
+        const down = side.y > 0 ? Math.PI : 0, nailed = nails[l.end] ?? 0;
+        // Out of what it is in by steps, each of which goes as far as what it gets out is worth the way it makes: a hair of depth is a hair of turn. When the elbow went round until it
+        // was free, all or nothing, it jumped from before the belly to over it and back.
+        if (guard.on < 1) for (let i = 0; i < STEPS; i++) { const was = round; round = valley((x) => sunk(elbow(x, joint).add(s), arm) ** 2 + ((x - was) * wide) ** 2, was, AROUND, AROUND / 16); }
+        round += (HANGS - round) * guard.on; round += (down - round) * nailed; // on the cross the elbow is under the line from the shoulder to the hand
       }
-      const first = line.clone().multiplyScalar(along).addScaledVector(side, out), second = line.clone().multiplyScalar(far).sub(first);
       // where a knee points, and where a forearm folds to: square to the bone, round the hinge, or it would change side when the limb is bent so much that a bone goes back past the middle
-      const hinge = new Vector3().crossVectors(line, side).multiplyScalar(-l.fold), front = (d) => new Vector3().crossVectors(d, hinge);
+      const { first, second, hinge } = fold(round), front = (d) => new Vector3().crossVectors(d, hinge), ankle = s.y + first.y + second.y;
       world[upper] = rotation(rest[upper], first.normalize(), front(first)); world[lower] = rotation(rest[lower], second.normalize(), front(second));
       if (l.kind === 'leg') {
-        const { under, ball } = soleOf(HUMANOID, by[l.end]), foot = tread(feet[end], Math.atan2(under.y - ball.y, ball.x - under.x), s.y + line.y * far);
+        const { under, ball } = soleOf(HUMANOID, by[l.end]), foot = tread(feet[end], Math.atan2(under.y - ball.y, ball.x - under.x), ankle);
         for (const [id, dip] of [[end, foot.sole], [feet[end].toe, foot.toes]]) { const d = flat(Math.cos(dip), -Math.sin(dip)); world[id] = rotation(rest[id], d, ahead(d)); }
       }
     }
@@ -153,30 +166,31 @@ export function createPuppet(model, look, stands = 0.8) {
 
   // The arms go round the body and the beard, not through them, and the hands round the head too: the near one before, the far one behind. `p`: a point, in the place of
   // the model, `r`: how thick what is there. The beard, or whatever else they go round, is where the springs left it in the last tick.
-  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head);
+  // The trunk goes up as far as its own flesh does: over the shoulders of an ox that is higher than the joint of his neck.
+  const top = Math.max(...points.torso.filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones.torso.matrixWorld).y));
+  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head.clone().setY(top));
   const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
   const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
   const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin: surfaceOf(points.head, bones.head_top.position) };
-  const toModel = new Matrix4(), away = new Vector3(), line = new Vector3();
+  const toModel = new Matrix4(), away = new Vector3(), line = new Vector3(), joint = new Vector3();
   function lookAtBeard() {
     toModel.copy(root.matrixWorld).invert();
     const joint = (id, to) => to.setFromMatrixPosition(bones[id].matrixWorld).applyMatrix4(toModel);
     for (const h of hair) { joint(h.id, h.a); if (h.next) joint(h.next, h.b); else h.b.copy(h.a); }
   }
-  const bearded = (p, r) => hair.some((h) => {
-    line.subVectors(h.b, h.a); const t = Math.max(0, Math.min(1, away.subVectors(p, h.a).dot(line) / (line.lengthSq() || 1)));
-    return away.addScaledVector(line, -t).length() < h.r + r;
-  });
-  function inside(p, q, joint, r) {
-    const l = p.clone().sub(joint).applyQuaternion(q.clone().invert()), [side, front, back] = body(l.y), deep = l.z > 0 ? front : back;
-    return side > 0 && (l.x / (side + r)) ** 2 + (l.z / (deep + r)) ** 2 < 1;
+  // How deep something at `p` is in the beard, and in a trunk that has its joint in `joint` and is turned back by `unturn`. 0: it is not in it. Under the skin of the trunk it is how far
+  // the skin is; farther in it grows less and less, and it is flat in the middle, from where every way out is as good.
+  function inBeard(p, r) {
+    let most = 0;
+    for (const h of hair) {
+      line.subVectors(h.b, h.a); const t = Math.max(0, Math.min(1, away.subVectors(p, h.a).dot(line) / (line.lengthSq() || 1)));
+      most = Math.max(most, h.r + r - away.addScaledVector(line, -t).length());
+    }
+    return most;
   }
-  // the smallest `x` up to `most` for which `ok(x)`, if it is not right at 0
-  function least(most, ok) {
-    if (ok(0)) return 0;
-    let a = 0, b = most;
-    for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (ok(m)) b = m; else a = m; }
-    return b;
+  function inTrunk(p, unturn, joint, r) {
+    const { x, y, z } = away.subVectors(p, joint).applyQuaternion(unturn), [side, front, back] = body(y), deep = z > 0 ? front : back; if (!(side > 0)) return 0;
+    return Math.max(0, (1 - (x / (side + r)) ** 2 - (z / (deep + r)) ** 2) / 2) * (Math.min(side, deep) + r);
   }
 
   // `guard.on`: 1 in guard, 0 where the game says; it goes from one to the other, and from one guard to the other, by degrees

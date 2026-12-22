@@ -1,6 +1,6 @@
 // Puts the voices of the game in their place: copies the files that src/audio/shouts.js and herald.js ask for into assets/voices/, and writes src/data/voices.js.
 //   node tools/voices.mjs <folder>...     each has a folder for every voice: babbo/babbo_super.m4a, prete/prete_ko.m4a. What a later one has takes the place of what an earlier one has.
-// A line that has no file is not said: it is only told here. assets/voices may be one of the folders.
+// A line that has no file is not said, and a file that no line asks for is left out: both are only told here. assets/voices may be one of the folders.
 import fs from 'node:fs';
 import path from 'node:path';
 import { PIECES } from '../src/audio/herald.js';
@@ -35,4 +35,5 @@ ${Object.entries(voices).map(([id, v]) => `  ${id}: {\n${Object.entries(v).map((
 // The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
 export const HERALD = ${flat(herald)};
 `);
-console.log(`${write.length} files, ${bytes} bytes; silent: ${silent.join(', ') || 'nobody'}`);
+const used = new Set(write.map(([, f]) => f)), unused = [...ROSTER_ORDER, 'prete'].flatMap((who) => [...files(who).keys()]).filter((f) => !used.has(f));
+console.log(`${write.length} files, ${bytes} bytes; silent: ${silent.join(', ') || 'nobody'}; asked for by nobody, and left out: ${unused.join(', ') || 'none'}`);
