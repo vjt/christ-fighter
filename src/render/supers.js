@@ -47,17 +47,18 @@ const GALLOP = [
   [[38, -20, -45], [44, -35, -30], [74, 25, 55], [80, 40, 45]],
 ];
 function paintDeer(g, step, lead) { // the second row: the one with the red nose
-  const rad = Math.PI / 180;
+  const rad = Math.PI / 180, fur = g.createLinearGradient(0, 92, 0, 34); // the light is on its back
+  fur.addColorStop(0, '#c9935a'); fur.addColorStop(0.45, COAT); fur.addColorStop(1, '#6f4a25');
   GALLOP[step].forEach(([hip, thigh, shin], i) => { // legs, behind the body
     const kx = hip + 20 * Math.sin(thigh * rad), ky = 44 - 20 * Math.cos(thigh * rad), fx = kx + 20 * Math.sin((thigh + shin) * rad), fy = ky - 20 * Math.cos((thigh + shin) * rad);
     g.strokeStyle = i % 2 ? COAT : FAR; line(g, 6, hip, 44, kx, ky, fx, fy);
     g.strokeStyle = HOOF; line(g, 6.5, fx, fy, fx + 0.1, fy - 2.5);
   });
   g.fillStyle = PALE; oval(g, 27, 56, 6, 4, 0.5); // tail
-  g.fillStyle = COAT; oval(g, 60, 50, 32, 15);
-  g.strokeStyle = COAT; line(g, 15, 82, 54, 100, 76); // neck
+  g.fillStyle = fur; oval(g, 60, 50, 32, 15);
+  g.strokeStyle = fur; line(g, 15, 82, 54, 100, 76); // neck
   g.fillStyle = PALE; oval(g, 84, 45, 9, 12, -0.3); // the fur of the chest
-  g.fillStyle = COAT; oval(g, 108, 80, 13, 8, -0.15); // head
+  g.fillStyle = fur; oval(g, 108, 80, 13, 8, -0.15); // head
   g.beginPath(); g.moveTo(97, 84); g.lineTo(91, 95); g.lineTo(103, 87); g.fill(); // ear
   g.strokeStyle = HORN; line(g, 3, 101, 86, 95, 102, 83, 112); line(g, 3, 95, 102, 104, 113); line(g, 3, 89, 107, 80, 101); line(g, 3, 98, 94, 109, 104);
   g.strokeStyle = '#d8262a'; line(g, 5, 88, 67, 96, 60); // collar
