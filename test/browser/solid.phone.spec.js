@@ -88,3 +88,20 @@ test('a browser without WebGL: painted, and nobody waits', async ({ page }) => {
   const models = []; page.on('request', (r) => { if (r.url().endsWith('.glb')) models.push(r.url()); });
   await enter(page, `${BABBOS},figures=3d`); expect(await sb(page, () => [window.__sb.solid, document.querySelectorAll('canvas').length])).toEqual([null, 1]); expect(models).toEqual([]);
 });
+test('the phone takes the graphics chip away: the fight stands still, and with it back he is there again; without it, painted after three seconds', async ({ page }) => {
+  await page.setViewportSize(SIZES.phone); const errors = await enter(page, `${BABBOS},figures=3d`); await hold(page, [400, 560]); await page.evaluate(() => clearInterval(window.held));
+  const now = () => sb(page, () => ({ on: window.__sb.solid.on, paused: window.__sb.paused, tick: window.__sb.state.tick })), of = (what) => page.evaluate((w) => {
+    window.chip ??= document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context'); window.chip[w]();
+  }, what);
+  const red = async () => { // how much of him is on the screen: his coat, where he stands
+    const png = (await page.screenshot({ clip: { x: 300, y: 150, width: 140, height: 180 } })).toString('base64');
+    return page.evaluate(async (b) => { const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob()), g = new OffscreenCanvas(im.width, im.height).getContext('2d'); g.drawImage(im, 0, 0); const { data } = g.getImageData(0, 0, im.width, im.height); let n = 0; for (let i = 0; i < data.length; i += 4) if (data[i] > 90 && data[i] > 3 * data[i + 2] && data[i] > 3 * data[i + 1]) n += 1; return n; }, png);
+  };
+  const before = await red(); expect(before).toBeGreaterThan(1500);
+  await of('loseContext'); await page.waitForFunction(() => window.__sb.paused); const { tick } = await now(); await page.waitForTimeout(400); expect(await now()).toEqual({ on: true, paused: true, tick }); await shot(page, 'solid-chip-gone');
+  await of('restoreContext'); await page.waitForFunction((t) => !window.__sb.paused && window.__sb.state.tick > t + 20, tick, { timeout: 30_000 }); expect((await now()).on).toBe(true);
+  await hold(page, [400, 560]); await shot(page, 'solid-chip-back'); expect(Math.abs((await red()) / before - 1)).toBeLessThan(0.1);
+  await page.evaluate(() => clearInterval(window.held)); await of('loseContext'); await page.waitForTimeout(1500); expect((await now()).paused, 'it has three seconds').toBe(true);
+  await page.waitForFunction(() => !window.__sb.solid.on && !window.__sb.paused, null, { timeout: 10_000 }); await hold(page, [400, 560]); await shot(page, 'solid-chip-painted'); expect(await red()).toBeGreaterThan(1000);
+  expect(errors.filter((e) => !/context/i.test(e))).toEqual([]);
+});

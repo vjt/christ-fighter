@@ -7,7 +7,7 @@ import { ladderOf, ROSTER_ORDER } from '../data/roster.js';
 // Sfida:       title -> select -> opponent -> fight -> result -> (rematch -> fight | change -> select)
 // Scala Santa: select -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same rung again)
 // A match whose models are not all here (`wait`) stops at `loading` before the fight, until they are or the player goes on without (`ready`).
-const ENVIRONMENT = new Set(['rotate', 'hidden']); // allowed on any screen
+const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
 
 const otherOf = (id) => ROSTER_ORDER.find((c) => c !== id) || id;
 

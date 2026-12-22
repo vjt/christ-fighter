@@ -24,6 +24,7 @@ import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
 import { AFTER_FIGHT, buildScreen } from './app/menus.js';
+import { watchContext } from './app/context.js';
 import { createSound } from './audio/player.js';
 
 const flags = parseFlags(location.hash);
@@ -61,7 +62,9 @@ function toward() {
 const motions = { sees: toward, wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
-const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail') });
+const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail'), watch: (sheet) => watchContext(sheet, {
+  pause: () => onPause('context'), resume: () => { again(); onResume('context'); }, giveUp: () => { renderer.broken = true; }, back: () => { renderer.broken = false; },
+}) });
 const stats = createStats();
 const acc = createAccumulator();
 
