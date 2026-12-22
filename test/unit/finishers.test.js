@@ -60,7 +60,7 @@ async function play(chars, { hits = 3, calm = false, skips = false, more = 30, c
   assert.equal(s.phase, 'matchEnd'); assert.equal(!!s.result.fatality, hits === 3); assert.equal(s.result.winner, w);
   return { s, seen, bled, hud, door, last: frame(door, motion, s), at: (phase, p) => seen.find((f) => f.phase === phase && f.p === p), from: (phase, p) => seen.filter((f) => f.phase === phase && f.p >= p) };
 }
-const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374, CABBAGE = 0, BELL = 117, FAR = 0, NEAR = 302, SHEPHERD = 604; // where each thing begins in its sheet
+const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374, CABBAGE = 0, BELL = 117, FAR = 0, NEAR = 302, SHEPHERD = 604, WARDROBE = 0, OPEN = 182, DOOR = 364, SCREW = 585, CURLS = [435, 485, 535]; // where each thing begins in its sheet
 const has = (f, sx) => f.sheet.some((pic) => pic.sx === sx), of = (f, sx) => f.sheet.find((pic) => pic.sx === sx);
 
 test('the pictures of the scenes of the two of a match are asked for at its first tick, once; each sheet is there, and small', async () => {
@@ -71,7 +71,7 @@ test('the pictures of the scenes of the two of a match are asked for at its firs
   assert.deepEqual(asked(), ['assets/finishers/pacco-regalo.webp', 'assets/finishers/fuga-egitto.webp'], 'through urlOf');
   door.behind(ctx(), VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked().length, 2, 'another match of the same two');
   door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.equal(asked().length, 2, 'In Croce is not one of these');
-  for (const first of ['bue', 'madonna']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'gesu'] })); // the others, each with its own
+  for (const first of ['bue', 'madonna', 'giuseppe']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
   for (const file of asked()) { const { size } = fs.statSync(file); assert.ok(size > 5000 && size < 60000, `${file}: ${size} bytes`); }
   assert.deepEqual(fs.readdirSync('assets/finishers').map((name) => `assets/finishers/${name}`).filter((file) => !asked().includes(file)), [], 'and no sheet is there for nobody');
 });
@@ -237,7 +237,7 @@ test('Il Buon Seminatore: who skips the last picture finds the same end; a beat 
 
 test('La Conversione: the coils to his neck, the apple and the bite, the light of blue and gold; a clay shepherd, crooked, and her finger', async () => {
   const { at, from, last, s, bled } = await play(['madonna', 'babbo'], { more: 130 }), tapped = RULES.FINISH_BEATS, [w, l] = s.fighters, loser = (f) => f.who[1], winner = (f) => f.who[0];
-  const side = Math.sign(l.x - w.x), spot = l.x, home = spot - side * 130, near = spot - side * 90, floor = VIEW.offY + STAGE.FLOOR_Y * VIEW.scale;
+  const side = Math.sign(l.x - w.x), spot = l.x, home = spot - side * 130, near = spot - side * 112, floor = VIEW.offY + STAGE.FLOOR_Y * VIEW.scale;
   const coils = (f) => f.sheet.filter((pic) => pic.sx === NEAR), apple = (f) => f.lent.find((pic) => pic.file === 'assets/supers/apple.webp'), lean = (f) => f.said.find(([k]) => k === 'rotate')?.[1];
   assert.ok(winner(at('finish', 45)).x === home && winner(at('finish', 45)).waits && at('finish', tapped[0] - 1).asked === 0, 'she comes to him, and nothing is there yet');
   // LE SPIRE!
@@ -258,7 +258,7 @@ test('La Conversione: the coils to his neck, the apple and the bite, the light o
   assert.ok(!loser(at('fatality', 33)).hidden && !has(at('fatality', 33), SHEPHERD) && loser(at('fatality', 34)).hidden && has(at('fatality', 34), SHEPHERD), 'a clay shepherd in his place');
   assert.ok(coils(at('fatality', 40)).length === 4 && coils(at('fatality', 46)).length === 0 && at('fatality', 46).under.length === 0 && at('fatality', 53).lit === 0, 'the coils open and go, and the light with them');
   assert.ok(from('fatality', 34).filter((f) => f.p < 71).every((f) => lean(f) === side * 0.2), 'crooked');
-  const goes = winner(at('fatality', 58)); assert.deepEqual([goes.action, goes.x], ['walkF', home + side * 16]);
+  const goes = winner(at('fatality', 57)); assert.deepEqual([goes.action, goes.x], ['walkF', home + side * 12]);
   const finger = winner(at('fatality', 69)); assert.deepEqual([finger.action, finger.moveId, finger.actionTick, finger.x], ['attack', 'L1', 3, near], 'she puts him straight with a finger');
   assert.ok(Math.abs(lean(at('fatality', 75))) < 0.2 && lean(at('fatality', 75)) !== 0 && lean(at('fatality', 120)) === 0, 'he swings, and is straight');
   const rings = from('fatality', 0).filter((f) => f.said.some(([k]) => k === 'ellipse')).map((f) => f.p); assert.deepEqual([rings[0], rings.at(-1), rings.length], [74, 88, 15], 'and her halo rings');
@@ -286,6 +286,47 @@ test('La Conversione: who skips the last picture finds the same end; a beat that
   assert.ok(still.every((xs) => xs === still[0]), 'the coils do not sway');
   assert.ok(calm.from('fatality', 71).every((f) => f.said.find(([k]) => k === 'rotate')[1] === 0), 'the shepherd is straight at once, and does not rock');
   assert.deepEqual([20, 45, 95, 108, 125].map((p) => calm.at('matchEnd', p).said.some(([k]) => k === 'ellipse')), [false, true, true, true, false], 'her halo rings instead');
+});
+
+test('A Regola d\'Arte: planed twice, two doors nailed up, the last nail and the sawdust; a wardrobe with eyes, four screws left over, and a door falls off', async () => {
+  const { at, from, last, s, bled } = await play(['giuseppe', 'babbo'], { more: 130 }), tapped = RULES.FINISH_BEATS, [w, l] = s.fighters, loser = (f) => f.who[1], winner = (f) => f.who[0];
+  const side = Math.sign(l.x - w.x), spot = l.x, home = spot - side * 104, count = (f, sx) => f.sheet.filter((pic) => pic.sx === sx).length, curls = (f) => CURLS.reduce((n, sx) => n + count(f, sx), 0);
+  const eyes = (f) => f.said.filter(([k]) => k === 'ellipse').map(([, , , rx, ry]) => ry / rx), pose = (f) => [winner(f).action, winner(f).moveId, winner(f).actionTick];
+  assert.ok(winner(at('finish', 45)).x === home && winner(at('finish', 45)).waits && at('finish', tapped[0] - 1).asked === 0, 'he comes to him, and nothing is there yet');
+  // PIALLA!
+  assert.deepEqual([5, 30].map((a) => pose(at('finish', tapped[0] + a))), [['attack', 'pialla', 5], ['attack', 'pialla', 6]], 'twice');
+  assert.deepEqual([13, 14, 37, 38, 60].map((a) => curls(at('finish', tapped[0] + a))), [0, 3, 3, 6, 6], 'three shavings curl off at each bite of the plane');
+  assert.deepEqual([13, 14, 21, 22, 38].map((a) => loser(at('finish', tapped[0] + a)).action === 'hitstun'), [false, true, true, false, true], 'and he feels each');
+  assert.deepEqual(at('finish', tapped[1] - 1).said.filter(([k]) => k === 'rotate').map(([, turn]) => turn), [1, 1, 1, 1, 1, 1].map((n) => (n * Math.PI) / 2), 'they lie where they fall');
+  // MARTELLA!
+  assert.deepEqual([10, 30].map((a) => pose(at('finish', tapped[1] + a))), [['attack', 'martello', 10], ['attack', 'martello', 6]]);
+  assert.deepEqual([8, 9, 16, 32, 33, 40, 60].map((a) => count(at('finish', tapped[1] + a), DOOR)), [0, 1, 1, 1, 2, 2, 2], 'a door stands up at each blow');
+  assert.ok(at('finish', tapped[1] + 17).other === 2 && at('finish', tapped[1] + 30).other === 0 && !loser(at('finish', tapped[2] - 1)).hidden, 'a spark and dust where the nail goes in; he is behind them');
+  // ULTIMO CHIODO!
+  assert.deepEqual(pose(at('fatality', 10)), ['attack', 'chiodo', 10]);
+  assert.ok(!loser(at('fatality', 17)).hidden && count(at('fatality', 17), DOOR) === 2 && loser(at('fatality', 18)).hidden && count(at('fatality', 18), WARDROBE) === 1 && count(at('fatality', 18), DOOR) === 0 && at('fatality', 18).other === 7, 'in the sawdust of the last nail he is a wardrobe');
+  assert.ok(at('fatality', 43).other === 7 && at('fatality', 44).other === 0 && curls(at('fatality', 30)) === 6 && curls(at('fatality', 40)) === 0, 'he blows it off, and the shavings with it');
+  // AVANZANO QUATTRO VITI
+  assert.deepEqual([43, 50, 97, 99, 104].map((p) => eyes(at('fatality', p)).map((open) => Math.round(open * 10) / 10)), [[], [1, 1], [0.7, 0.7], [0.1, 0.1], [1, 1]], 'it opens its eyes, one in each door, and blinks');
+  assert.deepEqual([49, 50, 53, 59, 79, 84, 88, 92, 96].map((p) => count(at('fatality', p), SCREW)), [0, 1, 2, 4, 4, 3, 2, 1, 0], 'four screws are left over, and he pockets them');
+  assert.deepEqual([75, 76, 99, 100].map((p) => winner(at('fatality', p)).action === 'crouch'), [false, true, true, false]);
+  const turns = (f) => f.said.filter(([k]) => k === 'rotate').map(([, turn]) => turn), fallen = at('fatality', 120);
+  assert.ok(count(at('fatality', 107), WARDROBE) === 1 && count(at('fatality', 108), OPEN) === 1 && count(at('fatality', 108), DOOR) === 1 && turns(fallen).includes(side * Math.PI / 2) && eyes(fallen).length === 2, 'a door falls off, with its eye');
+  assert.deepEqual(bled, []);
+  // what is left, and what is still alive
+  assert.deepEqual([winner(last).x, winner(last).action, winner(last).waits, loser(last).hidden, count(last, OPEN), count(last, DOOR), count(last, SCREW), curls(last)], [home, 'idle', false, true, 1, 1, 0, 0]);
+  for (const [p, shut] of [[20, false], [44, true], [60, false], [94, true], [104, true], [125, false]]) assert.deepEqual(eyes(at('matchEnd', p)).map((open) => open < 0.9), [shut, shut], `the wardrobe blinks, once at 40 and twice at 90: ${p}`);
+});
+
+test('A Regola d\'Arte: who skips the last picture finds the same end; a beat that is missed leaves the stage clean', async () => {
+  const whole = await play(['giuseppe', 'babbo']), skipped = await play(['giuseppe', 'babbo'], { skips: true });
+  assert.deepEqual([skipped.last.sheet, skipped.last.who, skipped.last.said.length], [whole.last.sheet, whole.last.who, whole.last.said.length]);
+  for (const hits of [1, 2]) {
+    const { at, from, last, s } = await play(['giuseppe', 'babbo'], { hits });
+    assert.equal(at('finishFail', 3).sheet.length, hits === 2 ? 8 : 6, 'the shavings go, and the doors fall away');
+    assert.ok(from('finishFail', 14).every((f) => f.asked === 0), 'and nothing of the scene is left');
+    assert.deepEqual([last.who[1].x, last.who[1].hidden, last.who[1].action, last.who[0].action, last.who[0].waits], [s.fighters[1].x, false, s.fighters[1].action, s.fighters[0].action, false]);
+  }
 });
 
 test('when all is done one thing is still alive: once at 40, twice at 90', async () => {

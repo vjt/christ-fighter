@@ -9,7 +9,7 @@ export const LATE = {
   look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
-  seminatore: ['finisher-kit', 'supers'], finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'seminatore'],
+  'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore'],
 };
 
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again

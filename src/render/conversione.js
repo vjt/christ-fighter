@@ -18,7 +18,7 @@ const FRUIT = { move: 'peccato', lasts: 52, out: 46, size: 0.6, high: 520, falls
 const DROPS = 6, RISES = 18;           // the venom: how many drops, ticks one goes up for
 const TURNS = 34, OPENS = 12;          // ticks of the last picture they turn for; ticks they open in
 const LIGHT = { holds: 4, falls: 14, gold: [200, 260, 0.55], blue: [320, 300, 0.45], flash: 6 }; // it grows as they turn, holds, falls; of each colour: units across, and more at the most, how much of it; ticks of the flash that hides the change
-const LEANS = 0.2, GOES = 54, STEP = 4, POKES = 90; // the shepherd: radians he is crooked by; the tick she goes to him at, units a tick, and how near
+const LEANS = 0.2, CLAY = 1.35, GOES = 54, STEP = 4, POKES = 112; // the shepherd: radians he is crooked by, his size; the tick she goes to him at, units a tick, and how near
 const FINGER = { move: 'L1', at: 66, hit: 5, lasts: 17, settles: 20 };
 const HALO = { after: 2, rings: 16, up: 18, from: 16, to: 64, flat: 0.35 };
 const ROCKS = 14, ROCK = 0.12;         // when all is done: ticks of one rock, radians
@@ -87,9 +87,9 @@ export function createScene({ calm }) {
       const { side, spot, a1, a2 } = at, fin = state.finish, l = state.fighters[1 - fin.winner];
       // the shepherd, crooked until her finger is on him
       if (changed()) {
-        const poked = a2 - FINGER.at - FINGER.hit, e = play.last - RULES.FATALITY_TICKS, half = AT.shepherd[3] / AT.shepherd[4] / 2;
+        const poked = a2 - FINGER.at - FINGER.hit, e = play.last - RULES.FATALITY_TICKS, half = (CLAY * AT.shepherd[3]) / AT.shepherd[4] / 2;
         const lean = side * (poked < 0 ? LEANS : calm() ? 0 : LEANS * spring(poked / FINGER.settles) + ROCK * stir(e, ROCKS));
-        turned(ctx, view, sheet, AT.shepherd, spot + half * Math.sin(lean), half * Math.cos(lean), 1, lean, 1, side);
+        turned(ctx, view, sheet, AT.shepherd, spot + half * Math.sin(lean), half * Math.cos(lean), CLAY, lean, 1, side);
       }
       coils(ctx, view, state, AT.near);
       // the apple, before his face: whole until he bites
