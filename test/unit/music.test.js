@@ -67,6 +67,12 @@ test('who goes away in a pause leaves silence behind him', async () => {
   const env = browser(), { sound, s } = await fight(env); env.now = 3; sound.hear(more(s, swing('regalo'), { type: 'fatality' })); sound.scene('pause'); sound.scene('menu');
   assert.ok(env.played.filter((p) => p.name !== 'round_start').every((p) => p.node.stopped !== undefined)); assert.equal(env.state, 'running'); assert.equal(sound.now.music, null);
 });
+test('silenced in the pause, and the match ends in silence: with the sound on again nothing of its music is left', async () => {
+  let level = 'yes'; const env = browser(), { sound, s } = await fight(env, { level: () => level }), [{ node }] = tunes(env); env.now = 9;
+  sound.scene('pause'); level = 'no'; sound.follow(); sound.scene('fight'); assert.equal(env.state, 'suspended', 'nothing to hear, nothing to run');
+  sound.hear({ ...more(s, { type: 'matchEnd' }), result: { winner: 0 } }); sound.scene('menu'); assert.equal(node.stopped, 9, 'now, and not in two seconds of a clock that stands still'); assert.equal(node.to.gain.at(9), 0);
+  level = 'yes'; sound.follow(); assert.equal(env.state, 'running'); assert.equal(sound.now.music, null);
+});
 test('what comes late: in the middle of the fight it starts, after the match it does not; a piece that did not come is asked for again at the next match', async () => {
   for (const over of [false, true]) {
     let let_go; const gate = new Promise((r) => { let_go = r; }), env = browser(); env.slow = (n) => (n === 'tune' ? gate : null); const { sound, s } = await fight(env);
