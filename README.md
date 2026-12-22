@@ -1,5 +1,7 @@
 # Christ Fighter
 
+![Father Christmas and Jesus kick each other over an empty manger, with a sign on it: "torno subito"](share.jpg)
+
 *Rissa nel presepe*: a browser fighting game set in the nativity scene, built to be played
 on a phone held in landscape. Vanilla JS, Canvas 2D, a deterministic 60 Hz simulation.
 
