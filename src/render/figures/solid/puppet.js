@@ -109,8 +109,8 @@ export function createPuppet(model, look, stands = 0.8) {
         // as far as the arm still gets there: where the hand is on the screen comes first
         const z = e.z, room = Math.sqrt(Math.max(0, (STRAIGHT * (a + b)) ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z);
         e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist); e.z = z; return ok; });
-        sockets[l.end] = { at: s, long: a + b, high: goal.y2 };
-        if (nails[l.end]) e.lerp(flat((l.end === 'handB' ? reach.near : -reach.far) * k, goal.y2 * k, s.z), nails[l.end]);
+        sockets[l.end] = { at: s, long: a + b };
+        if (nails[l.end]) e.lerp(flat((l.end === 'handB' ? reach.near : -reach.far) * k, reach.high * k, s.z), nails[l.end]);
       }
       const line = e.clone().sub(s), far = Math.max(Math.abs(a - b) + 1e-4, Math.min(STRAIGHT * (a + b), line.length() || 1e-6)); line.normalize();
       const side = ahead(line).multiplyScalar(l.fold); side.addScaledVector(line, -side.dot(line)).normalize();
@@ -178,12 +178,12 @@ export function createPuppet(model, look, stands = 0.8) {
     for (const id of Object.keys(guard)) guard[id] = from[id] + (end[id] - from[id]) * t;
   }
 
-  // How far from the middle the hands get on the cross: near and far, as in in-croce.js, for a height of 200. `segs`: the bones in that pose.
-  const sockets = {}, nails = { handB: 0, handF: 0 }, reach = { near: 0, far: 0 };
-  function spread(segs, pose) {
+  // How far from the middle the hands get on the cross: near and far, as in in-croce.js, for a height of 200. `segs`: the bones in that pose, `high`: how high the beam is, whoever hangs there.
+  const sockets = {}, nails = { handB: 0, handF: 0 }, reach = { near: 0, far: 0, high: 0 };
+  function spread(segs, pose, high) {
     solve(segs, pose.turn, 1);
-    const wide = ({ at: s, long, high }) => (Math.abs(s.x) + Math.sqrt((SPREAD * long) ** 2 - (high * size - s.y) ** 2)) / size;
-    return Object.assign(reach, { near: wide(sockets.handB), far: wide(sockets.handF) });
+    const wide = ({ at: s, long }) => (Math.abs(s.x) + Math.sqrt((SPREAD * long) ** 2 - (high * size - s.y) ** 2)) / size;
+    return Object.assign(reach, { near: wide(sockets.handB), far: wide(sockets.handF), high });
   }
 
   let was = 0, since = TURN;

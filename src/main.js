@@ -63,7 +63,7 @@ const motions = { sees: toward, wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
 const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail'), watch: (sheet) => watchContext(sheet, {
-  pause: () => onPause('context'), resume: () => { again(); onResume('context'); }, giveUp: () => { renderer.broken = true; }, back: () => { renderer.broken = false; },
+  lost: () => { renderer.lose(); again(); onPause('context'); }, goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
 }) });
 const stats = createStats();
 const acc = createAccumulator();

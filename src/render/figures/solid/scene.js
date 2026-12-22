@@ -1,6 +1,7 @@
 import { EYE as HIGH } from '../../camera.js';
 import { WALL } from '../../stage.js';
 import { bonesOf } from '../../body.js';
+import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
 import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
 import { createSprings } from './springs.js';
@@ -110,7 +111,7 @@ export function createScene(canvas) {
       if (o.skeleton) own.push(o.skeleton);
     });
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet);
-    const { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross), tall = char.stats.h / 200;
+    const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
     scene.add(puppet.root); const things = createThings(scene, puppet);
     return {
       puppet, springs, things, away: false, reach: { near: near * tall, far: far * tall },
