@@ -18,6 +18,6 @@ test('SUONO on the smallest phone: in the title and in the pause, and the fight 
 test('nothing goes over full scale, and one sound alone is as loud as it was made', async ({ page }) => {
   await boot(page, 'seed=1'); const [a, b, c, d] = [1, 2, 3, 4].map((seed) => ({ seed, db: -2 }));
   const all = await out(page, { quiet: [{ seed: 1, db: -12 }], one: [a], two: [a, b], three: [a, b, c], four: [a, b, c, d] }); console.log('DESK chromium', JSON.stringify(all));
-  expect(Math.abs(all.quiet.out - all.quiet.into - 4.5)).toBeLessThan(0.3);
+  expect(Math.abs(all.quiet.out - all.quiet.into - 4.5)).toBeLessThan(0.3); expect(Math.max(...all.quiet.held)).toBeLessThan(0.3);
   for (const [name, { out: top }] of Object.entries(all)) expect(top, name).toBeLessThanOrEqual(0);
 });
