@@ -21,8 +21,9 @@ test('an old build published again is a new one: it is not removed as old', () =
     publish('two'); age('two', 2);
     publish('one'); // the way back
     assert.deepEqual(left(), ['one', 'two']);
-    assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'b/one/assets/intro.mp4')), fs.readFileSync('test/browser/film.mp4')); assert.match(fs.readFileSync(path.join(dest, 'b/one/src/data/film.js'), 'utf8'), /^export const FILM = \{ bytes: 94514, seconds: 9\.417 \};$/m); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
-    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/assets')), ['intro.mp4'], 'the rest is beside the builds');
+    assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.match(fs.readFileSync(path.join(dest, 'b/one/src/data/film.js'), 'utf8'), /^export const FILM = \{ bytes: 94514, seconds: 9\.417 \};$/m); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
+    const [, film] = fs.readFileSync(path.join(dest, 'b/one/src/data/stored.js'), 'utf8').match(/^  'assets\/intro\.mp4': '([0-9a-f]{16}\/film\.mp4)',$/m);
+    assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4')); assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets')), 'all of assets/ is beside the builds, the film too');
     age('one', 1.5); publish('three');
     assert.deepEqual(left(), ['one', 'three']); // two was replaced more than a day ago
   } finally { fs.rmSync(dest, { recursive: true }); }
@@ -67,12 +68,13 @@ test('every other file of assets/ is kept the same way: a build that changes non
     for (const f of ['src/main.js', 'src/render/figures/solid/scene.js', 'src/data/stored.js', 'assets/models/babbo.glb']) put(f, 'x');
     put('assets/a.webp', 'first'); put('assets/sfx/b.m4a', 'sound'); put('assets/fonts/c.woff2', 'letters'); put('css/a.css', 'a { background: url("../assets/a.webp"); src: url(../assets/fonts/c.woff2) }');
     run(dest, 'one', '', at); run(dest, 'two', '', at); const [one, two] = [await kept('one'), await kept('two')];
-    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a'], 'the models have their own list');
-    for (const [file, where] of Object.entries(one)) { assert.match(where, new RegExp(`^[0-9a-f]{16}/${path.basename(file).replace('.', '\\.')}$`)); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', where)), fs.readFileSync(path.join(at, file))); }
-    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/assets')), ['intro.mp4']);
+    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a', 'assets/intro.mp4'], 'the models have their own list; the film is not in the repository, and comes last');
+    const { 'assets/intro.mp4': film, ...rest } = one; assert.match(film, /^[0-9a-f]{16}\/film\.mp4$/); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4'));
+    for (const [file, where] of Object.entries(rest)) { assert.match(where, new RegExp(`^[0-9a-f]{16}/${path.basename(file).replace('.', '\\.')}$`)); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', where)), fs.readFileSync(path.join(at, file))); }
+    assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets')));
     assert.equal(style('one'), `a { background: url("../../../m/${one['assets/a.webp']}"); src: url(../../../m/${one['assets/fonts/c.woff2']}) }`);
     put('assets/a.webp', 'second'); age('one', 3); age('two', 2); run(dest, 'three', '', at); const three = await kept('three');
-    assert.notEqual(three['assets/a.webp'], one['assets/a.webp']); assert.equal(three['assets/sfx/b.m4a'], one['assets/sfx/b.m4a']); assert.ok(there(one['assets/a.webp']), 'two is still served');
+    assert.notEqual(three['assets/a.webp'], one['assets/a.webp']); assert.equal(three['assets/sfx/b.m4a'], one['assets/sfx/b.m4a']); assert.equal(three['assets/intro.mp4'], film); assert.ok(there(one['assets/a.webp']), 'two is still served');
     age('two', 3); age('three', 2); run(dest, 'four', '', at); assert.ok(!there(one['assets/a.webp'])); assert.ok(there(three['assets/a.webp']));
     put('css/a.css', 'a { background: url(../assets/gone.webp) }'); assert.throws(() => run(dest, 'five', '', at), /not there/);
   } finally { fs.rmSync(at, { recursive: true }); }

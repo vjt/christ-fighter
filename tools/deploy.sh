@@ -25,13 +25,12 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
 # 1. The code, in a directory of its own that no earlier build ever used; what it shows and plays beside the builds, each file by what is in it.
 # The mannequin that stands in for a model never goes out, nor a draft of one, nor anything that would load them.
 ! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
-mkdir -p "$DEST/b/$BUILD/assets"
+mkdir -p "$DEST/b/$BUILD"
 cp -R src css ${TRIAL:+trial} "$DEST/b/$BUILD/"
-# The film is still asked for inside the build (src/app/film.js).
-cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"; { echo '// Written by tools/deploy.sh.'; node tools/film.mjs "$FILM"; } > "$DEST/b/$BUILD/src/data/film.js"
+{ echo '// Written by tools/deploy.sh.'; node tools/film.mjs "$FILM"; } > "$DEST/b/$BUILD/src/data/film.js"
 rm -f "$DEST/b/$BUILD/trial/"*.glb
 # The files of assets/ go beside the builds, by what is in them: who has one keeps it from a build to the next, and so does the CDN. The build is told
-# where they are: the models by their name, with their size; the rest by their path.
+# where they are: the models by their name, with their size; the rest by their path. The film too, by the path the game asks for.
 keep() { # $1 = a file. Leaves in AT where it is kept, under m/: <the start of its hash>/<its name>
   local at; at=$(sha256sum "$1" | cut -c1-16); [ ${#at} -eq 16 ]
   mkdir -p "$DEST/m/$at"; [ -f "$DEST/m/$at/${1##*/}" ] || cp "$1" "$DEST/m/$at/${1##*/}"
@@ -45,7 +44,8 @@ declare -A KEPT=()
     keep "$F"; echo "  $(basename "$F" .glb): { at: '$AT', bytes: $(stat -c %s "$F") },"
   done
   echo '};'; echo 'export const KEPT = {'
-  while IFS= read -r F; do keep "$F"; KEPT[$F]=$AT; echo "  '$F': '$AT',"; done < <(find assets -type f ! -path 'assets/models/*.glb' | LC_ALL=C sort)
+  while IFS= read -r F; do keep "$F"; KEPT[$F]=$AT; echo "  '$F': '$AT',"; done < <(find assets -type f ! -path 'assets/models/*.glb' ! -path assets/intro.mp4 | LC_ALL=C sort)
+  keep "$FILM"; KEPT[assets/intro.mp4]=$AT; echo "  'assets/intro.mp4': '$AT',"
   echo '};'
 } > "$DEST/b/$BUILD/src/data/stored.js"
 # The style names its letters and its poster where they are kept.
