@@ -137,17 +137,18 @@ export function createSkirt(measured, bones, above = null) {
 
   // From the middle of the thigh to both sides. The cloth between two flaps goes straight from one to the other, so both are up where the thigh is under any of
   // it: `held` is what the cloth has at a flap, `got` what the flap has. It changes by degrees when the side of the thigh goes from one stretch to the next.
+  // Over a cut nothing is handed on, but the thigh lifts what it is under there too: the cloth of the flap after a cut begins half way to it.
   function handOn(t, middle, dir) {
     const i = flapAt(middle), part = partOf(middle, i), cut = !flaps[i].seam && part > 0;
-    const end = angleAt(t, t.across + dir * t.half), e = flapAt(end), edge = dir > 0 ? e : (e + 1) % n; // the last flap over it,
-    const open = dir > 0 ? 1 - partOf(end, e) : partOf(end, e); // and how much of the stretch after that is beside it
-    let c = dir > 0 ? i : (i + 1) % n, held = 1, got = 1, beside = false; if (cut) c = part > 0.5 ? (i + 1) % n : i; // the middle of the thigh says which side of a cut it lifts
-    t.share[c] = 1;
+    const wide = dir * (angleAt(t, t.across + dir * t.half) - middle); // so far the thigh goes on this side
+    let c = dir > 0 ? i : (i + 1) % n, held = 1, got = 1; if (cut) c = part > 0.5 ? (i + 1) % n : i; // of two flaps beside a cut the nearer one has it all
+    let far = dir * halfTurn(flaps[c].place - middle), beside = far > wide; t.share[c] = 1;
     for (let m = 1; m < n; m++) {
-      const to = (c + dir + n) % n, { seam } = flaps[dir > 0 ? c : to], last = held; if (!seam) break;
-      if (beside) held = needed(t, c, to, seam, dir, held);
-      else if (c === edge) { beside = true; held = 1 - open * (1 - needed(t, c, to, seam, dir, 1)); }
-      got = Math.max(last, needed(t, c, to, seam, dir, got)); if (got <= 0) break;
+      const to = (c + dir + n) % n, { seam, gap } = flaps[dir > 0 ? c : to], last = held; if (!seam && beside) break;
+      far += gap; const open = beside ? 1 : between(0, (far - wide) / gap, 1); // how much of the stretch to that flap is beside the thigh
+      if (!seam) held = got = Math.max(0, 1 - 2 * open);
+      else { held = beside ? needed(t, c, to, seam, dir, held) : 1 - open * (1 - needed(t, c, to, seam, dir, 1)); got = Math.max(last, needed(t, c, to, seam, dir, got)); }
+      beside ||= open > 0; if (got <= 0) break;
       t.share[to] = Math.max(t.share[to], got); c = to;
     }
   }
