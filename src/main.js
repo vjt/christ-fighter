@@ -58,7 +58,7 @@ try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
 let hands = createHands(fine() ? 'keys' : 'touch');
 function holds(way, id = '') {
   if (hands.way === way && hands.id === id) return false;
-  hands = createHands(way, id);
+  hands = createHands(way, id); ui.dataset.way = way;
   if (!here().hands) return false;
   anew(); return true;
 }
@@ -89,7 +89,7 @@ attachTouch(canvas, gestures, {
 });
 
 // --- screens and pause -----------------------------------------------------------------
-const ui = document.getElementById('ui');
+const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
 let loopCtl = null;
 let uiKey = null;
 let wasRunning = false;
