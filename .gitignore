@@ -12,3 +12,5 @@ docs/plan-prerender-babbo.md
 docs/frames.md
 server/deploy.sh
 assets/intro.mp4
+private/
+tools/save-notes.sh

@@ -6,9 +6,9 @@ import { worldToScreen } from './view.js';
 // In Croce, the finisher of San Giuseppe on Gesù, as a crib theatre would play it:
 // painted wood, a figurine, nails that are sparks. The simulation knows the taps and nothing of the scene:
 // who stands where, who swings and what flies is decided here, and only drawn.
-const APART = 228; // from this far the hammer of his BOTTA ends on the near hand
+const APART = 228; // from this far the hammer of his strong punch ends on the near hand
 const WALK = 40; // ticks to get to their places; the first tap counts from the 50th
-const SWUNG = 8; // the tick of the BOTTA the swing begins at, so that it lands HIT ticks after the tap
+const SWUNG = 8; // the tick of that punch the swing begins at, so that it lands HIT ticks after the tap
 const HIT = 6, FLIGHT = 10;
 const LIFT = 28, LIFT_FROM = 26, LIFT_TICKS = 34; // the cross goes up when the last nail is in
 const NAILED = ['dizzy', 'nail1', 'nail2'];

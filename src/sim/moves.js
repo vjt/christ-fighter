@@ -150,8 +150,8 @@ export function trySwipeCancel(state, f, move) {
 }
 
 // A move that has connected (hit or block) can be interrupted by a buffered press its data
-// allows: SPECIALE -> a special, BOTTA -> the heavy of the same
-// stance, COLPO -> `chain`.
+// allows: the special button -> a special, a strong button -> the heavy blow of the same
+// stance, a quick one -> `chain`.
 export function tryCancel(state, f, move) {
   const cmds = getChar(f.charId).commands;
   const stance = (f.held & IN.DOWN) ? 'crouch' : 'stand'; // the live stick, as in tryCommands

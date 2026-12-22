@@ -39,10 +39,10 @@ export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick 
   ctx.fillStyle = stick ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.12)'; ctx.fill();
   pauseBars(ctx, layout.pause);
   const b = layout.buttons;
-  disc(ctx, b.light, T.btnLight, T.btnHigh, D, !!pressed.light);
-  disc(ctx, b.heavy, T.btnHeavy, T.btnHigh, D, !!pressed.heavy);
-  disc(ctx, b.lowLight, T.btnLight, T.btnLow, D, !!pressed.lowLight);
-  disc(ctx, b.lowHeavy, T.btnHeavy, T.btnLow, D, !!pressed.lowHeavy);
+  disc(ctx, b.light, T.btnPunch, T.btnFast, D, !!pressed.light);
+  disc(ctx, b.heavy, T.btnPunch, T.btnStrong, D, !!pressed.heavy);
+  disc(ctx, b.lowLight, T.btnKick, T.btnFast, D, !!pressed.lowLight);
+  disc(ctx, b.lowHeavy, T.btnKick, T.btnStrong, D, !!pressed.lowHeavy);
 
   const p = b.super;
   const lit = superReady || pressed.super;

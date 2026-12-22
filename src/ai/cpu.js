@@ -25,7 +25,7 @@ export const AI_DEFAULT = {
 };
 const PLANS = Object.fromEntries(Object.values(ROSTER).map((c) => [c.id, { ...AI_DEFAULT, ...c.ai }]));
 
-// L, H: COLPO and BOTTA; K, KH: the low ones; cU: the rising blow; n, f, u, b: the four specials.
+// L, H: the quick punch and the strong one; K, KH: the kicks; cU: the rising blow; n, f, u, b: the four specials.
 export function press(state, f, token) {
   switch (token) {
     case 'L': return IN.LIGHT;
