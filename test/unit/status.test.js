@@ -29,7 +29,7 @@ test('it is no hit: he goes on with what he is doing, and nobody gets FEDE for i
   assert.deepEqual([o.action, o.comboHits, o.meter, f.meter, o.hp], ['walkF', 0, 0, 0, HP(s, 1) - 5]); assert.deepEqual(events, []);
 });
 test('a guard keeps it out', () => {
-  const s = facing(['madonna', 'babbo'], 830, STAGE.WALL_R), [, o] = s.fighters;
+  const s = facing(['madonna', 'babbo'], STAGE.WALL_R - 80, STAGE.WALL_R), [, o] = s.fighters;
   tap(s, IN.HEAVY, IN.RIGHT);
   assert.deepEqual(hits(runCollect(s, 30, 0, IN.RIGHT)), [['H', 0, true]]); assert.deepEqual([o.status.poison, o.hp], [0, HP(s, 1)]);
 });

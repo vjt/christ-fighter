@@ -174,5 +174,6 @@ html, body {
 }
 @media (max-height: 340px) { /* the smallest phone: some air under the last button */
   .panel { gap: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+  .panel .keys { line-height: 1.05; }
   .panel .tile { width: clamp(60px, min(13vw, 20vh), 150px); }
 }

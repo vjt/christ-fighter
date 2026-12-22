@@ -17,7 +17,7 @@ function film(a, b, { gap = 30, side = 1, free = 0, at = 480 } = {}) {
   for (let i = 0; i < 70; i++) {
     const o = s.fighters[1 - one], bits = [0, 0]; if (i === 1) bits[one] = BOTH; if (free && o.action === 'held' && o.actionTick === free - 1) bits[1 - one] = BOTH;
     step(s, bits); const was = JSON.stringify(s), seen = hands(s, s.fighters), poses = seen.map((f) => motion.pose(s, f, getChar(f.charId))); assert.equal(JSON.stringify(s), was, 'the drawing only reads');
-    out.push({ real: s.fighters.map((f) => ({ ...f })), seen, bones: poses.map((p, k) => Object.fromEntries(bonesOf(getChar(seen[k].charId), p, getChar(seen[k].charId).stats.h / 200).map((x) => [x.id, x]))), hold: s.fighters[one].action === 'held', one, letGo: s.events.some((e) => e.type === 'letGo') });
+    out.push({ real: s.fighters.map((f) => ({ ...f })), seen: seen.map((f) => ({ ...f })), bones: poses.map((p, k) => Object.fromEntries(bonesOf(getChar(seen[k].charId), p, getChar(seen[k].charId).stats.h / 200).map((x) => [x.id, x]))), hold: s.fighters[one].action === 'held', one, letGo: s.events.some((e) => e.type === 'letGo') });
   }
   return out;
 }

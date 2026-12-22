@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { newFight, run, tap, place, HP } from '../helpers/sim.js';
 
 const far = () => place(newFight(), 300, 700);
@@ -24,7 +24,7 @@ test('it arrives and hits for 70', () => {
 });
 
 test('blocked: 8 chip', () => {
-  const s = far(); const [, f1] = s.fighters;
+  const s = place(far(), STAGE.WALL_R - 400, STAGE.WALL_R); const [, f1] = s.fighters;
   tap(s, IN.SPECIAL); run(s, 100, 0, IN.RIGHT);
   assert.equal(f1.hp, HP(s, 1) - 8);
 });

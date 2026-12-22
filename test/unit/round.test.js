@@ -17,7 +17,7 @@ test('intro lasts 90 steps, then the fight starts', () => {
   run(s, 1, IN.RIGHT);
   assert.equal(s.phase, 'fight');
   run(s, 1, IN.RIGHT);
-  assert.equal(f0.x, 338);
+  assert.equal(f0.x, STAGE.START_X[0] + 8);
 });
 
 test('timer', () => {

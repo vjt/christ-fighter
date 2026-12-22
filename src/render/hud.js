@@ -12,6 +12,7 @@ const BAR_X = [50, 530]; // left bar anchored at the left edge, right bar at the
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 // On-screen sizes of the HUD text and bars, CSS px (checked by P11).
+export const BARS_END = BAR_Y + BAR_H + 28; // units from the top: under the pips of the rounds, and a little air
 export function hudMetrics(view) {
   return { nameFontPx: NAME_PX * view.scale, barHeightPx: BAR_H * view.scale };
 }

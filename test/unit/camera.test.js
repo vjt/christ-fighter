@@ -4,7 +4,12 @@ import { cpuInput } from '../../src/ai/cpu.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { createCamera, floorShift } from '../../src/render/camera.js';
-import { newFight, place } from '../helpers/sim.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { computeLayout, coveredBy, VIEWPORTS } from '../../src/input/touch-layout.js';
+import { topsOf } from '../../src/render/crown.js';
+import { BARS_END } from '../../src/render/hud.js';
+import { computeView } from '../../src/render/view.js';
+import { newFight, place, run, tap } from '../helpers/sim.js';
 
 const DESKTOP = [1280, 720], PHONE = [844, 390], SMALL = [568, 320];
 const camera = (size, more) => { const c = createCamera(more); c.resize(...size); return c; };
@@ -22,13 +27,31 @@ test('the size goes by the distance: full up to 350, then straight down to 0.75 
   for (const size of [DESKTOP, PHONE, SMALL]) for (const [d, wants] of [[100, 1], [350, 1], [750, 0.875], [1150, 0.75]]) assert.ok(Math.abs(settle(camera(size), apart(d)).zoom - wants) < 1e-6, `${size} ${d}`);
   assert.ok(Math.abs(settle(camera(PHONE, { far: 0.85 }), apart(1150)).zoom - 0.85) < 1e-6);
 });
-test('it eases, a new fight starts in place, and a jump changes nothing', () => {
+test('it eases, and a new fight starts in place', () => {
   const s = apart(200), c = camera(DESKTOP); c.tick(s); assert.equal(c.zoom, 1); assert.equal(c.x, 800);
   place(s, 400, 1000); let last = c.zoom;
   for (let i = 0; i < 40; i++) { c.tick(s); assert.ok(c.zoom < last && last - c.zoom < 0.02 && c.x < 800); last = c.zoom; }
   place(s, 700, 900); c.cut(); c.tick(s); assert.equal(c.zoom, 1); assert.equal(c.x, 800);
-  const before = c.view(); s.fighters[0].y = 180; c.tick(s); assert.deepEqual(c.view(), before);
-  assert.ok(at(c, 700, 385)[1] > 0, 'the highest head is in the picture');
+});
+test('in the jump of each of them the head stays under the bars, on every screen and at every size; the camera goes up with him and comes down with him', () => {
+  for (const id of ROSTER_ORDER) for (const { w, h } of VIEWPORTS) for (const far of [150, 700]) for (const calm of [false, true]) {
+    const s = place(newFight({ chars: [id, 'babbo'] }), 700, 700 + far), c = camera([w, h], { calm: () => calm }), [f] = s.fighters, bars = computeView(w, h), under = bars.offY + BARS_END * bars.scale, { apex, crown } = topsOf(getChar(id));
+    c.follow(s); const floor = at(c, 700)[1]; let last = floor, top = 0; tap(s, IN.UP);
+    do {
+      run(s, 1); c.follow(s); const now = at(c, 700)[1], name = `${id} ${w}x${h} ${far} ${calm} at ${f.y}`; top = Math.max(top, f.y);
+      assert.ok(at(c, f.x, f.y + crown)[1] >= under - 1e-6, `${name}: his head is at ${at(c, f.x, f.y + crown)[1]}, the bars end at ${under}`);
+      assert.ok(now >= floor - 1e-6 && now < h - 10 && Math.abs(now - last) < 0.02 * h, `${name}: the floor goes from ${last} to ${now}`); last = now;
+    } while (f.y > 0 || f.action === 'jumpsquat');
+    assert.equal(top, apex); assert.ok(Math.abs(last - floor) < 1e-6);
+  }
+});
+test('who fights in a corner stands clear of the controls, on either side and on every phone; without controls the ends of the stage are where they were', () => {
+  for (const v of VIEWPORTS) {
+    const covered = coveredBy(computeLayout(v)), c = createCamera(); c.resize(v.w, v.h, covered);
+    settle(c, place(newFight(), STAGE.WALL_L, STAGE.WALL_L + 120)); const { scale } = c.view();
+    assert.ok(at(c, STAGE.WALL_L)[0] >= covered.left + 49 * scale, `${v.w}: ${at(c, STAGE.WALL_L)[0]}, the ring ends at ${covered.left}`);
+    settle(c, place(newFight(), STAGE.WALL_R - 120, STAGE.WALL_R)); assert.ok(at(c, STAGE.WALL_R)[0] <= v.w - covered.right - 49 * scale, `${v.w}: ${at(c, STAGE.WALL_R)[0]}, the buttons begin at ${v.w - covered.right}`);
+  }
 });
 test('the frame rate does not matter, a new round starts in place, and it goes where the two are shown', () => {
   const s = apart(300), one = camera(DESKTOP), two = camera(DESKTOP); one.follow(s); two.follow(s); place(s, 300, 1300);
@@ -36,7 +59,7 @@ test('the frame rate does not matter, a new round starts in place, and it goes w
   const same = (a, b) => Object.keys(a).forEach((k) => assert.ok(Math.abs(a[k] - b[k]) < 1e-9, k));
   same(one.view(), two.view()); const held = one.view(); same(one.follow(s), held); // the match stands still, and so does it
   s.round += 1; place(s, 700, 900); one.follow(s); assert.deepEqual([one.zoom, one.x], [1, 800]);
-  s.round += 1; one.follow(s, [{ x: 900 }, { x: 1100 }]); assert.equal(one.x, 1000);
+  s.round += 1; one.follow(s, [{ x: 900, y: 0 }, { x: 1100, y: 0 }]); assert.equal(one.x, 1000);
 });
 test('the line of the floor stays where it is, and the camera stops at the ends of the stage', () => {
   for (const size of [DESKTOP, PHONE, SMALL]) {

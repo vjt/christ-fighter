@@ -230,12 +230,12 @@ export function createStage({ calm = () => false, plan = STABLE, camera }) {
   return {
     // paints everything that stands still, for this size of the screen
     resize(cssW, cssH, dpr, view) {
-      const now = `${cssW} ${cssH} ${dpr}`;
+      const sights = camera.sights(), now = JSON.stringify([cssW, cssH, dpr, sights]);
       if (key === now || !view.scale) return; // a rotation reports its new size three times
       key = now;
       const k = Math.min(SHARP, view.scale * dpr);
       all = range(view, cssW, cssH); still = view;
-      const seen = camera.sights().map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
+      const seen = sights.map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
       const top = Math.min(...seen.map((s) => s.t)), low = Math.max(...seen.map((s) => s.b)), most = Math.max(...seen.map((s) => Math.abs(s.at)));
       const [from, to] = [plan.openings[0][0], plan.openings.at(-1)[1]];
       for (const p of planes) {

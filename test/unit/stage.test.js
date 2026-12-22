@@ -4,6 +4,9 @@ import { createStage, STABLE } from '../../src/render/stage.js';
 import { computeView } from '../../src/render/view.js';
 import { STAGE } from '../../src/sim/constants.js';
 import { createCamera } from '../../src/render/camera.js';
+import { getChar } from '../../src/data/roster.js';
+import { computeLayout, coveredBy } from '../../src/input/touch-layout.js';
+import { topsOf } from '../../src/render/crown.js';
 import { newFight, place } from '../helpers/sim.js';
 
 // A canvas that paints nothing and says where on it each picture went: its corners, clockwise from the top left.
@@ -35,12 +38,12 @@ function covers([w, h], { stage, view, state, plan }, name) {
 }
 
 test('the stable fills every screen, from one wall to the other and at every size of the picture; it has a lantern in each opening, and the dark stays on the screen', () => {
-  for (const [w, h] of SCREENS) for (const calm of [false, true]) {
-    const camera = createCamera({ calm: () => calm }), stage = createStage({ camera }); camera.resize(w, h); stage.resize(w, h, 1, computeView(w, h));
+  for (const [w, h] of SCREENS) for (const calm of [false, true]) for (const thumbs of [false, true]) for (const high of [0, 1]) {
+    const camera = createCamera({ calm: () => calm }), stage = createStage({ camera }); camera.resize(w, h, thumbs ? coveredBy(computeLayout({ w, h })) : undefined); stage.resize(w, h, 1, computeView(w, h));
     let dark = null;
     for (const [a, b] of [[715, 885], [50, 1200], [400, 1550], [50, 220], [1380, 1550], [50, 700], [900, 1550]]) {
-      const state = place(newFight(), a, b); for (let i = 0; i < 200; i++) camera.tick(state);
-      const seen = covers([w, h], { stage, view: camera.view(), state, plan: STABLE }, `${w}x${h}${calm ? ' calm' : ''} at ${a} ${b}`);
+      const state = place(newFight({ chars: ['asinello', 'babbo'] }), a, b); state.fighters[0].y = high * topsOf(getChar('asinello')).apex; for (let i = 0; i < 200; i++) camera.tick(state); // who jumps highest
+      const seen = covers([w, h], { stage, view: camera.view(), state, plan: STABLE }, `${w}x${h}${calm ? ' calm' : ''}${thumbs ? ' with controls' : ''}${high ? ' in a jump' : ''} at ${a} ${b}`);
       assert.equal(seen.lights.length, 2); assert.equal(Math.round(seen.lamps[1].x - seen.lamps[0].x), 800);
       dark ??= seen.dark; seen.dark.flat().forEach((x, i) => assert.ok(Math.abs(x - dark.flat()[i]) < NEAR));
     }

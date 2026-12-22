@@ -14,7 +14,7 @@ import { withMotions } from './input/motions.js';
 import { createGestures } from './input/gesture.js';
 import { createGamepad } from './input/gamepad.js';
 import { attachTouch } from './input/touch.js';
-import { computeLayout } from './input/touch-layout.js';
+import { computeLayout, coveredBy } from './input/touch-layout.js';
 import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
@@ -68,7 +68,11 @@ const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail:
 const stats = createStats();
 const acc = createAccumulator();
 
-renderer.resize();
+function measure() {
+  layout = computeLayout({ w: window.innerWidth, h: window.innerHeight, insets: shell?.insets() });
+  renderer.resize(showTouch ? coveredBy(layout) : undefined);
+}
+measure();
 const pendingPresses = [];
 attachTouch(canvas, gestures, {
   onPause: () => onPause('user'),
@@ -166,14 +170,12 @@ function onResume(r) { game.dispatch({ type: 'resume', reason: r }); syncUi(); h
 shell = createShell({
   onPause, onResume,
   onResize() {
-    again();
-    renderer.resize();
-    layout = computeLayout({ w: window.innerWidth, h: window.innerHeight, insets: shell?.insets() });
+    again(); measure();
   },
   releaseAll: () => manager.releaseAll(),
   isCoarse: () => window.matchMedia('(pointer: coarse)').matches || !!flags.touch,
 });
-layout = computeLayout({ w: window.innerWidth, h: window.innerHeight, insets: shell.insets() });
+measure();
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, so Enter alone goes on.
 const buttons = () => [...ui.querySelectorAll('button')];

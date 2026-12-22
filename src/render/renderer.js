@@ -52,14 +52,14 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     under.width = Math.round(cssW * d); under.height = Math.round(cssH * d); under.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
     solid.resize(cssW, cssH, d);
   }
-  function resize() {
+  function resize(covered) { // `covered`: by the controls, on each side
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cssW = canvas.clientWidth; cssH = canvas.clientHeight;
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fit();
-    view = computeView(cssW, cssH); camera.resize(cssW, cssH);
+    view = computeView(cssW, cssH); camera.resize(cssW, cssH, covered);
     stage.resize(cssW, cssH, dpr, view);
   }
 

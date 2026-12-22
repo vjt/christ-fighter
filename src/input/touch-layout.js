@@ -52,6 +52,9 @@ export function computeLayout({ w, h, insets = NO }) {
   };
 }
 
+// How much of the screen the ring and the buttons cover, from each side of it.
+export const coveredBy = ({ w, R, stick, buttons: { light } }) => ({ left: stick.center.cx + R, right: w - (light.cx - light.r) });
+
 const inRect = (p, x, y) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
 const inDisc = (b, x, y, pad) => (x - b.cx) ** 2 + (y - b.cy) ** 2 <= (b.r + pad) ** 2;
 

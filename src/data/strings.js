@@ -82,7 +82,7 @@ export const T = {
     ['Parata', 'tieni indietro, lontano da chi attacca'],
     ['Pugni', 'J veloce, K forte (o Z e X)'],
     ['Calci', 'N veloce, M forte (o C e V)'],
-    ['Presa', 'J e N insieme: prende chi para. Per liberarti, lo stesso'],
+    ['Presa', 'J e N insieme: prende chi para. Lo stesso per liberarti'],
     ['Speciale', 'L, da solo o con una direzione'],
     // the same ones without L (input/motions.js). The third word: only for who has that option on
     ['Giù, avanti', 'pugno: come L da solo. Calcio: come L in su', 'arrows'],
@@ -111,7 +111,7 @@ export const T = {
     ['Parata', 'cerchio indietro, lontano da chi attacca'],
     ['Pugni', 'i due PUGNO in alto, VELOCE e FORTE'],
     ['Calci', 'i due CALCIO in basso, VELOCE e FORTE'],
-    ['Presa', 'il punto fra i due VELOCE: prende chi para. Per liberarti, lo stesso'],
+    ['Presa', 'tocca fra i due VELOCE, anche per liberarti'],
     ['Speciale', 'striscia il dito nella metà destra'],
     ['Combo', 'PUGNO VELOCE, FORTE, poi striscia avanti'],
     ['Super', 'SUPER: esce quando la barra blu è piena'],
