@@ -17,8 +17,8 @@ one() {
         /^===PNG .* END===$/   { if (on) close(cmd); on = 0; next }
         on { print | cmd }'
 }
-pids=() # the jobs side by side: it is the network that takes the time; one that is still running has no log yet
-for job in $(gh run view "$RUN" --json jobs -q '.jobs[] | select(.status == "completed" and (.name | test("^(browser|fonts)"))) | .databaseId'); do one "$job" & pids+=($!); done
+pids=() # the jobs side by side: it is the network that takes the time; one that is still running, or that was skipped, has no log
+for job in $(gh run view "$RUN" --json jobs -q '.jobs[] | select(.status == "completed" and .conclusion != "skipped" and (.name | test("^(browser|fonts)"))) | .databaseId'); do one "$job" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
 for f in "$OUT"/*.png; do
   [ -f "$f" ] || { echo "no screenshots in run $RUN" >&2; exit 1; }
