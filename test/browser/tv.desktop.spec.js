@@ -37,9 +37,9 @@ test('from the title to the fight and back with the pad alone, on a television',
   console.log('SMALLEST', JSON.stringify(least)); expect(errors).toEqual([]);
 });
 
-// On its own page, without a pad or a key: a full screen window cannot be made smaller, and the first INVIO asks for it.
+const NO_WHOLE = () => { Element.prototype.requestFullscreen = undefined; }; // a full screen window cannot be made smaller
 test('the pages are as large as the screen is: twice of 960x540 on a television, and on a phone as they were made', async ({ page }) => {
-  await boot(page, 'seed=3'); await page.waitForFunction(() => window.__sb.artReady); const root = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  await page.addInitScript(NO_WHOLE); await boot(page, 'seed=3'); await page.waitForFunction(() => window.__sb.artReady); const root = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   const boxes = () => page.evaluate(() => [...document.querySelectorAll('#ui .panel *')].filter((e) => e.offsetParent !== null && !e.closest('canvas')).map((e) => { const r = e.getBoundingClientRect(); return [e.className || e.tagName, r.x, r.y, r.width, r.height]; }));
   for (const at of ['title', 'select', 'opponent']) {
     await page.setViewportSize({ width: 960, height: 540 }); await page.waitForTimeout(300); const small = await boxes(); expect(await root()).toBe(16); await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(300); const large = await boxes(); expect(await root()).toBe(32);
@@ -48,10 +48,10 @@ test('the pages are as large as the screen is: twice of 960x540 on a television,
   }
   for (const { w, h } of VIEWPORTS.filter(({ h: tall }) => tall <= 540)) { await page.setViewportSize({ width: w, height: h }); expect(await root(), `${w}x${h}`).toBe(16); }
 });
-for (const [w, h] of [[844, 390], [1440, 900], [1920, 1080]]) test(`the light and what is chosen, ${w}x${h}`, async ({ page }) => {
-  await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); await page.setViewportSize({ width: w, height: h }); await boot(page, 'seed=3'); await page.waitForFunction(() => window.__sb.artReady);
-  const light = async (name, where) => { await expect(where).toBeFocused(); await page.waitForTimeout(300); expect(await yellow(page), name).toEqual(['the light outlineColor']); await shot(page, `light-${name}-${w}`); }, key = (k) => page.keyboard.press(k);
-  await key('Enter'); await light('sfida', page.locator('[data-main]')); await key('ArrowUp'); await key('ArrowUp'); await light('card', page.getByRole('button', { name: 'MOSSE', exact: true })); await key('ArrowUp'); await light('chosen', page.locator('.tile[aria-pressed="true"]'));
-  await page.locator('[data-main]').focus(); await key('ArrowUp'); await page.getByRole('button', { name: 'PARROCO' }).focus(); await light('level', page.getByRole('button', { name: 'PARROCO' }));
-  await page.locator('[data-main]').focus(); await key('Enter'); await light('opponent', page.locator('[data-main]')); await page.locator('.tile').first().focus(); await key('Enter'); await page.locator('.tile[aria-pressed="true"]').focus(); await light('double', page.locator('.tile[aria-pressed="true"]')); // the same saint, in his other colours
+for (const [w, h] of [[844, 390], [1280, 720], [1440, 900], [1920, 1080]]) test(`the light and what is chosen, ${w}x${h}`, async ({ page }) => {
+  await page.addInitScript(NO_WHOLE); await page.setViewportSize({ width: w, height: h }); await boot(page, 'seed=3'); await page.waitForFunction(() => window.__sb.artReady);
+  const light = async (name, where) => { await where.focus(); await expect(where).toBeFocused(); await page.waitForTimeout(300); expect(await yellow(page), name).toEqual(['the light outlineColor']); await shot(page, `light-${name}-${w}`); }, key = (k) => page.keyboard.press(k);
+  const main = page.locator('[data-main]'), chosen = page.locator('.tile[aria-pressed="true"]');
+  await key('Enter'); await light('card', page.getByRole('button', { name: 'MOSSE', exact: true })); await light('chosen', chosen); await light('level', page.getByRole('button', { name: 'PARROCO' })); await light('sfida', main);
+  await key('Enter'); await light('opponent', main); await page.locator('.tile').first().focus(); await key('Enter'); await light('double', chosen); // the same saint, in his other colours
 });

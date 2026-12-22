@@ -11,7 +11,7 @@ test('isPortraitPhone', () => {
 });
 
 test('the poster is in the page itself, with its words, and the picture that the style asks for is asked for at once', () => {
-  const html = fs.readFileSync('index.html', 'utf8'), poster = html.match(/<div id="rotate">([\s\S]*?)<\/div>/)[1], says = (tag) => poster.match(new RegExp(`<${tag}>(.*)</${tag}>`))[1].replace('<br>', ' ');
+  const html = fs.readFileSync('index.html', 'utf8'), poster = html.match(/<div id="rotate">([\s\S]*?)<\/div>/)[1], says = (tag) => poster.match(new RegExp(`<${tag}>(.*)</${tag}>`))[1].replace(/<br>/g, ' ').replace(/<.*?>/g, '');
   assert.equal(says('h1'), T.title); assert.equal(says('p'), 'GIRA IL TELEFONO PORCO DIO!'); assert.match(says('small'), /blocco della rotazione/);
   const [, soon, when] = html.match(/<link rel="preload" as="image" href="([^"]+)" media="([^"]+)">/), css = fs.readFileSync('css/style.css', 'utf8');
   assert.ok(css.includes(`url("../${soon}")`)); assert.ok(css.includes(`@media ${when} { #rotate`), 'by the same phones'); assert.ok(html.indexOf('id="rotate"') < html.indexOf('src/main.js'));

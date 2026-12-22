@@ -37,7 +37,7 @@ html, body {
   touch-action: manipulation;
 }
 /* The poster of a phone held upright. Until main.js is here the screen says whether it is, then shell.js does, in data-up.
-   The words go by the screen, at its two ends: the two who fight are in the middle of the picture, from 28 to 62 hundredths of it. */
+   The words go by the screen, at its two ends. Of the picture a shorter screen loses more of the ground than of the sky, where the title is. */
 #rotate {
   position: fixed;
   inset: 0;
@@ -46,20 +46,21 @@ html, body {
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: max(16px, 4px + env(safe-area-inset-top, 0px)) 16px max(16px, 8px + env(safe-area-inset-bottom, 0px));
   background:
-    linear-gradient(rgba(11, 16, 38, 0.8), transparent 30%),
-    linear-gradient(to top, rgba(11, 16, 38, 0.95) 8%, transparent 38%),
-    url("../assets/poster.jpg") 50% 35% / cover no-repeat #0b1026;
-  color: #f2e6c0;
+    linear-gradient(rgba(11, 16, 38, 0.6), transparent 22%),
+    linear-gradient(to top, rgba(8, 9, 20, 0.92) 6%, transparent 32%),
+    url("../assets/poster.webp") 50% 25% / cover no-repeat #0b1026;
+  color: #fff;
   text-align: center;
-  text-wrap: balance; /* no word alone on the last line */
 }
 @media (orientation: portrait) and (pointer: coarse) { #rotate:not([data-up]) { display: flex; } }
 #rotate[data-up="yes"] { display: flex; }
-#rotate h1 { margin: 0 0 auto; font-weight: 900; font-size: min(17vw, 8.6vh); line-height: 1; letter-spacing: 0.02em; paint-order: stroke; -webkit-text-stroke: 0.16em #000; }
-#rotate p { margin: 0 0 10px; font-weight: 900; font-size: min(9.4vw, 6vh); line-height: 1.1; paint-order: stroke; -webkit-text-stroke: 0.14em #000; }
-#rotate small { font-size: max(14px, 2.4vmin); }
+#rotate h1, #rotate p { margin: 0; font-weight: 900; line-height: 1; paint-order: stroke; }
+#rotate h1 { margin-bottom: auto; color: #f2e6c0; font-size: min(17vw, 8.6vh); letter-spacing: 0.02em; -webkit-text-stroke: 0.14em #6b0f16; }
+#rotate p { font-size: min(8.6vw, 5vh); -webkit-text-stroke: 0.16em #000; }
+#rotate b { display: block; margin: 0.06em 0 0.24em; color: #ffd54a; font-size: 1.35em; }
+#rotate small { font-size: max(14px, 2.4vmin); text-shadow: 0 0 4px #000, 0 0 4px #000; text-wrap: balance; /* no word alone on the last line */ }
 #safe-probe {
   position: fixed;
   visibility: hidden;

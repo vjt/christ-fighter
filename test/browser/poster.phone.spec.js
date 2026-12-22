@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { shot } from './helpers.js';
 
 // What a phone held upright shows first. The game is kept away for the whole of this: the poster is all in the page and in its style.
-const FACES = [0.28, 0.62], AT = 0.35; // in parts of the height of the picture: the two who fight, and what `background-position` of the style is
+const PICTURE = [864, 1936], FACES = 0.34, BELTS = 0.57, AT = 0.25; // in parts of its height: from where there are the two faces, from where the two belts; and what `background-position` of the style is
 const SCREENS = [['390x844', 390, 844, 0, 0], ['390x844-notch', 390, 844, 47, 34], ['360x640', 360, 640, 0, 0], ['360x640-notch', 360, 640, 32, 24], ['430x932', 430, 932, 0, 0], ['430x932-notch', 430, 932, 59, 34], ['320x568', 320, 568, 0, 0], ['768x1024', 768, 1024, 24, 20]];
-test('the poster, before any of the game: its words in the screen, none on the two who fight, and the picture is here', async ({ page }) => {
+test('the poster, before any of the game: its words in the screen, none on the two faces, and the picture is here', async ({ page }) => {
   await page.route('**/src/main.js', () => { /* it never comes */ });
   const cdp = await page.context().newCDPSession(page);
   for (const [name, w, h, top, bottom] of SCREENS) {
@@ -15,7 +15,7 @@ test('the poster, before any of the game: its words in the screen, none on the t
       const box = (s) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(`#rotate ${s}`)); const all = [...r.getClientRects()]; return { left: Math.min(...all.map((x) => x.left)), right: Math.max(...all.map((x) => x.right)), top: Math.min(...all.map((x) => x.top)), bottom: Math.max(...all.map((x) => x.bottom)) }; };
       return { title: box('h1'), words: box('p'), small: box('small'), asked: performance.getEntriesByType('resource').filter((r) => /poster/.test(r.name)).length };
     });
-    const k = Math.max(w / 1080, h / 2340), off = (h - 2340 * k) * AT, [from, to] = FACES.map((f) => off + f * 2340 * k); console.log('POSTER', name, JSON.stringify({ ...seen, faces: [from, to].map(Math.round) })); await shot(page, `poster-${name}`);
+    const k = Math.max(w / PICTURE[0], h / PICTURE[1]), tall = PICTURE[1] * k, [from, to] = [FACES, BELTS].map((f) => (h - tall) * AT + f * tall); console.log('POSTER', name, JSON.stringify({ ...seen, free: [from, to].map(Math.round) })); await shot(page, `poster-${name}`);
     for (const b of [seen.title, seen.words, seen.small]) { expect(b.left, name).toBeGreaterThanOrEqual(8); expect(b.right, name).toBeLessThanOrEqual(w - 8); expect(b.top, name).toBeGreaterThanOrEqual(top); expect(b.bottom, name).toBeLessThanOrEqual(h - bottom); }
     expect(seen.title.bottom, `${name}: the title is over them`).toBeLessThanOrEqual(from); expect(seen.words.top, `${name}: the words are under them`).toBeGreaterThanOrEqual(to); expect(seen.asked, 'once').toBe(1);
   }
