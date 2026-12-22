@@ -1,0 +1,37 @@
+# The measures of tools/perf/measure.mjs, each part on a machine of its own: what is downloaded, the main thread at the start, a frame of a fight, what goes on when nothing moves.
+# They print and assert nothing: `PERF <name> <json>` in the log, and the same in the artifact. A machine of GitHub has no graphics chip: what only a phone can say is not here.
+#   gh workflow run perf.yml --ref <branch>
+name: perf
+on:
+  workflow_dispatch:
+    inputs:
+      parts: { description: 'which parts, as a JSON list', default: '["net","start","frame2d","frame3d","still"]' }
+  push:
+    branches: [perf]
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts || '["net","start","frame2d","frame3d","still"]') }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host --init
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw
+          npm install --no-audit --no-fund @playwright/test@1.66.0
+          ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - run: grep -m1 'model name' /proc/cpuinfo; nproc; openssl version
+      - run: node tools/perf/measure.mjs ${{ matrix.part }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-${{ matrix.part }}
+          path: test-results/perf/
