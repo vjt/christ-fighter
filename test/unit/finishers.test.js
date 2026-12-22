@@ -39,9 +39,9 @@ function frame(door, motion, s) {
     sheet, other: drawn.length - sheet.length, texts: front.all('fillText').map(([text]) => text), asked: back.said.length + front.said.length, said: front.said };
 }
 // The last blow of a match and its finisher, a frame a tick. `hits`: the beats that are tapped, the others pass; `skips`: he sees nothing of the last picture, only what is left of it;
-// `comes`: the tick of the finisher at which the files of the scenes come; `door`: one that has seen other matches.
-async function play(chars, { hits = 3, calm = false, load = sceneFile, skips = false, more = 30, comes = null, door = null } = {}) {
-  const s = place(newFight({ chars }), 620, 710); s.wins = [1, 0]; s.fighters[1].hp = 5; if (s.fighters[1].carisma) s.fighters[1].carisma.used = true;
+// `comes`: the tick of the finisher at which the files of the scenes come; `door`: one that has seen other matches; `second`: it is the second of the two who wins, from the right.
+async function play(chars, { hits = 3, calm = false, load = sceneFile, skips = false, more = 30, comes = null, door = null, second = false } = {}) {
+  const s = place(newFight({ chars }), 620, 710), w = second ? 1 : 0, l = s.fighters[1 - w]; s.wins[w] = 1; l.hp = 5; if (l.carisma) l.carisma.used = true;
   const coming = [], sent = [], late = (name) => new Promise((done) => { sent.push(() => done(load(name))); }), motion = createMotion(), bled = [], seen = [], hud = new Set();
   door ??= createFinishers({ calm: () => calm, load: (name) => { coming.push((comes === null ? load : late)(name)); return coming.at(-1); } });
   const here = async () => { await Promise.allSettled(coming); await null; await null; };
@@ -50,14 +50,14 @@ async function play(chars, { hits = 3, calm = false, load = sceneFile, skips = f
   if (load !== never && comes === null) await here();
   for (let i = 0; i < 1500 && !(s.phase === 'matchEnd' && s.phaseTicks >= more); i++) {
     const due = s.phase === 'finish' && s.finish.beat < hits && s.phaseTicks === RULES.FINISH_BEATS[s.finish.beat] - 1;
-    tap(s, due || s.phase === 'fight' ? IN.HEAVY : 0);
+    const key = due || s.phase === 'fight' ? IN.HEAVY : 0; tap(s, second ? 0 : key, second ? key : 0);
     for (const e of s.events) door.note(e, s, effects);
     if (!s.finish) continue;
     if (s.phase === 'finish' && s.phaseTicks === comes) { for (const send of sent) send(); await here(); }
     if (!skips || s.phase !== 'fatality') seen.push(frame(door, motion, s));
     const words = paper(); drawHud(words.ctx, VIEW, s, createComboTracker(), Infinity); for (const [text] of words.all('fillText')) hud.add(text);
   }
-  assert.equal(s.phase, 'matchEnd'); assert.equal(!!s.result.fatality, hits === 3);
+  assert.equal(s.phase, 'matchEnd'); assert.equal(!!s.result.fatality, hits === 3); assert.equal(s.result.winner, w);
   return { s, seen, bled, hud, door, last: frame(door, motion, s), at: (phase, p) => seen.find((f) => f.phase === phase && f.p === p), from: (phase, p) => seen.filter((f) => f.phase === phase && f.p >= p) };
 }
 const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374; // where each thing begins in its sheet
@@ -194,6 +194,19 @@ test('Fuga in Egitto: who skips the last picture finds the same end; a beat that
     assert.ok(left.every((f) => f.who[1].x === l.x && f.who[1].y === 0 && f.who[1].action === 'ko' && !f.who[1].hidden && f.who[0].x === home && f.who[0].action === 'idle'), 'he is on the floor where the game has him, and the other stands where he kicked from');
     assert.ok(left.every((f) => f.asked === 0), 'and the sign has gone back into the floor');
   }
+});
+
+test('from the right it is the same, the other way round', async () => {
+  const tapped = RULES.FINISH_BEATS;
+  const parcel = await play(['gesu', 'babbo'], { second: true }), [gesu, babbo] = parcel.s.fighters; assert.ok(babbo.x > gesu.x);
+  assert.ok(parcel.at('finish', tapped[0] + 7).who[0].hidden && has(parcel.last, PARCEL) && has(parcel.last, TAG));
+  const goes = parcel.from('fatality', 44).map((f) => f.who[1].x); assert.ok(goes.every((x, i) => i === 0 || x > goes[i - 1]) && parcel.at('fatality', 60).who[1].facing === 1, 'the courier goes out to the right');
+  const flight = await play(['babbo', 'asinello'], { second: true }), [l, w] = flight.s.fighters, home = l.x + 110;
+  assert.equal(flight.at('finish', 45).who[1].x, home); assert.equal(flight.at('finish', 45).who[1].facing, -1);
+  const runs = flight.from('fatality', 0).slice(0, 40).map((f) => f.who[1].x); assert.ok(runs.every((x, i) => i === 0 || x <= runs[i - 1]) && runs[39] < home - 700, 'off to the left');
+  const back = flight.from('fatality', 78)[0].who[1]; assert.ok(back.x > EDGE[1] && back.facing === -1 && back.action === 'walkF', 'and back from the right');
+  assert.deepEqual([flight.last.who[1].action, flight.last.who[1].x < EDGE[1] && flight.last.who[1].x > EDGE[0], has(flight.last, FEZ), flight.last.who[0].hidden], ['idle', true, true, true]);
+  assert.ok(w.x > l.x);
 });
 
 // The real page. The other tests of this file have their own canvas and pictures: these come last, with those of the page.
