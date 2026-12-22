@@ -231,7 +231,7 @@ export function cpuInput(state, idx) {
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));
     let r = randInt(state, 100);
-    const near = T.close && plan.close && dist < plan.close[0] ? plan.close[1] : plan.near;
+    const near = T.close && plan.close && dist - (getChar(f.charId).stats.w + getChar(o.charId).stats.w) / 2 < plan.close[0] ? plan.close[1] : plan.near;
     return press(state, f, near.find(([, share]) => (r -= share) < 0)[0]);
   }
   ai.hold = easy ? 0 : back;
