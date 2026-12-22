@@ -1,17 +1,17 @@
 import { getChar, ROSTER } from '../data/roster.js';
-import { IN, RULES } from '../sim/constants.js';
+import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
-import { getMove, hasLiveProjectile, isOutOfReach } from '../sim/moves.js';
+import { getMove, hasLiveProjectile, isFallen, isOutOfReach } from '../sim/moves.js';
 import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
 
-// The parameters of each level.
+// The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, room: 120 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, room: 45 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, room: 20 },
 };
 
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
@@ -83,6 +83,22 @@ const THROW = IN.LIGHT | IN.LOW_LIGHT;
 const guards = (state, o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : isActionable(o) && (o.held & backBit(state, o)) !== 0);
 const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
+// Until when he gives room: from the end of a string of his, from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
+const BEATEN = new Set(['held', 'hitstun', 'knockdown', 'down', 'getup']);
+function roomOf(state, f, o, ai, level) {
+  if (state.config.cpu[o.idx]) return false;
+  const busy = f.action === 'attack' || BEATEN.has(f.action), over = ai.busy && !busy; ai.busy = busy;
+  if (over || isFallen(o)) ai.room = state.tick + level.room;
+  if (over) ai.until = state.tick; // a reason to decide now
+  return state.tick < ai.room;
+}
+// How far from `o` nothing of his that is on the ground gets to `f`.
+function reachOf(o, f) {
+  const { moves, commands: { stand } } = getChar(o.charId);
+  return Math.max(...Object.values(stand).map((id) => moves[id].hitbox).filter(Boolean).map(({ x, w }) => x + w / 2)) + getChar(f.charId).stats.w / 2;
+}
+const atWall = (f) => (f.facing === 1 ? f.x <= STAGE.WALL_L : f.x >= STAGE.WALL_R); // the one behind him
+
 // Pure function of the state; the dice come from the generator inside it, so call it
 // exactly once per tick. It decides every thinkEvery ticks and holds the choice between;
 // a block is the exception: it reacts to an attack as it begins, after a reaction delay.
@@ -99,7 +115,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, caught: false, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = opponentOf(state, f);
   const dist = Math.abs(o.x - f.x);
@@ -115,8 +131,8 @@ export function cpuInput(state, idx) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
-      ai.seen = th.key;
-      if (chance(state, level.blockPct)) {
+      ai.seen = th.key; ai.caught = !chance(state, level.blockPct);
+      if (!ai.caught) {
         const from = state.tick + Math.floor(level.thinkEvery / 4);
         if (th.proj && plan.vsProjectile) ai.answerAt = from;
         else {
@@ -140,7 +156,9 @@ export function cpuInput(state, idx) {
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
 
-  if (state.tick < ai.until) return ai.hold;
+  const gives = roomOf(state, f, o, ai, level), back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
+
+  if (state.tick < ai.until) return goes(ai.hold);
   ai.until = state.tick + level.thinkEvery;
   ai.hold = 0;
   const fwd = forwardBit(f);
@@ -150,12 +168,16 @@ export function cpuInput(state, idx) {
     return press(state, f, plan.antiAir);
   }
   // 3. a full FEDE bar in range
-  if (f.meter >= RULES.METER_MAX && dist < 200 && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
+  if (!gives && f.meter >= RULES.METER_MAX && dist < 200 && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
   // 4. our attack connected: the next press of the route
   if (landed && chance(state, level.chainPct)) {
     return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
   }
   if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  // he gives room: he goes to and fro just out of the reach of the other, and strikes nobody. With the wall behind him there is none to give
+  if (gives && !atWall(f)) {
+    return goes(dist > reachOf(o, f) + getChar(f.charId).stats.walkF * level.thinkEvery && !trapAhead(state, f) ? fwd : back);
+  }
   // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it
   if (dist > plan.melee) {
     const trap = trapAhead(state, f);
@@ -178,6 +200,6 @@ export function cpuInput(state, idx) {
     let r = randInt(state, 100);
     return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
   }
-  ai.hold = backBit(state, f);
-  return ai.hold;
+  ai.hold = back;
+  return back;
 }

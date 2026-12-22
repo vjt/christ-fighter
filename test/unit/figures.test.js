@@ -13,7 +13,7 @@ function paper() {
   const calls = [], grad = { addColorStop() {} };
   return { calls, ctx: new Proxy({}, { get: (t, k) => t[k] ?? ((...a) => { calls.push([k, ...a]); return k.startsWith('create') ? grad : undefined; }), set: (t, k, v) => { t[k] = v; return true; } }) };
 }
-const shown = (s, who = s.fighters) => { const motion = createMotion(); return castOf(s, who, who.map((f) => motion.pose(s, f, getChar(f.charId))), { armored: (i) => i === 1 }); };
+const shown = (s, who = s.fighters) => { const motion = createMotion(); return castOf(s, who, who.map((f) => motion.pose(s, f, getChar(f.charId))), { flash: (f, i) => (i === 1 ? getChar(f.charId).skin.fx : null) }); };
 
 test('the cast says who is drawn, how large, and which way his body is turned', () => {
   const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), [a, b] = shown(s);
@@ -24,7 +24,7 @@ test('the cast says who is drawn, how large, and which way his body is turned', 
 });
 test('what is to be seen of each: the colour of a hit, a halo, a tool, a parcel', () => {
   const s = place(newFight({ chars: ['gesu', 'giuseppe'] }), 300, 420), [g, j] = s.fighters, seen = () => { const [a, b] = shown(s); return { a, b }; }, fx = (id) => getChar(id).skin.fx;
-  Object.assign(g, { action: 'hitstun', actionTick: 3 }); assert.equal(seen().a.flash, fx('giuseppe'), 'in the colour of the other'); g.actionTick = 4; assert.equal(seen().a.flash, null);
+  assert.deepEqual([seen().a.flash, seen().b.flash], [null, fx('giuseppe')], 'as who is asked says'); assert.equal(castOf(s, [j], [seen().b.pose])[0].flash, null, 'and none, with nobody to ask');
   g.carisma = { used: false }; assert.equal(seen().a.halo, true, 'the Resurrezione is still to be spent'); g.carisma.used = true; assert.equal(seen().a.halo, false);
   assert.equal(castOf(s, [{ ...j, charId: 'madonna' }], [shown(s)[1].pose])[0].halo, true, 'she always has it');
   const tools = Object.fromEntries(Object.keys(getChar('giuseppe').moves).map((id) => { Object.assign(j, { action: 'attack', moveId: id, actionTick: 5 }); return [id, seen().b.tool]; }));

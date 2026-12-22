@@ -4,6 +4,7 @@ import { cpuInput } from '../../src/ai/cpu.js';
 import { getChar } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { createEffects } from '../../src/render/effects.js';
+import { createImpact } from '../../src/render/impact.js';
 import { inHands } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
 import { isOver } from '../../src/render/props.js';
@@ -76,15 +77,15 @@ test('at the wall he is not held behind it; a blow that is no grab holds nobody'
   tap(t, IN.HEAVY); while (!t.hitstop) run(t, 1);
   assert.deepEqual(inHands(t, t.fighters), t.fighters);
 });
-test('the hoof shakes the screen when it lands, not for who asked for less motion', () => {
+test('the hoof shakes the stage up and down when it lands, not for who asked for less motion', () => {
   for (const calm of [false, true]) {
-    const fx = createEffects({ calm: () => calm }), s = facing(['bue', 'babbo'], 200, 800);
+    const fx = createEffects({ calm: () => calm }), im = createImpact({ calm: () => calm }), s = facing(['bue', 'babbo'], 200, 800);
     fx.watch(s); tap(s, IN.SPECIAL | IN.SW_UP); fx.watch(s);
     let first = null, dust = 0;
     for (let i = 0; i < 40; i++) {
-      run(s, 1); fx.watch(s);
-      const { dx, dy } = fx.shake(s.tick);
-      if (first === null && Math.abs(dx) + Math.abs(dy) > 0.5) first = s.fighters[0].actionTick;
+      run(s, 1); fx.watch(s); for (const e of s.events) im.note(e, s);
+      const { dx, dy } = im.shake(s);
+      if (first === null && Math.abs(dy) > 0.5) { first = s.fighters[0].actionTick; assert.equal(dx, 0); }
       dust = Math.max(dust, fx.count('dust'));
     }
     assert.equal(first === null, calm, `${first}`); assert.ok(calm || first - c.moves.zoccolata.startup <= 1, `${first}`); assert.equal(dust, 2);

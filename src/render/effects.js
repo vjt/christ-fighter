@@ -11,7 +11,6 @@ const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, 
 const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a';
 const DASH_DUST_EVERY = 4; // ticks
 const VENOM = '#b06cf0', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
-const STOMP = 4; // units the screen shakes for a hoof on the floor
 const SNOUT = 34; // units from between the eyes to where a bray is seen first
 
 // Always the same number for the same i, 0..1: the shape of a spark needs no dice.
@@ -39,12 +38,11 @@ function cuts(ev, state) {
 }
 const KO = { count: 16, force: 14 }; // the last blow adds these to its own
 
-// Cosmetic only: sparks, blood, floating numbers, dust and the shake of the screen. Lives in the renderer; the
+// Cosmetic only: sparks, blood, floating numbers and dust. Lives in the renderer; the
 // simulation never reads it. Ages are counted in match ticks, so the frame rate does not matter.
-// `calm` says whether the player asked for less motion: then the screen never shakes, and no blood flies.
+// `calm` says whether the player asked for less motion: then no blood flies.
 export function createEffects({ calm = () => false, longDrops = false } = {}) { // `longDrops`: which drops of blood, see blood.js
   let list = [];
-  let shakes = [];
   let seen = null;
   const prev = [{}, {}], blood = createBlood({ calm, longDrops }), struck = [null, null]; // `struck`: where each took the last hit, and from which side
 
@@ -62,11 +60,8 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const dir = Math.sign(def.x - att.x) || att.facing;
       list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color },
         { kind: 'text', born, x: ev.x, y: ev.y, color, text: ev.blocked ? T.blocked : `-${ev.damage}` });
-      if (ev.armored) list.push({ kind: 'armor', born, idx: def.idx, ticks: force });
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
-      // grows with the square of the force: a jab is under a unit, a super shakes the stable
-      if (!ev.blocked) shakes.push({ born, amp: (force * force) / 28, ticks: 8 + force });
     } else if (ev.type === 'letGo') { // they push each other away
       const [a, b] = state.fighters; list.push({ kind: 'block', born, x: (a.x + b.x) / 2, y: 130, dir: a.facing, force: 7, color: BLOCK_COLOR });
     } else if (ev.type === 'ko' && struck[ev.loser]) {
@@ -85,7 +80,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
 
   // Dust comes from what the bodies do, not from events: a landing, a fall, a dash.
   function watch(state) {
-    if (seen !== state) { seen = state; list = []; shakes = []; blood.clear(); prev[0] = {}; prev[1] = {}; struck.fill(null); }
+    if (seen !== state) { seen = state; list = []; blood.clear(); prev[0] = {}; prev[1] = {}; struck.fill(null); }
     for (const f of state.fighters) {
       const p = prev[f.idx], c = getChar(f.charId), weight = c.skin.bulk || 1;
       if (p.y > 0 && f.y === 0) {
@@ -100,7 +95,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const stomps = !!(m && m.projectile && m.projectile.y === 0) && f.actionTick >= m.startup;
       if (stomps && !p.stomps) {
         const x = f.x + f.facing * 40;
-        puff(state, x, -1, weight); puff(state, x, 1, weight); shakes.push({ born: state.tick, amp: STOMP, ticks: 14 });
+        puff(state, x, -1, weight); puff(state, x, 1, weight);
       }
       // a bray opens from his mouth to the far side of its hitbox
       const cries = !!(m && m.erase) && f.actionTick >= m.startup && f.actionTick < m.startup + m.active;
@@ -113,23 +108,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       if (sick > 0 && sick !== p.sick) list.push({ kind: 'venom', born: state.tick, x: f.x + 50 * (noise(state.tick) - 0.5), y: f.y + 90 + 80 * noise(state.tick * 1.3), color: VENOM });
       prev[f.idx] = { y: f.y, n, cries, stomps, sick };
     }
-    const alive = (p) => age(p, state.tick) >= -(p.wait || 0) && age(p, state.tick) < (p.ticks || LIFE[p.kind]);
-    list = list.filter(alive);
-    shakes = shakes.filter(alive); blood.tidy(state.tick);
-  }
-
-  // Whether a fighter has just taken a hit without flinching: as long as the game stands still for it.
-  const armored = (idx, tick) => list.some((p) => p.kind === 'armor' && p.idx === idx && age(p, tick) < p.ticks);
-
-  // Offset of the scene in view units: the strongest shake that is running.
-  function shake(tick) {
-    let best = { dx: 0, dy: 0 }, top = 0;
-    if (calm()) return best;
-    for (const s of shakes) {
-      const t = age(s, tick), left = 1 - t / s.ticks, a = s.amp * left * left;
-      if (a > top) { top = a; best = { dx: a * Math.cos(2.2 * t), dy: 0.5 * a * Math.sin(3.1 * t) }; }
-    }
-    return best;
+    list = list.filter((p) => age(p, state.tick) >= -(p.wait || 0) && age(p, state.tick) < LIFE[p.kind]); blood.tidy(state.tick);
   }
 
   // Flying splinters of light: long, pointed at both ends, thickest near the head.
@@ -240,7 +219,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
   }
 
   return {
-    add, watch, shake, armored, glint, bleed,
+    add, watch, glint, bleed,
     drawFloor(ctx, view, tick) { blood.drawFloor(ctx, view, tick); draw(ctx, view, tick, ['dust']); },
     drawHits(ctx, view, tick) { draw(ctx, view, tick, ['venom', 'bray', 'spark', 'block', 'breaker']); blood.drawAir(ctx, view, tick); draw(ctx, view, tick, ['text']); },
     count: (kind) => (kind === 'blood' ? blood.count : list.filter((p) => p.kind === kind).length),
