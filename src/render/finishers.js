@@ -5,6 +5,7 @@ import { createScene as fugaEgitto } from './fuga-egitto.js';
 import { createScene as paccoRegalo } from './pacco-regalo.js';
 import { createScene as regolaArte } from './regola-arte.js';
 import { createScene as seminatore } from './seminatore.js';
+import { createScene as ultimaCena } from './ultima-cena.js';
 
 // The finishers that are a scene: a box that comes down, a road sign, a table. Each is a file of its own, named as its finisher, with one sheet of
 // pictures (assets/finishers/). The files come with the look; the pictures are asked for at the first tick of a match, for the two who are in it: nobody
@@ -19,7 +20,7 @@ import { createScene as seminatore } from './seminatore.js';
 //   tap(state, beat, things)                   if it has one: at a good tap, for what the things of a fight make (fight.js: a little blood)
 // `play`, the clock of a finisher, in ticks: `t[i]` since the good tap of each beat, less than zero if it has not come; `last`: of the last picture, or -1;
 // `missed`: since a beat was missed, or -1. They go on when the match is over: a scene goes on to its end, and stays there.
-const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte };
+const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena };
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
 
 export function createFinishers({ calm = () => false } = {}) {

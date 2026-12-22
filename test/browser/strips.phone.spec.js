@@ -35,6 +35,7 @@ const SCENES = {
   'finisher-bue': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE }, 'finisher-bue-miss': { ...FINISHER, who: ['bue', 'babbo'], taps: 2, plan: MISSED },
   'finisher-madonna': { ...FINISHER, who: ['madonna', 'babbo'], taps: true, plan: WHOLE }, 'finisher-madonna-miss': { ...FINISHER, who: ['madonna', 'babbo'], taps: 2, plan: MISSED },
   'finisher-giuseppe': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: true, plan: WHOLE }, 'finisher-giuseppe-miss': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: 2, plan: MISSED },
+  'finisher-gesu': { ...FINISHER, who: ['gesu', 'babbo'], taps: true, plan: WHOLE }, 'finisher-gesu-miss': { ...FINISHER, who: ['gesu', 'babbo'], taps: 2, plan: MISSED },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 

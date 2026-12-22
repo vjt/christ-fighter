@@ -60,7 +60,7 @@ async function play(chars, { hits = 3, calm = false, skips = false, more = 30, c
   assert.equal(s.phase, 'matchEnd'); assert.equal(!!s.result.fatality, hits === 3); assert.equal(s.result.winner, w);
   return { s, seen, bled, hud, door, last: frame(door, motion, s), at: (phase, p) => seen.find((f) => f.phase === phase && f.p === p), from: (phase, p) => seen.filter((f) => f.phase === phase && f.p >= p) };
 }
-const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374, CABBAGE = 0, BELL = 117, FAR = 0, NEAR = 302, SHEPHERD = 604, WARDROBE = 0, OPEN = 182, DOOR = 364, SCREW = 585, CURLS = [435, 485, 535]; // where each thing begins in its sheet
+const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374, CABBAGE = 0, BELL = 117, FAR = 0, NEAR = 302, SHEPHERD = 604, WARDROBE = 0, OPEN = 182, DOOR = 364, SCREW = 585, CURLS = [435, 485, 535], TABLE = 0, BILL = 377; // where each thing begins in its sheet
 const has = (f, sx) => f.sheet.some((pic) => pic.sx === sx), of = (f, sx) => f.sheet.find((pic) => pic.sx === sx);
 
 test('the pictures of the scenes of the two of a match are asked for at its first tick, once; each sheet is there, and small', async () => {
@@ -70,8 +70,8 @@ test('the pictures of the scenes of the two of a match are asked for at its firs
   door.behind(ctx(), VIEW, a); door.behind(ctx(), VIEW, a); door.cast(a, a.fighters);
   assert.deepEqual(asked(), ['assets/finishers/pacco-regalo.webp', 'assets/finishers/fuga-egitto.webp'], 'through urlOf');
   door.behind(ctx(), VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked().length, 2, 'another match of the same two');
-  door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.equal(asked().length, 2, 'In Croce is not one of these');
-  for (const first of ['bue', 'madonna', 'giuseppe']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
+  door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.deepEqual(asked().slice(2), ['assets/finishers/ultima-cena.webp'], 'what Gesù does to him; In Croce is not one of these');
+  for (const first of ['bue', 'madonna', 'giuseppe', 'gesu']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
   for (const file of asked()) { const { size } = fs.statSync(file); assert.ok(size > 5000 && size < 60000, `${file}: ${size} bytes`); }
   assert.deepEqual(fs.readdirSync('assets/finishers').map((name) => `assets/finishers/${name}`).filter((file) => !asked().includes(file)), [], 'and no sheet is there for nobody');
 });
@@ -329,6 +329,49 @@ test('A Regola d\'Arte: who skips the last picture finds the same end; a beat th
   }
 });
 
+test('L\'Ultima Cena: the table comes down laid and he sits at it; loaves and fishes double; he eats all of it; the bill, the empty pockets, and Gesù goes', async () => {
+  const { at, from, last, s, bled } = await play(['gesu', 'babbo'], { more: 130 }), tapped = RULES.FINISH_BEATS, [w, l] = s.fighters, loser = (f) => f.who[1], winner = (f) => f.who[0];
+  const side = Math.sign(l.x - w.x), spot = l.x, seat = spot - side * 190, count = (f, sx) => f.sheet.filter((pic) => pic.sx === sx).length, pose = (f) => [winner(f).action, winner(f).moveId, winner(f).actionTick];
+  const strokes = (f) => f.said.filter(([k]) => k === 'stroke').length, letters = (f) => Math.max(...f.said.filter(([k]) => k === 'font').map(([, font]) => parseFloat(font.split(' ')[1])));
+  assert.ok(winner(at('finish', 45)).x === seat && winner(at('finish', 45)).waits && at('finish', tapped[0] - 1).asked === 0, 'he comes to where his end of the table will be, and nothing is there yet');
+  // APPARECCHIATE!
+  assert.deepEqual(pose(at('finish', tapped[0] + 3)), ['attack', 'cacciata', 3]); assert.deepEqual([1, 2, 8, 9].map((a) => strokes(at('finish', tapped[0] + a))), [0, 2, 2, 0], 'the whip: a cord from his hand');
+  const falls = [5, 8, 12, 40].map((a) => at('finish', tapped[0] + a).sheet.find((pic) => pic.sx === TABLE).dy); assert.ok(count(at('finish', tapped[0] + 4), TABLE) === 0 && falls[0] < 0 && falls[0] < falls[1] && falls[1] < falls[2], 'the table comes down from over the screen');
+  const middle = at('finish', tapped[0] + 40).sheet.find((pic) => pic.sx === TABLE); assert.ok(Math.abs((middle.dx + middle.dw / 2 - VIEW.offX) / VIEW.scale - (spot + seat) / 2) < 1e-6 && Math.round(middle.dw / VIEW.scale) === 250, 'between the two, and both are at it');
+  assert.deepEqual([11, 12, 60].map((a) => loser(at('finish', tapped[0] + a)).action === 'crouch'), [false, true, true], 'who has lost sits');
+  // MOLTIPLICATE!
+  assert.deepEqual(pose(at('finish', tapped[1] + 5)), ['attack', 'moltiplica', 5]);
+  assert.deepEqual([11, 12, 20, 28, 36, 60].map((a) => at('finish', tapped[1] + a).other), [0, 1, 2, 4, 8, 8].map((n) => n * 16), 'one loaf and one fish, and twice as many at each step: a fish is fifteen slices');
+  assert.ok(at('finish', tapped[1] + 40).sheet[0].dw > at('finish', tapped[1] + 5).sheet[0].dw && at('finish', tapped[1] + 40).sheet[0].dh < at('finish', tapped[1] + 5).sheet[0].dh, 'and the table sags');
+  // MANGIATENE TUTTI!
+  assert.deepEqual([0, 3, 6, 45, 48].map((p) => at('fatality', p).other), [128, 113, 112, 1, 0], 'he eats all of it, one thing at a time');
+  const bites = from('fatality', 0).filter((f) => f.texts.includes(T.fatalities.ultima_cena.bite)); assert.ok(bites.length === 32 && bites.every((f) => f.p < 48 && f.p % 3 < 2) && letters(bites[0]) >= 28, `a word at each bite, and its letters are ${letters(bites[0])} pixels high on a telephone`);
+  assert.deepEqual([0, 3, 6].map((p) => loser(at('fatality', p)).turn), [0.14, 0, 0.14], 'his head goes down to it');
+  // IL CONTO!
+  assert.deepEqual([54, 55, 66, 100].map((p) => count(at('fatality', p), BILL)), [0, 1, 1, 1]); assert.ok(at('fatality', 60).sheet.find((pic) => pic.sx === BILL).sh < 620 && at('fatality', 66).sheet.find((pic) => pic.sx === BILL).sh === 620, 'the bill unrolls');
+  const billed = from('fatality', 66); assert.ok(billed.every((f) => f.texts.join() === T.fatalities.ultima_cena.bill) && at('fatality', 65).texts.length === 0 && letters(billed[10]) >= 28, `and what is on it is read on a telephone: ${letters(billed[10])}`);
+  assert.deepEqual([73, 74, 79, 84, 103].map((p) => winner(at('fatality', p)).action === 'blockstun'), [false, true, false, true, false], 'his hands on his pockets, and off, and on');
+  const empty = winner(at('fatality', 110)); assert.deepEqual([empty.action, empty.waits, empty.x], ['idle', false, seat], 'he shows that they are empty');
+  const goes = winner(at('fatality', 130)); assert.deepEqual([goes.action, goes.facing, goes.x], ['walkF', -side, seat - side * 28], 'and goes');
+  assert.deepEqual(bled, []);
+  // what is left, and what is still alive
+  assert.deepEqual([loser(last).action, loser(last).x, loser(last).hidden, last.sheet.map((pic) => pic.sx), last.texts, last.other], ['crouch', spot, false, [TABLE, BILL], [T.fatalities.ultima_cena.bill], 0]);
+  for (const [p, nods] of [[20, false], [45, true], [60, false], [95, true], [107, true], [125, false]]) assert.equal(loser(at('matchEnd', p)).turn > 0, nods, `full, he nods, once at 40 and twice at 90: ${p}`);
+});
+
+test('L\'Ultima Cena: who skips the last picture finds the same end; a beat that is missed leaves the stage clean; less motion, the words stay where they are', async () => {
+  const whole = await play(['gesu', 'babbo']), skipped = await play(['gesu', 'babbo'], { skips: true });
+  assert.deepEqual([skipped.last.sheet, skipped.last.who, skipped.last.texts], [whole.last.sheet, whole.last.who, whole.last.texts]);
+  for (const hits of [1, 2]) {
+    const { at, from, last, s } = await play(['gesu', 'babbo'], { hits });
+    assert.ok(at('finishFail', 3).sheet.length === 1 && at('finishFail', 3).other === 0, 'the table goes, and what was on it');
+    assert.ok(from('finishFail', 14).every((f) => f.asked === 0), 'and nothing of the scene is left');
+    assert.deepEqual([last.who[1].x, last.who[1].turn, last.who[1].action, last.who[0].action, last.who[0].waits], [s.fighters[1].x, 0, s.fighters[1].action, s.fighters[0].action, false]);
+  }
+  const calm = await play(['gesu', 'babbo'], { calm: true }), words = calm.from('fatality', 0).filter((f) => f.texts.includes(T.fatalities.ultima_cena.bite)).map((f) => f.said.filter(([k]) => k === 'translate').at(-1).join());
+  assert.ok(words.length === 32 && words.every((place) => place === words[0]) && calm.from('fatality', 0).filter((f) => f.p < 48).every((f) => f.who[1].turn === 0), 'the word is said where it was, and he does not nod');
+});
+
 test('when all is done one thing is still alive: once at 40, twice at 90', async () => {
   const still = (f, sx) => of(f, sx).dy, stirs = [45, 95, 107], rests = [20, 60, 80, 125];
   const parcel = await play(['babbo', 'gesu'], { more: 130 }), rest = still(parcel.at('matchEnd', 20), PARCEL);
@@ -362,7 +405,7 @@ test('on the page: the title asks for nothing of the scenes, a match that begins
   const title = await boot({ hash: 'seed=1' }); await title.settle(); title.frame(3); await title.sb.look;
   for (let i = 0; i < 20; i++) { title.w = 800 + i; title.win.fire('resize'); title.frame(3); await title.settle(); } // drawn again, with the look, each time
   assert.equal(title.sb.screen, 'title'); assert.deepEqual(scenes(title), []);
-  for (const [p1, p2, sheets] of [['babbo', 'gesu', ['pacco-regalo.webp']], ['asinello', 'babbo', ['fuga-egitto.webp', 'pacco-regalo.webp']]]) for (const taps of [3, 2, 1]) {
+  for (const [p1, p2, sheets] of [['babbo', 'gesu', ['pacco-regalo.webp', 'ultima-cena.webp']], ['asinello', 'babbo', ['fuga-egitto.webp', 'pacco-regalo.webp']]]) for (const taps of [3, 2, 1]) {
     const faults = new Set(), e = await boot({ hash: `autostart,cpu=off,p1=${p1},p2=${p2}`, context: (canvas) => strictContext(canvas, { fault: (text) => faults.add(text) }) });
     await e.settle(); await e.sb.look;
     for (let i = 0; i < 200 && scenes(e).length < sheets.length; i++) { e.frame(1); await e.settle(); }
