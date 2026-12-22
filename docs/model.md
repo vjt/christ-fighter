@@ -127,7 +127,7 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   of a hundred, our own milliseconds, triangles, MB to download on each side. COPIA puts all of it in the clipboard, with the size of
   the screen and the memory (counted from the sizes, not measured). The first button shows both, only the drawing or only the model; the second one Babbo or two,
   the other played by the computer; the third the shadow, and the numbers with and without it are two rows.
-- **The camera that moves away** (`camera.js`): with one kind of drawing and two Babbos, the stage is 1600 wide and the
+- **The camera that moves away** (`src/render/camera.js`): with one kind of drawing and two Babbos, the stage is 1600 wide and the
   picture gets smaller as they part, down to 0.75. `#zoom=0.85` (0.6 to 1) chooses another size to compare; on a screen no wider than 16:9 it does not hold the two at
   the farthest, and there the camera goes as far as it must. Who asked the phone for less movement gets one size and only the pan. The camera of the model
   really goes back, it does not only shrink the picture: at the sides he is seen under the same angle as today. Side by side everything is as before.

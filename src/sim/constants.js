@@ -21,6 +21,8 @@ export const SWIPE_TICKS = Math.floor(SWIPE_MS / TICK_MS) + 1;
 // FLOOR_Y is the screen height of the floor line in view units; only the renderer uses it. APART: the farthest the two can be from each other;
 // today it is from wall to wall.
 export const STAGE = { W: 960, H: 540, FLOOR_Y: 440, WALL_L: 50, WALL_R: 910, START_X: [330, 630], APART: 860 };
+// The wider stage, not of the game yet: `Object.assign(STAGE, WIDE)` before anything is made (the flag stage=wide, the trial page, the balance).
+export const WIDE = { W: 1600, WALL_R: 1550, START_X: [650, 950], APART: 1150 };
 
 export const RULES = {
   ROUND_TICKS: 3600, ROUNDS_TO_WIN: 2, MAX_ROUNDS: 5, INTRO_TICKS: 90, KO_TICKS: 90,

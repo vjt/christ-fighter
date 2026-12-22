@@ -1,6 +1,6 @@
 import { T } from '../data/strings.js';
 import { STAGE } from '../sim/constants.js';
-import { createCamera, floorShift } from './camera.js';
+import { createSlide, floorShift } from './camera.js';
 import { dice } from './dice.js';
 
 // The stable at night, seen from inside. Coordinates are view
@@ -21,6 +21,7 @@ export const WIDE_STABLE = {
   houses: [36, 53], palms: [[120, 58], [262, 74], [286, 52], [716, 66], [905, 60], [1066, 74], [1092, 52], [1330, 66], [1470, 56]], twinkle: [200, 1200, 20],
 };
 const MARGIN = 12;    // units painted beyond the screen, for the shake
+const SHARP = 2;      // pixels to a unit, at most: it is all behind the fighters, soft and dark, and a large sharp screen would ask for four, 154 MB of them
 const FONT = 'Georgia, "Times New Roman", serif';
 
 const gradient = (g, x0, y0, x1, y1, stops) => {
@@ -217,7 +218,7 @@ const PLANES = [
 ];
 
 // `plan`: which stable. `camera`: `look(state)` is how far it is from the middle of the stage, `sights(view)` the views at the ends of its way.
-export function createStage({ calm = () => false, plan = STABLE, camera = createCamera({ calm }) } = {}) {
+export function createStage({ calm = () => false, plan = STABLE, camera = createSlide({ calm }) } = {}) {
   const canvas = () => document.createElement('canvas');
   const light = canvas(), dark = canvas();
   light.width = light.height = 256;
@@ -236,7 +237,7 @@ export function createStage({ calm = () => false, plan = STABLE, camera = create
       const now = `${cssW} ${cssH} ${dpr}`;
       if (key === now || !view.scale) return; // a rotation reports its new size three times
       key = now;
-      const k = view.scale * dpr;
+      const k = Math.min(SHARP, view.scale * dpr);
       all = range(view, cssW, cssH); still = view;
       const seen = camera.sights(view).map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
       const top = Math.min(...seen.map((s) => s.t)), low = Math.max(...seen.map((s) => s.b)), most = Math.max(...seen.map((s) => Math.abs(s.at)));

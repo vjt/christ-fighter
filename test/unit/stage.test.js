@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStage, WIDE_STABLE } from '../../src/render/stage.js';
 import { computeView } from '../../src/render/view.js';
-import { STAGE } from '../../src/sim/constants.js';
-import { createCamera, WIDE } from '../../trial/camera.js';
+import { STAGE, WIDE } from '../../src/sim/constants.js';
+import { createCamera } from '../../src/render/camera.js';
 import { newFight, place } from '../helpers/sim.js';
 
 // A canvas that paints nothing and says where on it each picture went: its corners, clockwise from the top left.

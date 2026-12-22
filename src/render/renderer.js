@@ -1,4 +1,5 @@
-import { computeView } from './view.js';
+import { createCamera } from './camera.js';
+import { computeView, FRAME } from './view.js';
 import { castOf } from './figures/cast.js';
 import { createPainted } from './figures/painted.js';
 import { drawPoseSheet } from './skin-dummy.js';
@@ -8,8 +9,9 @@ import { createEffects } from './effects.js';
 import { inHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
-import { createStage } from './stage.js';
+import { createStage, WIDE_STABLE } from './stage.js';
 import { getChar, ROSTER } from '../data/roster.js';
+import { STAGE } from '../sim/constants.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
 
@@ -19,10 +21,11 @@ import { colorOf } from './palette.js';
 export function createRenderer(canvas, { solid: wanted = false, detail = true, watch = () => {} } = {}) {
   const ctx = canvas.getContext('2d');
   let cssW = 0, cssH = 0, dpr = 1;
-  let view = computeView(1, 1);
+  let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches });
-  const stage = createStage({ calm: () => lessMotion.matches });
+  // On the wide stage the camera moves away as the two do; on the one of today it only slides, and that is the stage's own.
+  const calm = () => lessMotion.matches, camera = STAGE.W > FRAME.W ? createCamera({ calm }) : null, stage = createStage({ calm, ...(camera && { plan: WIDE_STABLE, camera }) });
   const motion = createMotion();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
@@ -58,7 +61,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fit();
-    view = computeView(cssW, cssH);
+    view = computeView(cssW, cssH); camera?.resize(cssW, cssH);
     stage.resize(cssW, cssH, dpr, view);
   }
 
@@ -71,20 +74,21 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     }
     choose(state); let back = ctx; // what is behind the bodies
     if (figures !== painted) { ctx.clearRect(0, 0, cssW, cssH); back = under.getContext('2d'); }
-    // the scene shakes, the HUD and the buttons do not
-    const { dx, dy } = effects.shake(state.tick);
-    const scene = { ...view, offX: view.offX + dx * view.scale, offY: view.offY + dy * view.scale };
+    // the scene is seen by the camera, and it shakes; the HUD and the buttons do not
+    const placed = inCroce.cast(state), { dx, dy } = effects.shake(state.tick);
+    sight = camera ? camera.follow(state, placed) : view;
+    const scene = { ...sight, offX: sight.offX + dx * sight.scale, offY: sight.offY + dy * sight.scale };
     stage.draw(back, scene, state);
     const winner = ['matchEnd', 'finish', 'fatality', 'finishFail'].includes(state.phase)
       ? (state.finish ? state.finish.winner : (state.result ? state.result.winner : null)) : null;
-    const actors = inHands(state, inCroce.cast(state)); // who is drawn: the fighters, but for one who is held and for a scene of their own
+    const actors = inHands(state, placed); // who is drawn: the fighters, but for one who is held and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
     const cast = castOf(state, actors, poses, { armored: (i) => effects.armored(i, state.tick), wins }), lamps = stage.lamps();
     figures.floor(back, scene, cast, lamps);
     effects.drawFloor(back, scene, state.tick);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
     lying(false);
-    inCroce.behind(back, scene, state, lamps[0]);
+    inCroce.behind(back, scene, state, lamps);
     figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug });
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
@@ -108,6 +112,6 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     waits: (ids) => coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)), part: (ids) => solid?.part(ids) ?? 0,
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
     artCount: () => painted.count() + (solid?.count() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
-    get view() { return view; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
+    get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
   };
 }

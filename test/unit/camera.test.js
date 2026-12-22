@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STAGE } from '../../src/sim/constants.js';
-import { createCamera, floorShift, REACH } from '../../src/render/camera.js';
+import { createSlide, floorShift, REACH } from '../../src/render/camera.js';
 import { newFight, place } from '../helpers/sim.js';
 
 test('the line of the fighters never moves; behind it things follow the camera, before it they go the other way', () => {
@@ -11,7 +11,7 @@ test('the line of the fighters never moves; behind it things follow the camera, 
 });
 test('the camera eases to the fighters, both ways the same, and never past its reach', () => {
   const go = (a, b) => {
-    const s = place(newFight(), 420, 540), cam = createCamera();
+    const s = place(newFight(), 420, 540), cam = createSlide();
     assert.equal(cam.look(s), 0);
     place(s, a, b);
     const seen = Array.from({ length: 90 }, () => { s.tick += 1; return cam.look(s); });
@@ -23,7 +23,7 @@ test('the camera eases to the fighters, both ways the same, and never past its r
   assert.ok(Math.abs(right + left) < 1e-9);
 });
 test('the frame rate does not matter, a new match starts in place, calm never moves', () => {
-  const one = createCamera(), two = createCamera(), s = place(newFight(), 420, 540);
+  const one = createSlide(), two = createSlide(), s = place(newFight(), 420, 540);
   one.look(s); two.look(s); place(s, 700, 860);
   s.tick += 1; one.look(s); s.tick += 1;
   assert.ok(Math.abs(one.look(s) - two.look(s)) < 1e-9);
@@ -31,5 +31,5 @@ test('the frame rate does not matter, a new match starts in place, calm never mo
   assert.equal(two.look(t), 30);
   place(t, 420, 540); t.round += 1; t.tick += 1;
   assert.equal(two.look(t), 0, 'a new round starts in place too');
-  assert.equal(createCamera({ calm: () => true }).look(t), 0);
+  assert.equal(createSlide({ calm: () => true }).look(t), 0);
 });

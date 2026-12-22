@@ -2,9 +2,8 @@
 //   node tools/balance.mjs [seeds] [--ids a,b,c]   every pair, each seed from both sides (default 100: 200 matches a pair),
 //                                                  and as many matches of each against himself
 //   node tools/balance.mjs [seeds] --why a b       one pair: how often each move started, how often it hit, the damage
-//   --wide                                         on the wide stage of the trial page
-import { STAGE } from '../src/sim/constants.js';
-import { WIDE } from '../trial/camera.js';
+//   --wide                                         on the wide stage
+import { STAGE, WIDE } from '../src/sim/constants.js';
 import { ROSTER_ORDER } from '../src/data/roster.js';
 import { mirrors, roundRobin, simulateMatch } from '../test/helpers/sim.js';
 
