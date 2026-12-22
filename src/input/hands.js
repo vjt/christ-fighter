@@ -26,7 +26,7 @@ export function createHands(way, id = '') {
     : way === 'pad' ? PULSES.filter(([, bit]) => bit === BITS[what]).map(([i]) => FACES[makerOf(id)][i]) : TOUCH[what] ? [TOUCH[what].join(' ')] : []);
   const cap = (what) => ({ cap: all(what)[0] });
   return {
-    way, all,
+    way, id, all,
     pause: way === 'pad' ? FACES[makerOf(id)][PAUSE_BUTTON] : way === 'keys' ? T.caps.Escape : null,
     // `what`: L, H, K, KH, super; n, f, u, b: the four specials; throw. As the tokens of the computer player (ai/cpu.js).
     how(what) {

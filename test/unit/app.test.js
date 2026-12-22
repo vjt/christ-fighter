@@ -50,8 +50,34 @@ test('START opens a fight that runs; a button held while the phone turns is no n
   g.win.fire('resize'); g.frame(5); assert.equal(f.action, 'idle');
 });
 
+test('the title: any letter and any button go on, not only Enter; not what the browser is asked for', async () => {
+  const at = async (opts = {}) => { const e = await boot({ hash: 'seed=1', coarse: false, ...opts }); e.frame(2); return e; };
+  for (const code of ['KeyQ', 'KeyP', 'KeyJ', 'Enter']) { const e = await at(); e.key(code); assert.equal(e.sb.screen, 'select', code); }
+  const e = await at(); for (const code of ['Tab', 'ShiftLeft', 'F5', 'Escape', 'ArrowDown']) { e.key(code); assert.equal(e.sb.screen, 'title', code); }
+  e.win.fire('keydown', { code: 'KeyR', key: 'r', ctrlKey: true }); assert.equal(e.sb.screen, 'title');
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]) { const pad = newPad(), g = await at({ pads: () => [pad] }); push(pad, i, true); g.frame(2); assert.equal(g.sb.screen, 'select', `button ${i}`); }
+  const pad = newPad(), g = await at({ pads: () => [pad] }); g.key('Enter'); push(pad, 8, true); g.frame(2); assert.equal(g.sb.screen, 'select', 'on the others only the buttons of the fight');
+});
+
 test('the whole screen is asked for once he plays, but not by a page that has it', async () => {
   for (const full of [false, true]) { const e = await boot({ hash: 'seed=1', coarse: false, full }); e.key('Enter'); await e.settle(); assert.equal(e.wholes, full ? 0 : 1); }
+});
+
+test('a pad that falls asleep in a fight stops it, and one of its buttons goes on; not if he has a key under his fingers', async () => {
+  const pad = newPad(); let list = [pad]; const e = await inFight('', { coarse: false, pads: () => list }), tap = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
+  list = []; e.frame(5); assert.equal(e.sb.paused, false, 'nobody plays with it'); list = [pad]; tap(2); assert.equal(e.sb.paused, false);
+  list = [null]; e.frame(3); assert.equal(e.sb.paused, true); assert.ok(e.ui.children[0].all().some((x) => x.textContent === 'Il pad si è scollegato'));
+  list = [null, pad]; e.frame(5); assert.equal(e.sb.paused, true); tap(0); assert.equal(e.sb.paused, false); e.frame(5); assert.equal(e.sb.paused, false);
+  list = []; e.frame(3); assert.equal(e.sb.paused, true); e.key('Escape'); e.frame(5); assert.equal(e.sb.paused, false, 'he goes on with the keys');
+});
+
+test('the right button of the pad goes back where a page has a back, once however long it is held; in the pause it goes on with the fight, and is no kick there', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), hold = (i) => { push(pad, i, true); e.frame(30); }, free = (i) => { push(pad, i, false); e.frame(2); }, tap = (i) => { hold(i); free(i); };
+  e.frame(2); tap(0); assert.equal(e.sb.screen, 'select'); tap(1); assert.equal(e.sb.screen, 'select', 'there is no way back, and it is no yes'); tap(0); assert.equal(e.sb.screen, 'opponent');
+  e.button('MOSSE').click(); assert.ok(e.buttons().includes('INDIETRO')); hold(1); assert.ok(!e.buttons().includes('INDIETRO') || e.sb.screen === 'opponent'); assert.equal(e.sb.screen, 'opponent', 'the card only, and not the page under it'); free(1);
+  tap(1); assert.equal(e.sb.screen, 'select'); tap(0); tap(0); e.until(() => e.sb.state.phase === 'fight'); const [f] = e.sb.state.fighters;
+  tap(1); assert.equal(e.sb.paused, false); assert.ok(e.sb.state.tick > 0); e.until(() => f.action === 'idle');
+  tap(9); assert.equal(e.sb.paused, true); hold(1); assert.equal(e.sb.paused, false); assert.equal(f.action, 'idle', 'the button that closed the pause is no blow'); free(1); hold(1); assert.equal(e.sb.paused, false);
 });
 
 test('Enter presses what has the focus, once however long it is held', async () => {

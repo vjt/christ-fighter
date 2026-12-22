@@ -4,7 +4,7 @@ import { gallery } from './menus.shared.js';
 
 test('the menus, one by one', async ({ page }) => {
   const { errors } = await boot(page, 'seed=3');
-  await gallery(page, 'PREMI INVIO', 'desktop');
+  await gallery(page, 'PREMI UN TASTO', 'desktop');
   expect(errors).toEqual([]);
 });
 

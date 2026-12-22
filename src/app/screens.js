@@ -91,8 +91,9 @@ const skipGuide = ({ guide, hands, act }) => { guide.done(hands.way); act('guide
 // The screens, one entry each: main.js asks here, and does not know them by name. Each of these is given what the page may need, `app` of main.js.
 //   page(s, app)   puts on `s` what is to be seen, and returns the button that is the way on: it looks like no other, and it is what Enter presses
 //   whole(app)     instead of `page`: all of it is made elsewhere
-//   back(app)      Esc and P
+//   back(app)      Esc and P, and B on the pad
 //   any(app)       every key and every button, where they all do the same
+//   calls          a letter and any button do what Enter does: it says so
 //   start(app)     Start on the pad, where it does not press the button that has the focus
 //   frame(app, s)  once a frame, while it is there, also under a sheet
 //   wants(game)    the fighters whose models will be needed next
@@ -106,10 +107,10 @@ const skipGuide = ({ guide, hands, act }) => { guide.done(hands.way); act('guide
 //   music          the piece of the pages plays; it does not after a fight, until the player goes on from there
 export const SCREENS = {
   title: {
-    renews: true, music: true,
+    renews: true, music: true, calls: true,
     frame({ film, renderer }) { if (renderer.artReady()) film.load(); }, // after the pictures, not among them
     page(s, app) {
-      const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressEnter : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
+      const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
         row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));

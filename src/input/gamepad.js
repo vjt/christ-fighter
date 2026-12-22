@@ -7,6 +7,7 @@ import { IN } from '../sim/constants.js';
 export const PULSES = [[2, IN.LIGHT], [3, IN.HEAVY], [1, IN.LOW_LIGHT], [0, IN.LOW_HEAVY],
   [4, IN.SPECIAL], [6, IN.LIGHT | IN.LOW_LIGHT], [5, IN.SUPER], [7, IN.SUPER]];
 export const PAUSE_BUTTON = 9;
+const DPAD = [12, 13, 14, 15], BACK = 1; // the right one of the four: on the pages it goes back, as on a console
 
 const down = (b) => !!b && (b.pressed === true || b.value > 0.5);
 
@@ -27,21 +28,31 @@ export function padToInput(pad, prevPressed = []) {
   return { held, pulses, pause: !!rising(PAUSE_BUTTON), pressed };
 }
 
-// getPads: () => array-like of pads or nulls (navigator.getGamepads). The first non-null pad is used. `used(id)`: called when something of it is pressed or held.
-export function createGamepad(getPads, used = () => {}) {
-  let prev = [];
-  let pausePending = false;
+// getPads: () => array-like of pads or nulls (navigator.getGamepads). The one that plays is the one of which a button went down last: the first of the list may be somebody else's, or
+// a thing that is no pad. `used(id)`: something of it is pressed or held. `pressed()`: a button of it has just gone down.
+export function createGamepad(getPads, { used = () => {}, pressed = () => {} } = {}) {
+  let mine = null, before = new Map(), pausePending = false; // `before`: which buttons were down, of each of them by its place in the list
   return {
+    // With what has just gone down for the pages: `any` button that is no direction, also one that has nothing to do in a fight, and the one for `back`.
     poll() {
-      const list = getPads() || [];
-      let pad = null;
-      for (let i = 0; i < list.length; i++) if (list[i]) { pad = list[i]; break; }
-      const r = padToInput(pad, prev);
-      prev = r.pressed;
+      const now = new Map(), list = getPads() || [];
+      let r = null, id = '', fresh = [];
+      for (let i = 0; i < list.length; i++) {
+        const pad = list[i]; if (!pad || pad.connected === false) continue;
+        const was = before.get(i) ?? [], seen = padToInput(pad, was), rising = seen.pressed.flatMap((d, b) => (d && !was[b] ? [b] : []));
+        now.set(i, seen.pressed);
+        if (rising.length) mine = i;
+        if (mine === i) { r = seen; id = pad.id ?? ''; fresh = rising; }
+      }
+      before = now;
+      if (!r) { mine = null; return { held: 0, pulses: 0, any: false, back: false }; }
       if (r.pause) pausePending = true;
-      if (r.held || r.pulses || r.pause) used(pad.id ?? '');
-      return { held: r.held, pulses: r.pulses };
+      if (r.held || r.pulses || r.pause) used(id);
+      if (fresh.length) pressed();
+      return { held: r.held, pulses: r.pulses, any: fresh.some((b) => !DPAD.includes(b)), back: fresh.includes(BACK) };
     },
+    // Whether the pad that plays is still there: one that falls asleep leaves the list.
+    get here() { return mine !== null; },
     takePause() { const p = pausePending; pausePending = false; return p; },
     releaseAll() { pausePending = false; }, // a button still down is not a new press
   };
