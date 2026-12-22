@@ -10,6 +10,9 @@ test.skip(!process.env.TEST && !process.env.ONLY, 'only by name');
 const SIZE = { width: 844, height: 390 };
 const PAIRS = { painted: 'p1=babbo,p2=gesu,cpu=off,seed=1,touch', solid: 'p1=babbo,p2=babbo,cpu=off,seed=1,touch,figures=3d' };
 const WIDE = { id: 'wide', crop: null, w: 520, h: 240, cols: 3, rows: 6 }, CLOSE = { id: 'close', crop: [212, 50, 420, 300], w: 420, h: 300, cols: 3, rows: 5 };
+const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the words are read
+// The words of the blows are not in strings.js yet: the page is given them here, so that they are seen in the pictures. To go when they are in.
+const WORDS = `Object.assign(T, { closers: { babbo: ['PACCO!', 'AUGURI!', 'CONSEGNATO!'], gesu: ['AMEN!', 'OSANNA!', 'E COSÌ SIA!'] }, lands: ['PATAPUM!', 'TONF!', 'SBAM!'], combo9: 'NOVENA!', combo12: 'APOSTOLICO!', combo14: 'VIA CRUCIS!' });`;
 
 // `at`: where the two stand; `keys`: [tick, key, ...] pressed together at that tick; `plan`: [from, to, every]: the ticks that are shown, counted from the first key;
 // `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done;
@@ -19,13 +22,13 @@ const SCENES = {
   light: { at: [420, 510], keys: [[0, 'KeyJ']], plan: [[3, 20, 1]], strips: [WIDE, CLOSE] },
   strong: { at: [420, 510], keys: [[0, 'KeyK']], plan: [[7, 36, 1]], strips: [WIDE, CLOSE] },
   guard: { at: [420, 500], keys: [[0, 'KeyK']], guards: true, plan: [[7, 30, 1]], strips: [WIDE, CLOSE] },
-  combo: { at: [420, 510], keys: [[0, 'KeyJ'], [6, 'KeyJ'], [12, 'KeyJ'], [18, 'KeyJ'], [24, 'KeyJ'], [30, 'KeyJ']], plan: [[4, 74, 2]], strips: [WIDE] },
+  combo: { at: [420, 510], keys: [[0, 'KeyJ'], [6, 'KeyJ'], [14, 'KeyJ']], plan: [[4, 64, 2], [68, 140, 6]], strips: [WIDE, BIG] },
   special: { at: [380, 580], keys: [[0, 'ArrowRight', 'KeyL']], plan: [[10, 45, 1]], strips: [WIDE] },
   super: { at: [380, 580], full: true, keys: [[0, 'Space']], plan: SUPER, strips: [WIDE, CLOSE] },
   ...Object.fromEntries(['gesu', 'giuseppe', 'asinello', 'bue', 'madonna'].map((id) => [`super-${id}`, { who: [id, 'babbo'], at: [380, 560], full: true, keys: [[0, 'Space']], plan: SUPER, strips: [WIDE, CLOSE] }])),
-  throw: { at: [420, 505], keys: [[0, 'KeyJ', 'KeyN']], plan: [[3, 32, 1], [35, 56, 3]], strips: [WIDE, CLOSE] },
+  throw: { at: [420, 505], keys: [[0, 'KeyJ', 'KeyN']], plan: [[3, 32, 1], [35, 86, 3]], strips: [WIDE, CLOSE] },
   jump: { at: [420, 510], keys: [[0, 'ArrowUp']], plan: [[1, 46, 3]], strips: [WIDE] },
-  ko: { at: [420, 510], weak: true, keys: [[0, 'KeyK']], plan: [[8, 34, 1], [40, 100, 6], [106, 196, 6]], strips: [WIDE] },
+  ko: { at: [420, 510], weak: true, keys: [[0, 'KeyK']], plan: [[8, 34, 1], [40, 100, 6], [106, 196, 6]], strips: [WIDE, BIG] },
   win: { at: [420, 510], weak: true, last: true, taps: true, keys: [[0, 'KeyK']], plan: [[100, 370, 10], [376, 520, 6], [530, 640, 10]], strips: [WIDE] },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
@@ -74,6 +77,7 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   const flags = scene.who ? pair.replace(/p1=\w+,p2=\w+/, `p1=${scene.who[0]},p2=${scene.who[1]}`) : pair;
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
+  await page.route('**/src/data/strings.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\n${WORDS}` }); });
   const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
