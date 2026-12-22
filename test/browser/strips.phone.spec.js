@@ -39,6 +39,7 @@ const SCENES = {
   // not to land: the scenes where the places are. `place`: where the match must be, or the strip is of nothing
   'places-bue-pole': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE, place: 'pole' },
   'places-gesu-workshop': { ...FINISHER, at: [790, 880], who: ['gesu', 'giuseppe'], taps: true, plan: WHOLE, place: 'workshop' },
+  'places-babbo-grotto': { ...FINISHER, who: ['babbo', 'madonna'], taps: true, plan: WHOLE, place: 'grotto' },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
