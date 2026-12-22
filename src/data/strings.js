@@ -155,7 +155,7 @@ export const T = {
   or: 'o',
   about: { throw: 'e prendi chi para', glory: 'e stai fermo 3 secondi: il prossimo colpo vale di più' }, // the moves that everybody has, by kind
   ring: 'tre volte, ad anello giallo',
-  only: 'solo contro',
+  against: 'contro',
   arrows: 'MOSSE CON LE FRECCE',
   sound: 'SUONO',
   sounds: ['TUTTO', 'SOLO EFFETTI', 'MUTO'],
@@ -166,6 +166,8 @@ export const T = {
   loading: 'ARRIVANO…',
   loadingLine: 'I santi in 3D pesano. La prossima volta sono già qui.',
   playNow: 'GIOCA SUBITO, DIPINTI',
+  building: 'STANNO MONTANDO LA STALLA',
+  notComing: 'NON ARRIVA. TOCCA PER RIPROVARE.',
   yes: 'SÌ',
   no: 'NO',
   back: 'INDIETRO',

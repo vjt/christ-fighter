@@ -161,7 +161,7 @@ function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
   game.dispatch({ type, ...extra });
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars); } // a thumb still on the stick goes on; a press is dropped by syncUi
-  if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // the models that are not here yet
+  if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // what this match needs and is not here yet
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
@@ -339,6 +339,8 @@ function onFrame() {
   if (acc.clamped !== seenClamped) { stats.clamp(); seenClamped = acc.clamped; }
 }
 
+// A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
+if (game.screen === 'fight' && !flags.poses && !(await renderer.things())) game.dispatch({ type: 'wait' });
 loopCtl = startLoop({ onTick, onFrame, acc });
 syncUi();
 lookForNew();
@@ -357,6 +359,7 @@ window.__sb = {
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
   get look() { return renderer.look(); }, // the look of a fight: a promise, kept when it is here or did not come. Who reads this asks for it
+  get things() { return renderer.things(); }, // the same, for what no match begins without
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them
   get filmReady() { return film.due; },
   get sound() { return sound.now; },

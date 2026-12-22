@@ -27,6 +27,7 @@ const MAP = 1024;       // the side of the picture of a shadow
 // line in the middle where the light jumps from one to the other. The cone of the light is as open as it can be, and only says where its shadow is looked for: round the two, as
 // close as they are, 150 degrees at most.
 const FLOOR = { normal: new Vector3(0, 1, 0), constant: 0 }; // all that Three.js reads of a Plane: what is under it is cut away (cast.js, `cut`)
+const NEARER = 0.5; // who is in front has the nearer half of the depths for himself: nothing else is before him, and what of him is before the rest of him still is
 const LAMPS = 2, GLOW = 7.5, OPEN = 1.55, SHADOW = 1.3, BODY = 1.2; // radians, and metres: how far a body goes from its middle
 
 // How far from the plane a point of the floor is that is seen at `y` metres on it.
@@ -127,7 +128,8 @@ export function createScene(canvas) {
     });
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet, readModel(model, look));
     const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
-    scene.add(puppet.root); const things = createThings(scene, puppet), copies = [];
+    const range = (to) => { if (me.front) gl.getContext().depthRange(0, to); }, layered = (o) => o.traverse((x) => { if (x.isMesh) { x.onBeforeRender = () => range(NEARER); x.onAfterRender = () => range(1); } });
+    layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, layered), copies = [];
     // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. Each is made when it is first needed.
     const copy = () => {
       const all = new Group(), plain = clothesOf(look.dye, other), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } };
@@ -138,19 +140,20 @@ export function createScene(canvas) {
       });
       scene.add(all); return all;
     };
-    return {
-      puppet, springs, things, copies, away: false, cut: false,
+    const me = {
+      puppet, springs, things, copies, away: false, cut: false, front: false,
       double(xs) { while (copies.length < xs.length) copies.push(copy()); copies.forEach((c, i) => { c.visible = i < xs.length; if (c.visible) c.position.set(xs[i], 0, BEHIND); }); },
       reach: { near: near * tall, far: far * tall },
       // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is gone has none of it, and is not there.
       dress(one, segs, way) {
         if (one.cut !== this.cut) { this.cut = one.cut; for (const s of skins) s.clippingPlanes = one.cut ? [FLOOR] : null; }
-        this.away = one.gone; if (this.away) { things.hide(); return; }
+        this.front = !!one.f.front; this.away = one.gone; if (this.away) { things.hide(); return; }
         clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },
       leave() { scene.remove(puppet.root, ...copies); things.leave(); for (const x of own) x.dispose(); },
     };
+    return me;
   }
   // What is on the stage: all the triangles, and what the models take, mesh and pictures, once each.
   function weigh(models) {
@@ -170,7 +173,7 @@ export function createScene(canvas) {
   // A lantern looks between the two, and its shadow takes in both.
   function aim(spot, lamp, shown) {
     spot.position.set(lamp.x / M, lamp.y / M, LAMP_Z);
-    const ways = cast.slice(0, shown).map(({ puppet }) => puppet.root.position.clone().setY(puppet.root.position.y + 1).sub(spot.position)), axis = spot.target.position.set(0, 0, 0);
+    const ways = cast.slice(0, shown).map(({ puppet }) => new Vector3(0, 1, 0).applyQuaternion(puppet.root.quaternion).add(puppet.root.position).sub(spot.position)), axis = spot.target.position.set(0, 0, 0);
     for (const w of ways) axis.addScaledVector(w, 1 / w.length());
     const open = Math.min(SHADOW, Math.max(...ways.map((w) => w.angleTo(axis) + Math.asin(Math.min(1, BODY / w.length())))));
     spot.shadow.focus = open / OPEN;
@@ -185,8 +188,8 @@ export function createScene(canvas) {
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing;
-      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.root.scale.setScalar(size / M / puppet.size);
+      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
+      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), 0); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
       puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
       cast[i].dress(one, segs, way);
