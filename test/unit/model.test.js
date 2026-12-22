@@ -56,8 +56,8 @@ const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[wha
 
 test('there is a model', () => { assert.ok(FILES.length); });
 test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
-  // not the arms: they go round the beard where it was a tick ago
-  const { actor, scene } = stageOf('babbo', MODELS.babbo), of = ({ puppet }) => Object.values(puppet.bones).filter((b) => !/^(arm|hand)/.test(b.name)).map((b) => [...b.quaternion.toArray(), ...b.position.toArray()]);
+  // trunk and legs: the arms go round the beard where it was a tick ago, and what hangs is moved by its springs
+  const { actor, scene } = stageOf('babbo', MODELS.babbo), of = ({ puppet }) => Object.values(puppet.bones).filter((b) => /^(hips|torso|head|leg|foot|toe)/.test(b.name)).map((b) => [...b.quaternion.toArray(), ...b.position.toArray()]);
   const [one, all] = await Promise.all([1, 2].map(() => actor('assets/models/babbo.glb')));
   for (const action of ['blockstun', 'idle', 'hitstun']) for (const facing of [1, -1]) {
     const { f, show, next } = scene(one, facing); next(2); Object.assign(f, { action, actionTick: 1 });
