@@ -36,13 +36,13 @@ async function visit(url, held) {
   } finally { await context.close(); }
 }
 
-// What the line is: the connection of the first page, and then its largest file once more, alone on the line.
+// What the line is: the connection of the first page, and then its largest file once more, alone on the line: asked when the page has all it wants (its sounds come after its
+// pictures, and with them on the line the file had a third of it).
 {
   const context = await browser.newContext(HELD.sideways), page = await context.newPage();
-  await page.goto(pages[0], { waitUntil: 'load', timeout: 120_000 });
+  await page.goto(pages[0], { waitUntil: 'networkidle', timeout: 300_000 });
   const got = await page.evaluate(async () => {
     const [nav] = performance.getEntriesByType('navigation'), [big] = performance.getEntriesByType('resource').sort((a, b) => b.encodedBodySize - a.encodedBodySize);
-    await new Promise((r) => { setTimeout(r, 3000); }); // what the page still asks for
     const from = performance.now(), bytes = (await (await fetch(big.name, { cache: 'no-store' })).arrayBuffer()).byteLength, alone = performance.getEntriesByName(big.name).at(-1);
     return { tcp: (nav.secureConnectionStart || nav.connectEnd) - nav.connectStart, tls: nav.secureConnectionStart ? nav.connectEnd - nav.secureConnectionStart : 0, bytes, wait: alone.responseStart - alone.requestStart, ms: alone.responseEnd - alone.responseStart, whole: performance.now() - from };
   });
