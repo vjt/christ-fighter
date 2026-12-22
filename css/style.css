@@ -174,15 +174,15 @@ html, body {
 .panel .at b { font-weight: 900; }
 .panel .at.out { display: flex; justify-content: center; }
 .panel .at.out button { min-height: 44px; font-size: 20px; padding: 0 20px; }
-/* The card of a fighter: his picture and his story, and his moves. */
+/* The card of a fighter: his picture with his story beside it, and his moves under them. */
 .panel h1 small { font-size: max(1.125rem, 0.6em); font-weight: 500; letter-spacing: 0; }
-.panel .card { --words: max(1.125rem, min(3.2vh, 1.8vw)); display: flex; gap: 2rem; align-items: flex-start; justify-content: center; max-width: min(92vw, 100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-.panel .who { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; flex: 1 1 0; }
-.panel .who canvas { width: clamp(7.5rem, 32vh, 25rem); border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
+.panel .card { --words: max(1.125rem, min(3.2vh, 1.8vw)); display: flex; flex-direction: column; gap: 1rem; align-items: center; max-width: min(92vw, 100vw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+.panel .who { display: flex; align-items: center; gap: 1.5rem; }
+.panel .who canvas { flex: none; width: clamp(7.5rem, 20vh, 25rem); border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
 .panel .told { display: flex; flex-direction: column; gap: 0.375rem; text-align: left; }
 .panel .told p { font-size: var(--words); line-height: 1.25; opacity: 1; }
 .panel .told .facts { font-weight: 700; }
-.panel .moves { flex: none; font-size: var(--words); }
+.panel .moves { font-size: var(--words); line-height: 1.35; }
 .panel .turn { display: none; }
 .panel .plate { display: flex; gap: 1rem; align-items: center; justify-content: center; }
 .panel .plate .strip { text-align: left; }
@@ -222,12 +222,11 @@ html, body {
   .panel.guide .keys { row-gap: 0.25rem; }
   .panel .keys { column-gap: 0.625rem; }
   .panel .columns { gap: 0 1rem; }
-  .panel .card { gap: 0; align-items: center; }
-  .panel .who { flex-direction: row; gap: 1rem; }
+  .panel .who { gap: 1rem; }
   .panel .who canvas { width: clamp(7.5rem, 40vh, 10.625rem); }
   .panel .told { gap: 0.25rem; }
   .panel .told p { line-height: 1.15; }
-  .panel .moves { flex: 0 1 auto; row-gap: 0.125rem; line-height: 1.15; } /* a long combo goes on two lines */
+  .panel .moves { row-gap: 0.125rem; line-height: 1.15; } /* a long combo goes on two lines */
   .panel .turn { display: inline-block; } /* one page at a time */
   .panel .card[data-page="who"] .moves, .panel .card[data-page="moves"] .who { display: none; }
   .panel.about .row { gap: 0.5rem; flex-wrap: nowrap; }

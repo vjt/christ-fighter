@@ -2,9 +2,10 @@ import { test, expect } from '@playwright/test';
 import { boot, sb } from './helpers.js';
 import { gallery } from './menus.shared.js';
 
-test('the menus, one by one', async ({ page }) => {
+for (const [w, h, tag] of [[1280, 720, 'desktop'], [1920, 1080, '1920'], [844, 390, 'window']]) test(`the menus, one by one, ${w}x${h}`, async ({ page }) => {
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); await page.setViewportSize({ width: w, height: h });
   const { errors } = await boot(page, 'seed=3');
-  await gallery(page, 'PREMI UN TASTO', 'desktop');
+  await gallery(page, 'PREMI UN TASTO', tag);
   expect(errors).toEqual([]);
 });
 

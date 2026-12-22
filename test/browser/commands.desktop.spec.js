@@ -22,12 +22,14 @@ for (const [w, h] of [[1440, 900], [1280, 720], [1024, 600], [844, 390], [568, 3
   await expect(page.locator(`.guide.${way}`)).toBeVisible(); await readable(page, `guide-${way}-${w}`); expect(errors).toEqual([]);
 });
 
-for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 720]]) test(`the cards of the six with the keys on ${w}x${h}: all of it on one page`, async ({ page }) => {
+for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768]]) for (const way of ['keys', 'pad']) test(`the cards of the six with the ${way} on ${w}x${h}: all of it on one page`, async ({ page }) => {
+  await page.addInitScript(() => { window.__pad = { id: 'Xbox', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [window.__pad]; });
   await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'seed=3'); await page.waitForFunction(() => window.__sb.artReady); await page.keyboard.press('Enter');
   for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
     await page.getByRole('button', { name, exact: true }).click(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, `select-with-card-${w}`); }
     await page.getByRole('button', { name: 'MOSSE', exact: true }).click(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeVisible();
-    await page.waitForTimeout(200); await readable(page, `card-${w}-${name.split(/[ ’]/).at(-1)}`); await page.keyboard.press('Escape');
+    await page.waitForTimeout(200); if (way === 'pad') { await sb(page, () => { window.__pad.buttons[13] = { pressed: true, value: 1 }; }); await expect(page.locator('.moves kbd').first()).toHaveText('LB'); await sb(page, () => { window.__pad.buttons[13] = { pressed: false, value: 0 }; }); }
+    await readable(page, `card-${way}-${w}-${name.split(/[ ’]/).at(-1)}`); await page.keyboard.press('Escape');
   }
   expect(errors).toEqual([]);
 });
