@@ -138,11 +138,13 @@ export function layTail(rig, pose, floor = 0) {
 export const lowestOf = (bones, ys) => Math.min(...ys.map((y, i) => y - (i ? bones[i - 1].width[1] : bones[0].width[0]) / 2));
 
 // The pose with the lowest point of the tail, or the hip, on the floor: what is between two tails that lie on it can hang over it.
+// The tail sinks from the hip as far as its bones let it, and she goes down with it by what is left.
 export function settleTail(rig, pose) {
   if (isFree(pose.tail)) return pose;
-  const bones = tailOf(rig), laid = layTail(rig, pose), { at } = laid.tail;
-  const over = lowestOf(bones, at.map(([, y]) => y));
-  return { ...pose, root: { dx: laid.root.dx, dy: laid.root.dy - over }, tail: { mode: 'laid', at: at.map(([x, y, z]) => [x, y - over, z]) } };
+  const bones = tailOf(rig), laid = layTail(rig, pose), hangs = (at) => lowestOf(bones, at.map(({ y }) => y));
+  const at = laid.tail.at.map(([x, y, z]) => ({ x, y, z })), over = hangs(at);
+  const sunk = chained(bones, at.map((p, i) => (i ? { ...p, y: p.y - over } : p)), 0), left = hangs(sunk);
+  return { ...pose, root: { dx: laid.root.dx, dy: laid.root.dy - left }, tail: { mode: 'laid', at: sunk.map((p) => [p.x, p.y - left, p.z]) } };
 }
 
 // Between two tails, `t` as in blend().
