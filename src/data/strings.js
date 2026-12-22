@@ -112,7 +112,7 @@ export const T = {
   rules: 'REGOLE',
   ruleNames: { dizzy: 'STORDITO' },
   ruleHow: {
-    dizzy: 'troppe botte di fila: premi tutto e ti svegli prima', comignolo: 'e spunta alle spalle, se c’è posto', moltiplica: 'e si fa in tre: il vero ha l’aureola',
+    dizzy: 'troppe botte di fila: premi tutto e ti svegli prima', comignolo: 'e spunta alle spalle', moltiplica: 'e si fa in tre: il vero ha l’aureola',
   },
   commandsHint: 'Come si gioca: vedi COMANDI',
   padGone: 'Il pad si è scollegato',
