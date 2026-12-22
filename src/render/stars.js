@@ -3,6 +3,7 @@ import { getChar } from '../data/roster.js';
 import { rigOf } from '../data/rigs/index.js';
 import { T } from '../data/strings.js';
 import { RULES } from '../sim/constants.js';
+import { pressesOf } from '../sim/status.js';
 import { poseFor } from './poses.js';
 import { solve } from './rig.js';
 import { headTop } from './skin-cutout.js';
@@ -27,7 +28,7 @@ export function createStars({ calm = () => false } = {}) {
   const falls = [], pressed = [0, 0];
   return function draw(ctx, view, state) {
     for (const f of state.fighters) {
-      const n = state.phase === 'fight' && f.action === 'dizzy' ? Math.round((RULES.DIZZY_TICKS - f.stun - f.actionTick) / RULES.DIZZY_PRESS) : 0; // how often he has pressed: the rest is time
+      const n = state.phase === 'fight' && f.action === 'dizzy' ? pressesOf(f) : 0;
       if (n > pressed[f.idx] && !calm()) falls.push({ born: state.tick, side: n % 2 ? 1 : -1, ...crownOf(f, state.tick) });
       pressed[f.idx] = n;
     }

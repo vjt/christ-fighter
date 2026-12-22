@@ -22,7 +22,8 @@ export function lineOf(state) {
   const { phase, phaseTicks, events, wins, round, timer } = state, find = (type) => events.find((e) => e.type === type), end = find('roundEnd');
   if (find('round')) return { say: [wins[0] === 1 && wins[1] === 1 ? 'round_final' : `round_${round}`] };
   if (phase === 'intro' && phaseTicks === GO) return { say: ['fight'] };
-  if (end) return end.winner === null ? { say: ['draw'] } : find('ko') ? { say: ['ko'], last: true } : null;
+  if (find('fall')) return state.roundWinner === null ? { say: ['draw'] } : { say: ['ko'], last: true }; // with the word, not with the blow (cues.js)
+  if (end && !find('ko')) return end.winner === null ? { say: ['draw'] } : null;
   if (phase === 'fight' && timer === TEN) return { say: ['warn_time'], waits: true };
   if (phase === 'finish' && phaseTicks === 0) return { say: ['finish'] };
   return find('matchEnd') ? { say: verdict(state), waits: true } : null;

@@ -20,6 +20,8 @@ export function endByBlow(f) { for (const [id, { untilBlow }] of ALL) if (untilB
 export const dealsOf = (f) => ALL.reduce((pct, [id, { deals = 100 }]) => (f.status[id] > 0 ? (pct * deals) / 100 : pct), 100);
 
 // He has taken too much in too short a time. It becomes less by itself, but not while the blows go on.
+// How often who is dizzy has pressed something: the rest is time that went by.
+export const pressesOf = (f) => Math.round((RULES.DIZZY_TICKS - f.stun - f.actionTick) / RULES.DIZZY_PRESS);
 export const isShaken = (f) => !f.dazed && f.shock * 100 >= getChar(f.charId).stats.hp * RULES.DIZZY_PCT;
 function fade(f) { if (f.shock > 0 && f.comboHits === 0) f.shock -= 1; }
 
