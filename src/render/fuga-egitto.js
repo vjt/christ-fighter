@@ -1,11 +1,13 @@
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { RULES, STAGE } from '../sim/constants.js';
+import { BARS_END } from './hud.js';
 import { brayOf } from './supers.js';
 import { FRAME } from './view.js';
 import { boneOf, copyOf, part, puff, put, risen, sheetOf, smooth, stir, turned, written } from './finisher-kit.js';
 
-// Fuga in Egitto, the finisher of L'Asinello. A kick with both hooves puts who has lost on his back like a pack; he brays, and a road sign comes out of
+// Fuga in Egitto, the finisher of L'Asinello. A kick with both hooves sends who has lost up: he turns over once and comes down across his back like a pack;
+// he brays, and a road sign comes out of
 // the floor; then he is off with him. The stable stays empty for as long as a joke needs, and he comes back by the other side, alone: a fez on his head
 // and a pyramid between his teeth, which he chews when all is done. What he does with his body is his own moves: the kick is `doppio`, the bray `raglio`,
 // the run `ihoh`.
@@ -13,8 +15,9 @@ const AT = { sign: [0, 0, 255, 357, 1.5], fez: [257, 0, 115, 105, 2.5], pyramid:
 const WAVE = [0, 0, 120, 280, 2];       // one wave of his bray, as supers.js paints it
 const WALK = 40, KICK = 110;            // ticks he takes to get to his place; units from who he kicks
 const KICKS = { move: 'doppio', hit: 9, lasts: 33 }, BRAYS = { move: 'raglio', from: 8, sounds: 18, lasts: 32 }, RUNS = { move: 'ihoh', from: 5, legs: 11 };
-const FLIGHT = 26, PEAK = 170;          // ticks who is kicked is in the air for; units over the straight way to the back he lands on: over the head of who kicks, under the bars
-const PACK = { up: 0.45, back: 8 };     // where he lies on him: of the height of who carries him, so that his head is seen over the pack; units behind his middle
+const FLIGHT = 26, OVER = 2.5 * Math.PI; // who is kicked: ticks in the air; how far he turns: once over, and a quarter more to lie
+const ROOM = STAGE.FLOOR_Y - BARS_END;  // units over the floor that are under the bars, as the camera counts them: no part of him goes higher, however he is turned
+const PACK = { up: 0.6, back: 8 };      // where the middle of his body is when he lies on him: of the height of who carries him, whose head is seen over the pack; units behind his middle
 const WAVES = 3, PITCH = 12, FAR = 120; // of the bray: how many, ticks one takes to go, how far it gets
 const SIGN = { ahead: 170, from: 6, rises: 12, sinks: 10, x: -17, up: 197, px: 40, room: 118, ink: '#fff3b0', edge: '#2a1608' }; // the road sign: where its word is, from the middle of its foot
 const TOP = 26, GETS = 8, GONE = 70;    // the run: units a tick, ticks to get as fast, the tick they are far from any screen at
@@ -43,15 +46,16 @@ export function createScene() {
     cast(state, actors, play) {
       places(state);
       const fin = state.finish, w = state.fighters[fin.winner], l = state.fighters[1 - fin.winner], { side, home } = at, a0 = play.t[0], a1 = play.t[1], a2 = play.t[2], t = play.last;
-      const high = getChar(w.charId).stats.h, pack = home - side * PACK.back;
+      const high = getChar(w.charId).stats.h, body = getChar(l.charId).stats, half = body.h / 2, pack = home - side * PACK.back, lies = Math.max(0, PACK.up * high - half); // his feet, when his middle is on the pack
+      const top = ROOM - Math.hypot(half, body.w / 2), up = Math.sqrt(top - half), down = Math.sqrt(top - half - lies); // how high his middle goes; the thrown curve from the floor to the pack that has its top there
       shown.length = actors.length;
       for (let i = 0; i < actors.length; i++) {
         const f = actors[i], mine = copyOf(copies, i, f); shown[i] = mine; mine.waits = false;
         if (f.idx !== fin.winner) { // who has lost: kicked up, carried, gone
           if (play.missed >= 0) {
-            if (a0 >= KICKS.hit && play.missed < DROPS) { const u = play.missed / DROPS; mine.x = pack + (l.x - pack) * u; mine.y = PACK.up * high * (1 - u) * (1 - u); } // he slides off, to where he lies
-          } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = PACK.up * high; mine.action = 'down'; mine.hidden = a2 > GONE; }
-          else if (a0 >= KICKS.hit) { const u = Math.min(1, (a0 - KICKS.hit) / FLIGHT); mine.x = l.x + (pack - l.x) * u; mine.y = PACK.up * high * u + PEAK * 4 * u * (1 - u); mine.action = 'down'; } // lying from the kick on: a body that falls is drawn far over where it is, and would drop on the pack
+            if (a0 >= KICKS.hit && play.missed < DROPS) { const u = play.missed / DROPS; mine.x = pack + (l.x - pack) * u; mine.y = (lies + half) * (1 - u) * (1 - u); } // he slides off, to where he lies
+          } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = lies; mine.action = 'hitstun'; mine.turn = -OVER; mine.front = true; mine.hidden = a2 > GONE; }
+          else if (a0 >= KICKS.hit) { const u = Math.min(1, (a0 - KICKS.hit) / FLIGHT); mine.x = l.x + (pack - l.x) * u; mine.y = Math.max(0, top - half - (up - (up + down) * u) ** 2); mine.action = 'hitstun'; mine.turn = -OVER * u; mine.front = true; } // he turns over backwards, once, and lies: his head the way they will go. Never a hair under zero, which is who is buried
           continue;
         }
         mine.facing = side;

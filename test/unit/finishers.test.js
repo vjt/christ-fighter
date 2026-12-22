@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { IN, RULES } from '../../src/sim/constants.js';
+import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { createFinishers } from '../../src/render/finishers.js';
-import { createComboTracker, drawHud } from '../../src/render/hud.js';
+import { BARS_END, createComboTracker, drawHud } from '../../src/render/hud.js';
 import { createMotion } from '../../src/render/motion.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { computeView } from '../../src/render/view.js';
@@ -35,7 +35,7 @@ function frame(door, motion, s) {
   door.over(front.ctx, VIEW, s, cast, VIEW);
   const drawn = front.all('drawImage'), sheet = drawn.filter(([img]) => img instanceof Picture).map(([, sx, , sw, sh, dx, dy, dw, dh]) => ({ sx, sw, sh, dx, dy, dw, dh }));
   const top = (c) => c.f.y + Math.max(...c.bones.map((b) => Math.max(b.y1, b.y2))); // the highest point of his bones over the floor
-  return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits }, i) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits, top: top(cast[i]) })),
+  return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits, front, turn }, i) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits, front: !!front, turn: turn || 0, top: top(cast[i]) })),
     sheet, other: drawn.length - sheet.length, texts: front.all('fillText').map(([text]) => text), asked: back.said.length + front.said.length, said: front.said };
 }
 // The last blow of a match and its finisher, a frame a tick. `hits`: the beats that are tapped, the others pass; `skips`: he sees nothing of the last picture, only what is left of it;
@@ -142,18 +142,19 @@ test('Fuga in Egitto: the kick, the bray and the sign, the run; the stable is em
   assert.ok(winner(at('finish', 20)).action === 'walkF' && winner(at('finish', 45)).x === home && winner(at('finish', 45)).facing === side && winner(at('finish', 45)).waits, 'he goes to where he kicks from');
   // CALCIONE!
   const kick = at('finish', tapped[0] + 5); assert.deepEqual([winner(kick).action, winner(kick).moveId, winner(kick).actionTick], ['attack', 'doppio', 5]);
-  const flies = from('finish', tapped[0] + 9).slice(0, 27).map(loser);
-  const tops = flies.map((f) => f.top), peak = Math.max(...tops), over = winner(at('finish', tapped[1] - 1)).top; // his own top: the ears
-  assert.ok(peak > over + 40 && peak < 440 - 100 && flies.every((f) => f.action === 'down'), `the other goes up, over his head and under the bars: ${peak}, ${over}`);
-  assert.ok(tops.slice(4).every((t, i) => Math.abs(t - tops[i + 3]) < 30), `and nothing of him jumps from a tick to the next as he lands: ${tops.map(Math.round)}`);
-  const packed = loser(at('finish', tapped[1] - 1)); assert.deepEqual([packed.action, packed.y, Math.abs(packed.x - home) < 20, packed.hidden], ['down', 0.45 * high, true, false], 'and comes down across his back, under his head');
+  const flies = from('finish', tapped[0] + 9).slice(0, 27).map(loser), body = getChar('babbo').stats, half = body.h / 2, mids = flies.map((f) => f.y + half), over = winner(at('finish', tapped[1] - 1)).top; // the middle of his body, which he turns about; the ears of who kicks
+  const tops = flies.map((f, k) => mids[k] + half * Math.abs(Math.cos(f.turn)) + (body.w / 2) * Math.abs(Math.sin(f.turn))), room = STAGE.FLOOR_Y - BARS_END;
+  assert.ok(flies.every((f) => f.action === 'hitstun' && f.front && f.y >= 0) && Math.max(...mids) > over + 40 && Math.max(...tops) <= room && Math.max(...tops) > room - 20, `the other goes up, his middle over the ears, and all of him under the bars: ${Math.max(...mids)}, ${over}, ${Math.max(...tops)}`);
+  assert.ok(flies.every((f, k) => k === 0 || f.turn <= flies[k - 1].turn) && flies[0].turn === 0 && Math.abs(flies[26].turn + 2.5 * Math.PI) < 1e-9, 'he turns over once, backwards, and a quarter more');
+  assert.ok(mids.every((m, k) => k === 0 || Math.abs(m - mids[k - 1]) < 30), `nothing of him jumps from a tick to the next: ${mids.map(Math.round)}`);
+  const packed = loser(at('finish', tapped[1] - 1)); assert.deepEqual([packed.action, Math.round(packed.y + half), Math.abs(packed.x - home) < 20, packed.hidden, packed.front, packed.turn], ['hitstun', 0.6 * high, true, false, true, -2.5 * Math.PI], 'and lies across his back, in front of him, under his head');
   // RAGLIO!
   const bray = at('finish', tapped[1] + 20); assert.deepEqual([winner(bray).moveId, winner(bray).actionTick], ['raglio', 20]); assert.equal(bray.other, 3, 'three waves from his mouth');
   const rises = from('finish', tapped[1] + 7).slice(0, 11).map((f) => of(f, SIGN)?.sh ?? 0);
   assert.ok(rises.every((sh, i) => i === 0 || sh > rises[i - 1]) && rises[0] > 0, `the sign comes out of the floor: ${rises}`);
   const up = at('finish', tapped[2] - 1); assert.ok(of(up, SIGN).sh === 357 && up.texts.join() === T.fatalities.fuga_egitto.sign && !at('finish', tapped[1] + 7).texts.length);
   // SI PARTE!
-  const runs = from('fatality', 0).slice(0, 40); assert.ok(runs.every((f) => winner(f).moveId === 'ihoh' && loser(f).action === 'down' && Math.abs(loser(f).x - winner(f).x + side * 8) < 1e-6), 'with him on his back');
+  const runs = from('fatality', 0).slice(0, 40); assert.ok(runs.every((f) => winner(f).moveId === 'ihoh' && loser(f).front && loser(f).turn === -2.5 * Math.PI && Math.abs(loser(f).x - winner(f).x + side * 8) < 1e-6), 'with him on his back');
   assert.ok(runs.every((f, i) => i === 0 || (winner(f).x - winner(runs[i - 1]).x) * side >= 0) && (winner(runs[39]).x - home) * side > 700, 'off, the way the sign says');
   const inPicture = ({ x, hidden }) => !hidden && x > EDGE[0] - 60 && x < EDGE[1] + 60, empty = from('fatality', 0).filter((f) => !f.who.some(inPicture));
   assert.ok(empty.length >= 40 && empty.every((f, i) => i === 0 || f.p === empty[i - 1].p + 1) && empty.every((f) => has(f, SIGN)), `the stable is empty for ${empty.length} ticks, but for the sign`);
@@ -170,7 +171,7 @@ test('Fuga in Egitto: who skips the last picture finds the same end; a beat that
   assert.deepEqual(skipped.last.sheet, watched.last.sheet); assert.deepEqual(skipped.last.texts, watched.last.texts); assert.deepEqual(skipped.last.who, watched.last.who);
   for (const hits of [1, 2]) {
     const { from, at, s } = await play(['asinello', 'babbo'], { hits }), [w, l] = s.fighters, home = l.x - Math.sign(l.x - w.x) * 110;
-    assert.equal(at('finishFail', 0).who[1].y, 0.45 * getChar('asinello').stats.h, 'he was on his back');
+    assert.equal(at('finishFail', 0).who[1].y, 0.6 * getChar('asinello').stats.h, 'he was on his back'); assert.ok(from('finishFail', 0).every((f) => f.who[1].turn === 0 && !f.who[1].front));
     const left = from('finishFail', 12).concat(from('matchEnd', 0));
     assert.ok(left.every((f) => f.who[1].x === l.x && f.who[1].y === 0 && f.who[1].action === 'ko' && !f.who[1].hidden && f.who[0].x === home && f.who[0].action === 'idle'), 'he is on the floor where the game has him, and the other stands where he kicked from');
     assert.ok(left.every((f) => f.asked === 0), 'and the sign has gone back into the floor');

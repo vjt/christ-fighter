@@ -18,7 +18,7 @@ export function stir(e, lasts) {
   return 0;
 }
 // The two that are drawn, as a scene wants them: its own copies, the same two objects at every frame. `i`: his place among them.
-export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; return mine; }
+export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; mine.front = false; mine.turn = 0; return mine; }
 
 // One bone of who is drawn, by its name (figures/cast.js: `bones`): from the middle of his feet, x the way he looks.
 export function boneOf(bones, id) { for (let i = 0; i < bones.length; i++) if (bones[i].id === id) return bones[i]; return null; }
