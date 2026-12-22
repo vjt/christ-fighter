@@ -17,7 +17,7 @@ const look = (page) => sb(page, () => { const [f, o] = window.__sb.state.fighter
 // A fight that goes on only when it is told: `stand` puts the two somewhere and lets them settle, `see` takes a picture.
 async function begin(page, flags, kind) {
   test.setTimeout(240_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install); const { errors } = await boot(page, `${flags},cpu=off,seed=1,touch`);
-  await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   await sb(page, () => window.__clock.hold()); await sb(page, () => { for (const f of window.__sb.state.fighters) if ('used' in f.carisma) f.carisma.used = true; });
   const stand = async (a, b) => { await sb(page, ([x, y]) => { const { fighters, timer } = window.__sb.state; fighters[0].x = x; fighters[1].x = y; window.__sb.state.timer = Math.max(timer, 2400); }, [a, b]); await go(page, 48); };
   return { errors, stand, see: (name) => shot(page, `rule-${name}-${kind}`) };
