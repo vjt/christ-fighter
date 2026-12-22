@@ -129,7 +129,7 @@ async function send() {
   return how;
 }
 
-const film = createFilm({ store: kept });
+const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData });
 function hold() { const away = game.reasons.has('rotate') || document.visibilityState === 'hidden'; film.hold(away); sound.hold(away); } // nobody sees the page, or not as it is
 document.addEventListener('visibilitychange', hold);
 
@@ -164,7 +164,12 @@ function act(type, extra = {}) {
   anew(); // the screen may have changed, or only a selection
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
-function onResume(r) { game.dispatch({ type: 'resume', reason: r }); syncUi(); hold(); }
+let poster = false; // the page was opened with the phone upright, and he has not turned it yet
+function onResume(r) {
+  const turned = r === 'rotate' && poster; if (turned) poster = false;
+  game.dispatch({ type: 'resume', reason: r }); syncUi(); hold();
+  if (turned && game.page === 'title' && film.here) act('film');
+}
 
 shell = createShell({
   onPause, onResume,
@@ -172,10 +177,12 @@ shell = createShell({
     again(); measure();
     if (here().hands) anew(); // the controls have moved
   },
+  onPoster() { film.touched(); shell.requestImmersive(); },
   releaseAll: () => manager.releaseAll(),
   isCoarse: () => window.matchMedia('(pointer: coarse)').matches || !!flags.touch,
 });
 measure();
+poster = game.reasons.has('rotate') && game.page === 'title'; if (poster) film.load(true); // it is what he will see first, and it comes with the pictures, not after them
 
 // What is heard of a press on a page is said by what it did: a fight begins, a page over another is closed, or else `kind`, if it is anything.
 const seen = () => ({ on: SCREENS[game.page], sheet });

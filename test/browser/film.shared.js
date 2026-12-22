@@ -53,4 +53,17 @@ export function filmTests(name) {
     expect(await screen(page)).toBe('select');
     expect(errors).toEqual([]);
   });
+  // Nothing may be asked of the page before it is turned: what a test asks counts as a touch.
+  for (const touched of [false, true]) test(`a phone that opens upright is turned, ${touched ? 'after a touch on the poster: the film has its sound' : 'and nobody has touched it: the film without it, the first touch gives it, the second skips'}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 }); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    let came = null; page.on('requestfinished', (r) => { if (r.url().endsWith('/assets/intro.mp4')) came = true; }); await page.goto('./#seed=1'); for (let i = 0; i < 40 && !came; i++) await page.waitForTimeout(250);
+    console.log('TURN', name, 'the film came:', came); await page.waitForTimeout(500); if (touched) { await page.touchscreen.tap(195, 420); await page.waitForTimeout(500); }
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(1200);
+    const now = () => page.evaluate(() => { const v = document.querySelector('.film video'); return { screen: window.__sb.screen, muted: v?.muted, paused: v?.paused, at: v?.currentTime, says: document.querySelector('.film span')?.textContent, full: !!document.fullscreenElement }; });
+    const first = await now(); console.log('TURN', name, touched ? 'touched' : 'not touched', JSON.stringify(first)); if (!(await plays(page))) { expect(first.screen).toBe('title'); return; }
+    expect(first.screen).toBe('film'); await expect.poll(async () => (await now()).at).toBeGreaterThan(0.3); await shot(page, `${name}-turned-${touched ? 'touched' : 'dumb'}`);
+    if (touched) expect(first.muted).toBe(false);
+    if (first.muted) { expect(first.says).toBe('TOCCA PER L’AUDIO'); await page.touchscreen.tap(422, 195); const then = await now(); console.log('TURN', name, 'then', JSON.stringify(then)); expect([then.screen, then.muted, then.paused, then.says]).toEqual(['film', false, false, 'TOCCA PER SALTARE']); }
+    await page.touchscreen.tap(422, 195); await expect.poll(async () => (await now()).screen).toBe('title'); expect(errors).toEqual([]);
+  });
 }

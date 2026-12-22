@@ -1,15 +1,13 @@
-import { T } from '../data/strings.js';
-
 export function isPortraitPhone(w, h, coarse) {
   return !!coarse && h > w;
 }
 
 const px = (v) => Math.round(parseFloat(v) || 0);
 
-// The mobile shell: blocked browser defaults, safe-area insets, rotate notice, auto-pause,
-// fullscreen. Pause is a set of reasons kept by the caller; the shell only reports reasons
-// 'rotate' and 'hidden'.
-export function createShell({ onPause, onResume, onResize, releaseAll, isCoarse = () => matchMedia('(pointer: coarse)').matches }) {
+// The mobile shell: blocked browser defaults, safe-area insets, the poster of a phone
+// held upright, auto-pause, fullscreen. Pause is a set of reasons kept by the caller; the shell only reports reasons
+// 'rotate' and 'hidden'. `onPoster`: a touch on the poster.
+export function createShell({ onPause, onResume, onResize, onPoster, releaseAll, isCoarse = () => matchMedia('(pointer: coarse)').matches }) {
   const canvas = document.getElementById('game');
   const rotate = document.getElementById('rotate');
   const probe = document.getElementById('safe-probe');
@@ -27,15 +25,11 @@ export function createShell({ onPause, onResume, onResize, releaseAll, isCoarse 
   }
 
   function updateRotate() {
-    if (isPortraitPhone(window.innerWidth, window.innerHeight, isCoarse())) {
-      rotate.textContent = T.rotate;
-      rotate.hidden = false;
-      onPause('rotate');
-    } else {
-      rotate.hidden = true;
-      onResume('rotate');
-    }
+    const up = isPortraitPhone(window.innerWidth, window.innerHeight, isCoarse());
+    rotate.dataset.up = up ? 'yes' : 'no';
+    if (up) onPause('rotate'); else onResume('rotate');
   }
+  rotate.addEventListener('click', onPoster);
 
   function layoutChanged() {
     releaseAll();

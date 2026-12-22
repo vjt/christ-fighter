@@ -55,9 +55,9 @@ test('the music begins with its lead-in and goes round between its two points, n
   const env = browser(); await fight(env); const [{ node, from }] = tunes(env); assert.deepEqual([from, node.loop, node.loopStart, node.loopEnd, node.to.gain.value], [0, true, 0.4, 5.2, 0.355]);
 });
 test('it goes on from one round to the next; in a pause time stops, and no touch starts it again but going on; it fades out with the match', async () => {
-  const env = browser(), { sound, s } = await fight(env); env.now = 5; sound.hear(more(s, { type: 'ko', loser: 0 }, { type: 'roundEnd', winner: 1 })); sound.hear(more(s, { type: 'round', n: 2 })); await settle();
+  const env = browser(), { sound, s } = await fight(env); env.now = 5; const n = env.resumed; sound.hear(more(s, { type: 'ko', loser: 0 }, { type: 'roundEnd', winner: 1 })); sound.hear(more(s, { type: 'round', n: 2 })); await settle();
   assert.equal(tunes(env).length, 1); const [{ node }] = tunes(env); assert.equal(node.stopped, undefined); assert.equal(sound.now.music.at, 5);
-  sound.scene('pause'); assert.equal(env.state, 'suspended'); for (let i = 0; i < 3; i++) sound.touch(); assert.deepEqual([env.state, env.suspended, env.resumed], ['suspended', 1, 0]);
+  sound.scene('pause'); assert.equal(env.state, 'suspended'); for (let i = 0; i < 3; i++) sound.touch(); assert.deepEqual([env.state, env.suspended, env.resumed], ['suspended', 1, n]);
   sound.scene('fight'); assert.equal(env.state, 'running'); assert.equal(tunes(env).length, 1); assert.equal(node.stopped, undefined);
   sound.hear({ ...more(s, { type: 'matchEnd' }), result: { winner: 1 } }); assert.equal(node.stopped, 7); assert.deepEqual([5, 6, 7].map((t) => +node.to.gain.at(t).toFixed(4)), [0.355, 0.1775, 0]); assert.equal(sound.now.music, null);
   env.now = 7; sound.scene('menu'); assert.equal(node.stopped, 7); sound.scene('fight'); sound.hear(first()); await settle(); await settle();
@@ -82,6 +82,10 @@ test('the piece of the pages is not asked for by who wants the effects only, and
   let level = 'effects', let_go; const env = browser(), sound = make(env, { music: BOTH, level: () => level }); sound.load(); sound.touch(); await calm(); assert.equal(times(env, 'pages'), 0); level = 'yes'; sound.follow(); await calm(); assert.equal(pages(env).length, 1);
   const gate = new Promise((r) => { let_go = r; }), late = browser(); late.slow = (n) => (n === 'pages' ? gate : null); const other = make(late, { music: BOTH }); other.load(); other.touch(); other.scene('fight'); other.hear(first()); await calm(); assert.equal(tunes(late).length, 0, 'one at a time');
   let_go(); await calm(); assert.deepEqual([pages(late).length, tunes(late).length], [0, 1]);
+});
+test('a touch while nobody sees the page, on the poster of a phone held upright, is what lets it start by itself when he does', async () => {
+  const env = browser({ state: 'suspended' }), sound = make(env, { music: BOTH }); sound.hold(true); sound.load(); sound.touch(); assert.deepEqual([env.resumed, env.state], [1, 'suspended'], 'asked from the touch, and then it waits');
+  await calm(); sound.hold(false); assert.equal(env.state, 'running'); assert.equal(pages(env).length, 1);
 });
 test('while nobody sees the page time stands still, and no touch starts it; then the music goes on from there', async () => {
   const env = browser(), sound = make(env, { music: BOTH }); sound.load(); sound.touch(); await calm(); sound.hold(true); assert.equal(env.state, 'suspended'); sound.touch(); assert.equal(env.state, 'suspended');

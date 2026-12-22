@@ -67,9 +67,9 @@ function sizeOf(b) {
 test('a link to the game shows its picture: whole addresses, the public one, and what the tags say of the picture is true', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'page-'));
   try {
-    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: 'one', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y' } });
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y' } });
     const html = fs.readFileSync(path.join(dest, 'index.html'), 'utf8'), tag = (name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`))?.[1];
-    assert.match(html, /<link rel="canonical" href="https:\/\/x\.y\/">/); assert.equal(tag('og:url'), 'https://x.y/'); assert.equal(tag('og:image'), 'https://x.y/share.jpg');
+    assert.match(html, /<link rel="preload" as="image" href="b\/0123456789ab\/assets\/poster\.\w+"/); assert.match(html, /<link rel="canonical" href="https:\/\/x\.y\/">/); assert.equal(tag('og:url'), 'https://x.y/'); assert.equal(tag('og:image'), 'https://x.y/share.jpg');
     const bytes = fs.readFileSync(path.join(dest, 'share.jpg')); assert.ok(bytes.length < 300_000, `share.jpg: ${bytes.length}`);
     assert.deepEqual(sizeOf(bytes), { type: tag('og:image:type'), width: +tag('og:image:width'), height: +tag('og:image:height') }); assert.deepEqual([tag('og:image:width'), tag('og:image:height')], ['1200', '630']);
     assert.deepEqual(sizeOf(fs.readFileSync(path.join(dest, 'icon.png'))), { type: 'image/png', width: 180, height: 180 }); assert.match(html, /<link rel="apple-touch-icon" href="icon\.png">/);
