@@ -36,7 +36,7 @@ export const T = {
   mangerSign: 'TORNO SUBITO',
   crossSign: 'TORNO DOMENICA',
   breaker: 'ROTTO!',
-  charged: 'TRASFIGURATO!',
+  charged: 'TRASFIGURAZIONE!',
   wake: 'PREMI TUTTO!', // to a player who is dizzy
   resurrection: ['PRIMO GIORNO…', 'SECONDO GIORNO…', 'IL TERZO GIORNO…', 'È RISORTO!'],
   // Every move that is not a plain blow.
@@ -118,7 +118,7 @@ export const T = {
   padGone: 'Il pad si è scollegato',
   // The first screen, which is also COMANDI (app/guide.js), and how a thing is done (input/hands.js). No key and no button is named here: they come from the tables of the inputs.
   guide: {
-    move: 'MUOVITI', jump: 'SALTA', crouch: 'GIÙ', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',
+    move: 'MUOVITI', jump: 'SALTA', crouch: 'ABBASSATI', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',
     special: 'SPECIALE', specialHow: 'anche con una direzione', swipeHow: 'il dito in questa metà: avanti, indietro, su o giù', throw: 'PRESA', throwHow: 'anche per liberarti', super: 'SUPER', superHow: 'a barra blu piena', or: 'Oppure', pause: 'PAUSA',
   },
   quick: 'veloce',

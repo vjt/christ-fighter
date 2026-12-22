@@ -33,7 +33,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
-  const motion = createMotion(), hands = createHands(), stars = createStars(), glory = createGlory({ calm });
+  const motion = createMotion(), hands = createHands(), stars = createStars({ calm }), glory = createGlory({ calm });
   let look = PLAIN, worn = null; // `worn`: the look has been asked for
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
@@ -96,9 +96,9 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     effects.drawFloor(back, scene, state.tick);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
     lying(false);
-    inCroce.behind(back, scene, state, lamps); glory.behind(back, scene, state, cast); drawHearths(back, scene, state);
+    inCroce.behind(back, scene, state, lamps); glory.behind(back, scene, state, cast); drawHearths(back, scene, state, calm());
     figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
-    lying(true); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state);
+    lying(true); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     look.over(ctx, scene, state); effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state);

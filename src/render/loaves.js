@@ -13,13 +13,13 @@ const loaf = () => picture('loaf', () => {
   return cv;
 });
 
-export function createLoaves() {
+export function createLoaves({ calm = () => false } = {}) {
   const cut = createCut(); let flashes = [], burst = [];
   return {
     note(e, state) {
       if (cut(state)) { flashes = []; burst = []; }
       if (e.type === 'doubles') flashes.push({ born: state.tick, x: state.fighters[e.idx].x, h: getChar(state.fighters[e.idx].charId).stats.h });
-      if (e.type === 'undouble') for (let j = 0; j < PIECES; j++) { const r = noise(state.tick + 7.3 * j), up = noise(state.tick + 3.1 * j); burst.push({ born: state.tick, x: e.x, y: state.fighters[e.idx].y + 50 + 100 * up, vx: 5 * (r - 0.5), vy: 5 + 5 * up, fish: j % 2 === 1, turn: 6 * r }); }
+      if (e.type === 'undouble' && !calm()) for (let j = 0; j < PIECES; j++) { const r = noise(state.tick + 7.3 * j), up = noise(state.tick + 3.1 * j); burst.push({ born: state.tick, x: e.x, y: state.fighters[e.idx].y + 50 + 100 * up, vx: 5 * (r - 0.5), vy: 5 + 5 * up, fish: j % 2 === 1, turn: 6 * r }); }
     },
     draw(ctx, view, tick) {
       const k = view.scale; flashes = flashes.filter((p) => tick - p.born < FLASH); burst = burst.filter((p) => tick - p.born < LIFE);

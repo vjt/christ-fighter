@@ -5,7 +5,7 @@ import { createLoaves } from './loaves.js';
 // All of it is behind this one door, and none of it is in the first page: renderer.js asks for it when the title stands, and draws a fight without it
 // until it is here. What is given here is what PLAIN has in renderer.js, which does nothing: a thing added here is added there.
 export function createLook({ calm }) {
-  const impact = createImpact({ calm }), loaves = createLoaves();
+  const impact = createImpact({ calm }), loaves = createLoaves({ calm });
   return {
     note(ev, state) { impact.note(ev, state); loaves.note(ev, state); }, // every event of the fight, in the frame it comes with
     shake: impact.shake, struck: impact.struck, flash: impact.flash,     // impact.js

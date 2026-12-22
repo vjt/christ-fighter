@@ -82,9 +82,9 @@ function recover(state, f) {
   if (!dizzy) return;
   Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
 }
-// He takes no command: what he presses, whatever it is, only wakes him sooner, and is no blow when he does.
+// He takes no command: what he presses, whatever it is, only wakes him sooner (step.js), and is no blow when he does.
 function wake(f) {
-  f.stun -= 1 + RULES.DIZZY_PRESS * BUFS.filter((k) => f.buf[k] === RULES.BUFFER_TICKS).length;
+  f.stun -= 1;
   if (f.stun > 0) return;
   become(f, 'idle'); for (const k of BUFS) f.buf[k] = 0;
 }
@@ -147,7 +147,7 @@ function act(state, f) {
         return;
       }
       become(f, m.air ? 'jump' : 'idle');
-      if (m.gives) { setStatus(f, m.gives); state.events.push({ type: 'charged', idx: f.idx }); }
+      if (m.gives && state.phase === 'fight') { setStatus(f, m.gives); state.events.push({ type: 'charged', idx: f.idx }); }
     }
   }
 

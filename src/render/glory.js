@@ -1,3 +1,4 @@
+import { createCut } from './cut.js';
 import { noise, soft } from './effects.js';
 import { worldToScreen } from './view.js';
 
@@ -7,10 +8,11 @@ const SAND = 60, RUNS = 34; // grains, and ticks that they take to be gone
 // The light of the Trasfigurazione. Behind the bodies: while he stands still for it (`glow`, from cast.js, 0 to 1) a ring on the floor closes on him, so that both read how long it takes,
 // and more and more gold goes up; who has it (`gold`) keeps the light. In front of them: when it is lost, or spent, it runs off him like sand.
 export function createGlory({ calm = () => false } = {}) {
-  const had = [0, 0], sand = [];
+  const had = [0, 0], sand = [], cut = createCut();
   return {
-    behind(ctx, view, state, cast) { const still = calm(); for (const one of cast) if (one.glow) light(ctx, view, state.tick, one, still); },
+    behind(ctx, view, state, cast) { const still = calm(); for (const one of cast) if (one.glow && !one.gone) light(ctx, view, state.tick, one, still); },
     front(ctx, view, state, cast) {
+      if (cut(state)) { had.fill(0); sand.length = 0; }
       for (const { f, char, glow } of cast) {
         if (had[f.idx] > glow) sand.push({ born: state.tick, x: f.x, y: f.y, h: char.stats.h, w: char.stats.w, much: had[f.idx] });
         had[f.idx] = glow;

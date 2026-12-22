@@ -5,7 +5,7 @@ import { noStatus } from './status.js';
 // The state of a fighter: all there is in it, how a round begins, and how he goes from one thing to the next.
 
 // A fighter at the beginning of a round. What he brings with him from the round before is in the first line, all the rest is new; at the beginning of a match he brings nothing.
-export function freshRound({ idx, charId, meter = 0, carisma = {}, ai = null }) {
+export function freshRound({ idx, charId, meter = 0, carisma = {} }) {
   return {
     idx, charId,
     x: STAGE.START_X[idx], y: 0, vx: 0, vy: 0, facing: idx === 0 ? 1 : -1,
@@ -22,7 +22,7 @@ export function freshRound({ idx, charId, meter = 0, carisma = {}, ai = null }) 
     comboHits: 0, comboMoves: [], hitHeight: 'high', hitKind: null,
     struck: false, // the push it is sliding with came from a strike, not from a projectile
     carisma,
-    ai,
+    ai: null, // what the computer that plays him remembers (cpu.js): of this round alone
   };
 }
 export const createFighter = (idx, charId) => freshRound({ idx, charId });

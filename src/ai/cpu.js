@@ -84,8 +84,8 @@ function threatOf(state, f, o) {
 // Whom he goes at: the other one, or a double that he takes for him, until it is gone or he has it behind him. One roll for each Moltiplicazione, when he sees it.
 function believed(state, f, ai, level) {
   const o = opponentOf(state, f), all = doublesOf(state, o.idx);
-  if (!all.length) ai.fooled = null;
-  else if (ai.fooled === null) ai.fooled = chance(state, level.fooledPct) ? pick(state, all).dx : 0;
+  if (!all.length || state.events.some((e) => e.type === 'doubles' && e.idx === o.idx)) ai.fooled = null;
+  if (all.length && ai.fooled === null) ai.fooled = chance(state, level.fooledPct) ? pick(state, all).dx : 0;
   const d = ai.fooled && all.find(({ dx }) => dx === ai.fooled), x = d && doubleX(state, d);
   return d && (x - f.x) * f.facing > 0 ? { ...o, x } : o;
 }
