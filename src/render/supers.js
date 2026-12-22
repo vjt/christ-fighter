@@ -121,10 +121,41 @@ function cacciata(ctx, t, tick) {
   if (Math.cos(turn * t) > 0.7) put(ctx, bits, 2, 0, x, -y - 16); // it cracks where it is straight
 }
 
+// --- La Bottega: all the tools of the workshop come down on the box ----------------------------------------------------------------------
+const WOOD = '#c79a5b', STEEL = '#b4bdc7';
+function paintTool(g, turn, kind) { // a hammer, a saw, a plane, a nail: each at eight turns, its head to the right in the first
+  g.translate(23, 23); g.rotate((turn * Math.PI) / 4);
+  if (kind === 0) { g.strokeStyle = WOOD; line(g, 4.5, -16, 0, 10, 0); g.fillStyle = STEEL; g.fillRect(9, -9, 9, 18); }
+  if (kind === 1) {
+    g.fillStyle = STEEL; g.beginPath(); g.moveTo(-19, -1.5); g.lineTo(6, -6); g.lineTo(6, 6); g.lineTo(-19, 2.5); g.fill();
+    g.fillStyle = '#b9824a'; g.fillRect(6, -8, 12, 16); g.fillStyle = '#5b3a1c'; dot(g, 12, 0, 3);
+  }
+  if (kind === 2) {
+    g.fillStyle = '#b9824a'; g.fillRect(-17, -5, 34, 10); dot(g, -9, 6, 4.5); g.fillRect(8, 4, 5, 7);
+    g.fillStyle = '#8a5a2b'; g.fillRect(-17, -8, 34, 3); g.fillStyle = STEEL; g.beginPath(); g.moveTo(-2, 4); g.lineTo(4, 4); g.lineTo(7, 12); g.lineTo(3, 12); g.fill();
+  }
+  if (kind === 3) { g.strokeStyle = STEEL; line(g, 3.5, -15, 0, 12, 0); line(g, 3.5, -15, -6, -15, 6); g.fillStyle = STEEL; g.beginPath(); g.moveTo(12, -1.75); g.lineTo(19, 0); g.lineTo(12, 1.75); g.fill(); }
+}
+let tools = null;
+const TOOLS = 9, EVERY = 1.5, DROP = 28, HIGH = 12, BENCH = 28; // how many; ticks from one to the next; units a tick they fall; ticks each is seen falling for; ticks from when the box opens to the end
+const KINDS = 4, STUCK = [6, 2, 0, 6], SIZE = 1.4; // how each stays in the floor: the head of the hammer down, the saw by its blade, the plane flat, the nail by its point
+function bottega(ctx, t) {
+  tools ??= sheetOf(46, 46, 8, KINDS, paintTool, { px: PX * SIZE });
+  ctx.globalAlpha = part((BENCH - t) / 8); ctx.fillStyle = '#ecd6a4';
+  for (let j = 0; j < TOOLS; j++) {
+    const a = t - EVERY * j, x = 25 + 150 * noise(j + 3); // ticks from when it gets to the floor; the box is from 25 to 175 ahead of him
+    if (a < -HIGH) continue;
+    if (a < 0) { put(ctx, tools, ((t + HIGH + 3 * j) >> 1) % 8, j % KINDS, x, -DROP * a - 14, SIZE); continue; }
+    put(ctx, tools, STUCK[j % KINDS], j % KINDS, x, -14, SIZE);
+    if (a < 5) for (let side = -1; side <= 1; side += 2) ctx.fillRect(x + side * (8 + 5 * a) - 3, -(8 + 7 * a - a * a), 7, 2.5); // two shavings
+  }
+}
+
 // By the move: what draws it, and the ticks it is seen for, before its box opens and after.
 const DRAWN = {
   tormenta: { draw: tormenta, before: DIVE, after: STORM },
   cacciata: { draw: cacciata, before: TABLE.early, after: TEMPLE },
+  bottega: { draw: bottega, before: HIGH, after: BENCH },
 };
 
 // Over the bodies. `view`: that of the stage.

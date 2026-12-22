@@ -15,7 +15,7 @@ function paper() {
 let sheets = 0; // the canvases made for the pictures
 globalThis.document = { createElement: () => { sheets += 1; return { getContext: () => paper().ctx }; } };
 
-const VIEW = { scale: 0.5, offX: 10, offY: 20 };
+const VIEW = { scale: 0.5, offX: 10, offY: 20 }, near = (v) => Math.round(v * 1e6) / 1e6;
 // The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
 // and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
 function watch(chars, at = [380, 580], second = 0) {
@@ -29,7 +29,7 @@ function watch(chars, at = [380, 580], second = 0) {
     const move = getMove(f);
     seen.push({
       t: f.actionTick - move.startup - s.freeze, freeze: s.freeze, stop: s.hitstop, hit: s.events.some((e) => e.type === 'hit'), x: f.x, facing: f.facing, calls: p.said.length, made: sheets - made,
-      frame: p.all('transform')[0], rects: p.all('fillRect'), said: p.said, drawn: p.all('drawImage').map(([, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ x: dx + dw / 2, up: -dy - dh, col: sx / sw, row: sy / sh })),
+      frame: p.all('transform')[0], rects: p.all('fillRect'), said: p.said, drawn: p.all('drawImage').filter((a) => a.length === 9).map(([, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ x: near(dx + dw / 2), up: near(-dy - dh), col: Math.round(sx / sw), row: Math.round(sy / sh), size: near(dw / sw) })),
     });
   }
   return seen;
@@ -81,8 +81,18 @@ test('Cacciata dal Tempio: when the box opens the whip is straight ahead and cra
   const lashes = seen.filter((x) => x.stop === 0 && x.drawn.some((d) => d.col === 2)).map((x) => x.t); assert.deepEqual(lashes, [0, 1, 8, 9, 10, 17, 18, 19], 'three lashes');
 });
 
+test('Bottega: the tools come down on the box, the first on the floor when it opens, and stay in it', () => {
+  const seen = watch(['giuseppe', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), middle = (d) => near(d.up + 32.2); // a tool is in a picture 64.4 units high
+  assert.ok(open.hit); assert.equal(open.drawn.length, 9); assert.ok(open.drawn.every((d) => d.x >= 25 && d.x <= 175), 'the box is from 25 to 175 ahead of him');
+  assert.equal(middle(open.drawn[0]), 18.2, 'in the floor'); assert.equal(open.drawn.filter((d) => middle(d) < 200).length, 5, 'and four over the head of who is in the box, 200 high');
+  const before = seen[seen.indexOf(open) - 1]; assert.deepEqual(open.drawn.slice(1, 8).map((d, i) => before.drawn[i + 1].up - d.up), Array(7).fill(28), 'they fall');
+  assert.deepEqual(open.drawn.map((d) => d.row), [0, 1, 2, 3, 0, 1, 2, 3, 0], 'hammer, saw, plane, nail');
+  const last = seen.filter((x) => x.calls > 0).at(-1); assert.equal(last.t, 27); assert.ok(last.drawn.every((d) => middle(d) === 18.2)); assert.equal(seen.find((x) => x.calls > 0).t, -12);
+  assert.equal(seen.find((x) => x.t === 2).rects.length, 4, 'shavings where one has just got to the floor');
+});
+
 test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {
-  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo']]) {
+  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo'], ['giuseppe', 'babbo']]) {
     const seen = watch(chars), again = watch(chars);
     assert.ok(seen.some((x) => x.calls > 0), chars[0]);
     for (const x of seen) assert.ok(x.calls <= 40, `${chars[0]}, tick ${x.t}: ${x.calls}`);
