@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { getMove } from '../../src/sim/moves.js';
-import { drawSupers } from '../../src/render/supers.js';
+import { createSupers } from '../../src/render/supers.js';
 import { newFight, place } from '../helpers/sim.js';
 
 // A canvas that writes down what it is asked: the calls, and what is set.
@@ -20,12 +20,12 @@ const known = new Map(), sheetOf = (img) => known.get(img) ?? known.set(img, kno
 // The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
 // and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
 function watch(chars, at = [380, 580], second = 0) {
-  const s = place(newFight({ chars }), ...at); s.fighters[second].meter = RULES.METER_MAX;
+  const s = place(newFight({ chars }), ...at), supers = createSupers(); s.fighters[second].meter = RULES.METER_MAX;
   step(s, [0, 0]); // they turn to each other
   const seen = [];
   for (let i = 0; i < 200; i++) {
     step(s, second ? [0, i ? 0 : IN.SUPER] : [i ? 0 : IN.SUPER, 0]);
-    const f = s.fighters[second], p = paper(), made = sheets; drawSupers(p.ctx, VIEW, s);
+    const f = s.fighters[second], p = paper(), made = sheets; for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s);
     if (i && f.action !== 'attack') break;
     const move = getMove(f);
     seen.push({
@@ -37,8 +37,8 @@ function watch(chars, at = [380, 580], second = 0) {
 }
 
 test('nothing is drawn when nobody does a super', () => {
-  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 380, 580), p = paper();
-  for (let i = 0; i < 30; i++) { step(s, [i ? 0 : IN.HEAVY, 0]); drawSupers(p.ctx, VIEW, s); }
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 380, 580), p = paper(), supers = createSupers();
+  for (let i = 0; i < 30; i++) { step(s, [i ? 0 : IN.HEAVY, 0]); for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s); }
   assert.equal(p.said.length, 0);
 });
 
@@ -105,8 +105,28 @@ test('Ih-Oh: the bray goes before him and does not stop for the blow, the dust s
   assert.equal(seen.filter((x) => x.calls > 0).at(-1).t, 33);
 });
 
+test('Aratura: the furrow is open from where he began to where he is, also when a wall stops him, with its heaps where they were', () => {
+  for (const at of [[380, 560], [1300, 1450]]) {
+    const seen = watch(['bue', 'babbo'], at), run = seen.filter((x) => x.calls > 0), heaps = (x) => x.drawn.filter((d) => d.wide === 36).map((d) => d.x + x.x);
+    assert.equal(run[0].t, 0); assert.equal(run.at(-1).t, 59, 'as long as the move');
+    for (const x of run) assert.deepEqual(x.rects[0], [at[0] - x.x, 3, 20 - (at[0] - x.x), 7], `tick ${x.t}`);
+    const far = Math.max(...run.map((x) => x.x)) - at[0]; assert.ok(at[0] > 1000 ? far < 250 : far > 300, `he has gone ${far}, of the 360 of his ticks`);
+    for (const x of run) assert.deepEqual(heaps(x), heaps(x).map((_, i) => at[0] + 18 + 36 * i), `tick ${x.t}`);
+    assert.equal(heaps(run.at(-1)).length, Math.ceil((run.at(-1).x - at[0] - 8) / 36));
+  }
+});
+
+test('Aratura: the clods fly up and back from his hooves and come down, eight at most', () => {
+  const seen = watch(['bue', 'babbo'], [380, 560]), clods = (x) => x.drawn.filter((d) => d.wide === 24);
+  assert.ok(seen.every((x) => clods(x).length <= 8 && clods(x).every((d) => d.up >= 0)));
+  const one = seen.filter((x) => x.stop === 0 && x.t >= 0 && x.t < 12).map((x) => clods(x)[0]); // the first of them, born as the box opens
+  assert.equal(one.length, 12); assert.deepEqual([one[0].x, one[0].up], [24, 0]); assert.ok(one.every((d, i) => !i || d.x < one[i - 1].x), 'back');
+  assert.ok(one[6].up > 20 && one[11].up < one[6].up, 'up and down');
+  assert.equal(clods(seen.find((x) => x.t === 45)).length, 0, 'none when he has stopped');
+});
+
 test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {
-  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo'], ['giuseppe', 'babbo'], ['asinello', 'babbo']]) {
+  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo'], ['giuseppe', 'babbo'], ['asinello', 'babbo'], ['bue', 'babbo']]) {
     const seen = watch(chars), again = watch(chars);
     assert.ok(seen.some((x) => x.calls > 0), chars[0]);
     for (const x of seen) assert.ok(x.calls <= 40, `${chars[0]}, tick ${x.t}: ${x.calls}`);

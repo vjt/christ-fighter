@@ -176,24 +176,56 @@ function ihoh(ctx, t, tick, f, move) {
   }
 }
 
+// --- L'Aratura: he ploughs the stable; the furrow stays open behind him, from where he began, and the clods fly -----------------------------
+let clods = null;
+function paintClod(g, kind) { // three of them, the last with grass on it
+  const at = [[4, 8, 9, 19, 19, 16, 21, 7, 13, 3], [3, 6, 6, 16, 14, 20, 21, 12, 17, 4], [5, 5, 3, 13, 11, 18, 20, 14, 19, 5]][kind];
+  g.fillStyle = '#5b3a22'; g.beginPath(); for (let i = 0; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.fill();
+  g.fillStyle = '#80593a'; g.beginPath(); g.moveTo(at[2], at[3]); g.lineTo(at[4], at[5]); g.lineTo(12, 11); g.fill(); // where the light is on it
+  if (kind === 2) { g.strokeStyle = '#5c9a46'; line(g, 1.6, 9, 16, 7, 22); line(g, 1.6, 12, 17, 13, 23); line(g, 1.6, 15, 16, 18, 21); }
+}
+const HEAPS = 36, FLY = { every: 1.5, lasts: 12, most: 20 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
+function aratura(ctx, t, tick, f, move, back) {
+  clods ??= sheetOf(24, 24, 3, 1, paintClod); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
+  const ran = Math.min(t, move.active);
+  ctx.globalAlpha = part((move.active + move.recovery - t) / 10); // it closes when he has done
+  ctx.fillStyle = '#1d120a'; ctx.fillRect(back, 3, 20 - back, 7); // the furrow, in front of the line they stand on
+  for (let x = back + HEAPS / 2, i = 0; x < 10; x += HEAPS, i++) put(ctx, clods, i % 3, 0, x, -6 - 3 * noise(i), 1.5);
+  for (let n = 0; n < FLY.most; n++) { // thrown up and back from his hooves, where he was then
+    const born = FLY.every * n, a = t - born, vy = 9 + 7 * noise(n + 7);
+    if (born > move.active || a < 0 || a >= FLY.lasts) continue;
+    put(ctx, clods, n % 3, 0, 24 - move.advance * (ran - born) - (1 + 5 * noise(n)) * a, vy * a * (1 - a / FLY.lasts));
+  }
+  if (t >= move.active) return;
+  ctx.globalAlpha = 0.6;
+  for (let i = 0; i < 2; i++) put(ctx, puff, 0, 0, 30 - 50 * i + 8 * Math.sin(tick * 0.7 + i), -22, 1); // dust at his hooves, as long as he runs
+}
+
 // By the move: what draws it, and the ticks it is seen for, before its box opens and after.
 const DRAWN = {
   tormenta: { draw: tormenta, before: DIVE, after: STORM },
   cacciata: { draw: cacciata, before: TABLE.early, after: TEMPLE },
   bottega: { draw: bottega, before: HIGH, after: BENCH },
   ihoh: { draw: ihoh, before: 0, after: DUSTY },
+  aratura: { draw: aratura, before: 0, after: Infinity }, // as long as the move
 };
 
-// Over the bodies. `view`: that of the stage.
-export function drawSupers(ctx, view, state) {
-  for (const f of state.fighters) {
-    const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
-    if (!made) continue;
-    const move = getMove(f), t = f.actionTick - move.startup - state.freeze, k = view.scale; // the game stands still before it, at its tick 0: those ticks are counted too
-    if (t < -made.before || t >= made.after) continue;
-    ctx.save();
-    ctx.transform(k * f.facing, 0, 0, k, view.offX + f.x * k, view.offY + STAGE.FLOOR_Y * k); // from here on: units from the floor under him, x the way he looks, y down
-    made.draw(ctx, t, state.tick, f, move);
-    ctx.restore();
-  }
+export function createSupers() {
+  const from = []; // by the fighter: where he stood when he called his. The one thing here the state does not tell: where a wall stopped him, he has not gone as far as his ticks say
+  return {
+    note(ev, state) { if (ev.type === 'superflash') from[ev.idx] = state.fighters[ev.idx].x; },
+    // Over the bodies. `view`: that of the stage.
+    draw(ctx, view, state) {
+      for (const f of state.fighters) {
+        const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
+        if (!made) continue;
+        const move = getMove(f), t = f.actionTick - move.startup - state.freeze, k = view.scale; // the game stands still before it, at its tick 0: those ticks are counted too
+        if (t < -made.before || t >= made.after) continue;
+        ctx.save();
+        ctx.transform(k * f.facing, 0, 0, k, view.offX + f.x * k, view.offY + STAGE.FLOOR_Y * k); // from here on: units from the floor under him, x the way he looks, y down
+        made.draw(ctx, t, state.tick, f, move, ((from[f.idx] ?? f.x) - f.x) * f.facing);
+        ctx.restore();
+      }
+    },
+  };
 }

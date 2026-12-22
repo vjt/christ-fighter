@@ -12,7 +12,7 @@ import { createImpact } from './impact.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
 import { createStage } from './stage.js';
-import { drawSupers } from './supers.js';
+import { createSupers } from './supers.js';
 import { getChar, ROSTER } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
@@ -27,7 +27,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches }), impact = createImpact({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
-  const motion = createMotion(), hands = createHands(), director = createDirector({ calm });
+  const motion = createMotion(), hands = createHands(), director = createDirector({ calm }), supers = createSupers();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
@@ -68,7 +68,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [] } = {}) { // `bare`: the scene alone, behind a menu
     effects.watch(state);
-    for (const e of events) { effects.add(e, state); impact.note(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); }
+    for (const e of events) { effects.add(e, state); impact.note(e, state); supers.note(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); }
     if (flags.poses) {
       drawPoseSheet(ctx, view, { only: flags.poses === true ? null : flags.poses, debug: !!flags.debug });
       return;
@@ -94,7 +94,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
-    drawSupers(ctx, scene, state);
+    supers.draw(ctx, scene, state);
     effects.drawHits(ctx, scene, state.tick);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state)); director.front(ctx, view, state);

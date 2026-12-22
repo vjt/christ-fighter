@@ -29,7 +29,7 @@ import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
 import { createStage, WALL } from '../src/render/stage.js';
-import { drawSupers } from '../src/render/supers.js';
+import { createSupers } from '../src/render/supers.js';
 import { drawTouchOverlay } from '../src/render/touch-overlay.js';
 import { computeView, worldToScreen } from '../src/render/view.js';
 import { IN, RULES, STAGE } from '../src/sim/constants.js';
@@ -45,7 +45,7 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), impact = createImpact({ calm }), director = createDirector({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), impact = createImpact({ calm }), director = createDirector({ calm }), supers = createSupers(), combo = createComboTracker(), painted = createPainted({ calm });
 let state, motion, poses;
 function begin() {
   camera.cut();
@@ -65,7 +65,7 @@ function tick(bits) {
   }
   effects.watch(state);
   step(state, [bits, mode.two ? cpuInput(state, 1) : 0]);
-  for (const e of state.events) { effects.add(e, state); impact.note(e, state); combo.note(e, state.tick); }
+  for (const e of state.events) { effects.add(e, state); impact.note(e, state); supers.note(e, state); combo.note(e, state.tick); }
   if (!mode.two) f.x = Math.max(ROOM[0], Math.min(ROOM[1], f.x));
   else if (mode.apart && whole()) state.fighters.forEach((x, i) => { x.x = STAGE.W / 2 + (i ? 1 : -1) * STAGE.APART / 2; });
   if (wide()) { camera.tick(state); middle = camera.x; }
@@ -155,7 +155,7 @@ function picture() {
   if (mode.view === 'drawn') drawn(view, lamps);
   else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
-  drawSupers(front, view, state); effects.drawHits(front, view, state.tick);
+  supers.draw(front, view, state); effects.drawHits(front, view, state.tick);
   drawHud(front, computeView(W, H), state, combo, Infinity); director.front(front, computeView(W, H), state);
   if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
 }
