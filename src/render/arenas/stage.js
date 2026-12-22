@@ -21,7 +21,7 @@ import { glow } from './brushes.js';
 //     through   [from, to]: it is seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there.
 //     sealed    and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows now
 //     front     it is before the bodies, not behind them
-//     alive(ctx, t)      what moves on it, drawn over it every frame, with it: a few calls
+//     alive(ctx, t, glow)   what moves on it, drawn over it every frame, with it: a few calls. `glow` is the picture of the light of a lamp, for a small flame
 //   lamps       the two that light the bodies, at BACK. One that stands is in the picture of its plane, and is here only for its light: `x`, `y`. One that hangs: `hook` [x, y] and
 //               `cord`, how far under the hook its light is; it swings, so it is in no plane: it is drawn every frame, turned round its hook. `late`: how many ticks its flame is behind the other's
 //   lamp        what they are: `color` on the bodies; on the picture `glow` (from the middle out), `reach` units wide, as strong as `steady` and the `waves` [how much, how slowly] added to it;
@@ -77,7 +77,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
         const px = w / cv.width, from = at * (BACK - p.far) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
         if (c1 > c0) ctx.drawImage(cv, c0, 0, c1 - c0, cv.height, x + c0 * px, y, (c1 - c0) * px, h);
       }
-      p.alive?.(ctx, t);
+      p.alive?.(ctx, t, light);
       ctx.restore();
     }
   }
