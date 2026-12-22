@@ -32,16 +32,17 @@ export function measureSprings(model, look) {
     bars[a] = onStage({ a, b, r: thickness(points[a], b && bones[b].position), skin: b && surfaceOf(points[a], bones[b].position) }); place(bars[a], bones);
   }
   // The end of a rod is the next joint. The last of a chain goes as far as what it carries, the ball of the hat too: `long` is where its weight is, `reach`
-  // how far it goes, in lengths of `long`.
-  const rodOf = (chain, id, i) => {
-    const b = bones[id], next = chain.ring ? null : bones[chain.bones[i + 1]];
+  // how far it goes, in lengths of `long`. `below`: the ring that hangs from this one, if there is one, `hung`: it hangs from another rod.
+  const rodOf = (chain, id, i, below, hung) => {
+    const b = bones[id], next = bones[chain.ring ? below && below.bones[i] : chain.bones[i + 1]];
     const under = b.children.filter((c) => c !== next && points[c.name]);
     const mine = [...points[id], ...under.flatMap((c) => points[c.name].map(([p, w]) => [p.clone().applyMatrix4(c.matrix), w]))];
     const axis = (next ? next.position.clone() : new Vector3(mean(mine, (p) => p.x), mean(mine, (p) => p.y), mean(mine, (p) => p.z))).normalize();
     const all = next ? next.position.length() : mine.reduce((m, [p]) => Math.max(m, p.dot(axis)), 0), long = next ? all : WEIGHT * all, reach = all / long;
     const how = chain.rods[Math.min(i, chain.rods.length - 1)];
-    // `skin`: what lies on the floor when he does: the cloth and the fur round the rod, not the rod; `far`: the farthest of it from the joint
-    const skin = mine.filter(([, w]) => w > 0.5).map(([p]) => p), far = skin.reduce((m, p) => Math.max(m, p.length()), 0);
+    // `skin`: what lies on the floor when he does: the cloth and the fur round the rod, not the rod; `far`: the farthest of it from the joint.
+    // Near its joint it is where the rod before has left it, so that one keeps the next joint out too.
+    const skin = [...mine.filter(([p, w]) => w > 0.5 && (!hung || p.dot(axis) > all / 2)).map(([p]) => p), ...(next ? [next.position.clone()] : [])], far = skin.reduce((m, p) => Math.max(m, p.length()), 0);
     // Where it is tried, `at` in its own place. A bar never pushes what lies in it, or on it, when nothing moves. A skirt is not tried: its thighs tell it (skirt.js).
     const tries = (chain.ring ? [] : chain.clear).flatMap(([a]) => [0.5, 1, reach].map((u) => {
       const at = axis.clone().multiplyScalar(u * long); return { a, at, most: 0.98 * awayFrom(bars[a], b.localToWorld(at.clone()), new Vector3()).length() };
@@ -49,16 +50,20 @@ export function measureSprings(model, look) {
     return { id, chain, axis, long, reach, skin, far, tries, rest: b.quaternion.clone(), ...how, period: how.period * Math.sqrt(long / metre) };
   };
   const body = ['torso', 'hips', ...chains.filter((c) => c.body).flatMap((c) => c.bones)].filter((id) => points[id]);
+  const rings = new Map(); // a ring can hang from another one, flap from flap: `from` is then the name of that one, which is before it in his file
   return { bars, chains: chains.map((chain) => {
-    const rods = chain.bones.map((id, i) => rodOf(chain, id, i)); return { rods, skirt: chain.ring ? measureSkirt({ model, bones, points, chain, rods, body }) : null };
+    const below = chain.ring && chains.find((c) => c.ring && look.chains[c.from] === chain), above = rings.get(look.chains[chain.from]) || null, rods = chain.bones.map((id, i) => rodOf(chain, id, i, below, !!above || (!chain.ring && i > 0)));
+    if (chain.ring) rings.set(chain, measureSkirt({ model, bones, points, chain, rods, body, above, below, ids: [...chain.bones, ...(below || look.chains[chain.from] || chain).bones] }));
+    return { rods, skirt: rings.get(chain) || null, above };
   }) };
 }
 
 // `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here.
 export function createSprings({ root, bones, look }, measured = measureSprings(root, look)) {
   const bars = Object.fromEntries(Object.entries(measured.bars).map(([a, bar]) => [a, onStage(bar)])), solid = Object.values(bars);
-  const chains = measured.chains.map(({ rods, skirt }) => ({
-    skirt: skirt && createSkirt(skirt, bones),
+  const made = new Map(), hang = (skirt, above) => { made.set(skirt, createSkirt(skirt, bones, made.get(above))); return made.get(skirt); };
+  const chains = measured.chains.map(({ rods, skirt, above }) => ({
+    skirt: skirt && hang(skirt, above),
     rods: rods.map((r) => ({ ...r, b: bones[r.id], tries: r.tries.map((t) => ({ ...t, bar: bars[t.a] })), at: new Vector3(), v: new Vector3() })),
   }));
 
@@ -93,11 +98,12 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
       const thick = inside(t, spot.copy(t.at).multiplyScalar(k).applyQuaternion(world).add(from), k, off);
       if (thick) { way.multiplyScalar(t.at.dot(r.axis) * k).addScaledVector(off, thick / off.length() - 1).normalize(); turn(r); }
     }
-    if (from.y > floor && from.y - r.far * k < floor) { // it lies on the floor, not in it: the end goes up until all of it is out
+    const ground = Math.min(floor, from.y); // where its joint is on the floor it lies flat
+    if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the end goes up until all of it is out
       for (let i = 0; i < LIFTS; i++) {
         down.copy(Y).applyQuaternion(lean.copy(world).invert());
         let low = 0; for (const p of r.skin) low = Math.min(low, p.dot(down));
-        const under = floor - from.y - k * low; if (under <= 0) break;
+        const under = ground - from.y - k * low; if (under <= 0) break;
         const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.hypot(way.x, way.z) || 1e-6);
         way.set(way.x * s, y, way.z * s).normalize(); turn(r);
       }
@@ -118,7 +124,7 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
     tick() {
       const k = root.scale.x, floor = root.position.y < 0 ? root.position.y : 0;
       for (const bar of solid) place(bar, bones);
-      for (const { rods, skirt } of chains) { if (skirt) skirt.tell(); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], k, floor); }
+      for (const { rods, skirt } of chains) { if (skirt) skirt.tell(floor, k); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], k, floor); }
       fresh = false;
     },
   };
