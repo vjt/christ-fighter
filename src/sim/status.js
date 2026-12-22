@@ -1,3 +1,6 @@
+import { getChar } from '../data/roster.js';
+import { RULES } from './constants.js';
+
 // What a fighter carries with him for a while, and what each of these does. How long it still lasts, in ticks, is in `f.status` under the same name; 0: he has it not.
 //   every, damage   so much health is gone every so many ticks
 //   deals           per cent of the damage of his blows
@@ -12,8 +15,13 @@ export function setStatus(f, { id, ticks }) { f.status[id] = ticks; }
 // What his blows do with all that he carries, in per cent.
 export const dealsOf = (f) => ALL.reduce((pct, [id, { deals = 100 }]) => (f.status[id] > 0 ? (pct * deals) / 100 : pct), 100);
 
+// He has taken too much in too short a time. It becomes less by itself, but not while the blows go on.
+export const isShaken = (f) => !f.dazed && f.shock * 100 >= getChar(f.charId).stats.hp * RULES.DIZZY_PCT;
+function fade(f) { if (f.shock > 0 && f.comboHits === 0) f.shock -= 1; }
+
 // On the ticks the timer counts. None of them takes the last point, and who is beaten has none.
 export function tickStatus(state) {
+  state.fighters.forEach(fade);
   for (const f of state.fighters) for (const [id, { every, damage }] of ALL) {
     if (f.status[id] === 0) continue;
     if (f.hp === 0) { f.status[id] = 0; continue; }

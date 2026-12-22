@@ -6,6 +6,7 @@ import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
 import { createEffects } from './effects.js';
+import { drawStars } from './stars.js';
 import { createHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
@@ -91,7 +92,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
-    effects.drawHits(ctx, scene, state.tick);
+    effects.drawHits(ctx, scene, state.tick); drawStars(ctx, scene, state);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state));
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);

@@ -98,7 +98,7 @@ function armorHolds(att, def, data) {
 function absorb(state, att, def, data, x, y, moveId) {
   const damage = damageOf(att, data, 0);
   def.armorUsed += 1;
-  def.hp -= damage;
+  def.hp -= damage; def.shock += damage;
   gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
   if (data.status) setStatus(def, data.status);
   if (att.moveId === moveId) att.moveConnect = 'hit';
@@ -129,7 +129,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     // a move id that already hit in this combo knocks down, so no combo can loop
     const repeat = def.comboMoves.includes(moveId);
     def.comboMoves.push(moveId);
-    def.hp = Math.max(0, def.hp - damage);
+    def.hp = Math.max(0, def.hp - damage); def.shock += damage;
     // for the combo breaker: how and where this hit came, and no press carried over from before it
     def.hitHeight = data.height || 'high'; def.hitKind = data.kind || null;
     def.buf.heavy = 0; def.buf.lowHeavy = 0;

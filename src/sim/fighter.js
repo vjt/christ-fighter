@@ -2,6 +2,7 @@ import { IN, RULES } from './constants.js';
 import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
+import { isShaken } from './status.js';
 import { becomesPair, getMove, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export function isActionable(f) {
@@ -57,15 +58,29 @@ export const BUFS = ['light', 'heavy', 'lowLight', 'lowHeavy', 'special', 'super
 
 // Per-tick state machine and own motion of the two. First time goes by for both, and then both act, so that what one sees of the other does not depend on who is player 1.
 export function updateFighters(state) {
-  for (const f of state.fighters) goOn(f);
+  for (const f of state.fighters) goOn(state, f);
   for (const f of state.fighters) {
     act(state, f);
     for (const k of BUFS) if (f.buf[k] > 0 && !(k === 'special' && outcomeOpen(f))) f.buf[k] -= 1;
   }
 }
 
+// It is over, and he has his feet on the ground: he may do what he wants, or, after a blow, he sees the stars. That is once a round, and not when the round is decided.
+function recover(state, f) {
+  const dizzy = state.phase === 'fight' && f.comboHits > 0 && isShaken(f);
+  become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [] });
+  if (!dizzy) return;
+  Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
+}
+// He takes no command: what he presses, whatever it is, only wakes him sooner, and is no blow when he does.
+function wake(f) {
+  f.stun -= 1 + RULES.DIZZY_PRESS * BUFS.filter((k) => f.buf[k] === RULES.BUFFER_TICKS).length;
+  if (f.stun > 0) return;
+  become(f, 'idle'); for (const k of BUFS) f.buf[k] = 0;
+}
+
 // What goes on by itself, whatever is pressed.
-function goOn(f) {
+function goOn(state, f) {
   if (f.invuln > 0) f.invuln -= 1;
   if (f.action === 'risorge') return; // the Carisma runs the sequence
   f.actionTick += 1;
@@ -73,10 +88,11 @@ function goOn(f) {
   if (f.action === 'blockstun') f.crouching = (f.held & IN.DOWN) !== 0;
   if (f.action === 'hitstun' || f.action === 'blockstun') {
     if (f.stun > 0) f.stun -= 1;
-    else if (f.y === 0) become(f, 'idle', { comboHits: 0, comboMoves: [] }); // hit in the air he waits to land
+    else if (f.y === 0) recover(state, f); // hit in the air he waits to land
   } else if (f.action === 'down') {
     if (f.hp > 0 && f.actionTick >= RULES.DOWN_TICKS) become(f, 'getup'); // without health he stays there
-  } else if (f.action === 'getup' && f.actionTick >= RULES.GETUP_TICKS) become(f, 'idle', { comboHits: 0, comboMoves: [] });
+  } else if (f.action === 'getup' && f.actionTick >= RULES.GETUP_TICKS) recover(state, f);
+  else if (f.action === 'dizzy' && state.phase === 'fight') wake(f);
 }
 
 function act(state, f) {

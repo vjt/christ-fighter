@@ -4,14 +4,14 @@ import { chance, randInt } from '../sim/rng.js';
 import { getMove, hasLiveProjectile, isOutOfReach } from '../sim/moves.js';
 import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
 
-// The parameters of each level.
+// The parameters of each level. `wakePct`: how often he presses something, on each tick, while he is dizzy.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12 },
 };
 
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
@@ -110,6 +110,9 @@ export function cpuInput(state, idx) {
   // 0. taken by a throw: one roll, and out with the same two buttons
   if (f.action === 'held') return !f.moveId && f.actionTick === 0 && chance(state, level.techPct) ? THROW : 0;
 
+  // dizzy: whatever he presses wakes him sooner
+  if (f.action === 'dizzy') return chance(state, level.wakePct) ? IN.LIGHT : 0;
+
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. No guard stops a grab: jump away from it. Some have an answer of their own
   // to a projectile: they press it once, when the guard would begin
@@ -159,6 +162,9 @@ export function cpuInput(state, idx) {
     return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
   }
   if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  // dizzy, he is there to be taken: straight to him, and nobody steps back
+  const easy = o.action === 'dizzy';
+  if (easy && dist > plan.melee) { ai.hold = fwd; return fwd; }
   // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it
   if (dist > plan.melee) {
     const trap = trapAhead(state, f);
@@ -181,6 +187,6 @@ export function cpuInput(state, idx) {
     let r = randInt(state, 100);
     return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
   }
-  ai.hold = backBit(state, f);
+  ai.hold = easy ? 0 : backBit(state, f);
   return ai.hold;
 }

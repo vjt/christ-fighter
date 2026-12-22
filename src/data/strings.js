@@ -36,6 +36,7 @@ export const T = {
   mangerSign: 'TORNO SUBITO',
   crossSign: 'TORNO DOMENICA',
   breaker: 'ROTTO!',
+  wake: 'PREMI TUTTO!', // to a player who is dizzy
   resurrection: ['PRIMO GIORNO…', 'SECONDO GIORNO…', 'IL TERZO GIORNO…', 'È RISORTO!'],
   // Every move that is not a plain blow.
   moves: {

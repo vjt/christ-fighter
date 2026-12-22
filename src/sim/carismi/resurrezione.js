@@ -14,7 +14,7 @@ export default {
     if (f.carisma.used) return false;
     f.carisma.used = true;
     f.carisma.rising = RISE_TICKS;
-    become(f, 'risorge', { hp: 0, vx: 0, vy: 0, y: 0, comboHits: 0, comboMoves: [], invuln: 180 });
+    become(f, 'risorge', { hp: 0, vx: 0, vy: 0, y: 0, comboHits: 0, comboMoves: [], shock: 0, invuln: 180 });
     state.events.push({ type: 'resurrection', idx: f.idx, stage: 0 });
     return true;
   },

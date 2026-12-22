@@ -18,6 +18,7 @@ export function freshRound({ idx, charId, meter = 0, carisma = {}, ai = null }) 
     buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 },
     armorUsed: 0, // hits the current move has absorbed
     status: noStatus(), // ticks left of each (status.js)
+    shock: 0, dazed: false, // the damage he has not got over yet, and whether he has been dizzy in this round
     comboHits: 0, comboMoves: [], hitHeight: 'high', hitKind: null,
     struck: false, // the push it is sliding with came from a strike, not from a projectile
     carisma,
