@@ -23,6 +23,9 @@ async function hold(page, x, poses = [{}, {}], more = {}) {
   }, [x, poses, more]);
   await page.waitForFunction((t) => window.__sb.state.tick > t + 60, tick, { timeout: 30_000 }); await page.waitForTimeout(400);
 }
+const OVER = { // what a scene may ask: one in the air and turned over, and one before the other, whichever
+  over: [[380, 560], [{}, { y: 60, turn: -2 }]], first: [[430, 480], [{ front: true }, { front: false }]], second: [[430, 480], [{ front: false }, { front: true }]],
+};
 const LOOKS = {
   near: [[395, 565]], walls: [[50, 910]], blow: [[400, 530], [{ action: 'attack', moveId: 'H', actionTick: 11 }, { action: 'hitstun', actionTick: 6 }]],
   block: [[400, 540], [{ action: 'attack', moveId: 'K2', actionTick: 12 }, { action: 'blockstun', actionTick: 4 }]], jump: [[400, 560], [{ action: 'jump', y: 150, vy: 1 }, { action: 'crouch', crouching: true }]],
@@ -41,6 +44,7 @@ test('a halo, a hit, a hammer and the cross', async ({ page }) => {
   await hold(page, [400, 540], [{ holds: 'hammer' }, { action: 'hitstun', actionTick: 1 }]); await shot(page, 'solid-hammer-flash');
   await hold(page, [300, 560], [{}, { action: 'crucified' }], end('in_croce')); await shot(page, 'solid-cross');
   await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], end('seminatore')); await shot(page, 'solid-buried');
+  for (const [name, look] of Object.entries(OVER)) { await hold(page, ...look, end('fuga_egitto')); await shot(page, `solid-${name}`); }
   expect(errors).toEqual([]);
 });
 test('the same two, painted: to put beside them', async ({ page }) => {
@@ -48,6 +52,7 @@ test('the same two, painted: to put beside them', async ({ page }) => {
   expect(await page.locator('canvas').count()).toBe(1);
   for (const look of ['near', 'blow', 'jump']) { await hold(page, ...LOOKS[look]); await shot(page, `solid-painted-${look}`); }
   await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], { phase: 'matchEnd', phaseTicks: 60, finish: { winner: 0, fatality: 'seminatore', results: [true, true, true] }, result: { winner: 0, fatality: 'seminatore', forgiven: false } }); await shot(page, 'solid-painted-buried');
+  for (const [name, look] of Object.entries(OVER)) { await hold(page, ...look); await shot(page, `solid-painted-${name}`); }
   expect(errors).toEqual([]);
 });
 test('GRAFICA, in the pause of a match in 3D: LEGGERA has flat shadows, and it is kept', async ({ page }) => {

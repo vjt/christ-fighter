@@ -49,9 +49,11 @@ export function trunkOf(points, bones, ids, from, to) {
       const r = rows[i]; r[0] = Math.max(r[0], Math.abs(p.x)); r[1] = Math.max(r[1], p.z); r[2] = Math.max(r[2], -p.z);
     }
   }
+  const none = [0, 0, 0], wide = [0, 0, 0]; // the same three numbers every time: the arms ask many times a tick
   return (y) => {
-    const t = (y / long) * SLICES - 0.5, i = Math.floor(t), u = t - i, none = [0, 0, 0], a = rows[i] || none, b = rows[i + 1] || none;
-    return a.map((x, j) => x * (1 - u) + b[j] * u);
+    const t = (y / long) * SLICES - 0.5, i = Math.floor(t), u = t - i, a = rows[i] || none, b = rows[i + 1] || none;
+    for (let j = 0; j < 3; j++) wide[j] = a[j] * (1 - u) + b[j] * u;
+    return wide;
   };
 }
 

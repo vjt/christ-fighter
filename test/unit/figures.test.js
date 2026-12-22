@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createPainted } from '../../src/render/figures/painted.js';
 import { createMotion } from '../../src/render/motion.js';
+import { footprint } from '../../src/render/skin-dummy.js';
 import { computeView } from '../../src/render/view.js';
 import { getChar } from '../../src/data/roster.js';
 import { STAGE } from '../../src/sim/constants.js';
@@ -32,8 +33,7 @@ test('what is to be seen of each: the colour of a hit, a halo, a tool, and nothi
   assert.deepEqual([tools.H, tools.pialla.prop, tools.sega.prop, tools.L1], [{ prop: 'hammer', pose: 'bash' }, 'plane', 'saw', null]);
   Object.assign(j, { action: 'idle' }); assert.equal(seen().b.tool, null); j.holds = 'hammer'; assert.deepEqual(seen().b.tool, { prop: 'hammer', pose: 'idle' });
   assert.equal(seen().b.gone, false); assert.equal(castOf(s, [{ ...j, hidden: true }], [seen().b.pose])[0].gone, true, 'a scene has him');
-  const { ctx, calls } = paper(), painted = createPainted(), both = shown(s, [g, { ...j, hidden: true }]); painted.floor(ctx, view, both, LAMPS); painted.draw(ctx, view, both, LAMPS, s); const alone = paper(), one = createPainted(), [mine] = shown(s, [g]);
-  one.floor(alone.ctx, view, [mine, { ...both[1] }], LAMPS); assert.ok(calls.length > 20); assert.equal(calls.filter(([k]) => k === 'transform').length, 1, 'one shadow, his own');
+  const { ctx, calls } = paper(), painted = createPainted(), both = shown(s, [g, { ...j, hidden: true }]); painted.floor(ctx, view, both, LAMPS); painted.draw(ctx, view, both, LAMPS, s); assert.ok(calls.length > 20); assert.equal(calls.filter(([k]) => k === 'transform').length, 1, 'one shadow, his own');
 });
 test('who is under the floor stands as he would on it, and is cut there, with his shadow; who is about to be buried is made ready for it', () => {
   const s = place(newFight({ chars: ['bue', 'gesu'] }), 300, 420), [, g] = s.fighters, on = shown(s)[1]; const low = { ...g, y: -150 }, under = shown(s, [low])[0];
@@ -41,6 +41,16 @@ test('who is under the floor stands as he would on it, and is cut there, with hi
   const clips = (one) => { const { ctx, calls } = paper(), painted = createPainted(); painted.floor(ctx, view, [one], LAMPS); painted.draw(ctx, view, [one], LAMPS, s); return calls.flatMap(([k], i) => (k === 'clip' ? [calls.slice(0, i).findLast(([x]) => x === 'rect')] : [])); };
   const cuts = clips(under); assert.deepEqual(cuts[0], ['rect', -1e4, 0, 2e4, 1e4], 'the shadow, in its own units'); assert.equal(cuts.at(-1)[4], view.offY + STAGE.FLOOR_Y * view.scale); assert.equal(cuts.length, 2); assert.deepEqual(clips(on), []);
   for (const [fatality, cut] of [['seminatore', [false, true]], ['conversione', [false, false]]]) { s.finish = { winner: 0, fatality, beat: 0, results: [] }; assert.deepEqual(shown(s).map((x) => x.cut), cut, fatality); }
+});
+test('who is turned over by a scene goes round the middle of his body, his shadow and the spot under him too: more than zero, his head goes to where he faces', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), quarter = Math.PI / 2;
+  for (const f of s.fighters) {
+    const over = shown(s, [{ ...f, turn: quarter }]), { ctx, calls } = paper(), painted = createPainted(), half = getChar(f.charId).stats.h / 2; painted.floor(ctx, view, over, LAMPS); painted.draw(ctx, view, over, LAMPS, s);
+    assert.deepEqual(calls.filter(([k]) => k === 'rotate').map(([, a]) => a), [-quarter * f.facing, quarter * f.facing], 'in the world y goes up, on the screen down');
+    const [shade, , mid] = calls.filter(([k]) => k === 'translate').map(([, ...at]) => at); assert.deepEqual(shade, [f.x, half]); assert.deepEqual(mid, [view.offX + f.x * view.scale, view.offY + (STAGE.FLOOR_Y - half) * view.scale]);
+    assert.deepEqual(over[0].bones, shown(s, [f])[0].bones, 'the pose is the same');
+    const lying = footprint(over[0]), standing = footprint(shown(s, [f])[0]), head = Math.max(...over[0].bones.map((b) => b.y2)); assert.ok(lying.r - lying.l > 1.5 * (standing.r - standing.l)); assert.ok(Math.abs((f.facing > 0 ? lying.r - f.x : f.x - lying.l) - (head - half)) < 1, 'the head is that way');
+  }
 });
 test('the painted bodies know one lantern, the nearer: their shadows fall away from it, both the same way', () => {
   const painted = createPainted(), leans = (x0, x1) => { const { ctx, calls } = paper(); painted.floor(ctx, view, shown(place(newFight(), x0, x1)), LAMPS); return calls.filter(([k]) => k === 'transform').map(([, , , c]) => Math.sign(c)); };
@@ -50,5 +60,6 @@ test('who strikes is drawn after the other; one alone is drawn too', () => {
   const painted = createPainted(), s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), first = () => { const { ctx, calls } = paper(); painted.draw(ctx, view, shown(s), LAMPS, s); return calls.find(([k]) => k === 'moveTo')[1]; };
   const middle = view.offX + 360 * view.scale; assert.ok(first() < middle);
   Object.assign(s.fighters[0], { action: 'attack', moveId: 'H', actionTick: 10 }); assert.ok(first() > middle);
+  for (const i of [0, 1]) { for (const f of s.fighters) f.front = f.idx === i; assert.equal(first() < middle, i === 1, 'or whom a scene says'); }
   const { ctx, calls } = paper(); painted.draw(ctx, view, shown(s, [s.fighters[0]]), LAMPS, s); assert.ok(calls.length > 20);
 });

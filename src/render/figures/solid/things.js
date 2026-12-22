@@ -30,14 +30,13 @@ function createTool(name) {
 // A ring that shines by itself, `OVER` the head, turned so that we see it as in the drawing: three times as wide as it is high.
 const RING = 21.6, THICK = 2, OVER = 12, TILT = Math.PI / 2 - Math.asin(1 / 3);
 function createHalo() {
-  const halo = new Mesh(new TorusGeometry(RING, THICK, 8, 40), new MeshBasicMaterial({ color: new Color('#ffd54a') }));
-  halo.rotation.x = TILT; return halo;
+  return new Mesh(new TorusGeometry(RING, THICK, 8, 40), new MeshBasicMaterial({ color: new Color('#ffd54a') }));
 }
 
-// The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it.
-export function createThings(stage, puppet) {
-  const made = {}, get = (name, make) => { if (!made[name]) stage.add(made[name] = make()); made[name].visible = true; return made[name]; };
-  const points = followers(puppet.root), fists = {}; // the middle of each hand, in its bone
+// The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it, and then given to `ready`.
+export function createThings(stage, puppet, ready = () => {}) {
+  const made = {}, get = (name, make) => { if (!made[name]) { stage.add(made[name] = make()); ready(made[name]); } made[name].visible = true; return made[name]; };
+  const at = new Vector3(), points = followers(puppet.root), fists = {}; // the middle of each hand, in its bone
   for (const id of ['handF', 'handB']) { fists[id] = new Vector3(); let all = 0; for (const [p, w] of points[id]) { fists[id].addScaledVector(p, w); all += w; } fists[id].divideScalar(all); }
   return {
     made,
@@ -45,11 +44,11 @@ export function createThings(stage, puppet) {
     // After his pose. `halo`, `tool`: see cast.js; `segs`: the bones of the game, `way`: which way his body faces, `unit`: one of theirs on the stage.
     put({ halo, tool }, segs, way, unit) {
       this.hide();
-      if (halo) { const h = get('halo', createHalo); h.position.setFromMatrixPosition(puppet.bones.head_top.matrixWorld); h.position.y += OVER * unit; h.scale.setScalar(unit); }
+      if (halo) { const h = get('halo', createHalo); const { quaternion: turned } = puppet.root; h.position.set(0, OVER * unit, 0).applyQuaternion(turned).add(at.setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); h.rotation.set(TILT, 0, 0); h.quaternion.premultiply(turned); h.scale.setScalar(unit); }
       if (!tool) return;
       const t = get(tool.prop, () => createTool(tool.prop)), hand = way > 0 ? 'handF' : 'handB';
       puppet.bones[hand].localToWorld(t.position.copy(fists[hand])); t.scale.setScalar(unit);
-      t.rotation.set(0, way > 0 ? 0 : Math.PI, held(segs, tool.pose).a, 'YXZ'); // who faces left is turned round, he is not a mirror image
+      t.rotation.set(0, way > 0 ? 0 : Math.PI, held(segs, tool.pose).a, 'YXZ'); t.quaternion.premultiply(puppet.root.quaternion); // who faces left is turned round, he is not a mirror image
     },
     leave() { for (const t of Object.values(made)) { stage.remove(t); t.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); } },
   };
