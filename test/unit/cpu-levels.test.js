@@ -119,6 +119,6 @@ test('no super on somebody it cannot touch', () => {
     }
     return n;
   };
-  assert.ok(supers('idle') > 40); assert.ok(supers('getup') > 40); // it lands when he is up
+  assert.ok(supers('idle') > 40); assert.equal(supers('getup'), 0, 'it would land when he is up: but he is given room');
   for (const action of ['knockdown', 'down', 'risorge']) assert.equal(supers(action), 0, action);
 });
