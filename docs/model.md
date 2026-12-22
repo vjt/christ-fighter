@@ -125,7 +125,8 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes.
 - **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
   what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
-  slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. The skirt is a ring: when the hips turn round their axis all of it goes round.
+  slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. A flap hangs from the middle of its cloth. The skirt is a ring: when the hips turn round their axis all of it goes round.
+  Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it.
   **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
   How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
 - **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.
