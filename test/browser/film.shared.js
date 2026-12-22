@@ -56,6 +56,7 @@ export function filmTests(name) {
   // Nothing may be asked of the page before it is turned: what a test asks counts as a touch.
   for (const touched of [false, true]) test(`a phone that opens upright is turned, ${touched ? 'after a touch on the poster: the film has its sound' : 'and nobody has touched it: the film without it, the first touch gives it, the second skips'}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 }); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); // a full screen window cannot be turned by a test
     let came = null; page.on('requestfinished', (r) => { if (r.url().endsWith('/assets/intro.mp4')) came = true; }); await page.goto('./#seed=1'); for (let i = 0; i < 40 && !came; i++) await page.waitForTimeout(250);
     console.log('TURN', name, 'the film came:', came); await page.waitForTimeout(500); if (touched) { await page.touchscreen.tap(195, 420); await page.waitForTimeout(500); }
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(1200);

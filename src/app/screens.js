@@ -42,7 +42,7 @@ function stairs({ rungs, at }) {
   const s = el('div', 'stairs');
   rungs.forEach((id, i) => {
     const step = el('div', `step ${i < at ? 'beaten' : i === at ? 'next' : 'waiting'}`), riser = el('i');
-    riser.style.height = `${(i + 1) * 9}px`;
+    riser.style.height = `${(i + 1) * 0.5625}rem`;
     step.append(face(id), riser); s.append(step);
   });
   return s;

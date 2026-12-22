@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { shot } from './helpers.js';
 
 // What a phone held upright shows first. The game is kept away for the whole of this: the poster is all in the page and in its style.
-const FACES = [0.28, 0.62], AT = 0.3; // in parts of the height of the picture: the two who fight, and what `background-position` of the style is
+const FACES = [0.28, 0.62], AT = 0.35; // in parts of the height of the picture: the two who fight, and what `background-position` of the style is
 const SCREENS = [['390x844', 390, 844, 0, 0], ['390x844-notch', 390, 844, 47, 34], ['360x640', 360, 640, 0, 0], ['360x640-notch', 360, 640, 32, 24], ['430x932', 430, 932, 0, 0], ['430x932-notch', 430, 932, 59, 34], ['320x568', 320, 568, 0, 0], ['768x1024', 768, 1024, 24, 20]];
 test('the poster, before any of the game: its words in the screen, none on the two who fight, and the picture is here', async ({ page }) => {
   await page.route('**/src/main.js', () => { /* it never comes */ });

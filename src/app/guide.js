@@ -45,7 +45,7 @@ function onGlass(layout, out) {
   const g = T.guide, places = placesOf(layout), glass = el('canvas', 'glass'), k = Math.min(3, window.devicePixelRatio || 1), { both } = layout.buttons;
   glass.width = layout.w * k; glass.height = layout.h * k;
   const c = glass.getContext('2d'); c.scale(k, k); drawTouchOverlay(c, layout, null, { superReady: true });
-  c.lineWidth = 4; c.strokeStyle = '#ffd54a'; // nobody finds it by himself
+  c.lineWidth = 4; c.strokeStyle = '#f2e6c0'; // nobody finds it by himself
   c.beginPath(); c.arc(both.cx, both.cy, both.r + 6, 0, Math.PI * 2); c.stroke();
   c.beginPath(); c.moveTo(both.cx - both.r - 6, both.cy); c.lineTo(places.throw.x + places.throw.w + 4, both.cy); c.stroke();
   const at = (e, { x, y, w, to = 'left', up = 0 }) => { Object.assign(e.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, textAlign: to, transform: `translateY(${-100 * up}%)` }); return e; };
