@@ -8,7 +8,7 @@ test('the menus, one by one', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('Enter, Enter reaches the opponent, Enter again the fight; Esc goes back, pauses and resumes', async ({ page }) => {
+test('Enter, Enter reaches the opponent, Enter again the commands, and once more the fight; Esc goes back, pauses and resumes', async ({ page }) => {
   const { errors } = await boot(page, '');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__sb.screen === 'select');
@@ -18,6 +18,8 @@ test('Enter, Enter reaches the opponent, Enter again the fight; Esc goes back, p
   await page.waitForFunction(() => window.__sb.screen === 'select');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__sb.screen === 'opponent');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__sb.screen === 'guide');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__sb.screen === 'fight');
   await page.waitForFunction(() => !window.__sb.paused);
