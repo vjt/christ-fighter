@@ -1,3 +1,4 @@
+import { FONT } from '../data/font.js';
 import { forceOf } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
@@ -6,7 +7,6 @@ import { solve } from './rig.js';
 import { createBlood } from './blood.js';
 import { worldToScreen } from './view.js';
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44 }; // ticks
 const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a', CREAM = '#fff3b0';
 const DASH_DUST_EVERY = 4; // ticks

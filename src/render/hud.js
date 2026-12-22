@@ -1,3 +1,4 @@
+import { FONT } from '../data/font.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { RULES } from '../sim/constants.js';
@@ -8,7 +9,6 @@ const FEDE_W = 200, FEDE_H = 10, POISON = '#a565ea', VENOM_PX = 18;
 const BAR_W = 380, BAR_H = 24, BAR_Y = 44, NAME_PX = 22, NAME_Y = 38;
 const PLATE = 8; // room on each side of a name that stands on a plate
 const BAR_X = [50, 530]; // left bar anchored at the left edge, right bar at the right edge
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 // On-screen sizes of the HUD text and bars, CSS px (checked by P11).
 export const BARS_END = BAR_Y + BAR_H + 28; // units from the top: under the pips of the rounds, and a little air

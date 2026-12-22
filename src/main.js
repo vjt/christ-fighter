@@ -23,6 +23,7 @@ import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
 import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
+import { FAMILY, WEIGHTS } from './data/font.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
@@ -274,6 +275,9 @@ function onTick() {
 }
 
 // What the picture depends on: it is drawn again only when some of it changes. All that moves in it goes by the ticks, so a screen that is faster than they are shows the same one twice.
+// What is written on a canvas does not change by itself when our letters come: the scene is drawn again then, and the page that writes on one is made again.
+let letters = false;
+Promise.all(WEIGHTS.map((w) => document.fonts.load(`${w} 16px ${FAMILY}`))).then(() => { letters = true; if (here().hands) anew(); }, () => { /* those of the device stay */ });
 let drawn = null;
 const again = () => { drawn = null; };
 document.addEventListener('visibilitychange', again); // a page left in the background may lose its canvas
@@ -313,7 +317,7 @@ function onFrame() {
   fps.frame(t0, !still);
   const gv = gestures.view();
   const menu = game.page !== 'fight';
-  const now = JSON.stringify([menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv, flags.fps && !still ? fps.now : null]);
+  const now = JSON.stringify([letters, menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv, flags.fps && !still ? fps.now : null]);
   if (now === drawn) return;
   drawn = now;
   renderer.draw(state, {

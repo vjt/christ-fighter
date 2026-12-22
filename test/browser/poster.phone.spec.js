@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { shot } from './helpers.js';
+import { ownLetters, shot } from './helpers.js';
 
 // What a phone held upright shows first. The game is kept away for the whole of this: the poster is all in the page and in its style.
 const PICTURE = [864, 1936], FACES = 0.34, BELTS = 0.57, AT = 0.25; // in parts of its height: from where there are the two faces, from where the two belts; and what `background-position` of the style is
 const SCREENS = [['390x844', 390, 844, 0, 0], ['390x844-notch', 390, 844, 47, 34], ['360x640', 360, 640, 0, 0], ['360x640-notch', 360, 640, 32, 24], ['430x932', 430, 932, 0, 0], ['430x932-notch', 430, 932, 59, 34], ['320x568', 320, 568, 0, 0], ['768x1024', 768, 1024, 24, 20]];
 test('the poster, before any of the game: its words in the screen, none on the two faces, and the picture is here', async ({ page }) => {
-  await page.route('**/src/main.js', () => { /* it never comes */ });
+  await ownLetters(page); await page.route('**/src/main.js', () => { /* it never comes */ });
   const cdp = await page.context().newCDPSession(page);
   for (const [name, w, h, top, bottom] of SCREENS) {
     await page.setViewportSize({ width: w, height: h }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom, left: 0, right: 0 } });
