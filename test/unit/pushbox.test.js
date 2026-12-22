@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { getChar } from '../../src/data/roster.js';
 import { newFight, run, tap, place } from '../helpers/sim.js';
 
@@ -12,7 +12,7 @@ test('walking into the opponent pushes him to the wall', () => {
     tap(s, IN.RIGHT);
     assert.ok(f1.x - f0.x >= GAP, `gap ${f1.x - f0.x} at step ${i}`);
   }
-  assert.equal(f1.x, 910); assert.equal(f0.x, 910 - GAP);
+  assert.equal(f1.x, STAGE.WALL_R); assert.equal(f0.x, STAGE.WALL_R - GAP);
 });
 test('a jumper passes over', () => {
   const s = newFight({ chars: ['gesu', 'babbo'] }); const [f0, f1] = s.fighters;

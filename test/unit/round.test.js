@@ -13,7 +13,7 @@ test('intro lasts 90 steps, then the fight starts', () => {
   const ev = runCollect(s, 1, IN.RIGHT);
   assert.ok(ev.some((e) => e.type === 'round' && e.n === 1));
   run(s, 88, IN.RIGHT);
-  assert.equal(s.phase, 'intro'); assert.equal(f0.x, 330);
+  assert.equal(s.phase, 'intro'); assert.equal(f0.x, STAGE.START_X[0]);
   run(s, 1, IN.RIGHT);
   assert.equal(s.phase, 'fight');
   run(s, 1, IN.RIGHT);

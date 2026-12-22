@@ -1,32 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { newFight, run, tap, place } from '../helpers/sim.js';
 
 test('forward walk', () => {
   const s = newFight(); const [f0] = s.fighters;
   run(s, 10, IN.RIGHT);
-  assert.equal(f0.x, 410); assert.equal(f0.action, 'walkF');
+  assert.equal(f0.x, STAGE.START_X[0] + 80); assert.equal(f0.action, 'walkF');
 });
 test('back walk', () => {
   const s = newFight(); const [f0] = s.fighters;
   run(s, 10, IN.LEFT);
-  assert.equal(f0.x, 280); assert.equal(f0.action, 'walkB');
+  assert.equal(f0.x, STAGE.START_X[0] - 50); assert.equal(f0.action, 'walkB');
 });
 test('right-hand fighter walks forward', () => {
   const s = newFight();
   run(s, 10, 0, IN.LEFT);
-  assert.equal(s.fighters[1].x, 520);
+  assert.equal(s.fighters[1].x, STAGE.START_X[1] - 110);
 });
 test('opposite directions cancel', () => {
   const s = newFight(); const [f0] = s.fighters;
   run(s, 10, IN.LEFT | IN.RIGHT);
-  assert.equal(f0.x, 330); assert.equal(f0.action, 'idle');
+  assert.equal(f0.x, STAGE.START_X[0]); assert.equal(f0.action, 'idle');
 });
 test('wall', () => {
   const s = newFight();
   run(s, 200, IN.LEFT);
-  assert.equal(s.fighters[0].x, 50);
+  assert.equal(s.fighters[0].x, STAGE.WALL_L);
 });
 test('facing', () => {
   const s = newFight(); const [f0, f1] = s.fighters;

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStage, WIDE_STABLE } from '../../src/render/stage.js';
+import { createStage, STABLE } from '../../src/render/stage.js';
 import { computeView } from '../../src/render/view.js';
-import { STAGE, WIDE } from '../../src/sim/constants.js';
+import { STAGE } from '../../src/sim/constants.js';
 import { createCamera } from '../../src/render/camera.js';
 import { newFight, place } from '../helpers/sim.js';
 
@@ -34,23 +34,13 @@ function covers([w, h], { stage, view, state, plan }, name) {
   return { lamps, dark: put[5], lights: put.slice(6) };
 }
 
-test('the stable of the game fills every screen, from one wall to the other', () => {
-  const plan = { openings: [[196, 764]], lamps: [480] };
-  for (const [w, h] of SCREENS) {
-    const stage = createStage(), view = computeView(w, h); stage.resize(w, h, 1, view);
-    for (const [a, b] of [[420, 540], [STAGE.WALL_L, STAGE.WALL_L + 120], [STAGE.WALL_R - 120, STAGE.WALL_R]]) {
-      const state = place(newFight(), a, b); covers([w, h], { stage, view, state, plan }, `${w}x${h} at ${a}`);
-    }
-  }
-});
-test('the wide one too, at every size of the picture; it has a lantern in each opening, and the dark stays on the screen', () => {
-  Object.assign(STAGE, WIDE);
+test('the stable fills every screen, from one wall to the other and at every size of the picture; it has a lantern in each opening, and the dark stays on the screen', () => {
   for (const [w, h] of SCREENS) for (const calm of [false, true]) {
-    const camera = createCamera({ calm: () => calm }), stage = createStage({ plan: WIDE_STABLE, camera }); camera.resize(w, h); stage.resize(w, h, 1, computeView(w, h));
+    const camera = createCamera({ calm: () => calm }), stage = createStage({ camera }); camera.resize(w, h); stage.resize(w, h, 1, computeView(w, h));
     let dark = null;
     for (const [a, b] of [[715, 885], [50, 1200], [400, 1550], [50, 220], [1380, 1550], [50, 700], [900, 1550]]) {
       const state = place(newFight(), a, b); for (let i = 0; i < 200; i++) camera.tick(state);
-      const seen = covers([w, h], { stage, view: camera.view(), state, plan: WIDE_STABLE }, `${w}x${h}${calm ? ' calm' : ''} at ${a} ${b}`);
+      const seen = covers([w, h], { stage, view: camera.view(), state, plan: STABLE }, `${w}x${h}${calm ? ' calm' : ''} at ${a} ${b}`);
       assert.equal(seen.lights.length, 2); assert.equal(Math.round(seen.lamps[1].x - seen.lamps[0].x), 800);
       dark ??= seen.dark; seen.dark.flat().forEach((x, i) => assert.ok(Math.abs(x - dark.flat()[i]) < NEAR));
     }

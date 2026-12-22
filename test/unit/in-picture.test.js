@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STAGE, WIDE } from '../../src/sim/constants.js';
+import { STAGE } from '../../src/sim/constants.js';
 import { boot } from '../helpers/dom.js';
 import { strictContext } from '../helpers/strict.js';
 
-// The real game on the wide stage (the flag stage=wide). Everything of it after this line is as wide.
+// The real game and its camera, on a stage wider than the picture.
 async function wide(hash, size = {}) {
-  const faults = new Set(), e = await boot({ hash: `autostart,stage=wide,${hash}`, ...size, context: (canvas) => strictContext(canvas, { fault: (text) => faults.add(text) }) });
+  const faults = new Set(), e = await boot({ hash: `autostart,${hash}`, ...size, context: (canvas) => strictContext(canvas, { fault: (text) => faults.add(text) }) });
   await e.settle(); e.until(() => e.sb.state.phase === 'fight'); e.faults = faults;
   e.place = (a, b, n = 200) => { const { state: s } = e.sb; Object.assign(s, { hitstop: n + 5 }); s.fighters[0].x = a; s.fighters[1].x = b; e.ticks(n); };
   e.at = (x) => { const v = e.sb.sight; return v.offX + x * v.scale; }; // where it is on the screen
   return e;
 }
-test('the stage is as wide as it says, the two start in the middle of it, and the bars stay where they are while the camera moves', async () => {
-  const e = await wide('cpu=off,seed=1'), { state: s } = e.sb; assert.equal(STAGE.W, WIDE.W); assert.deepEqual(s.fighters.map((f) => f.x), WIDE.START_X);
+test('the two start in the middle of the stage, and the bars stay where they are while the camera moves', async () => {
+  const e = await wide('cpu=off,seed=1'), { state: s } = e.sb; assert.deepEqual(s.fighters.map((f) => f.x), STAGE.START_X);
   const bars = e.sb.hudMetrics; assert.equal(e.sb.sight.zoom, 1); assert.ok(Math.abs(e.at(800) - 422) < 1);
   e.place(225, 1375); assert.ok(Math.abs(e.sb.sight.zoom - 0.75) < 1e-3); assert.deepEqual(e.sb.hudMetrics, bars);
   for (const [a, b] of [[50, 170], [1430, 1550], [50, 1200], [400, 1550]]) { e.place(a, b); for (const x of [a, b]) assert.ok(e.at(x) > 20 && e.at(x) < 824, `${x} is at ${e.at(x)}`); }

@@ -24,11 +24,11 @@ for (const id of ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna']) {
       const s = createMatch({ chars: [id, id === 'babbo' ? 'gesu' : 'babbo'], cpu: [null, null], seed: 1 }); while (s.phase !== 'fight') step(s, [0, 0]);
       const [f, o] = s.fighters; f.x = 420; o.x = 860; renderer.draw(s);
       Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4, y: 1 });
-      const { scale, offX, offY } = renderer.view, dpr = stage.width / 1280, said = [];
+      const dpr = stage.width / 1280, said = [];
       for (let i = 0; i < 200 && said.length < CELL.cols * CELL.rows; i++) {
         step(s, [0, 0]); renderer.draw(s);
         if (!(f.action === 'down' && f.actionTick === 20) && f.action !== 'getup' && !(said.length && f.action === 'idle')) continue;
-        const n = said.length, x = (n % CELL.cols) * CELL.w, y = Math.floor(n / CELL.cols) * CELL.h, k = (CELL.w / 260) / scale; // a cell is 260 units of the game wide
+        const { scale, offX, offY } = renderer.sight, n = said.length, x = (n % CELL.cols) * CELL.w, y = Math.floor(n / CELL.cols) * CELL.h, k = (CELL.w / 260) / scale; // a cell is 260 units of the game wide
         const left = offX + (f.x - 150) * scale, top = offY + STAGE.FLOOR_Y * scale - (CELL.h - 34) / k;
         g.drawImage(stage, left * dpr, top * dpr, (CELL.w / k) * dpr, (CELL.h / k) * dpr, x, y, CELL.w, CELL.h);
         g.fillStyle = '#7f7'; g.fillRect(x, y + CELL.h - 34, CELL.w, 1); g.fillStyle = '#fff'; g.fillText(`${f.action} ${f.actionTick}`, x + 6, y + 16);

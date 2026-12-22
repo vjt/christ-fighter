@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { inActive } from '../../src/sim/moves.js';
 import { getChar } from '../../src/data/roster.js';
 import { bonesOf, girthOf } from '../../src/render/body.js';
@@ -19,7 +19,7 @@ function untilHit(s, a = 0, b = 0) {
 
 test('Testardo: a guard costs him no health and no ground; it costs Babbo both', () => {
   for (const [foe, chip, push] of [['asinello', 0, 0], ['babbo', 10, 8]]) {
-    const s = facing(['gesu', foe], 800, 910), [, def] = s.fighters;
+    const s = facing(['gesu', foe], STAGE.WALL_R - 110, STAGE.WALL_R), [, def] = s.fighters;
     tap(s, IN.SPECIAL | IN.RIGHT, IN.RIGHT);
     assert.deepEqual(untilHit(s, 0, IN.RIGHT), [['acque', chip, true]], foe);
     assert.deepEqual([def.hp, def.vx, def.action], [HP(s, 1) - chip, push, 'blockstun'], foe);

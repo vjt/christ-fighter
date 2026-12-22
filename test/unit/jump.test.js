@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { newFight, run, tap, place } from '../helpers/sim.js';
 
 const gesuLeft = () => newFight({ chars: ['gesu', 'babbo'] });
@@ -30,7 +30,7 @@ test("Babbo's apex", () => {
 test('crouch', () => {
   const s = newFight(); const [f0] = s.fighters;
   run(s, 5, IN.DOWN | IN.RIGHT);
-  assert.ok(f0.crouching); assert.equal(f0.x, 330);
+  assert.ok(f0.crouching); assert.equal(f0.x, STAGE.START_X[0]);
 });
 test('holding UP jumps again and again', () => {
   const s = place(gesuLeft(), 330, 900); const [f0] = s.fighters;

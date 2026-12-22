@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN, SWIPE_TICKS } from '../../src/sim/constants.js';
+import { IN, SWIPE_TICKS, STAGE } from '../../src/sim/constants.js';
 import { specialDir } from '../../src/sim/moves.js';
 import { getChar } from '../../src/data/roster.js';
 import { newFight, run, tap, place, HP, runCollect } from '../helpers/sim.js';
@@ -91,11 +91,11 @@ test('cancel from a normal into slitta', () => {
 });
 
 test('chip: blocked slitta costs 12, never lethal', () => {
-  let s = place(newFight(), 830, 910);
+  let s = place(newFight(), STAGE.WALL_R - 80, STAGE.WALL_R);
   s.fighters[1].hp = HP(s, 1);
   tap(s, IN.SPECIAL | IN.RIGHT, IN.RIGHT); run(s, 14, 0, IN.RIGHT);
   assert.equal(s.fighters[1].hp, HP(s, 1) - 12);
-  s = place(newFight(), 830, 910); s.fighters[1].hp = 5;
+  s = place(newFight(), STAGE.WALL_R - 80, STAGE.WALL_R); s.fighters[1].hp = 5;
   tap(s, IN.SPECIAL | IN.RIGHT, IN.RIGHT); run(s, 14, 0, IN.RIGHT);
   assert.equal(s.fighters[1].hp, 1);
 });

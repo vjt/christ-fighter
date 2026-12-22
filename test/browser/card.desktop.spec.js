@@ -6,7 +6,7 @@ import { boot, shot } from './helpers.js';
 test.use({ deviceScaleFactor: 2 }); // made at twice its size, then reduced
 
 const CARD = { w: 1200, h: 630, k: 1.85, top: 120 }; // the card in px, how many of them a unit of the game takes, and the height of the stage where it begins
-const HELD = [{ x: 358, moveId: 'K2', actionTick: 12 }, { x: 602, moveId: 'K2', actionTick: 11 }];
+const HELD = [{ x: 678, moveId: 'K2', actionTick: 12 }, { x: 922, moveId: 'K2', actionTick: 11 }];
 
 test('the card of a link', async ({ page }) => {
   const { errors } = await boot(page, 'seed=1');

@@ -1,7 +1,7 @@
 // The page that shows a fighter of today and the one in 3D side by side, under the same lantern and the same commands, and says how each
 // of them runs (docs/model.md). Out of the game: the game does not load any of this.
 //   #char=babbo|gesu  #two  #full  #far  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>  #blood=painted (the drops of the game of today)
-// Two who fight, in one kind of drawing: the wider stage, and the camera that moves away (src/render/camera.js). `zoom`: how small they get at most.
+// Two who fight, in one kind of drawing: the camera that moves away (src/render/camera.js). `zoom`: how small they get at most.
 // `full`: the whole picture of the game round them, on three sheets one over the other: the painted stable, wide, with its two lanterns, behind; the bodies; and
 // in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D. `far`: there, the two are held as far apart as they can be, whatever they do.
 import { FREE } from '../src/render/figures/solid/puppet.js';
@@ -26,10 +26,10 @@ import { createPainted } from '../src/render/figures/painted.js';
 import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
-import { createStage, WALL, WIDE_STABLE } from '../src/render/stage.js';
+import { createStage, WALL } from '../src/render/stage.js';
 import { drawTouchOverlay } from '../src/render/touch-overlay.js';
 import { computeView, worldToScreen } from '../src/render/view.js';
-import { IN, RULES, STAGE, WIDE } from '../src/sim/constants.js';
+import { IN, RULES, STAGE } from '../src/sim/constants.js';
 import { createMatch } from '../src/sim/match.js';
 import { step } from '../src/sim/step.js';
 
@@ -40,12 +40,12 @@ const VIEWS = ['both', 'drawn', 'model'], NAMES = { both: 'TUTTI E DUE', drawn: 
 const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'model' : 'both', two: !!flags.two || !!flags.full, full: !!flags.full, apart: !!flags.far, shadow: !flags.noshadow };
 
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
-const TODAY = { ...STAGE }, wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
+const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, plan: WIDE_STABLE, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker(), painted = createPainted({ calm });
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker(), painted = createPainted({ calm });
 let state, motion, poses;
 function begin() {
-  Object.assign(STAGE, wide() ? WIDE : TODAY); camera.cut();
+  camera.cut();
   state = createMatch({ chars: [who, who], cpu: [null, 'chierichetto'], seed: 1 });
   while (state.phase !== 'fight') step(state, [0, 0]);
   motion = createMotion(); poses = [];

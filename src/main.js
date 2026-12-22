@@ -1,6 +1,6 @@
 // Browser entry: builds everything and starts the loop.
 import { createMatch } from './sim/match.js';
-import { IN, STAGE, WIDE } from './sim/constants.js';
+import { IN } from './sim/constants.js';
 import { step } from './sim/step.js';
 import { parseFlags } from './app/flags.js';
 import { createAccumulator, startLoop } from './app/loop.js';
@@ -28,7 +28,6 @@ import { watchContext } from './app/context.js';
 import { createSound } from './audio/player.js';
 
 const flags = parseFlags(location.hash);
-if (flags.stage === 'wide') Object.assign(STAGE, WIDE); // to try it, until it is the stage of the game
 const canvas = document.getElementById('game');
 const version = document.querySelector('meta[name="sb-build"]')?.content ?? 'dev';
 

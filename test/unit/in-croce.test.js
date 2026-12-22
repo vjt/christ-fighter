@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { hashState } from '../../src/sim/hash.js';
 import { createEffects } from '../../src/render/effects.js';
 import { createInCroce, places } from '../../src/render/in-croce.js';
@@ -43,7 +43,7 @@ test('the scene fits the stable wherever the match ended, and touches nothing of
   for (const x of [[60, 130], [130, 60], [300, 380], [380, 300], [840, 905], [905, 840]]) {
     const s = atFinish({ x }), scene = createInCroce(), effects = createEffects(), why = `${x}`;
     const p = places(s), hash = hashState(s);
-    assert.ok(p.cross - p.half >= 0 && p.cross + p.half <= 960 && p.winner >= 50 && p.winner <= 910, `${why}: ${JSON.stringify(p)}`);
+    assert.ok(p.cross - p.half >= 0 && p.cross + p.half <= STAGE.W && p.winner >= STAGE.WALL_L && p.winner <= STAGE.WALL_R, `${why}: ${JSON.stringify(p)}`);
     assert.equal(Math.sign(s.fighters[0].x - s.fighters[1].x), p.side, `${why}: he stays on his side`);
     effects.watch(s); for (const e of s.events) scene.note(e, s, effects);
     let last = scene.cast(s);

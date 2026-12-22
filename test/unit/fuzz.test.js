@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { hashState } from '../../src/sim/hash.js';
@@ -61,7 +61,7 @@ function fuzz(seed) {
       seen.actions.add(f.action);
       if (f.moveId) seen.moves.add(`${f.charId} ${f.moveId}`);
       assert.ok(f.hp >= 0 && f.hp <= hp, `hp ${f.hp}`);
-      assert.ok(f.x >= 50 && f.x <= 910, `x ${f.x}`);
+      assert.ok(f.x >= STAGE.WALL_L && f.x <= STAGE.WALL_R, `x ${f.x}`);
       assert.ok(f.y >= 0, `y ${f.y}`);
       assert.ok(f.meter >= 0 && f.meter <= 1000, `meter ${f.meter}`);
     }

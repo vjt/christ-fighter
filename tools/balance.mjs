@@ -2,15 +2,12 @@
 //   node tools/balance.mjs [seeds] [--ids a,b,c]   every pair, each seed from both sides (default 100: 200 matches a pair),
 //                                                  and as many matches of each against himself
 //   node tools/balance.mjs [seeds] --why a b       one pair: how often each move started, how often it hit, the damage
-//   --wide                                         on the wide stage
-import { STAGE, WIDE } from '../src/sim/constants.js';
 import { ROSTER_ORDER } from '../src/data/roster.js';
 import { mirrors, roundRobin, simulateMatch } from '../test/helpers/sim.js';
 
 const args = process.argv.slice(2);
 const seeds = /^\d+$/.test(args[0] || '') ? Number(args[0]) : 100;
 const after = (flag) => { const i = args.indexOf(flag); return i < 0 ? null : args.slice(i + 1); };
-if (args.includes('--wide')) Object.assign(STAGE, WIDE);
 const pct = (n, of) => `${Math.round((100 * n) / of)}%`;
 
 const why = after('--why');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { guardHolds } from '../../src/sim/combat.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, run, tap, place, HP, runCollect } from '../helpers/sim.js';
@@ -69,14 +69,14 @@ function opened(att, x0, x1, back) {
 }
 test('wall pushback: a strike opens the same distance at the wall and in the open', () => {
   assert.equal(opened(0, 400, 480, IN.RIGHT), 15);
-  assert.equal(opened(0, 830, 910, IN.RIGHT), 15, 'blocked at the right wall');
+  assert.equal(opened(0, STAGE.WALL_R - 80, STAGE.WALL_R, IN.RIGHT), 15, 'blocked at the right wall');
   assert.equal(opened(1, 50, 130, IN.LEFT), 15, 'blocked at the left wall');
   assert.equal(opened(0, 400, 480, 0), 15);
-  assert.equal(opened(0, 830, 910, 0), 15, 'hit at the wall');
+  assert.equal(opened(0, STAGE.WALL_R - 80, STAGE.WALL_R, 0), 15, 'hit at the wall');
   assert.equal(opened(0, 823, 903, 0), 15, 'the wall eats a part of the push');
 });
 test('wall pushback: a mashed L1 does not lock a guarding defender in the corner', () => {
-  const s = place(newFight(), 830, 910);
+  const s = place(newFight(), STAGE.WALL_R - 80, STAGE.WALL_R);
   let hits = 0;
   for (let i = 0; i < 600; i++) {
     step(s, [i % 4 ? 0 : IN.LIGHT, IN.RIGHT]);
@@ -85,11 +85,11 @@ test('wall pushback: a mashed L1 does not lock a guarding defender in the corner
   assert.ok(hits <= 6, `${hits} blocked hits in 10 s`);
 });
 test('wall pushback: not for a projectile', () => {
-  const s = place(newFight(), 600, 910);
+  const s = place(newFight(), STAGE.WALL_R - 310, STAGE.WALL_R);
   tap(s, IN.SPECIAL, IN.RIGHT);
   const ev = runCollect(s, 90, 0, IN.RIGHT);
   assert.ok(ev.some((e) => e.type === 'hit' && e.blocked));
-  assert.equal(s.fighters[0].x, 600);
+  assert.equal(s.fighters[0].x, STAGE.WALL_R - 310);
 });
 
 test('the guard is judged at the contact: down in time stops the sweep, up again stands him up', () => {

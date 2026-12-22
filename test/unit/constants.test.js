@@ -15,6 +15,6 @@ test('masks', () => {
   assert.equal(IN_SWIPES, 3840);
 });
 
-test('walls are 860 apart', () => {
-  assert.equal(STAGE.WALL_R - STAGE.WALL_L, 860);
+test('walls are 1500 apart, the two at most 1150', () => {
+  assert.equal(STAGE.WALL_R - STAGE.WALL_L, 1500); assert.equal(STAGE.APART, 1150);
 });

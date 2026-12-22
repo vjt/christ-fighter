@@ -1,22 +1,18 @@
 import { T } from '../data/strings.js';
 import { STAGE } from '../sim/constants.js';
-import { createSlide, floorShift } from './camera.js';
+import { floorShift } from './camera.js';
 import { dice } from './dice.js';
 
 // The stable at night, seen from inside. Coordinates are view
-// units with y down: 960x540 in the middle of the screen, more at the sides or above and below.
+// units with y down; the picture is 960x540 of them at its full size, more at the sides or above and below.
 const FAR = 396;      // where the floor begins; the fighters stand at STAGE.FLOOR_Y, nearer to us
 export const WALL = STAGE.FLOOR_Y - FAR; // units over the line of the fighters
 const BEAM = [112, 142], LAMP_Y = 196;
 
 // What stands where. `openings`: between the plank walls; `posts`: [x, the sides its braces go to]; `spread`: how far the hills go on behind the walls,
 // `houses`: [the first, how many], `palms`: [x, height], `twinkle`: [from, how wide, how many]; the comet and the stars are in the sky, that goes with the camera.
-const STABLE = {
-  W: 960, openings: [[196, 764]], posts: [[168, [1]], [792, [-1]]], lamps: [480], manger: 480, comet: 650, spread: 90,
-  houses: [236, 17], palms: [[262, 74], [286, 52], [716, 66]], twinkle: [230, 500, 9],
-};
-// The same stable, wider: two openings, a lantern in each, and the manger before the post in the middle.
-export const WIDE_STABLE = {
+// Two openings, a lantern in each, and the manger before the post in the middle.
+export const STABLE = {
   W: 1600, openings: [[196, 772], [828, 1404]], posts: [[168, [1]], [800, [-1, 1]], [1432, [-1]]], lamps: [400, 1200], manger: 800, comet: 970, spread: 250,
   houses: [36, 53], palms: [[120, 58], [262, 74], [286, 52], [716, 66], [905, 60], [1066, 74], [1092, 52], [1330, 66], [1470, 56]], twinkle: [200, 1200, 20],
 };
@@ -217,8 +213,8 @@ const PLANES = [
   { id: 'stable', far: floorShift(1, FAR), clear: true, paint: (g, b, rnd, plan) => { paintStable(g, b, rnd, plan); paintManger(g, rnd, plan.manger); for (const x of plan.lamps) paintLamp(g, x); } },
 ];
 
-// `plan`: which stable. `camera`: `look(state)` is how far it is from the middle of the stage, `sights(view)` the views at the ends of its way.
-export function createStage({ calm = () => false, plan = STABLE, camera = createSlide({ calm }) } = {}) {
+// `plan`: which stable. `camera`: `look()` is how far it is from the middle of the stage, `sights()` the views at the ends of its way.
+export function createStage({ calm = () => false, plan = STABLE, camera }) {
   const canvas = () => document.createElement('canvas');
   const light = canvas(), dark = canvas();
   light.width = light.height = 256;
@@ -239,7 +235,7 @@ export function createStage({ calm = () => false, plan = STABLE, camera = create
       key = now;
       const k = Math.min(SHARP, view.scale * dpr);
       all = range(view, cssW, cssH); still = view;
-      const seen = camera.sights(view).map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
+      const seen = camera.sights().map((s) => ({ ...range(s.view, cssW, cssH), at: s.at }));
       const top = Math.min(...seen.map((s) => s.t)), low = Math.max(...seen.map((s) => s.b)), most = Math.max(...seen.map((s) => Math.abs(s.at)));
       const [from, to] = [plan.openings[0][0], plan.openings.at(-1)[1]];
       for (const p of planes) {
@@ -264,7 +260,7 @@ export function createStage({ calm = () => false, plan = STABLE, camera = create
     // `scene` is the view with the shake in it
     draw(ctx, scene, state) {
       if (!key) return;
-      at = camera.look(state);
+      at = camera.look();
       const k = scene.scale, t = calm() ? 0 : state.tick;
       ctx.save();
       ctx.translate(scene.offX, scene.offY); ctx.scale(k, k); // from here on, view units

@@ -4,8 +4,8 @@ import { keepWithin } from '../../src/sim/boxes.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { newFight, place, run } from '../helpers/sim.js';
 
-// The limit on the distance. In the game of today it never acts: here it is made shorter than the stage.
-const TODAY = STAGE.APART;
+// The limit on the distance, shorter here than in the game.
+const GAME = STAGE.APART;
 STAGE.APART = 400;
 const MID = 480, { LEFT, RIGHT } = IN;
 // Every case is played four times: as written and in the mirror, and with the one on the left computed first and second.
@@ -22,8 +22,8 @@ function stand({ mirror, first }, [one, other], apart = STAGE.APART) {
   return { s, one: s.fighters[i], other: s.fighters[j], side, away, toward, go, out: () => [(s.fighters[i].x - x0) * side, (x1 - s.fighters[j].x) * side] };
 }
 
-test('today the limit is the distance between the walls', () => {
-  assert.equal(TODAY, STAGE.WALL_R - STAGE.WALL_L);
+test('the two cannot be as far apart as the walls are', () => {
+  assert.ok(GAME < STAGE.WALL_R - STAGE.WALL_L);
 });
 test('what is too much is taken back from who moved away, half each if both did', () => {
   //      moved outward   apart before   where they end, outward from where they were
@@ -51,11 +51,11 @@ test('who is hit and flies stops at the limit, who hit him stays where he is, an
   Object.assign(u.one, { action: 'hitstun', actionTick: 0, stun: 20, struck: true, vx: 9 * u.side });
   u.go(3, 0, 0); assert.deepEqual(u.out().map((x) => x + 0), [0, 0]); assert.equal(u.one.vx, 6 * u.side); assert.equal(u.one.struck, true);
 }));
-test('on a wider stage what is thrown flies as far as the stage goes', () => {
-  const old = { ...STAGE }; Object.assign(STAGE, { W: 1600, WALL_R: 1550, APART: 1150 });
+test('what is thrown flies as far as the stage goes', () => {
+  STAGE.APART = GAME;
   try {
-    const s = place(newFight({ chars: ['babbo', 'gesu'] }), 400, 1550); run(s, 1, IN.SPECIAL); let far = 0;
+    const s = place(newFight({ chars: ['babbo', 'gesu'] }), 400, STAGE.WALL_R); run(s, 1, IN.SPECIAL); let far = 0;
     for (let i = 0; i < 200; i++) { run(s, 1); for (const p of s.projectiles) far = Math.max(far, p.x); }
     assert.ok(far > 960, `${far}`);
-  } finally { Object.assign(STAGE, old); }
+  } finally { STAGE.APART = 400; }
 });

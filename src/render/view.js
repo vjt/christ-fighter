@@ -1,6 +1,6 @@
 import { STAGE } from '../sim/constants.js';
 
-export const FRAME = { W: 960, H: 540 }; // the picture at its full size, in units; a stage may be wider
+export const FRAME = { W: 960, H: 540 }; // the picture at its full size, in units; the stage is wider, and seen through the camera
 
 // Uniform scale of the frame into the screen, centred.
 export function computeView(cssW, cssH) {
