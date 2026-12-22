@@ -1,5 +1,6 @@
 // The part of tools/perf/line.sh that runs inside the slow line: each page five times on a phone held sideways and five times on one held upright, each time by a
 // browser that has nothing of it. Prints `PERF line | ...`: first what the line is, measured (the connection, and one file alone), then for each page the middle of the five.
+// With WHOLE=1 in the environment, at the end each page once more until it asks for nothing, as it is and in a fight in 3D: what was asked for, and what did not come.
 //   node tools/perf/line.mjs <name of the line> <url>...
 import { chromium } from '@playwright/test';
 
@@ -9,9 +10,17 @@ const say = (name, data) => console.log(`PERF line | ${line} | ${name} ${JSON.st
 const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n, middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 const browser = await chromium.launch();
+// What does not come: an answer that is no file, or no answer. What the page itself gives up when it is closed is not one of them.
+const short = (url) => { const u = new URL(url); return u.pathname + u.hash; };
+function watch(page) {
+  const lost = [];
+  page.on('response', (r) => { if (r.status() >= 400) lost.push(`${r.status()} ${short(r.url())}`); });
+  page.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? ''; if (why !== 'net::ERR_ABORTED') lost.push(`${why} ${short(r.url())}`); });
+  return lost;
+}
 // Sideways the page has nothing to show before its script draws, so its first picture is the game's; upright it has its poster and three lines at once.
 async function visit(url, held) {
-  const context = await browser.newContext(HELD[held]), page = await context.newPage(), errors = [];
+  const context = await browser.newContext(HELD[held]), page = await context.newPage(), errors = [], lost = watch(page);
   page.on('pageerror', (e) => errors.push(String(e)));
   try {
     await page.goto(url, { waitUntil: 'commit', timeout: 120_000 });
@@ -32,7 +41,7 @@ async function visit(url, held) {
       };
       wait();
     }), held === 'upright');
-    return { ...seen, errors };
+    return { ...seen, errors, lost };
   } finally { await context.close(); }
 }
 
@@ -56,7 +65,17 @@ for (const url of pages) for (const held of Object.keys(HELD)) {
   say(`${new URL(url).pathname.split('/').pop() || '/'} | ${held}`, {
     ...Object.fromEntries(KEYS.filter((k) => of(k).length).map((k) => [k, round(middle(of(k)) / 1000)])),
     all: { firstPicture: seconds(of('firstPicture')), button: seconds(of('button')), title: seconds(of('title')) },
-    files: runs[0].files, named: runs[0].named, protocol: [...new Set(of('protocol'))], build: [...new Set(runs.map((r) => r.build))], errors: runs.flatMap((r) => r.errors),
+    files: runs[0].files, named: runs[0].named, protocol: [...new Set(of('protocol'))], build: [...new Set(runs.map((r) => r.build))], errors: runs.flatMap((r) => r.errors), lost: [...new Set(runs.flatMap((r) => r.lost))],
   });
+}
+// Each page to its end: the sounds come after the pictures of the title, the model and the place with the fight.
+if (process.env.WHOLE) for (const url of pages) for (const hash of ['', '#figures=3d,p1=babbo,p2=babbo,autostart,seed=1']) {
+  const context = await browser.newContext(HELD.sideways), page = await context.newPage(), errors = [], lost = watch(page); let asked = 0;
+  page.on('pageerror', (e) => errors.push(String(e))); page.on('request', () => { asked += 1; });
+  try {
+    await page.goto(url + hash, { waitUntil: 'networkidle', timeout: 300_000 });
+    const seen = await page.evaluate(() => ({ build: document.querySelector('meta[name="sb-build"]')?.content, phase: window.__sb?.state?.phase ?? null, solid: window.__sb?.solid ?? null }));
+    say(`whole | ${short(url + hash)}`, { asked, lost, errors, ...seen });
+  } catch (e) { say(`whole | ${short(url + hash)}`, { asked, lost, errors, gaveUp: String(e).split('\n')[0] }); } finally { await context.close(); }
 }
 await browser.close();
