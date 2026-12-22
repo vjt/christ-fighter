@@ -68,6 +68,23 @@ test('from the crouch to the tail up, behind her and then ahead: no joint turns 
   assert.ok(most < ends + 1, `${most.toFixed(1)} degrees on the way, ${ends.toFixed(1)} in the poses`);
 });
 
+test('between a tail behind her and one ahead of her it goes round her on the far side: no joint turns more than in the two poses', () => {
+  const tail = createSerpent({ lens: LENS, deep: DEEP });
+  for (const [a, b] of [['idle', 'down'], ['squeeze', 'idle']]) {
+    const steps = [...way(tail, a, b)], most = Math.max(...steps.map(bend)), ends = Math.max(bend(steps[0]), bend(steps.at(-1)));
+    assert.ok(most < ends + 1, `${a} to ${b}: ${most.toFixed(1)} degrees on the way, ${ends.toFixed(1)} in the poses`);
+    steps.forEach((Q, k) => assert.ok(Q[3 * N + 2] < TINY, `${a} to ${b}, step ${k}: the tip is ${Q[3 * N + 2]} toward the camera`));
+  }
+});
+
+test('a way that begins in the middle of another begins where the tail is', () => {
+  const tail = createSerpent({ lens: LENS, deep: DEEP });
+  for (const [a, b, c] of [['idle', 'tailWhip', 'crouch'], ['squeeze', 'idle', 'tailJab'], ['down', 'getup', 'squeeze']]) {
+    const mid = lay(SERPENT, blendPlanted(SERPENT, laid(a), SERPENT.poses[b], 0.5), { floor: 0 }), was = shown(tail, mid);
+    assert.ok(far(shown(tail, lay(SERPENT, blendPlanted(SERPENT, mid, SERPENT.poses[c], 0), { floor: 0 })), was) < TINY, `${a} to ${b}, half way, then to ${c}`);
+  }
+});
+
 test('the turns of the bones give the joints back', () => {
   const tail = createSerpent({ lens: LENS, deep: DEEP }), out = new Float64Array(4 * N);
   const times = ([a, b, c, d], [x, y, z, w]) => [d * x + a * w + b * z - c * y, d * y - a * z + b * w + c * x, d * z + a * y - b * x + c * w, d * w - a * x - b * y - c * z];

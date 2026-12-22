@@ -10,6 +10,12 @@ import { layTail } from '../../tail.js';
 // Between two poses the game mixes the joints, and its bones get shorter. These cannot: each of the two tails is laid by itself, the
 // turn of each bone on the one before is mixed, from the hip on, and what comes out is laid on the floor.
 //
+// A tail lies behind her or ahead of her, and between the two it goes round her over the floor, on the far side, as a snake does: mixed as
+// they are, the two would meet straight under her, where the floor is. So a tail is two things, its shape as it would lie behind her, and
+// how far round the upright through her hip it is swung from there: nothing for a tail behind her, half a turn for one ahead. Both are
+// mixed. The swing is nothing at the hip and grows along the tail, over as much of it as it takes to go half round, so the hips do not
+// turn with it and no joint has to.
+//
 // It runs in every frame: all it counts with is in arrays that are made once.
 const SPANS = TAIL.thick.length - 1, STEPS = 8; // the bones of the game, and the points of the line on each of them
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -29,9 +35,10 @@ export function measureTail(ids, at, points, size) {
 export function createSerpent({ lens, deep }) {
   const n = lens.length, bones = SERPENT.bones.filter((b) => b.tail);
   const P = new Float64Array(3 * (SPANS + 1)), L = new Float64Array(3 * (SPANS * STEPS + 1)), T = new Float64Array(3 * (n + 1)), Q = new Float64Array(3 * (n + 1));
-  const F = new Float64Array(9), H = new Float64Array(2 * (n + 1)), pelvis = new Float64Array(3), turns = new Float64Array(2 * n), mixes = [];
-  // by the way she faces: the joints that were shown last and for which tail of the game; and the turns of the pose a mix starts from
-  const sides = [0, 1].map(() => ({ Q: new Float64Array(3 * (n + 1)), shown: null, from: new Float64Array(2 * n), key: null }));
+  const reach = Math.PI * 2 * deep[0]; // how much of the tail it takes to go half round, as tight as it bends
+  const F = new Float64Array(9), H = new Float64Array(2 * (n + 1)), pelvis = new Float64Array(3), turns = new Float64Array(2 * n), mixes = [], SWING = 2 * n; // a shape is the turns of its bones, and then its swing
+  // by the way she faces: the joints that were shown last, their swing, and for which tail of the game; and the shape of the pose a mix starts from
+  const sides = [0, 1].map(() => ({ Q: new Float64Array(3 * (n + 1)), swung: new Float64Array(1), shown: null, from: new Float64Array(2 * n + 1), key: null }));
   // The game lays the middle of its tail half its WIDTH over the floor; the model is less deep than wide. `own`: its half depth where the joints of the game are.
   const half = TAIL.thick.map((w) => w / 2), own = half.map((_, i) => {
     let s = i * TAIL.bone, j = 0;
@@ -150,18 +157,36 @@ export function createSerpent({ lens, deep }) {
       Q[o] = Q[o - 3] + H[2 * i] * room; Q[o + 1] = Q[o - 2] + up; Q[o + 2] = Q[o - 1] + H[2 * i + 1] * room;
     }
   }
-  // The turns of a tail that the game has laid, on its own.
-  function laid(tail, out) { place(tail); line(); walk(); away(); turnsOf(Q, out); }
-  // The turns of what the game asks for. Of what it has between two tails, the turns of both, mixed.
+  // The bones of J go `by` further round the upright: the first hardly, then more and more, and whole from where a tail that bends as tight
+  // as it can (chain) has gone half round. Seen from above she goes round by the far side. No bone gets longer and none steeper.
+  function swing(J, by) {
+    const turn = by * A[FACE];
+    let along = 0, x0 = J[0], z0 = J[2];
+    for (let i = 0; i < n; i++) {
+      const o = 3 * i + 3, x = J[o], z = J[o + 2], part = Math.min(1, (along + lens[i] / 2) / reach);
+      const c = Math.cos(turn * part), s = Math.sin(turn * part), dx = x - x0, dz = z - z0;
+      J[o] = J[o - 3] + dx * c - dz * s; J[o + 2] = J[o - 1] + dx * s + dz * c;
+      x0 = x; z0 = z; along += lens[i];
+    }
+  }
+  // The shape of the tail whose joints are in Q, swung `by`.
+  function shape(by, out) { if (by) swing(Q, -by); away(); turnsOf(Q, out); out[SWING] = by; }
+  // The shape of a tail that the game has laid, on its own. It is ahead of her if most of it is.
+  function laid(tail, out) {
+    place(tail); line(); walk();
+    let ahead = 0; for (let i = 0; i < n; i++) ahead += lens[i] * (Q[3 * i] + Q[3 * i + 3] - 2 * Q[0]);
+    shape(ahead * A[FACE] > 0 ? Math.PI : 0, out);
+  }
+  // The shape of what the game asks for. Of what it has between two tails, the shapes of both, mixed.
   function solve(tail, depth) {
-    const out = (mixes[depth] ??= new Float64Array(2 * n));
+    const out = (mixes[depth] ??= new Float64Array(2 * n + 1));
     if (tail.was) tail = tail.was; // settled on the floor (tail.js): the game does that to joints it has mixed
     if (tail.mode === 'mix') {
       solve(tail.a, depth); const b = solve(tail.b, depth + 1);
-      for (let i = 0; i < 2 * n; i++) out[i] += (b[i] - out[i]) * tail.t;
+      for (let i = 0; i <= SWING; i++) out[i] += (b[i] - out[i]) * tail.t;
     } else if (tail.mode === 'laid') { // the pose she was in when this began: as it was shown, if it was
       if (side.key !== tail) {
-        if (side.shown === tail) { away(); turnsOf(side.Q, side.from); } else laid(tail, side.from);
+        if (side.shown === tail) { Q.set(side.Q); shape(side.swung[0], side.from); } else laid(tail, side.from);
         side.key = tail;
       }
       out.set(side.from);
@@ -178,8 +203,8 @@ export function createSerpent({ lens, deep }) {
     lay(laidPose, hipX, hipY, facing, sx, sy) {
       pose = laidPose; A[FLOOR] = hipY - pose.tail.at[0][1]; A[X] = hipX; A[Y] = hipY; A[FACE] = facing; A[UX] = -sx; A[UY] = -sy; side = sides[facing > 0 ? 0 : 1];
       const turned = solve(pose.was, 0);
-      away(); jointsOf(turned, T); chain();
-      side.Q.set(Q); side.shown = pose.tail;
+      away(); jointsOf(turned, T); swing(T, turned[SWING]); chain();
+      side.Q.set(Q); side.swung[0] = turned[SWING]; side.shown = pose.tail;
       const px = sx - (Q[3] - Q[0]) / lens[0], py = sy - (Q[4] - Q[1]) / lens[0], pz = -(Q[5] - Q[2]) / lens[0], l = Math.sqrt(px * px + py * py + pz * pz);
       pelvis[0] = l > 1e-9 ? px / l : sx; pelvis[1] = l > 1e-9 ? py / l : sy; pelvis[2] = l > 1e-9 ? pz / l : 0;
       pose = null;
