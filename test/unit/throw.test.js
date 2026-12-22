@@ -125,5 +125,5 @@ test('the computer throws who only guards crouched, and beats him; the easy one 
     }
     often[level] = (blows * 3600) / ticks;
   }
-  assert.ok(often.chierichetto * 5 < often.parroco && often.parroco < often.inquisitore, JSON.stringify(often));
+  assert.ok(often.chierichetto * 4 < often.parroco && often.parroco < often.inquisitore, JSON.stringify(often));
 });

@@ -37,6 +37,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
       }
       if (m.grab) assert.ok(m.knockdown && m.chip === 0 && m.cancel.length === 0, `${mid}: a grab knocks down, has no chip and no cancel`);
       if (m.hazard) assert.ok(m.hazard.life > 0 && m.hazard.max >= 1, `${mid}: hazard`);
+      if (m.open) assert.ok(m.recovery >= 20 && !m.chain, `${mid}: open, and for long`);
       if (m.armor !== undefined) assert.equal(m.armor, 1, `${mid}: armor`);
       if (m.through) assert.ok(m.advance, `${mid}: through without advance`);
       if (m.lunge) assert.ok(!m.air && !m.rise && !m.grab, `${mid}: a stride is made on the ground`);

@@ -17,7 +17,7 @@ export const CPU_LEVELS = {
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90, CALM_RANGE = 350;
 
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
-// `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `far` and `nearSpecial`:
+// `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
 // specials, one of the list; `near`: normals and how often, out of 100; `vsProjectile` (nobody has it by default):
 // the answer to a projectile, in place of the guard.
 export const AI_DEFAULT = {
@@ -63,7 +63,7 @@ function trapAhead(state, f) {
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 function threatOf(state, f, o) {
   const dist = Math.abs(o.x - f.x);
-  if (o.action === 'attack' && dist <= THREAT_RANGE) {
+  if (o.action === 'attack' && dist <= THREAT_RANGE && !isOpen(o)) {
     const m = getMove(o);
     if (m && m.kind !== 'throw' && (m.hitbox || m.projectile)) {
       return { key: o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
@@ -81,7 +81,7 @@ function threatOf(state, f, o) {
 
 const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
 const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
-const isBack = (f) => f.action === 'attack' && !!getMove(f).gone && movePhase(f, getMove(f)) === 'recovery'; // he has just come up, and can do nothing yet
+const isOpen = (f) => f.action === 'attack' && !!getMove(f).open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
 // Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
 // and will be out of it when the hands get to him: before that no grab takes him.
 const SHUT = new Set(['walkB', 'crouch']);
@@ -104,7 +104,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = opponentOf(state, f);
   const dist = Math.abs(o.x - f.x);
@@ -164,13 +164,15 @@ export function cpuInput(state, idx) {
   if (f.meter >= RULES.METER_MAX && dist < 200 && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
   // 4. our attack connected: the next press of the route
   if (landed && chance(state, level.chainPct)) {
-    return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
+    const { chain, height } = getMove(f), own = plan.flurry && chain && (height === 'low' ? 'K' : 'L') === plan.flurry;
+    if (o.comboHits === 1) ai.flurry = !!own && (!plan.route.includes(plan.flurry) || chance(state, 50));
+    return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
   }
   // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
   if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
   else if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
-  // dizzy, standing still for his Trasfigurazione, or just up from a chimney, he is there to be taken: straight to him, and nobody steps back
-  const easy = o.action === 'dizzy' || isStill(o) || isBack(o);
+  // dizzy, standing still for his Trasfigurazione, or open, he is there to be taken: straight to him, and nobody steps back
+  const easy = o.action === 'dizzy' || isStill(o) || isOpen(o);
   if (easy && dist > plan.melee) { ai.hold = fwd; return fwd; }
   if (!easy && f.status.charged === 0 && (dist > CALM_RANGE || isFallen(o)) && chance(state, level.gloryPct)) return GLORY;
   // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it

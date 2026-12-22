@@ -127,7 +127,7 @@ export const T = {
   // The card of a fighter (app/card.js).
   card: 'MOSSE',
   who: 'CHI È',
-  combo: 'COMBO',
+  combo: 'COMBO', flurry: 'RAFFICA',
   then: 'poi',
   or: 'o',
   about: { throw: 'e prendi chi para', glory: 'e stai fermo 3 secondi: il prossimo colpo vale di più' }, // the moves that everybody has, by kind

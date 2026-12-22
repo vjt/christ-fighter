@@ -83,7 +83,7 @@ export default {
               hitbox: { x: 40, y: 120, w: 70, h: 110 }, rise: 14, landRecovery: 12, invuln: [0, 7],
               cancel: ['super'], pose: 'uppercut' },
     // down one chimney and up another, behind the other one: it hurts nobody, and he is open when he is there
-    comignolo: { kind: 'special', startup: 6, active: 24, recovery: 22, guard: 'mid', hitbox: null, gone: [6, 29], cancel: [], pose: 'crouch' },
+    comignolo: { kind: 'special', startup: 6, active: 24, recovery: 22, guard: 'mid', hitbox: null, gone: [6, 29], open: true, cancel: [], pose: 'crouch' },
   },
   skin: { type: 'dummy', color: '#c0392b', accent: '#ffffff', fx: '#ff3b30', alt: '#2a62c8', hat: 'santa', bulk: 1.25 },
   rig: 'humanoid',

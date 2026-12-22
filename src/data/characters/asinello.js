@@ -1,3 +1,6 @@
+// What the kicks of his Raffica have in common: quick and light, and with each of them he takes back the step the other one gave. The knee comes up before every one.
+const LINK = { kind: 'normal', height: 'low', startup: 3, active: 2, recovery: 9, damage: 14, chip: 0, hitstun: 15, blockstun: 10, hitstop: 3, push: 3, lunge: 2, guard: 'mid', cancel: ['special', 'super'], via: 'knee' };
+
 export default {
   id: 'asinello',
   name: 'L\'Asinello',
@@ -13,7 +16,7 @@ export default {
     special: { n: 'raglio', f: 'rotolata', u: 'impennata', b: 'doppio' },
     super:   'ihoh',
   },
-  ai: { melee: 128, antiAir: 'u', far: ['f'], vsProjectile: 'f', route: ['L', 'L', 'L', 'b'],
+  ai: { melee: 128, antiAir: 'u', far: ['f'], vsProjectile: 'f', route: ['L', 'L', 'L', 'b'], flurry: 'K',
         near: [['L', 60], ['K', 20], ['H', 20]], nearSpecial: ['f', 'n'] },
   moves: {
     L1: { kind: 'normal', startup: 3, active: 2, recovery: 6, damage: 25, chip: 0,
@@ -50,8 +53,17 @@ export default {
           cancel: ['heavy', 'special', 'super'], pose: 'kick' },
     K1b: { kind: 'normal', height: 'low', startup: 5, active: 3, recovery: 9, damage: 38, chip: 0,
           hitstun: 16, blockstun: 10, hitstop: 5, push: 5, guard: 'mid',
-          hitbox: { x: 72, y: 50, w: 76, h: 54 },
+          hitbox: { x: 72, y: 50, w: 76, h: 54 }, chain: 'K1c',
           cancel: ['heavy', 'special', 'super'], pose: 'kickH' },
+    // his Raffica: a thousand kicks, the hoof never on the floor, and at the end the whole body behind it
+    K1c: { ...LINK, hitbox: { x: 74, y: 45, w: 78, h: 54 }, chain: 'K1d', pose: 'kickM' },
+    K1d: { ...LINK, hitbox: { x: 74, y: 40, w: 78, h: 50 }, chain: 'K1e', pose: 'kick' },
+    K1e: { ...LINK, hitbox: { x: 74, y: 50, w: 78, h: 54 }, chain: 'K1f', pose: 'kickH' },
+    K1f: { ...LINK, hitbox: { x: 74, y: 45, w: 78, h: 54 }, chain: 'K1g', pose: 'kickM' },
+    K1g: { ...LINK, hitbox: { x: 74, y: 40, w: 78, h: 50 }, chain: 'K1h', pose: 'kick' },
+    K1h: { kind: 'normal', height: 'low', startup: 6, active: 4, recovery: 22, damage: 60, chip: 0, lunge: 1, open: true,
+          knockdown: true, launch: { vx: 9, vy: 6 }, blockstun: 14, hitstop: 9, push: 10, guard: 'mid',
+          hitbox: { x: 84, y: 60, w: 88, h: 60 }, cancel: ['super'], pose: 'thrust', via: 'knee' },
     K2: { kind: 'normal', height: 'low', startup: 8, active: 4, recovery: 16, damage: 85, chip: 0,
           hitstun: 20, blockstun: 15, hitstop: 8, push: 9, guard: 'mid',
           hitbox: { x: 78, y: 55, w: 92, h: 66 },

@@ -8,6 +8,9 @@ const SPECIALS = ['n', 'f', 'u', 'b'];
 // The combo of the card: the string he knows by heart as a computer player, or the one that is good for everybody, whichever is longer.
 export const comboOf = (id) => { const own = getChar(id).ai?.route ?? []; return own.length > AI_DEFAULT.route.length ? own : AI_DEFAULT.route; };
 
+// The Raffica: the same button, and how many times it strikes.
+const flurryOf = (id) => { const { ai, commands: { stand }, moves } = getChar(id); if (!ai?.flurry) return null; let n = 0; for (let m = stand[ai.flurry === 'K' ? 'kickLight' : 'light']; m; m = moves[m].chain) n += 1; return Array(n).fill(ai.flurry); };
+
 // A combo, one press after the other; the same one more than once is said once.
 function inTurn(tokens, hands) {
   const runs = []; for (const t of tokens) if (runs.at(-1)?.t === t) runs.at(-1).n += 1; else runs.push({ t, n: 1 });
@@ -20,6 +23,7 @@ export function rowsOf(id, hands, motions = false) {
   for (const d of SPECIALS) if (special[d]) add(special[d], [...hands.how(d), ...(motions && hands.motion(d) ? [T.or, ...hands.motion(d)] : [])]);
   add(big, [...hands.how('super'), T.guide.superHow]);
   rows.push([T.combo, inTurn(comboOf(id), hands), null]);
+  const flurry = flurryOf(id); if (flurry) rows.push([T.flurry, inTurn(flurry, hands), null]);
   for (const [m, { kind }] of Object.entries(moves)) if (!['normal', 'special', 'super'].includes(kind)) add(m, [...hands.how(kind), T.about[kind]]); // those that everybody has
   for (const f of FATALITIES) if (f.performer === id) rows.push([T.fatalities[f.id].name, [...hands.how('L'), f.victim === '*' ? T.ring : `${T.ring}, ${T.only} ${T.chars[f.victim].name}`], null]);
   return rows;

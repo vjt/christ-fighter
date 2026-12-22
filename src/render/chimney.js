@@ -18,7 +18,8 @@ export function drawHearths(ctx, view, state) {
     if (t < from) continue;
     const way = wayOut(state, f).x - f.x, part = (t - from) / (to - from), l = worldToScreen(view, f.x + way * Math.max(0, part - TAIL), 0), head = worldToScreen(view, f.x + way * part, 0);
     ctx.save(); ctx.fillStyle = 'rgba(14, 10, 9, 0.75)'; ctx.beginPath(); ctx.ellipse((l.sx + head.sx) / 2, head.sy, Math.abs(head.sx - l.sx) / 2 + 10 * k, 5 * k, 0, 0, 2 * Math.PI); ctx.fill();
-    for (let j = 0; j < 3; j++) putTuft(ctx, soot(), { sx: head.sx - Math.sign(way) * 14 * j * k, sy: head.sy - 8 * k }, (24 - 5 * j) * k, 0.4 * t + j);
+    for (let j = 0; j < 3; j++) putTuft(ctx, soot(), { sx: head.sx - Math.sign(way) * 14 * j * k, sy: head.sy - 8 * k }, (30 - 6 * j) * k, 0.4 * t + j);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7 + 0.2 * Math.sin(2.1 * t); const e = 34 * k; ctx.drawImage(soft(FIRE), head.sx - e, head.sy - 0.5 * e, 2 * e, 0.8 * e); // the fire goes with him: the floor is as dark as the soot
     ctx.restore();
   }
 }
@@ -39,7 +40,8 @@ const soot = () => tuft('soot', '58, 50, 47', '18, 14, 13');
 function cloud(ctx, view, x, w, h, closed, cleared) {
   const k = view.scale; ctx.save(); ctx.globalAlpha = closed * (1 - cleared);
   for (let j = 0; j < PUFFS; j++) {
-    const at = worldToScreen(view, x + (noise(2.3 * j) - 0.5) * w * (2 - closed + cleared), h * (0.08 + (0.8 * j) / PUFFS) + 50 * cleared * noise(j));
+    const at = worldToScreen(view, x + (((j * 0.618) % 1) - 0.45) * w * (2.2 - closed + cleared), // one here and one there, never two together
+      h * (0.08 + (0.8 * j) / PUFFS) + 50 * cleared * noise(j));
     putTuft(ctx, soot(), at, (0.34 + 0.16 * noise(3.1 * j)) * h * (0.6 + 0.4 * closed + 0.4 * cleared) * k, j + 0.8 * cleared);
   }
   ctx.restore();

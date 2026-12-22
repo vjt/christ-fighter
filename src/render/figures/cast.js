@@ -14,8 +14,8 @@ const FLASH = 4;   // ticks
 const PARCEL = 70; // the side of the parcel of the finisher
 const WRAP = 60;   // ticks until he is as small as that
 
-const SOOT = '#120d0b', BLACK = 20; // the colour of who has just come up a chimney, and for how many ticks
-const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[1] && f.actionTick <= move.gone[1] + BLACK;
+const SOOT = '#120d0b', BLACK = 20; // the colour of who goes down a chimney and comes up another, and for how many ticks after
+const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.actionTick <= move.gone[1] + BLACK;
 
 // `actors`: the fighters, where they are drawn; `poses`: from motion.js; `armored(i)`: he has just taken a hit without flinching; `wins(f)`: he is in the pose of who has won.
 export function castOf(state, actors, poses, { armored = () => false, wins = () => false } = {}) {
