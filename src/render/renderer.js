@@ -130,7 +130,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
     regain(same) { broken = false; if (same && dropped && dropped === match) by(solid); },
     // Whether a match between these two will be in 3D and is not ready to be; `part`: how much of what it needs is here, from 0 to 1.
-    waits: (ids) => coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)) || (stage.waits?.() ?? !!door), part: (ids) => (stage.waits?.() ? stage.part() : solid?.part(ids) ?? 0),
+    waits: (ids) => coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)), part: (ids) => solid?.part(ids) ?? 0,
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
     artCount: () => painted.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: painted.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
     get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),

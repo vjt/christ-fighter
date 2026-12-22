@@ -100,8 +100,6 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       if (!all.length) mine.done(true);
       return mine.came;
     },
-    // How much of what was asked for is here, from 0 to 1.
-    get part() { return asked?.all.length ? asked.here / asked.all.length : 1; },
     // The place of the next fight, or none (null): what the one before held is let go. If its pictures are here (`ask`) it is painted now; else they are asked for,
     // and nothing is drawn until they have all come.
     enter(next) {

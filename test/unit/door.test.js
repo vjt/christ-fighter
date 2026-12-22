@@ -35,7 +35,7 @@ function world({ real = false } = {}) {
     frame(state) {
       said.length = 0; camera.cut(); camera.tick(state); const view = camera.view();
       door.draw(ctx, view, state); door.front(ctx, view);
-      return { where: document.documentElement.dataset.place, of: door.lamps().of?.id ?? null, stable: [...said] };
+      return { where: document.documentElement.dataset.place ?? 'stable', of: door.lamps().of?.id ?? null, stable: [...said] };
     },
   });
 }
@@ -51,7 +51,7 @@ test('a match is fought at the home of the second of the two, each of them: it i
   for (const id of ROSTER_ORDER.filter((x) => HOME[x] !== 'stable')) {
     const w = world(), s = w.match(['bue', id]);
     w.door.go(['bue', id]); assert.deepEqual(w.frame(s), { where: 'stable', of: null, stable: ['drawn'] }, 'until it comes, the stable');
-    await w.settle(); assert.equal(w.door.part(), 1); assert.ok(w.asked.length >= 5 && w.asked.every((f) => f.startsWith(`${HOME[id]}/`)), `${w.asked}`);
+    await w.settle(); assert.ok(w.asked.length >= 5 && w.asked.every((f) => f.startsWith(`${HOME[id]}/`)), `${w.asked}`);
     assert.deepEqual(w.frame(s), { where: HOME[id], of: HOME[id], stable: ['rests'] }); assert.ok(w.held() > 1e6);
     s.tick = 9; assert.deepEqual(w.frame(s), { where: HOME[id], of: HOME[id], stable: [] });
   }
@@ -73,7 +73,7 @@ test('a picture that does not come: the match is fought in the stable, and the p
   w.door.go(['bue', 'babbo']);
   for (let i = 0; i < 2000 && w.door.waits(); i++) await turn(100); // it is asked for again after one second, and after two more (picture.js)
   assert.equal(w.door.waits(), false); assert.equal(times(), 3);
-  assert.deepEqual(w.frame(s), { where: 'stable', of: null, stable: ['drawn'] }); s.tick = 300;
+  assert.deepEqual(w.frame(s), { where: 'stable', of: null, stable: ['drawn'] }); s.tick = 300; w.frame(s);
   for (let i = 0; i < 20; i++) await turn(60_000);
   assert.equal(times(), 4, 'given up: the asking that was on its way, and no other');
   w.lost = () => false; w.door.go(['bue', 'babbo']); await w.settle();
@@ -83,7 +83,7 @@ test('a picture that does not come: the match is fought in the stable, and the p
 test('a match that begins before its place is here goes on in the stable to its end; the next one is there', async () => {
   const w = world(), s = w.match(['bue', 'madonna']);
   w.door.go(['bue', 'giuseppe']); await w.settle(); const old = w.match(['bue', 'giuseppe']); w.frame(old);
-  w.door.go(['bue', 'madonna']); assert.equal(w.frame(s).where, 'workshop', 'behind the page that waits, where one was');
+  w.door.go(['bue', 'madonna']); assert.equal(w.frame(s).where, 'workshop', 'behind the page of the commands, where one was');
   s.tick = 1; assert.deepEqual(w.frame(s), { where: 'stable', of: null, stable: ['painted', 'drawn'] });
   await w.settle(); s.tick = 50; assert.deepEqual(w.frame(s), { where: 'stable', of: null, stable: ['drawn'] });
   w.door.go(['bue', 'madonna']); await w.settle(); assert.equal(w.frame(s).where, 'stable'); assert.equal(w.frame(w.match(['bue', 'madonna'])).where, 'grotto');

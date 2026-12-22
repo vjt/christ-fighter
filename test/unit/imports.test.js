@@ -35,7 +35,7 @@ function graph(entry) {
 }
 
 test('who plays without the flag asks for nothing of the 3D: no file of it comes with the page', () => {
-  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/audio/herald.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/voices.js', 'src/render/figures/solid.js'], 'that one by the flag, these by who is about to fight');
+  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/audio/herald.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/voices.js', 'src/render/arenas/door.js', 'src/render/figures/solid.js'], 'the last by the flag, the others by who is about to fight');
   assert.deepEqual([...graph('src/audio/speech.js').seen].filter((f) => !seen.has(f) && !later.includes(f)), [], 'what speech.js needs is on the page, or is asked for before it');
 });
 

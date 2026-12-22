@@ -143,9 +143,9 @@ test('the pictures of a place are asked for before one goes there, and it is pai
   const before = held(one), asked = one.frame(600, 1000).calls; assert.ok(before > 1e7 && one.stage.memory === before && asked > 0);
   const late = { ...places.stable, id: 'late', planes: [{ id: 'all', far: 1, clear: false, picture: 'all', box: [-400, -300, 2000, 400] }, { id: 'floor', far: null, clear: false, seed: 1, paint() {} }], lamps: [{ x: 500, y: 196 }, { x: 1100, y: 196 }] };
   const came = []; one.stage.ask(late).then((it) => came.push(['late', it]));
-  assert.ok(one.stage.part === 0 && one.stage.ready && one.stage.place === places.stable);
+  assert.ok(one.stage.ready && one.stage.place === places.stable);
   comes(waiting[0]); await settle();
-  assert.deepEqual(came, [['late', true]]); assert.equal(one.stage.part, 1); assert.equal(one.stage.ask(late), one.stage.ask(late), 'asked for once');
+  assert.deepEqual(came, [['late', true]]); assert.equal(one.stage.ask(late), one.stage.ask(late), 'asked for once');
   assert.ok(one.stage.place === places.stable && held(one) === before); assert.equal(one.frame(600, 1000).calls, asked, 'the stable is drawn as it was');
   one.stage.enter(late);
   assert.ok(one.stage.ready && one.stage.place === late && held(one) > 0 && held(one) < before, `${held(one)} bytes held, of ${before}`); assert.equal(waiting.length, 1, 'with the pictures it had');
