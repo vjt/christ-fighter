@@ -21,15 +21,13 @@ import { createKeyboard } from '../src/input/keyboard.js';
 import { createInputManager } from '../src/input/manager.js';
 import { attachTouch } from '../src/input/touch.js';
 import { computeLayout } from '../src/input/touch-layout.js';
-import { bonesOf, girthOf } from '../src/render/body.js';
+import { bonesOf } from '../src/render/body.js';
 import { createEffects } from '../src/render/effects.js';
+import { castOf } from '../src/render/figures/cast.js';
+import { createPainted } from '../src/render/figures/painted.js';
 import { createComboTracker, drawHud } from '../src/render/hud.js';
-import { castShadow, drawSpot, traceBody } from '../src/render/lighting.js';
-import { createLoose } from '../src/render/loose.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
-import { hasArt, loadArt } from '../src/render/skin-cutout.js';
-import { drawFighter, footprint } from '../src/render/skin-dummy.js';
 import { createStage, WALL, WIDE_STABLE } from '../src/render/stage.js';
 import { drawTouchOverlay } from '../src/render/touch-overlay.js';
 import { computeView, worldToScreen } from '../src/render/view.js';
@@ -46,13 +44,13 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const TODAY = { ...STAGE }, wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, plan: WIDE_STABLE, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker();
-let state, motion, loose, poses;
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, plan: WIDE_STABLE, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker(), painted = createPainted({ calm });
+let state, motion, poses;
 function begin() {
   Object.assign(STAGE, wide() ? WIDE : TODAY); camera.cut();
   state = createMatch({ chars: [who, who], cpu: [null, 'chierichetto'], seed: 1 });
   while (state.phase !== 'fight') step(state, [0, 0]);
-  motion = createMotion(); loose = createLoose(); poses = [];
+  motion = createMotion(); poses = [];
   scene?.cast.forEach(({ springs }) => springs.reset());
 }
 const ROOM = [270, 690]; // where he walks when he is alone
@@ -138,25 +136,11 @@ function ground(part, view) {
   light.addColorStop(0, 'rgba(255, 190, 96, 0.5)'); light.addColorStop(0.3, 'rgba(255, 160, 70, 0.2)'); light.addColorStop(1, 'rgba(255, 140, 50, 0)');
   g.globalCompositeOperation = 'lighter'; g.fillStyle = light; g.fillRect(0, 0, part.w, H); g.globalCompositeOperation = 'source-over';
 }
-// Where the flat bodies are: { bones, bodies }, one for each who is shown.
-function flat() {
-  const who = cast().map((i) => state.fighters[i]);
-  return { bones: poses.map((p, i) => bonesOf(char, p, size, who[i].y)), bodies: who.map((f, i) => (poses[i].flip ? { ...f, facing: -f.facing } : f)) };
-}
-// The shadows of the game, on the floor only.
-function shades(view, at = { x: middle + lamp.x }) {
-  const { bones, bodies } = flat();
-  bodies.forEach((f, i) => {
-    castShadow(base, view, at, f.x, (g) => traceBody(g, f, bones[i], girthOf(char, poses[i], size)));
-    drawSpot(base, view, footprint(f, bones[i]));
-  });
-}
-function drawn(view, at = { x: middle + lamp.x, y: lamp.y }) {
-  const who = cast().map((i) => state.fighters[i]), { bones, bodies } = flat();
-  shades(view, at);
-  const lit = worldToScreen(view, at.x, at.y), swings = bodies.map((f, i) => loose.swing(state, f, bones[i], size));
-  for (const i of who[0].action === 'attack' ? [1, 0] : [0, 1]) if (who[i]) drawFighter(base, view, who[i], state, { pose: poses[i], swing: swings[i], lamp: lit });
-}
+// The painted bodies, as the game draws them. `lamps`: as the stage says them, y down; without the stage it is the one under the finger.
+const troupe = () => castOf(cast().map((i) => state.fighters[i]), poses, (i) => effects.armored(i, state.tick));
+const finger = () => [{ x: middle + lamp.x, y: STAGE.FLOOR_Y - lamp.y }];
+const shades = (view, lamps = finger()) => painted.floor(base, view, troupe(), lamps);
+function drawn(view, lamps = finger()) { shades(view, lamps); painted.draw(base, view, troupe(), lamps, state); }
 function lantern(view, name) {
   const { sx, sy } = worldToScreen(view, middle + lamp.x, lamp.y), g = front, k = Math.max(0.8, view.scale);
   g.fillStyle = '#ffe2a0'; g.fillRect(sx - 8 * k, sy - 10 * k, 16 * k, 20 * k);
@@ -165,14 +149,14 @@ function lantern(view, name) {
   for (const p of state.projectiles) drawProjectile(g, view, p, char.skin.fx);
   g.fillStyle = 'rgba(242, 230, 192, 0.85)'; g.font = '800 18px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(name, (middle * view.scale) + view.offX, H - 10);
 }
-// The whole picture of the game. The painted bodies know one lantern: the one nearer to the middle of the two.
+// The whole picture of the game.
 function picture() {
   const { dx, dy } = effects.shake(state.tick), view = camera.view(), scale = view.scale, scene3 = scene, seen = gestures.view();
   view.offX += dx * scale; view.offY += dy * scale;
   base.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(base, view, state); effects.drawFloor(base, view, state.tick);
-  const lamps = stage.lamps().map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), near = lamps.reduce((a, b) => (Math.abs(b.x - middle) < Math.abs(a.x - middle) ? b : a));
-  if (mode.view === 'drawn') drawn(view, near);
-  else if (scene3) { if (!mode.shadow) shades(view, near); scene3.draw({ view, w: W, h: H, lamps, middle, shown: 2 }); }
+  const lamps = stage.lamps();
+  if (mode.view === 'drawn') drawn(view, lamps);
+  else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
   effects.drawHits(front, view, state.tick);
   drawHud(front, computeView(W, H), state, combo, Infinity);
@@ -271,7 +255,7 @@ begin(); look();
 shell = createShell({ onPause: pause, onResume: resume, onResize: resize, releaseAll: () => manager.releaseAll(), isCoarse: coarse });
 for (const type of ['pointerdown', 'keydown', 'focus']) window.addEventListener(type, () => resume('hidden')); // no menu here: any touch goes on
 resize(); write();
-loadArt({ [who]: char.skin.fx });
+painted.load([who]);
 loop = startLoop({
   acc: createAccumulator(),
   onTick: () => { const t = performance.now(); tick(manager.sample(t)); spent += performance.now() - t; },
@@ -282,4 +266,4 @@ createScene(modelCanvas, new URL(file, import.meta.url).href, { look: MODELS[who
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };
-window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return hasArt(who); }, begin };
+window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return painted.ready(); }, begin };
