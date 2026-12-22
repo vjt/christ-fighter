@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createOptions } from '../../src/app/options.js';
 import { createSound, DUCK } from '../../src/audio/player.js';
-import { lineOf, PIECES } from '../../src/audio/herald.js';
+import { createEye, lineOf, PIECES } from '../../src/audio/herald.js';
 import { SPEAKS, voicesOf, WORTH } from '../../src/audio/shouts.js';
+import '../../src/audio/speech.js'; // the player asks for it: here it is read already
 import { MUSIC } from '../../src/data/music.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { SOUNDS } from '../../src/data/sounds.js';
 import { T } from '../../src/data/strings.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
 import { cpuInput } from '../../src/ai/cpu.js';
+import { IN } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { bannerText } from '../../src/render/hud.js';
@@ -161,6 +163,20 @@ test('what the announcer says, and when: the rounds with the banner, the clock a
   assert.deepEqual([over(0, 1), over(null, 0, 1), over(null), over(1)], ['ko', 'draw', 'draw', null]); assert.deepEqual([0, 1].map((phaseTicks) => line(at({ phase: 'finish', phaseTicks }))), ['finish', null]);
   const end = (winner, cpu, hp = 1) => { const m = at({ phase: 'matchEnd', phaseTicks: 0, result: { winner }, events: [{ type: 'matchEnd' }] }); m.config = { ...m.config, cpu }; m.fighters.forEach((f) => { f.hp = hp; }); return line(m); }, full = getChar('gesu').stats.hp;
   assert.deepEqual([end(0, [null, 'parroco']), end(1, [null, 'parroco']), end(1, ['parroco', null]), end(1, [null, 'parroco'], full)], ['you_win', 'you_lose', 'you_win', 'you_lose perfect']); assert.deepEqual([end(1, [null, null]), end(0, ['parroco', 'parroco']), end(null, [null, 'parroco'])], ['has_won name_gesu go', 'has_won name_babbo go', 'go']);
+});
+// Two people, or one and a computer that is moved by hand: what the announcer has to say to them, with the clock of when. `at`: what they do at a tick.
+function watch(cpu, inputs, { ticks = 1500, busy = () => false, at: does = () => {} } = {}) {
+  const s = createMatch({ chars: ['babbo', 'gesu'], cpu }), eye = createEye(), all = []; for (let t = 0; t < ticks; t++) { step(s, inputs(s, t)); does(s, t); const l = eye(s, busy(s, t)); if (l) all.push([...l.say, FIGHT - s.timer]); } return all;
+}
+const FIGHT = createMatch({ chars: ['babbo', 'gesu'] }).timer, still = () => [0, 0], away = (s) => [s.phase === 'fight' ? IN.LEFT : 0, 0];
+test('to who does not fight the announcer says so, once a round: ten seconds without a blow, or a person who walks back for three from who cannot reach him', () => {
+  assert.deepEqual(watch([null, null], still, { ticks: 2500 }), [['warn_idle', 600]]); assert.deepEqual(watch([null, null], still, { ticks: 2500, busy: (s) => FIGHT - s.timer < 700 }), [['warn_idle', 700]], 'not over somebody');
+  const struck = (blocked) => (s) => { if (FIGHT - s.timer === 400) s.events.push({ type: 'hit', attacker: 0, defender: 1, move: 'L1', damage: 1, blocked, combo: 1 }); }; for (const blocked of [false, true]) assert.deepEqual(watch([null, null], still, { at: struck(blocked) }), [['warn_idle', 1000]]);
+  assert.deepEqual(watch([null, 'parroco'], away), [['warn_run', 180], ['warn_idle', 600]]); assert.deepEqual(watch(['parroco', null], away), [['warn_idle', 600]], 'a computer gives room');
+  assert.deepEqual(watch([null, null], (s) => (FIGHT - s.timer === 100 ? [0, 0] : away(s))).at(0), ['warn_run', 281], 'on end'); assert.deepEqual(watch([null, null], away, { ticks: 500, at: (s) => { s.fighters[1].x = s.fighters[0].x + 60; } }), [], 'the other can reach him');
+  assert.deepEqual(watch([null, null], still, { ticks: 1200, at: (s, t) => { if (t === 100) s.timer = 1150; } }), [], 'nor when the time is nearly over');
+  const s = createMatch({ chars: ['babbo', 'gesu'], cpu: [null, null] }), eye = createEye(), said = (n) => { const all = []; for (let t = 0; t < n; t++) { step(s, [0, 0]); const l = eye(s, false); if (l) all.push(...l.say); s.events = []; } return all; }; assert.deepEqual(said(1200), ['warn_idle']); eye({ ...s, events: [{ type: 'round', n: 2 }], phase: 'intro' }, false); assert.deepEqual(said(800), ['warn_idle'], 'the next round it is said again');
+  for (let t = 0; t < 700; t++) step(s, [0, 0]); assert.deepEqual(said(500), [], 'he has not looked for a while: he begins again');
 });
 const lines = (env) => env.played.filter((p) => p.name.startsWith('prete_')).map((p) => [p.name.slice(6), +p.at.toFixed(3)]), LINE = 46 / SECOND; // of a file of 47 frames, without the silence of the encoder
 test('on the page before the fight the voices of the two are asked for, and he says who they are, piece after piece; who goes on at once does not hear it later', async () => {

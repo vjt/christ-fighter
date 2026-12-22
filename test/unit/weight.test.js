@@ -7,7 +7,7 @@ import { boot } from '../helpers/dom.js';
 
 // What a page asks for before anybody has touched it, in the order in which it does: thousands of bytes at most, as the files are. A server sends the code packed, a third of this.
 // A number here goes up only in a commit that says why. The film has its own place, it is not in the repository.
-const MOST = { poster: 250, code: 470, pictures: 1050, sounds: 160, music: 1000 };
+const MOST = { poster: 250, code: 460, pictures: 1050, sounds: 160, music: 1000 };
 
 const size = (files) => files.reduce((n, f) => n + fs.statSync(f).size, 0), here = (url) => decodeURIComponent(new URL(url, 'file:///').pathname).replace(/^.*\/(?=assets\/)/, '');
 // A module and all that it cannot start without: what is imported on the way, when it is needed, is not in it.

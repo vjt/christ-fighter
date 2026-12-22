@@ -84,7 +84,7 @@ export async function theVoices(page, name) {
     return out;
   }, [...ids.flatMap((id) => { const { moves, ...rest } = VOICES[id]; return [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries).map(([f, n]) => [`${id}/${f}`, n]); }), ...Object.entries(HERALD).map(([f, n]) => [`prete/${f}`, n])]);
   const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'), reads = bad.length < Object.keys(all).length; console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
-  if (reads) { expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect(Math.abs(has - frames), `${f}: ${has} of ${frames}`).toBeLessThanOrEqual(1.01); }
+  if (reads) { expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect([frames - 1, frames], `${f}: ${has} of ${frames}`).toContain(Math.round(has)); } // as the player counts them: with the silence of the encoder, or without
   const { errors } = await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`), key = () => page.keyboard.press('Enter'); await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
   if (reads) await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.keyboard.press('KeyL'); if (reads) await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
