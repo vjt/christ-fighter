@@ -157,7 +157,7 @@ export function cpuInput(state, idx) {
         if (th.proj && plan.vsProjectile) ai.answerAt = from;
         else {
           ai.blockFrom = from;
-          ai.blockHold = backBit(state, f) | (th.grab ? IN.UP : th.low ? IN.DOWN : 0);
+          ai.blockHold = backBit(state, f) | (th.grab && !T.nojump ? IN.UP : th.low ? IN.DOWN : 0);
           ai.blockUntil = ai.blockFrom + 4;
         }
       }
@@ -175,7 +175,8 @@ export function cpuInput(state, idx) {
 
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
   // are short would lose his at the next decision
-  const landed = f.action === 'attack' && f.moveConnect === 'hit' && o.comboHits >= 1;
+  const T = globalThis.TRY ?? {}, onArmor = !!T.armor && o.action === 'attack' && o.armorUsed > 0;
+  const landed = f.action === 'attack' && f.moveConnect === 'hit' && (o.comboHits >= 1 || onArmor);
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
 
@@ -198,7 +199,7 @@ export function cpuInput(state, idx) {
   if (landed && chance(state, level.chainPct)) {
     const { chain, height } = getMove(f), own = plan.flurry && chain && (height === 'low' ? 'K' : 'L') === plan.flurry;
     if (o.comboHits === 1) ai.flurry = !!own && (!plan.route.includes(plan.flurry) || chance(state, 50));
-    return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
+    return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.max(0, Math.min(o.comboHits - 1, plan.route.length - 1))]);
   }
   // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
   if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
@@ -224,12 +225,13 @@ export function cpuInput(state, idx) {
   }
   // 6. near: who guards, or has just guarded, is thrown
   const grab = getChar(f.charId).moves.throw;
-  if (guards(o, grab) && inReach(dist, o, grab) && chance(state, level.throwPct)) return THROW;
+  if (guards(o, grab) && inReach(dist + (T.walks && o.action === 'walkB' ? getChar(o.charId).stats.walkB * grab.startup : 0), o, grab) && chance(state, level.throwPct)) return THROW;
   // attack, or step back
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));
     let r = randInt(state, 100);
-    return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
+    const near = T.close && plan.close && dist < plan.close[0] ? plan.close[1] : plan.near;
+    return press(state, f, near.find(([, share]) => (r -= share) < 0)[0]);
   }
   ai.hold = easy ? 0 : back;
   return ai.hold;

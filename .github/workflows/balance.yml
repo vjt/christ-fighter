@@ -16,4 +16,4 @@ jobs:
           node-version: 24
       - env:
           ARGS: ${{ inputs.args }}
-        run: node tools/balance.mjs $ARGS
+        run: if [ "$ARGS" = try ]; then node tools/try.mjs; else node tools/balance.mjs $ARGS; fi
