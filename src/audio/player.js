@@ -2,7 +2,7 @@ import { MUSIC } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
 import { urlOf } from '../data/url.js';
 import { dice } from '../render/dice.js';
-import { cuesOf } from './cues.js';
+import { createEar, cuesOf } from './cues.js';
 
 // Plays the sounds of the game: the effects, the music, the voices of the two who fight and of who announces them. It never makes anybody wait: a sound that is not here, or that the browser cannot
 // read, is silence, and one asked for while the browser keeps us silent is not played later.
@@ -15,7 +15,9 @@ const LOOSE = 0.05;   // how much faster or slower a sound that is heard often m
 const PLACE = 'stable'; // where one fights: the only place, until there are others
 const FADE = 2, LEAVE = 0.3, CUT = 0.03; // seconds: the end of the music with the match, as long as its banner, and when one goes elsewhere; what is interrupted
 export const DUCK = { effects: 10 ** (-10 / 20), music: 10 ** (-6 / 20) }; // how much is left of them while somebody speaks
-const DOWN = 0.02, BACK = 0.25; // seconds: how fast they go down, how softly they come back (two thirds of the way in each)
+const HELD_BACK = 1 / 3, HALF = 1 / 2; // what is left of the music and the voices for the moment of a K.O., and of the music while somebody is dizzy
+const MUFFLED = 800, OPENS = 0.033; // Hz: what is heard of all while somebody is dizzy; seconds: it opens again in six ticks, two thirds of the way in each of these
+const DOWN = 0.02, BACK = 0.25, AGAIN = 0.11; // seconds: how fast they go down, how softly they come back, and the music after a K.O.: it is there in twenty ticks (two thirds of the way in each)
 
 // Where every sound goes in: the gain, and a limiter, so that no mix goes over full scale.
 export function desk(ctx) {
@@ -38,6 +40,7 @@ export function begin(ctx, into, buffer, { loop: [from, to], gain }) {
 export function createSound({ level, get = (url) => fetch(url), roll = dice(7), music = MUSIC, voices, herald }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
+  let veil = null, ear = createEar(), rest = 1, until = 0, muffled = false; // what everything goes through but the stars; what is left of the music when nobody speaks; until when somebody does
   let out = null, more = null, effects = null, tune = null; // the switch of all, that of the music and the voices; what is turned down while somebody speaks
   let match = null; // { chars, over }
   let speech = null, learning = null, waiting = null; // who speaks (speech.js), when he is here, and the promise of it; the two of whom the announcer will say who they are, when he can
@@ -63,18 +66,24 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     const node = ctx.createBufferSource(); node.buffer = buffer; node.playbackRate.value = rate; node.connect(into); node.start(at, from);
     live.add(node); node.onended = () => live.delete(node); return node;
   }
-  function cut({ nodes, volume: { gain } }) { const now = ctx.currentTime; gain.setValueAtTime(1, now); gain.linearRampToValueAtTime(0, now + CUT); for (const node of nodes) node.stop(now + CUT); }
+  function cut({ nodes, volume: { gain } }) { const now = ctx.currentTime; gain.setValueAtTime(gain.value, now); gain.linearRampToValueAtTime(0, now + CUT); for (const node of nodes) node.stop(now + CUT); }
   const note = (name) => { heard.push(name); if (heard.length > 100) heard.shift(); };
   const loosely = () => 1 + LOOSE * (2 * roll() - 1);
 
   // While somebody speaks the rest is lower, until `end`.
-  function duck(end) {
-    const now = ctx.currentTime;
-    for (const [{ gain }, low] of [[effects, DUCK.effects], [tune, DUCK.music]]) {
+  function duck(end, soft = BACK) {
+    const now = ctx.currentTime; until = end;
+    for (const [{ gain }, low, full] of [[effects, DUCK.effects, 1], [tune, Math.min(DUCK.music, rest), rest]]) {
       gain.cancelScheduledValues(now);
       if (end > now) gain.setTargetAtTime(low, now, DOWN);
-      gain.setTargetAtTime(1, Math.max(now, end), BACK);
+      gain.setTargetAtTime(full, Math.max(now, end), soft);
     }
+  }
+  // The moment of a K.O. and the stars of who is dizzy: until they are over the music is lower, and with the stars all of it is as through a wall.
+  function mood(breath, dizzy) {
+    const full = breath ? HELD_BACK : dizzy ? HALF : 1, soft = full < rest ? DOWN : AGAIN;
+    if (full !== rest) { rest = full; if (breath) speech?.hold(HELD_BACK, DOWN); duck(until, soft); }
+    if (dizzy !== muffled) { muffled = dizzy; const { frequency } = veil, now = ctx.currentTime; frequency.cancelScheduledValues(now); frequency.setTargetAtTime(dizzy ? MUFFLED : ctx.sampleRate / 2, now, dizzy ? DOWN : OPENS); }
   }
   const mouth = () => { const own = ctx.createGain(); own.connect(more); return own; };
   // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time. What speech.js needs and the first page has not is asked for
@@ -126,7 +135,8 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
       if (!ctx) {
         try {
           ctx = new globalThis.AudioContext(); out = ctx.createGain(); more = ctx.createGain(); effects = ctx.createGain(); tune = ctx.createGain();
-          out.connect(desk(ctx)); more.connect(out); effects.connect(out); tune.connect(more); turn();
+          veil = ctx.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = ctx.sampleRate / 2; // there it lets all through
+          out.connect(desk(ctx)); veil.connect(out); more.connect(veil); effects.connect(veil); tune.connect(more); turn();
         } catch { broken = true; return; }
         open(); ctx.resume().catch(() => { /* at the next touch */ }); // also while nobody can see the page: then it may start by itself when he does
       }
@@ -137,7 +147,7 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
       if (name === where) return;
       const away = name === 'menu' || name === 'quiet', left = where === 'pause' && away; where = name;
       if (left) silence(); // he has gone away: what was cut in two by the pause does not end now
-      if (away && match) { match = null; speech?.leave(); }
+      if (away && match) { match = null; speech?.leave(); if (ctx) mood(false, false); }
       if (song.id !== place()) endMusic(left ? 0 : LEAVE);
       if (ctx && level() !== 'no') settle();
       if (name === 'menu' && asked) bring();
@@ -156,18 +166,22 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
       const two = chars && [...chars]; waiting = two; if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
       gather(two); await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
+    // The page that says how the match went is left: who was still speaking of it stops.
+    farewell() { speech?.hush(cut); },
     // The player has changed his mind: from his touch. In a pause time stands still: what he does not want to hear any more would be heard when it goes on, be it in another match.
     follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
     hear(state) {
-      if (state.tick === 1) { waiting = null; speech?.begin(); match = { chars: state.fighters.map((f) => f.charId), over: false }; bring(); }
+      if (state.tick === 1) { waiting = null; ear = createEar(); speech?.begin(); match = { chars: state.fighters.map((f) => f.charId), over: false }; bring(); }
       if (match && state.events.some((e) => e.type === 'matchEnd')) { match.over = true; endMusic(FADE); }
+      const { falls, breath, dizzy, star } = ear(state), now = falls.length ? { ...state, events: [...state.events, ...falls] } : state;
       if (ctx?.state !== 'running' || level() === 'no') return;
-      for (const { id, rate, loose } of cuesOf(state)) {
+      mood(breath, dizzy); const knocked = star && pick('menu_move', Object.keys(SOUNDS.menu_move), ready); if (knocked) { play(knocked, out, 2 ** (star / 12)); note(knocked.name); } // a star that falls is as bright as ever
+      for (const { id, rate, loose } of cuesOf(now)) {
         const one = pick(id, Object.keys(SOUNDS[id]), ready); if (!one) continue;
         play(one, effects, rate * (loose ? loosely() : 1)); note(one.name);
       }
-      if (level() === 'yes') speech?.hear(state);
+      if (level() === 'yes') speech?.hear(now);
     },
     // for the tests, and to know what a browser does with the files: `late` are those with the silence of the encoder still in them
     get now() {

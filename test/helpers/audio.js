@@ -34,10 +34,12 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
     constructor() { env.made += 1; env.ctx = this; }
     get state() { return env.state; }
     get currentTime() { return env.now; }
+    get sampleRate() { return 48000; }
     async resume() { env.resumed += 1; if (env.state === 'suspended') env.state = 'running'; pass(); }
     async suspend() { env.suspended += 1; env.state = 'suspended'; }
     createGain() { const g = node(); env.out.push(g); return g; }
     createDynamicsCompressor() { return node(); }
+    createBiquadFilter() { return (env.veil = Object.assign(node(), { frequency: param(350) })); }
     createBufferSource() {
       const n = Object.assign(node(), { loop: false });
       n.start = (when, from) => env.played.push({ name: n.buffer.name, rate: n.playbackRate.value, from, at: Math.max(when, env.now), node: n });
