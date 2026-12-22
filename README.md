@@ -17,4 +17,19 @@ The fighters in 3D, a trial: [docs/model.md](docs/model.md).
 
 ## License
 
-MIT
+Copyright (C) 2026 Marcello Barnaba
+
+Christ Fighter is dual licensed:
+
+- **GPL-3.0-or-later**, for everybody: see [LICENSE](LICENSE). If you distribute a changed version,
+  you give its source under the same terms.
+- **Other terms**, on request to the author.
+
+Some files have a licence of their own, and it stays theirs:
+
+| Files | Licence |
+|---|---|
+| `src/vendor/three.js` | MIT, [three.js authors](src/vendor/three.LICENSE) |
+
+Up to and including commit `6b515ec` the game was released under the MIT licence, and those versions
+keep it.
