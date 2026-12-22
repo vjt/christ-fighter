@@ -10,7 +10,7 @@ const side = (s) => ({ [`arm${s}_u`]: 'torso', [`arm${s}_l`]: `arm${s}_u`, [`han
 // Every bone of a character and what it hangs from: trunk and limbs, and the chains of his file.
 export const parentsOf = ({ chains }) => ({
   hips: null, torso: 'hips', head: 'torso', head_top: 'head', ...side('F'), ...side('B'),
-  ...Object.fromEntries(Object.values(chains).flatMap(({ bones, from, ring, end }) => [...bones.map((id, i) => [id, ring || !i ? from : bones[i - 1]]), ...(end ? [[end, bones.at(-1)]] : [])])),
+  ...Object.fromEntries(Object.values(chains).flatMap(({ bones, from, ring, end }) => [...bones.map((id, i) => [id, ring ? chains[from]?.bones[i] ?? from : i ? bones[i - 1] : from]), ...(end ? [[end, bones.at(-1)]] : [])])),
 });
 const EMPTY = ['head_top', 'toeF', 'toeB', 'handF', 'handB']; // the others must carry something
 const ARM = 0.64, LEG = 0.86, SOLE = 0.02; // of the height of the hips: a limb that is shorter ends a blow before its hitbox; how far from the floor the ball of the foot may be

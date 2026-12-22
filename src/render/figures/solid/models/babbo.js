@@ -1,4 +1,4 @@
-import { LEGS, row, SKULL, TRUNK } from './parts.js';
+import { row, SKULL, THIGHS, TRUNK } from './parts.js';
 
 export const babbo = {
   file: 'babbo.glb',
@@ -15,6 +15,6 @@ export const babbo = {
       { period: 31, damping: 0.5, follow: 0.95, limit: 18 }, { period: 45, damping: 0.4, follow: 0.8, limit: 35 }, { period: 62, damping: 0.35, follow: 0.7, limit: 45 }] },
     hat: { bones: row('hat', 3), from: 'head', end: 'pompom', clear: [SKULL], rods: [
       { period: 48, damping: 0.5, follow: 0.9, limit: 20 }, { period: 58, damping: 0.35, follow: 0.6, limit: 45 }, { period: 67, damping: 0.3, follow: 0.45, limit: 60 }] },
-    hem: { bones: row('hem', 8), from: 'hips', ring: true, clear: LEGS, rods: [{ period: 38, damping: 0.4, follow: 0.35, limit: 80 }] },
+    hem: { bones: row('hem', 8), from: 'hips', ring: true, clear: THIGHS, rods: [{ period: 38, damping: 0.4, follow: 0.35, limit: 80 }] },
   },
 };
