@@ -105,17 +105,16 @@ test('a link to the game shows its picture: whole addresses, the public one, and
   } finally { fs.rmSync(dest, { recursive: true }); }
 });
 
-test('the page names every module it will ask for, after what the first picture needs; with --trial the game is there three times more, served alike: without the names, as the page is, with the names at low priority', () => {
+test('the page names every module it will ask for, after what the first picture needs; with --trial the game is there twice more, served alike: without the names, and as the page is', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'named-')), read = (f) => fs.readFileSync(path.join(dest, f), 'utf8');
   try {
     execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '1' } });
-    const page = read('index.html'), [plain, named, low] = ['plain', 'named', 'low'].map((f) => read(`b/0123456789ab/trial/${f}.html`)), names = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
+    const page = read('index.html'), [plain, named] = ['plain', 'named'].map((f) => read(`b/0123456789ab/trial/${f}.html`)), names = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
     assert.ok(names.length > 40); assert.equal(new Set(names).size, names.length);
     assert.deepEqual(names.map((n) => n.replace('b/0123456789ab/', '')), modulesOf('.', 'src/main.js')); for (const n of names) assert.ok(fs.existsSync(path.join(dest, n)), n);
     assert.ok(page.indexOf('rel="modulepreload"') > Math.max(page.lastIndexOf('rel="preload"'), page.indexOf('rel="stylesheet"')), 'the style, the letters and the poster are asked for first');
     assert.equal(named.replace('<base href="../../../">\n<meta name="robots" content="noindex, nofollow">\n', ''), page); assert.notEqual(named, page);
     assert.equal(named.replace(/(?:<link rel="modulepreload" href="[^"]+">)+\n/, ''), plain); assert.notEqual(named, plain); assert.ok(!plain.includes('modulepreload'));
-    assert.equal(low.replaceAll(' fetchpriority="low"', ''), named); assert.equal(low.split(' fetchpriority="low">').length - 1, names.length);
   } finally { fs.rmSync(dest, { recursive: true }); }
 });
 

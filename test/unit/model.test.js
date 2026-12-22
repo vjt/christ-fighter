@@ -6,7 +6,8 @@ import { createPuppet, guardOf, nailsOf } from '../../src/render/figures/solid/p
 import { followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings, measureSprings } from '../../src/render/figures/solid/springs.js';
 import { createSkirt } from '../../src/render/figures/solid/skirt.js';
-import { Bone, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
+import { Bone, cloneSkinned, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
+import { readModel } from '../../src/render/figures/solid/scene.js';
 import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
@@ -63,6 +64,14 @@ const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[wha
 test('the game asks for no model that is not there, and no file there is nobody\'s', () => {
   for (const f of fs.readdirSync('assets/models')) assert.ok(Object.values(MODELS).some((x) => x.file === f), f);
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
+});
+// The page reads it when the model has come (solid/scene.js), so that the first frame of a fight does not: once, from a copy, and no other numbers than a fighter read for himself.
+test('what the springs read from a model is read once for all who are made of it, and it is what each of them would read', async () => {
+  const look = MODELS.babbo, { scene } = stageOf('babbo', look), model = await loadBare('assets/models/babbo.glb'), state = () => { const all = []; model.traverse((o) => all.push(o.parent?.uuid, ...o.matrix.elements, ...o.matrixWorld.elements)); return all; };
+  const was = state(), read = readModel(model, look); assert.equal(readModel(model, look), read, 'once'); assert.deepEqual(state(), was, 'the model is as it came');
+  const [given, own] = [read, undefined].map((measured) => { const puppet = createPuppet(cloneSkinned(model), look); return { puppet, springs: createSprings(puppet, measured) }; });
+  const turns = (a) => { const { f, next } = scene(a), all = []; next(20); Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); for (let i = 0; i < 30; i++) { next(); all.push(...a.springs.rods.flatMap((r) => [...r.b.quaternion.toArray(), ...r.b.position.toArray()])); } return all; };
+  const a = turns(given), b = turns(own); assert.ok(a.length > 3000 && a.every(Number.isFinite)); assert.ok(a.every((x, i) => Object.is(x, b[i])), 'every rod, bit for bit');
 });
 test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
   // trunk and legs: the arms go round the beard where it was a tick ago, and what hangs is moved by its springs
