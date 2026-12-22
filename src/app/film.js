@@ -11,7 +11,7 @@ const KEY = 'sb-film';
 export function createFilm({ store, spare = false, get = (url) => fetch(url) }) {
   const url = new URL(`../../${FILE}`, import.meta.url).href;
   const can = document.createElement('video').canPlayType(PLAYS) !== '';
-  let here = null, asked = false, seen = false, player = null, on = null; // `on`: { video, over, still, dumb } while it is on the screen
+  let here = null, asked = false, seen = false, wanted = false, player = null, on = null; // `on`: { video, over, still, dumb } while it is on the screen
   try { seen = store?.getItem(KEY) === 'seen'; } catch { /* not kept: once for each page */ }
 
   // Refused: no sound without a touch, and then it starts without; a phone that spares its battery may refuse that too.
@@ -27,9 +27,10 @@ export function createFilm({ store, spare = false, get = (url) => fetch(url) }) 
     can,
     get due() { return !seen && here !== null; },
     get here() { return here !== null; },
-    // `again`: also to who has seen it.
-    load(again = false) {
-      if (!can || asked || spare || (seen && !again)) return;
+    // To be called before load(): it will be shown also to who has seen it.
+    wanted() { wanted = true; },
+    load() {
+      if (!can || asked || spare || (seen && !wanted)) return;
       asked = true;
       get(url).then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((data) => { if (data) here = URL.createObjectURL(new Blob([data], { type: TYPE })); })

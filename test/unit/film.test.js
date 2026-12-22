@@ -117,8 +117,7 @@ test('with the phone upright, or the page away, it waits', async () => {
   assert.equal(e.sees(), 'film');
 });
 test('it is asked for after the pictures, not among them', async () => {
-  const e = await page('plays', { page: { image: () => 'never' } });
-  e.frame(30); await e.settle(); assert.deepEqual(e.asked, []);
+  for (const how of [page, upright]) { const e = await how('plays', { page: { image: () => 'never' } }); e.frame(30); await e.settle(); assert.deepEqual(e.asked, []); }
 });
 
 // A page that opens with the phone upright, and is turned.
@@ -127,14 +126,13 @@ const turn = (e, up = false) => { Object.assign(e, up ? { w: 390, h: 844 } : { w
 test('a phone that opens upright: turned, it shows the film, then the title; each time that it opens, and once', async () => {
   const local = new Map();
   for (const day of ['the first', 'another']) {
-    const e = await upright('plays', { local }); assert.equal(e.rotate.dataset.up, 'yes'); assert.equal(e.sees(), 'title'); assert.equal(e.asked.length, 1, 'at once'); assert.equal(e.videos.length, 1, 'the one that was asked what it can play');
+    const e = await upright('plays', { local }); assert.equal(e.rotate.dataset.up, 'yes'); assert.equal(e.sees(), 'title'); assert.equal(e.asked.length, 1, 'before he turns it'); assert.equal(e.videos.length, 1, 'the one that was asked what it can play');
     turn(e); assert.equal(e.rotate.dataset.up, 'no'); assert.equal(e.sees(), 'film', day); const video = last(e); assert.match(video.src, /^blob:/); assert.equal(video.plays, 1); assert.equal(video.running, true);
     turn(e, true); assert.equal(video.running, false, 'it waits'); turn(e); assert.equal(video.running, true); assert.equal(video.plays, 2);
     e.film().fire('touchend'); assert.equal(e.sees(), 'title'); turn(e, true); turn(e); assert.equal(e.sees(), 'title', 'not again'); start(e); assert.equal(e.sees(), 'select'); turn(e, true); turn(e); assert.equal(e.sees(), 'select');
   }
 });
-test('it comes with the pictures to who holds the phone upright, and not at all by itself to who spares his bytes', async () => {
-  const e = await upright('plays', { page: { image: () => 'never' } }); assert.equal(e.asked.length, 1);
+test('to who spares his bytes it does not come by itself', async () => {
   for (const how of [upright, page]) { const f = await how('plays', { page: { connection: { saveData: true } } }); f.frame(5); await f.settle(); assert.deepEqual(f.asked, []); turn(f); assert.equal(f.sees(), 'title'); f.button('VIDEO').click(); assert.equal(f.sees(), 'film'); }
 });
 test('turned before all of it is here: the title, and nothing starts by itself later; VIDEO is there', async () => {

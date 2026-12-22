@@ -182,7 +182,7 @@ shell = createShell({
   isCoarse: () => window.matchMedia('(pointer: coarse)').matches || !!flags.touch,
 });
 measure();
-poster = game.reasons.has('rotate') && game.page === 'title'; if (poster) film.load(true); // it is what he will see first, and it comes with the pictures, not after them
+poster = game.reasons.has('rotate') && game.page === 'title'; if (poster) film.wanted();
 
 // What is heard of a press on a page is said by what it did: a fight begins, a page over another is closed, or else `kind`, if it is anything.
 const seen = () => ({ on: SCREENS[game.page], sheet });
