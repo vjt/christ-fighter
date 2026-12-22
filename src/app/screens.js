@@ -81,7 +81,7 @@ const detail = ({ solid, options }) => (solid ? choice(T.detail, 'detail', optio
 const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.solid && !app.feedback?.can; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button.
 function commands(s, { hands, layout }, label, onward) {
-  const out = button(label, (e) => { e.stopPropagation(); onward(); });
+  const out = button(label, () => { /* the page hears it */ });
   s.className += ` guide ${hands.way}`; s.addEventListener('click', onward);
   s.append(...guidePage({ hands, layout, out })); return out;
 }
@@ -101,9 +101,12 @@ const skipGuide = ({ guide, hands, act }) => { guide.done(hands.way); act('guide
 //   fps            it ends a fight or stops it: with the flag, it says how smooth that was
 //   renews         a newer build may be loaded from here
 //   plays          the ticks run, and the commands go to the fight
+//   fights         a fight is on, or on its way
+//   still          time stands still: nothing is heard, its own buttons neither
+//   music          the piece of the pages plays; it does not after a fight, until the player goes on from there
 export const SCREENS = {
   title: {
-    renews: true,
+    renews: true, music: true,
     frame({ film, renderer }) { if (renderer.artReady()) film.load(); }, // after the pictures, not among them
     page(s, app) {
       const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressEnter : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
@@ -115,7 +118,7 @@ export const SCREENS = {
   },
   film: { any: ({ film }) => film.skip(), whole: ({ film, fine, options, act }) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') }) },
   select: {
-    renews: true,
+    renews: true, music: true,
     card: ({ config: { chars } }) => [chars[0], 'who'],
     page(s, { game, act, open }) {
       const level = el('div', 'level'), pills = el('div', 'pills');
@@ -132,6 +135,7 @@ export const SCREENS = {
     },
   },
   opponent: {
+    music: true,
     back: ({ act }) => act('back'),
     wants: ({ config: { chars } }) => [chars[0]],
     card: ({ config: { chars } }) => [chars[1], 'who'],
@@ -141,8 +145,9 @@ export const SCREENS = {
       return main;
     },
   },
-  guide: { hands: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
+  guide: { hands: true, music: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   loading: {
+    fights: true,
     back: ({ act }) => act('quit'),
     frame({ game, act, renderer }, s) {
       s.querySelector('progress').value = renderer.part(game.config.chars);
@@ -154,9 +159,9 @@ export const SCREENS = {
       return main;
     },
   },
-  fight: { plays: true, back: ({ pause }) => pause() },
+  fight: { plays: true, fights: true, back: ({ pause }) => pause() },
   pause: {
-    fps: true,
+    fps: true, fights: true, still: true,
     back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
     card: ({ config: { chars } }) => [chars[0], 'moves'],
     page(s, app) {

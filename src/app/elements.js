@@ -22,7 +22,7 @@ export function face(id) {
 // A button that says what the player has chosen (options.js), and changes it. `then(on)`: what goes with it on the page.
 export function choice(label, name, options, words, then = () => {}) {
   const show = () => { b.textContent = `${label}: ${words[options.at(name)]}`; then(options.get(name)); };
-  const b = button('', (e) => { e.stopPropagation(); options.toggle(name); show(); });
+  const b = button('', () => { options.toggle(name); show(); });
   show(); return b;
 }
 // A line of words and keys, as input/hands.js gives them.

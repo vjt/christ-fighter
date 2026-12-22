@@ -24,21 +24,24 @@ class Param {
 
 // `reads(frames, name)`: how many frames it finds in a file that has so many, or an error. `frames`: of each file, by name. `state`: that of the context at the beginning.
 export function browser({ state = 'running', reads = (frames) => frames - 1, frames = {} } = {}) {
-  const env = { made: 0, played: [], state, asked: [], out: [], now: 0, suspended: 0, resumed: 0 };
+  let now = 0; const ending = new Set();
+  // Who has been stopped has ended, once time has gone that far: it does not go on while the context is not running.
+  const pass = () => { if (env.state === 'running') for (const n of ending) if (n.stopped <= now) { ending.delete(n); queueMicrotask(() => n.onended?.()); } };
+  const env = { made: 0, played: [], state, asked: [], out: [], suspended: 0, resumed: 0, get now() { return now; }, set now(t) { now = t; pass(); } };
   const param = (v) => Object.assign(new Param(v), { clock: () => env.now });
   const node = () => ({ gain: param(1), threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, playbackRate: { value: 1 }, connect(to) { this.to = to; } });
   env.Audio = class {
     constructor() { env.made += 1; env.ctx = this; }
     get state() { return env.state; }
     get currentTime() { return env.now; }
-    async resume() { env.resumed += 1; if (env.state === 'suspended') env.state = 'running'; }
+    async resume() { env.resumed += 1; if (env.state === 'suspended') env.state = 'running'; pass(); }
     async suspend() { env.suspended += 1; env.state = 'suspended'; }
     createGain() { const g = node(); env.out.push(g); return g; }
     createDynamicsCompressor() { return node(); }
     createBufferSource() {
       const n = Object.assign(node(), { loop: false });
       n.start = (when, from) => env.played.push({ name: n.buffer.name, rate: n.playbackRate.value, from, at: env.now, node: n });
-      n.stop = (when = 0) => { n.stopped = when; };
+      n.stop = (when = 0) => { n.stopped = when; ending.add(n); pass(); };
       return n;
     }
     async decodeAudioData({ name, frames: many }) { const n = reads(many, name); if (n instanceof Error) throw n; return { name, duration: (n * 1024) / 48000 }; }

@@ -3,11 +3,11 @@ let instance = 0;
 
 class Target {
   constructor() { this.l = {}; }
-  addEventListener(t, fn, o) { (this.l[t] ??= []).push({ fn, once: !!(o && o.once) }); }
+  addEventListener(t, fn, o) { (this.l[t] ??= []).push({ fn, once: !!(o && o.once), capture: o === true || !!o?.capture }); }
   removeEventListener(t, fn) { this.l[t] = (this.l[t] || []).filter((e) => e.fn !== fn); }
-  fire(t, e = {}) { // it does not bubble
+  fire(t, e = {}, phase = null) { // it does not bubble; `phase`: only those who listen on the way down (true), or up (false)
     e.type = t; e.stopPropagation ??= () => {}; e.preventDefault ??= function () { this.defaultPrevented = true; }; e.defaultPrevented = false;
-    for (const x of [...(this.l[t] || [])]) { if (x.once) this.removeEventListener(t, x.fn); x.fn(e); }
+    for (const x of [...(this.l[t] || [])]) { if (phase !== null && x.capture !== phase) continue; if (x.once) this.removeEventListener(t, x.fn); x.fn(e); }
     return e;
   }
 }
@@ -37,15 +37,19 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   class El extends Target {
     constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = {}; this.hidden = false; this.textContent = ''; }
     before() {}
-    append(...c) { this.children.push(...c.filter(Boolean)); }
-    replaceChildren(...c) { this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
+    append(...c) { const all = c.filter(Boolean); for (const x of all) x.parent = this; this.children.push(...all); }
+    replaceChildren(...c) { for (const x of c) x.parent = this; this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
     all() { return this.children.flatMap((c) => [c, ...c.all()]); }
     querySelectorAll(sel) { const [, data] = sel.match(/^\[data-(\w+)\]$/) ?? []; return this.all().filter((e) => (data ? e.dataset[data] : e.tagName === sel.toUpperCase())); }
     querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k] ?? null; }
     focus() { doc.activeElement = this; }
-    click() { this.fire('click'); }
+    closest(tag) { return this.tagName === tag.toUpperCase() ? this : this.parent?.closest(tag) ?? null; }
+    click() { // down to it from the top of the page, and up again, by the way that was there when it began
+      const up = [], e = { target: this, stopPropagation() { this.stopped = true; } }; for (let x = this.parent; x; x = x.parent) up.push(x);
+      for (const x of [...up].reverse()) x.fire('click', e, true); this.fire('click', e); for (const x of up) if (!e.stopped) x.fire('click', e, false);
+    }
   }
   class Canvas extends El {
     constructor() { super('canvas'); this.width = 300; this.height = 150; env.canvases.push(this); }

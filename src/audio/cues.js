@@ -20,8 +20,10 @@ const CUES = {
   // No sound of their own yet: a move starts (`idx`, `move`), something leaves his hands, somebody lands or is thrown on the floor, the armor gives way, one is taken, he gets free
   swing: () => [], launch: () => [], land: () => [], armorBreak: () => [], held: () => [], letGo: () => [],
 };
+// The sounds of the pages: the light goes to another button or another fighter, something is chosen, back, a fight begins.
+export const PRESSES = ['menu_move', 'menu_pick', 'menu_back', 'menu_fight'];
 // Every sound that may be asked for.
-export const IDS = ['hit_light', 'hit_heavy', 'guard_light', 'guard_heavy', 'armor_hit', 'superflash', 'ko', 'round_start', 'match_end', 'resurrection_day', 'resurrection', 'finish_good', 'finish_missed', 'fatality', 'breaker'];
+export const IDS = ['hit_light', 'hit_heavy', 'guard_light', 'guard_heavy', 'armor_hit', 'superflash', 'ko', 'round_start', 'match_end', 'resurrection_day', 'resurrection', 'finish_good', 'finish_missed', 'fatality', 'breaker', ...PRESSES];
 export const EVENTS = Object.keys(CUES);
 
 // The cues of a tick, each sound once: two blows that land together, or two who fall together, are one sound.

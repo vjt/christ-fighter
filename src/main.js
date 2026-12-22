@@ -131,8 +131,8 @@ async function send() {
 }
 
 const film = createFilm({ store: kept });
-const holdFilm = () => film.hold(game.reasons.has('rotate') || document.visibilityState === 'hidden');
-document.addEventListener('visibilitychange', holdFilm);
+function hold() { const away = game.reasons.has('rotate') || document.visibilityState === 'hidden'; film.hold(away); sound.hold(away); } // nobody sees the page, or not as it is
+document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
@@ -141,7 +141,7 @@ function syncUi() {
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
-  sound.scene(game.screen !== 'fight' ? 'menu' : running ? 'fight' : 'pause');
+  sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music ? 'menu' : 'quiet');
   if (key === uiKey) return;
   uiKey = key;
   renew();
@@ -167,8 +167,8 @@ function act(type, extra = {}) {
   sheet = null;
   anew(); // the screen may have changed, or only a selection
 }
-function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); holdFilm(); }
-function onResume(r) { game.dispatch({ type: 'resume', reason: r }); syncUi(); holdFilm(); }
+function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
+function onResume(r) { game.dispatch({ type: 'resume', reason: r }); syncUi(); hold(); }
 
 shell = createShell({
   onPause, onResume,
@@ -180,6 +180,18 @@ shell = createShell({
   isCoarse: () => window.matchMedia('(pointer: coarse)').matches || !!flags.touch,
 });
 measure();
+
+// What is heard of a press on a page is said by what it did: a fight begins, a page over another is closed, or else `kind`, if it is anything.
+const seen = () => ({ on: SCREENS[game.page], sheet });
+function heard(was, kind) {
+  if (was.on.still) return;
+  const id = !was.on.fights && SCREENS[game.page].fights ? 'menu_fight' : was.sheet && !sheet ? 'menu_back' : kind;
+  if (id) sound.press(id);
+}
+function doing(kind, what) { const was = seen(); what(); heard(was, kind); }
+let was = null, moving = false; // what was seen before the click; the click comes from a move
+ui.addEventListener('click', () => { was = seen(); }, true);
+ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, so Enter alone goes on.
 const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
@@ -193,7 +205,8 @@ function moveFocus(d, across) {
   let to = next(inside && across ? all.indexOf(faces.at(d > 0 ? -1 : 0)) : at);
   if (!inside && faces.includes(all[to])) to = all.indexOf(faces.find((b) => b.getAttribute('aria-pressed') === 'true'));
   all[to].focus();
-  if (inside && faces.includes(all[to])) { all[to].click(); buttons()[to].focus(); } // the page is made again
+  if (inside && faces.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
+  if (to !== at) heard(seen(), 'menu_move');
 }
 
 // Keyboard: Enter presses the button that has the focus, once each time; arrows move it, Esc / P pause and resume.
@@ -203,10 +216,10 @@ window.addEventListener('keydown', (e) => {
   const page = here();
   if (page.any) {
     if (button) e.preventDefault(); // they would also press the button that comes out
-    if (!e.repeat) page.any(app());
+    if (!e.repeat) doing(null, () => page.any(app()));
     return;
   }
-  if (e.code === 'Escape' || e.code === 'KeyP') { page.back?.(app()); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (page.back) doing('menu_back', () => page.back(app())); return; }
   if (page.plays) return;
   if (e.code === 'Enter') {
     e.preventDefault();
@@ -276,7 +289,7 @@ function onFrame() {
     const start = gamepad.takePause(), page = here();
     if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1, !!(dirs & (IN.UP | IN.DOWN)));
     if (turned || !(start || r.pulses)) { /* the page is another one now, or nothing is pressed */ }
-    else if (page.any) page.any(app());
+    else if (page.any) doing(null, () => page.any(app()));
     else if (start && page.start) page.start(app());
     else if (!page.plays) pressFocused();
   }

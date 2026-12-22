@@ -40,6 +40,22 @@ export async function theJoint(page, name, piece) {
   return all;
 }
 
+// Reading a piece is work for somebody else than the page: how long it takes, how many turns the page has meanwhile, and the longest it waits for one (ms), against the same time with nothing to read.
+export async function theReading(page, name, pieces) {
+  await boot(page, 'seed=1');
+  const all = await page.evaluate(async (files) => {
+    const from = location.href.split('#')[0], out = {}, turn = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+    const watch = async (until) => { let turns = 0, longest = 0, last = performance.now(), over = false; until.then(() => { over = true; }, () => { over = true; }); while (!over) { await turn(); const t = performance.now(); longest = Math.max(longest, t - last); last = t; turns += 1; } return { turns, longest: Math.round(longest) }; };
+    for (const file of files) {
+      const data = await (await fetch(new URL(`assets/music/${file}.m4a`, from))).arrayBuffer(), t = performance.now(); let read = true;
+      const seen = await watch(new OfflineAudioContext(2, 1, 48000).decodeAudioData(data).catch(() => { read = false; })), ms = Math.round(performance.now() - t);
+      out[file] = read ? { ms, ...seen, idle: await watch(new Promise((r) => { setTimeout(r, ms); })) } : null;
+    }
+    return out;
+  }, pieces.map((p) => p.file));
+  console.log('READING', name, JSON.stringify(all)); for (const [file, r] of Object.entries(all)) if (r) expect(r.turns, `${file}: the page goes on`).toBeGreaterThan(10);
+}
+
 // A fight with everything on, on the smallest phone.
 export async function theFight(page, name, { tap }) {
   await page.setViewportSize({ width: 568, height: 320 }); await give(page); const asked = []; page.on('request', (r) => { const m = r.url().match(/assets\/(music|voices)\/.*/); if (m) asked.push(m[0]); });

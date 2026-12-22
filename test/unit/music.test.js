@@ -67,6 +67,26 @@ test('who goes away in a pause leaves silence behind him', async () => {
   const env = browser(), { sound, s } = await fight(env); env.now = 3; sound.hear(more(s, swing('regalo'), { type: 'fatality' })); sound.scene('pause'); sound.scene('menu');
   assert.ok(env.played.filter((p) => p.name !== 'round_start').every((p) => p.node.stopped !== undefined)); assert.equal(env.state, 'running'); assert.equal(sound.now.music, null);
 });
+const BOTH = { menu: { file: 'pages', loop: [1, 4], gain: 0.355 }, stable: PIECE }; FRAMES.pages = Math.round(4.2 * SECOND);
+const calm = async () => { for (let i = 0; i < 4; i++) await settle(); }, pages = (env) => env.played.filter((p) => p.name === 'pages'), times = (env, name) => env.asked.filter((n) => n === name).length;
+test('the piece of the pages: from the first touch on, through all of them; that of the fight is read when it has ended, stays for the next match, and goes when the pages come back', async () => {
+  const env = browser(), sound = make(env, { music: BOTH }); sound.load(); await calm(); assert.deepEqual([times(env, 'pages'), env.made], [1, 0], 'on its way before the touch'); sound.touch(); await calm();
+  const [{ node }] = pages(env); assert.deepEqual([node.loop, node.loopStart, node.loopEnd], [true, 1, 4]); env.now = 5; sound.scene('menu'); sound.touch(); await calm(); assert.equal(pages(env).length, 1); assert.equal(sound.now.music.at, 5);
+  sound.scene('quiet'); assert.equal(node.stopped, 5.3); assert.equal(sound.now.music, null); sound.scene('fight'); sound.hear(first()); await calm(); assert.equal(tunes(env).length, 0, 'the other one has not ended'); assert.ok(node.buffer);
+  env.now = 5.4; await calm(); assert.equal(tunes(env).length, 1); assert.equal(node.buffer, null); assert.equal(sound.now.music.piece, 'stable');
+  sound.hear({ ...more(first(), { type: 'matchEnd' }), result: { winner: 1 } }); env.now = 8; sound.scene('quiet'); await calm(); assert.equal(sound.now.music, null, 'silence with the result'); assert.equal(pages(env).length, 1);
+  sound.scene('fight'); sound.hear(first()); await calm(); assert.deepEqual([tunes(env).length, times(env, 'tune')], [2, 1], 'another match: it is here'); sound.hear({ ...more(first(), { type: 'matchEnd' }), result: { winner: 1 } }); env.now = 12;
+  sound.scene('quiet'); sound.scene('menu'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.deepEqual([pages(env).length, pages(env)[1].from], [2, 0]);
+});
+test('the piece of the pages is not asked for by who wants the effects only, and does not start in a fight if it comes late', async () => {
+  let level = 'effects', let_go; const env = browser(), sound = make(env, { music: BOTH, level: () => level }); sound.load(); sound.touch(); await calm(); assert.equal(times(env, 'pages'), 0); level = 'yes'; sound.follow(); await calm(); assert.equal(pages(env).length, 1);
+  const gate = new Promise((r) => { let_go = r; }), late = browser(); late.slow = (n) => (n === 'pages' ? gate : null); const other = make(late, { music: BOTH }); other.load(); other.touch(); other.scene('fight'); other.hear(first()); await calm(); assert.equal(tunes(late).length, 0, 'one at a time');
+  let_go(); await calm(); assert.deepEqual([pages(late).length, tunes(late).length], [0, 1]);
+});
+test('while nobody sees the page time stands still, and no touch starts it; then the music goes on from there', async () => {
+  const env = browser(), sound = make(env, { music: BOTH }); sound.load(); sound.touch(); await calm(); sound.hold(true); assert.equal(env.state, 'suspended'); sound.touch(); assert.equal(env.state, 'suspended');
+  sound.hold(false); assert.equal(env.state, 'running'); assert.equal(pages(env).length, 1); assert.equal(pages(env)[0].node.stopped, undefined);
+});
 test('silenced in the pause, and the match ends in silence: with the sound on again nothing of its music is left', async () => {
   let level = 'yes'; const env = browser(), { sound, s } = await fight(env, { level: () => level }), [{ node }] = tunes(env); env.now = 9;
   sound.scene('pause'); level = 'no'; sound.follow(); sound.scene('fight'); assert.equal(env.state, 'suspended', 'nothing to hear, nothing to run');
@@ -152,7 +172,10 @@ test('the files: every piece and every voice is there, as long as it is said to 
 test('in the page: SUONO has three words, and they are kept; the pause stops the music and going on starts it again; who goes away leaves silence', async () => {
   const words = T.sounds.map((w) => `${T.sound}: ${w}`), env = browser(), local = new Map();
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false, local, audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }) }); e.frame(3); await e.settle(); for (const [i, kept] of [[0, 'effects'], [1, 'no'], [2, 'yes']]) { e.button(words[i]).click(); assert.equal(local.get('sb-sound'), kept); assert.ok(e.buttons().includes(words[(i + 1) % 3])); }
-  e.key('Enter'); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight'); await e.settle(); await e.settle(); assert.ok(e.sb.sound.music);
+  for (let i = 0; i < 3; i++) await e.settle(); const menu = () => env.names().filter((n) => n === MUSIC.menu.file).length; assert.equal(e.sb.sound.music.piece, 'menu');
+  e.key('Enter'); e.button('SFIDA').click(); e.button('INDIETRO').click(); e.doc.visibilityState = 'hidden'; e.doc.fire('visibilitychange'); assert.equal(e.sb.sound.state, 'suspended'); e.doc.visibilityState = 'visible'; e.doc.fire('visibilitychange'); assert.deepEqual([e.sb.sound.state, menu()], ['running', 1], 'from page to page, the same');
+  e.button('SCALA SANTA').click(); assert.equal(e.sb.sound.music, null); e.until(() => e.sb.state.phase === 'fight'); env.now += 1; for (let i = 0; i < 3; i++) await e.settle(); assert.equal(e.sb.sound.music.piece, 'stable');
   e.key('Escape'); assert.equal(e.sb.sound.state, 'suspended'); e.key('Enter'); e.frame(2); assert.equal(e.sb.sound.state, 'running'); assert.ok(e.sb.sound.music);
   e.key('Escape'); e.button('ESCI').click(); assert.deepEqual([e.sb.sound.music, e.sb.sound.state], [null, 'running']);
+  for (let i = 0; i < 3; i++) await e.settle(); assert.deepEqual([e.sb.sound.music.piece, menu()], ['menu', 2]);
 });

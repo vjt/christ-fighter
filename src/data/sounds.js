@@ -15,4 +15,8 @@ export const SOUNDS = {
   finish_missed: { finish_missed: 27 },
   fatality: { fatality: 119 },
   breaker: { breaker: 39 },
+  menu_move: { menu_move: 5 },
+  menu_pick: { menu_pick: 27 },
+  menu_back: { menu_back: 9 },
+  menu_fight: { menu_fight: 60 },
 };
