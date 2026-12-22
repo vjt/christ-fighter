@@ -36,6 +36,9 @@ const SCENES = {
   'finisher-madonna': { ...FINISHER, who: ['madonna', 'babbo'], taps: true, plan: WHOLE }, 'finisher-madonna-miss': { ...FINISHER, who: ['madonna', 'babbo'], taps: 2, plan: MISSED },
   'finisher-giuseppe': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: true, plan: WHOLE }, 'finisher-giuseppe-miss': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: 2, plan: MISSED },
   'finisher-gesu': { ...FINISHER, who: ['gesu', 'babbo'], taps: true, plan: WHOLE }, 'finisher-gesu-miss': { ...FINISHER, who: ['gesu', 'babbo'], taps: 2, plan: MISSED },
+  // not to land: the scenes where the places are. `place`: where the match must be, or the strip is of nothing
+  'places-bue-pole': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE, place: 'pole' },
+  'places-gesu-workshop': { ...FINISHER, at: [790, 880], who: ['gesu', 'giuseppe'], taps: true, plan: WHOLE, place: 'workshop' },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
@@ -87,6 +90,7 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   if (kind === 'solid') expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
+  if (scene.place) expect(await sb(page, () => document.documentElement.dataset.place ?? 'stable')).toBe(scene.place);
   await sb(page, () => window.__strip.hold());
   await sb(page, ({ at, full, weak, last }) => {
     const s = window.__sb.state, [a, b] = s.fighters;
