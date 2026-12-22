@@ -17,11 +17,11 @@ test('the look of a fight is not in the first page, and the renderer asks for al
   const asked = renderer.match(/^const LOOK = \[(.*)\];$/m)[1].split(', ').map((name) => name.slice(1, -1));
   assert.ok(own.every((f) => path.dirname(f) === path.join('src', 'render')), `beside renderer.js: ${own}`);
   assert.deepEqual([...asked].sort(), own.map((f) => path.basename(f, '.js')).sort(), 'a file it needs and that is not asked for comes one journey later');
-  assert.equal(asked.at(-1), 'look'); assert.ok(asked.includes('impact') && asked.includes('loaves'));
+  assert.equal(asked.at(-1), 'look'); assert.ok(asked.includes('impact') && asked.includes('loaves') && asked.includes('supers') && asked.includes('words') && asked.includes('comic'));
 });
 
 test('a fight without the look is asked the same things as one with it', () => {
   const plain = renderer.match(/^const PLAIN = \{ (.*) \};$/m)[1], names = [...plain.matchAll(/(\w+)(?:\(\) \{\}|: \()/g)].map((m) => m[1]);
   assert.deepEqual(names.sort(), Object.keys(createLook({ calm: () => false })).sort());
-  assert.equal(names.length, 5);
+  assert.equal(names.length, 9);
 });
