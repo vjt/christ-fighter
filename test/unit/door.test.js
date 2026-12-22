@@ -61,7 +61,7 @@ test('the next place is asked for while the last match is still shown where it w
   const w = world(), first = w.match(['bue', 'giuseppe']);
   w.door.go(['bue', 'giuseppe']); await w.settle(); w.frame(first); first.tick = 300;
   w.door.go(['bue', 'gesu']); assert.equal(w.frame(first).where, 'workshop'); await w.settle(); assert.equal(w.frame(first).where, 'workshop', 'it came, and the match that is over stays where it was');
-  const second = w.match(['bue', 'gesu']); assert.deepEqual(w.frame(second), { where: 'golgotha', of: 'golgotha', stable: ['rests'] }); second.tick = 300;
+  const second = w.match(['bue', 'gesu']); assert.deepEqual(w.frame(second), { where: 'golgotha', of: 'golgotha', stable: ['rests'] }); second.tick = 300; w.frame(second);
   w.door.go(['bue', 'asinello']); await w.settle(); assert.equal(w.frame(second).where, 'golgotha');
   assert.deepEqual(w.frame(w.match(['bue', 'asinello'])), { where: 'stable', of: null, stable: ['painted', 'drawn'] }); assert.ok(w.held() < 1e6, `${w.held()} bytes of a place still held`);
 });
