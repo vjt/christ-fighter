@@ -249,6 +249,7 @@ html, body {
 @media (max-height: 340px) { /* the smallest phone: some air under the last button */
   .panel { gap: 0.375rem; padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)); }
   .panel .keys, .panel .moves { line-height: 1.05; }
+  .panel h1.compact { line-height: 1; }
   .panel .moves { row-gap: 0; }
   .panel .tile { width: clamp(3.75rem, min(13vw, 20vh), 9.375rem); }
 }
