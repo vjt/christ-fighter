@@ -18,7 +18,7 @@ const { modelOf, MODELS } = await imp('/src/render/figures/solid/models/index.js
 for (const [n, name] of views.entries()) {
   const model = await loadBare(file), puppet = createPuppet(model, MODELS[who]), springs = createSprings(puppet), stage = new Scene(), things = createThings(stage, puppet), [what, tickS, faceS] = name.split(':'), tick = Number(tickS || 0), facing = Number(faceS || 1);
   const s = place(newFight({ chars: [as, as] }), facing > 0 ? 400 : 700, facing > 0 ? 700 : 400), [f] = s.fighters, motion = createMotion(); run(s, 1);
-  const { onCross } = rigOf(c).poses; puppet.spread(bonesOf(c, onCross, 1), onCross);
+  const { onCross } = rigOf(c).poses; puppet.spread(bonesOf(c, onCross, 1), onCross, 155 / sc);
   const root = puppet.root; root.scale.setScalar(sc / 100 / puppet.size);
   const win = what === 'win', show = () => { const p = motion.pose(s, f, c, { win }), eff = p.flip ? -f.facing : f.facing; root.position.set(f.x / 100, f.y / 100, 0); puppet.pose(bonesOf(c, p, 1, f.y / sc), p, eff, { cut: f.action === 'attack', held: win ? null : guardOf(f.action), nailed: nailsOf(f.action) }); springs.tick(); const [one] = castOf(s, [f], [p]); things.put(one, bonesOf(c, p, 1, f.y / sc), eff, sc / 100); };
   for (let i = 0; i < 40; i++) { run(s, 1); show(); }

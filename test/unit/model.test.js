@@ -285,11 +285,11 @@ test('a tool is in the fist, and it goes as far from the hand as the drawn one, 
   things.leave(); assert.deepEqual(stage.children, [puppet.root]);
 });
 // So with Gesù: the poses are his, the body is not yet.
-test('In Croce: the hands are on the beam, both ways', async () => {
-  const c = getChar('gesu'), size = c.stats.h / 200, { poses } = rigOf(c), puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, poses.idle.turn.arms); puppet.root.scale.setScalar(size / M / puppet.size);
-  const reach = puppet.spread(bonesOf(c, poses.onCross, 1), poses.onCross); assert.ok(Math.min(reach.near, reach.far) > 85, 'his arms are longer than those of the drawing');
+for (const id of ['gesu', 'babbo']) test(`In Croce: the hands are on the beam, both ways, as tall as ${id}`, async () => {
+  const c = getChar(id), size = c.stats.h / 200, { poses } = rigOf(c), puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, poses.idle.turn.arms); puppet.root.scale.setScalar(size / M / puppet.size);
+  const reach = puppet.spread(bonesOf(c, poses.onCross, 1), poses.onCross, CROSS.beam / size); assert.ok(Math.min(reach.near, reach.far) > 85, 'his arms are longer than those of the drawing');
   for (const facing of [1, -1]) for (const [action, nailed] of [['nail1', 1], ['nail2', 2], ['crucified', 2]]) {
-    const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 700), f = s.fighters[1], motion = createMotion(); Object.assign(f, { action, facing });
+    const s = place(newFight({ chars: ['giuseppe', id] }), 300, 700), f = s.fighters[1], motion = createMotion(); Object.assign(f, { action, facing });
     const pose = motion.pose(s, f, c); puppet.root.position.set(f.x / M, 0, 0); puppet.pose(bonesOf(c, pose, 1, 0), pose, facing, { cut: true, nailed: nailsOf(action), ticks: 20 }); // out of the guard by degrees
     assert.equal(nailsOf(action), nailed);
     for (const [id, to] of [['handB', reach.near], ['handF', -reach.far]].slice(0, nailed)) { // named as in the pose: who faces left has his other hand there
