@@ -95,6 +95,6 @@ export default {
               hitbox: { x: 80, y: 50, w: 100, h: 80 },
               cancel: ['super'], pose: 'turnkick' },
   },
-  skin: { type: 'dummy', color: '#8c8c94', accent: '#e8e0d0', fx: '#b388ff', alt: '#8a55b8', hat: 'none', bulk: 0.95 },
+  skin: { type: 'dummy', color: '#8c8c94', accent: '#e8e0d0', fx: '#b388ff', alt: '#8a55b8', hat: 'none', bulk: 0.95, body: 'fur' },
   rig: 'humanoid',
 };

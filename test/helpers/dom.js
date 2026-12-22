@@ -29,7 +29,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0 } = {}) { // `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
+  local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0, fonts = async () => [] } = {}) { // `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -74,7 +74,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   const make = (tag) => (tag === 'canvas' ? new Canvas() : tag === 'video' ? new Video() : new El(tag));
   env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); const probe = make('div');
   const ids = { game: env.game, ui: env.ui, rotate: env.rotate, 'safe-probe': probe };
-  doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null;
+  doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null; doc.fonts = { load: fonts };
   doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
   win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : q.includes('fullscreen') ? env.full : false; } });
   Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });

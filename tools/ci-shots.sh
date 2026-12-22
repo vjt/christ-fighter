@@ -18,7 +18,7 @@ one() {
         on { print | cmd }'
 }
 pids=() # the jobs side by side: it is the network that takes the time
-for job in $(gh run view "$RUN" --json jobs -q '.jobs[] | select(.name | startswith("browser")) | .databaseId'); do one "$job" & pids+=($!); done
+for job in $(gh run view "$RUN" --json jobs -q '.jobs[] | select(.name | test("^(browser|fonts)")) | .databaseId'); do one "$job" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
 for f in "$OUT"/*.png; do
   [ -f "$f" ] || { echo "no screenshots in run $RUN" >&2; exit 1; }

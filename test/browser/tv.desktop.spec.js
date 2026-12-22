@@ -4,7 +4,8 @@ import { readable } from './commands.shared.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
 // A console under a television: a pad and nothing else, and who reads is three metres away.
-test.use({ viewport: { width: 1920, height: 1080 } });
+// Without that argument this browser, which has no screen, makes each letter a whole number of pixels wide, and a line of large letters is not twice the line of small ones.
+test.use({ viewport: { width: 1920, height: 1080 }, launchOptions: { args: ['--font-render-hinting=none'] } });
 const FAR = 36; // px on 1080 lines: under this nobody reads it from the sofa
 const YELLOW = 'rgb(255, 213, 74)';
 // Who has something yellow on him, of all that is on a page: only what the light is on, and that is its ring.
