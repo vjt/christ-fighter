@@ -29,6 +29,7 @@ export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].include
 export const nailsOf = (action) => ({ nail1: 1, nail2: 2, crucified: 2 })[action] ?? 0;
 export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
+const HOME = new Vector3(0.93, -0.36, 0.09).normalize(); // from the trunk, where his left arm hangs when its turn is counted: the way opposite to it is the farthest, 26 degrees, from all the arms in the moves
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
 
 const LIMBS = ['F', 'B'].flatMap((s) => [
@@ -186,6 +187,24 @@ export function createPuppet(model, look, stands = 0.8) {
     return Object.assign(reach, { near: wide(sockets.handB), far: wide(sockets.handF), high });
   }
 
+  // For its elbow to fold where it has to, an upper arm turns round its own line, by anything up to half a turn. Skin that takes all of that at the shoulder is wrung there, so a model may
+  // have two bones that take less of it (docs/model.md). They hang from the upper arm, at its joint, and turn back round its line. `twistF_1` takes none of the turn. `twistF_2` takes half of
+  // it, or what is missing to half a turn if that is less: there the arm goes on from the other side, and half of the turn would jump. No turn is what the arm has that swings, the short way, from
+  // rest to `home` and from there to where it points. For an arm that points away from `home` there is no short way: that is where none in the moves goes, across the chest and up.
+  const TWISTS = ['F', 'B'].filter((s) => bones[`twist${s}_1`]).map((s) => {
+    const arm = bones[`arm${s}_u`], [none, half] = [1, 2].map((i) => bones[`twist${s}_${i}`]).map((b) => ({ b, rest: b.quaternion.clone() })), line = bones[`arm${s}_l`].position.clone().normalize();
+    const home = new Vector3(s === 'F' ? -HOME.x : HOME.x, HOME.y, HOME.z).applyQuaternion(turned.torso.clone().invert());
+    return { arm, line, home, swung: new Quaternion().setFromUnitVectors(line.clone().applyQuaternion(arm.quaternion), home).multiply(arm.quaternion), none, half };
+  });
+  const moved = new Quaternion(), aim = new Vector3();
+  function untwist() {
+    for (const { arm, line, home, swung, none, half } of TWISTS) {
+      const { x, y, z, w } = moved.setFromUnitVectors(home, aim.copy(line).applyQuaternion(arm.quaternion)).multiply(swung).invert().multiply(arm.quaternion);
+      const about = x * line.x + y * line.y + z * line.z, turn = 2 * Math.atan2(w < 0 ? -about : about, Math.abs(w)), some = Math.sign(turn) * Math.min(Math.abs(turn) / 2, Math.PI - Math.abs(turn));
+      for (const [{ b, rest: own }, takes] of [[none, 0], [half, some]]) b.quaternion.setFromAxisAngle(line, takes - turn).multiply(own);
+    }
+  }
+
   let was = 0, since = TURN;
   return {
     root, bones, size, look, spread,
@@ -201,7 +220,7 @@ export function createPuppet(model, look, stands = 0.8) {
         now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(old.turns[i].slerp(q, t)));
       }
       bones.hips.position.copy(now.hips);
-      order.forEach((id, i) => bones[id].quaternion.copy(now.turns[i]));
+      order.forEach((id, i) => bones[id].quaternion.copy(now.turns[i])); untwist();
       root.updateMatrixWorld(true);
     },
   };
