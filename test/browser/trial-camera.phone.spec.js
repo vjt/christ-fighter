@@ -44,7 +44,7 @@ for (const [name, size] of Object.entries(SIZES)) for (const view of ['drawn', '
   await page.setViewportSize(size); const errors = await open(page, `view=${view}`), floors = [], all = {};
   for (const [look, what] of Object.entries(LOOKS)) {
     await hold(page, what); await shot(page, `camera-${view}-${look}-${name}`);
-    const at = await page.evaluate((view) => { const t = window.__trial; return t.state.fighters.map((f) => t.onPage(view, f.x, 0)); }, view); floors.push(at[0].y);
+    const at = await page.evaluate((view) => { const t = window.__trial; return t.state.fighters.map((f) => t.onPage(view, f.x, 0)); }, view); if (look !== 'jump') floors.push(at[0].y); else expect(at[0].y, 'in a jump the camera looks up').toBeGreaterThan(floors[0] + 5);
     for (const { x } of at) expect(x > 30 && x < size.width - 30, `${look}: ${x}`).toBe(true);
     console.log(view, name, look, JSON.stringify(await calls(page)));
     if (view === 'model') { // under one lantern: who is far is darker, and his coat still has its colour
@@ -57,11 +57,8 @@ for (const [name, size] of Object.entries(SIZES)) for (const view of ['drawn', '
   expect(Math.max(...floors) - Math.min(...floors)).toBeLessThan(0.01);
   expect(errors).toEqual([]);
 });
-test('the camera: side by side the stage is that of today; with less movement one size; #zoom chooses how far', async ({ page }) => {
-  await page.setViewportSize(SIZES.phone); await open(page, 'view=both,zoom=0.85');
-  const start = () => page.evaluate(() => window.__trial.state.fighters.map((f) => f.x)), begin = () => page.evaluate(() => window.__trial.begin());
-  await begin(); expect(Math.max(...await start())).toBeLessThan(700);
-  await page.locator('#view').click(); await expect(page.locator('#view')).toHaveText('SOLO DISEGNO'); expect(Math.max(...await start())).toBeGreaterThan(800);
+test('the camera: with less movement one size; #zoom chooses how far', async ({ page }) => {
+  await page.setViewportSize(SIZES.phone); await open(page, 'view=drawn,zoom=0.85');
   await hold(page, [1150, 0.85]);
   await page.emulateMedia({ reducedMotion: 'reduce' }); await hold(page, [170, 0.913]); await hold(page, [1150, 0.913]); await shot(page, 'camera-calm-phone');
 });

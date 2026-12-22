@@ -51,7 +51,7 @@ function begin() {
   motion = createMotion(); poses = [];
   scene?.cast.forEach(({ springs }) => springs.reset());
 }
-const ROOM = [270, 690]; // where he walks when he is alone
+const ROOM = [STAGE.W / 2 - 210, STAGE.W / 2 + 210]; // where he walks when he is alone
 function tick(bits) {
   const [f, o] = state.fighters;
   state.timer = RULES.ROUND_TICKS;
@@ -83,7 +83,7 @@ function look() {
 // 138 to a side, and the fist or the boot is on the end of that. The highest jump stays under the line of the numbers.
 const HIGH = 460, FLOOR = 50, ROOMY = 300;
 const lamp = { x: -115, y: 235 }; // from the middle of the view, over the floor; the finger moves it
-let W = 0, H = 0, dpr = 1, layout = null, middle = 480, near = 1;
+let W = 0, H = 0, dpr = 1, layout = null, middle = STAGE.W / 2, near = 1;
 // The parts of the screen: `x`, `w` what is painted, `mid` where he stands in it, `room` how wide the place is that nothing covers. Both of them
 // stand between the ring of the thumb and the buttons; if that is too narrow for their full size, the drawn one goes over the ring.
 function parts() {
