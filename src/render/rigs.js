@@ -1,6 +1,6 @@
 import { lowestSupport, solve } from './rig.js';
 import { turnedWidth } from './skin-cutout.js';
-import { layTail } from './tail.js';
+import { layTail, settleTail } from './tail.js';
 
 // What differs from one skeleton to another and needs trigonometry, so it cannot be data:
 // `settle`, how a body rests on what is under it, `lay`, what it drags over the floor, the last thing before a
@@ -61,7 +61,7 @@ function plant(rig, pose, { floor }) {
 
 const OF = {
   humanoid: { settle: plant, lay: (rig, pose) => pose, fit: fitLimbs },
-  serpent: { settle: (rig, pose) => pose, lay: (rig, pose, { floor }) => layTail(rig, pose, floor), fit: fitLimbs },
+  serpent: { settle: (rig, pose, { floor }) => (floor < 0 ? pose : settleTail(rig, pose)), lay: (rig, pose, { floor }) => layTail(rig, pose, floor), fit: fitLimbs },
 };
 // `floor`: the height of the ground under the feet line, in rig units: 0 standing, negative in the air.
 export const settle = (rig, pose, ctx) => OF[rig.id].settle(rig, pose, ctx);

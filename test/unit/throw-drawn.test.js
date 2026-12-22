@@ -5,6 +5,8 @@ import { rigOf } from '../../src/data/rigs/index.js';
 import { bonesOf } from '../../src/render/body.js';
 import { createHands } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
+import { lowestSupport } from '../../src/render/rig.js';
+import { lowestOf, tailOf } from '../../src/render/tail.js';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, place } from '../helpers/sim.js';
@@ -36,6 +38,16 @@ for (const a of ROSTER_ORDER) test(`${a} takes and throws each of the others, on
     if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she has him by the ankles
     const tips = move.by ? [bones[one][move.by].x2] : ['armF_l', 'armB_l'].map((id) => bones[one][id].x2), hand = Math.max(...tips);
     assert.ok(o.y > 5, name); assert.ok(hand > apart - wide(b) / 2 - 12 && hand <= apart + 20, `${name}: hands at ${hand}, he is at ${apart}, ${wide(b)} wide`);
+  }
+});
+test('who throws stands on the floor in every tick of it, whoever he is', () => {
+  for (const a of ROSTER_ORDER) for (const side of [1, -1]) for (const free of [0, 4]) {
+    const c = getChar(a), rig = rigOf(c), k = c.stats.h / 200;
+    film(a, 'babbo', { side, free }).forEach(({ seen, bones, one }, i) => {
+      const f = seen[one], segs = Object.values(bones[one]), tail = tailOf(rig);
+      const low = tail.length ? lowestOf(tail, [bones[one].tail1.y1, ...tail.map((b) => bones[one][b.id].y2)].map((y) => y / k)) : lowestSupport(rig, segs.map((s) => ({ ...s, x1: s.x1 / k, y1: s.y1 / k, x2: s.x2 / k, y2: s.y2 / k })));
+      assert.equal(f.y, 0); assert.ok(Math.abs(low) < 0.5, `${a}, side ${side}, free ${free}, frame ${i}, ${f.action} ${f.actionTick}: ${low}`);
+    });
   }
 });
 test('at the walls he is not held behind them', () => {

@@ -8,7 +8,8 @@ import { posesOnSheet, SHEET } from '../../src/render/skin-dummy.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { SERPENT } from '../../src/data/rigs/serpent.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
-import { lay } from '../../src/render/rigs.js';
+import { lay, settle } from '../../src/render/rigs.js';
+import { lowestOf, tailOf } from '../../src/render/tail.js';
 import { newFight, run, tap, place } from '../helpers/sim.js';
 import { IN } from '../../src/sim/constants.js';
 
@@ -117,6 +118,15 @@ test('the serpent has every pose the game asks a skeleton for', () => {
   const moves = new Set(Object.values(ROSTER).flatMap((c) => Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.then])));
   const nails = ['nail1', 'nail2', 'onCross']; // In Croce is done to Gesù alone
   for (const name of KEY_POSES) if (!moves.has(name) && !nails.includes(name)) assert.ok(SERPENT.poses[name], name);
+});
+test('on the floor she lies on the line she stands on, in every pose but those in the air or on her hands: a tail that bows away does not hang over her shadow', () => {
+  const free = Object.keys(SERPENT.poses).filter((n) => SERPENT.poses[n].tail.free); assert.deepEqual(free.sort(), ['fall', 'jair', 'jairH', 'tailUp']);
+  for (const [name, pose] of Object.entries(SERPENT.poses)) {
+    const low = lowestOf(tailOf(SERPENT), lay(SERPENT, pose, { floor: 0 }).tail.at.map(([, y]) => y)), standing = settle(SERPENT, pose, { floor: 0 });
+    assert.ok(low > -0.01, `${name}: ${low}`); if (free.includes(name)) { assert.equal(standing, pose); continue; }
+    assert.ok(low < 2.1, `${name}: ${low}`); // as much as poses.py allows
+    assert.ok(Math.abs(lowestOf(tailOf(SERPENT), lay(SERPENT, standing, { floor: 0 }).tail.at.map(([, y]) => y))) < 0.01, name);
+  }
 });
 test('what she strikes with is in the box: a hand, her teeth or the tip of the tail', () => {
   const R = 12;

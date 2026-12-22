@@ -6,7 +6,8 @@ import { TAIL } from '../data/rigs/serpent-poses.js';
 // her coils stands at 0). What a tail can do:
 //   { mode: 'coil', sway }               she stands on it: -1 to 1, how much the column leans
 //   { mode: 'wrap', at: [x, y], top }    round who stands at x, from y up to `top`; the rest of it lies on the floor
-//   { mode: 'shape', ends }              as it is in the table, whatever is under it: the end of each bone, from the hip
+//   { mode: 'shape', ends }              as it is in the table, whatever is under it: the end of each bone, from the hip.
+//                                        `free`: she does not stand on it: she is in the air, or on her hands
 //   { mode: 'mix', a, b, t }             between two of these, or a little past one
 //   { mode: 'laid', at }                 the joints as they were drawn, over the floor of then
 const RING = { r: 34, x: -22 }; // the ring of the coil: its radius, and where it touches the line she stands on
@@ -21,6 +22,7 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 const smooth = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a * (1 - t) + b * t; // exact at both ends
 
+const isFree = (tail) => (tail.mode === 'mix' ? isFree(tail.a) || isFree(tail.b) : !!tail.free);
 export const tailOf = (rig) => rig.bones.filter((b) => b.tail);
 // Half the thickness of the tail at `s` units from the hip: how high its middle is when it lies on the floor.
 export function girthAt(bones, s) {
@@ -129,7 +131,18 @@ export function layTail(rig, pose, floor = 0) {
     last = a + 360 * Math.round((last - a) / 360); // the turn nearest to the bone before
     angles[b.id] = last; short[b.id] = Math.hypot(dx, dy) / b.len; depth[b.id] = (at[i].z + at[i + 1].z) / 2;
   });
-  return { ...pose, root, angles, short, depth, tail: { mode: 'laid', at: at.map((p) => [p.x, p.y - floor, p.z]) } };
+  return { ...pose, root, angles, short, depth, tail: { mode: 'laid', at: at.map((p) => [p.x, p.y - floor, p.z]), free: isFree(pose.tail) } };
+}
+
+// The lowest point of a tail, by the heights of its joints, hip first.
+export const lowestOf = (bones, ys) => Math.min(...ys.map((y, i) => y - (i ? bones[i - 1].width[1] : bones[0].width[0]) / 2));
+
+// The pose with the lowest point of the tail, or the hip, on the floor: what is between two tails that lie on it can hang over it.
+export function settleTail(rig, pose) {
+  if (isFree(pose.tail)) return pose;
+  const bones = tailOf(rig), laid = layTail(rig, pose), { at } = laid.tail;
+  const over = lowestOf(bones, at.map(([, y]) => y));
+  return { ...pose, root: { dx: laid.root.dx, dy: laid.root.dy - over }, tail: { mode: 'laid', at: at.map(([x, y, z]) => [x, y - over, z]) } };
 }
 
 // Between two tails, `t` as in blend().

@@ -213,6 +213,20 @@ def rod(hip, spine, tip, floor, deep, up, weight):
     return [[round(float(q), 1) for q in p] for p in zip(x - hip[0], y - hip[1], z)]
 
 
+def planted(hip, spine, tip, asked):
+    """The same, and where it touches the floor it is drawn on the line she stands on. What is farther away is drawn higher
+    (TILT): a tail that bows away and touches the floor only there would hang over her shadow. So all of her stands nearer
+    by as much. Her hip and the tip stay where they are in the picture."""
+    floor, up, nearer = not asked.get('air'), asked.get('up'), 0
+    for _ in range(40):
+        ends = rod((hip[0], hip[1] + nearer), spine, (tip[0], tip[1] + nearer), floor, asked.get('deep', 0), up, asked.get('weight', WEIGHT))
+        touch = min(zip([[0, 0, 0], *ends], THICK), key=lambda e: e[0][1] - e[1] / 2)[0]  # it may be the hip
+        if not floor or up or abs(TILT * touch[2] - nearer) < 0.1:
+            return ends
+        nearer = (nearer + TILT * touch[2]) / 2
+    raise ValueError(f'the tail touches the floor {touch[2]:.0f} away')
+
+
 def ik(start, end, lens, bend):
     """Angles of the two bones from start to end, or None. bend +1: the second bone turns counterclockwise."""
     dx, dy = end[0] - start[0], end[1] - start[1]
@@ -270,8 +284,9 @@ def serpent(name, hip, torso, head, hf, hb, tail, asked={}):
     elif isinstance(tail[0], tuple):
         lies = f"{{ mode: 'wrap', at: {list(tail[0])}, top: {tail[1][1]} }}"
     else:
-        ends = rod(hip, torso, tail, not asked.get('air'), asked.get('deep', 0), asked.get('up'), asked.get('weight', WEIGHT))
-        lies = f"{{ mode: 'shape', ends: {ends} }}"
+        ends = planted(hip, torso, tail, asked)
+        free = ', free: true' if asked.get('air') or asked.get('up') else ''  # it is not what she stands on
+        lies = f"{{ mode: 'shape', ends: {ends}{free} }}"
     return f"p({hip[0]}, {hip[1] - 100}, {p['arms']:g}, [{', '.join(f'{x:g}' for x in p['angles'])}], {lies})"
 
 
