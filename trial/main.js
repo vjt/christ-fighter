@@ -265,8 +265,19 @@ loop = startLoop({
 setInterval(write, 500);
 loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then((model) => {
   const s = createScene(modelCanvas); s.stand([false, true].map((second) => ({ model, look: MODELS[who], char, other: second })));
+  nightOf(s, stage.place);
   scene = s; scene.shadow = mode.shadow; place(); look(); write();
 }).catch((e) => { trouble = `niente 3D: ${e.message}`; write(); });
+
+// The bodies in 3D under the lamps and the night of the place. The scene has those of the stable written in it (figures/solid/scene.js): until it takes them from the place,
+// they are set here on its lights, found from one who stands in it. 0.8: how much of the night comes from above, there.
+function nightOf(scene3, { lamp, night }) {
+  scene3.cast[0].puppet.root.parent.traverse((o) => {
+    if (o.isSpotLight) o.color.set(lamp.color);
+    else if (o.isDirectionalLight) o.color.set(night.sky);
+    else if (o.isHemisphereLight) { o.color.set(night.sky).multiplyScalar(0.8); o.groundColor.set(lamp.color).multiplyScalar(night.bounce); }
+  });
+}
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };
