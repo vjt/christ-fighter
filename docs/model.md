@@ -18,7 +18,7 @@ packages, only node. Without the character it goes by how the name of the file b
   no lantern, no shadow; the page lights him.
 - **The mask of the cloth**, for the second colour of who fights his double: in the **red** of the picture of the roughness (green roughness, blue metal, as glTF wants), 255 where the
   cloth is dyed, 0 where it is not, in between on the edges. So no `occlusionTexture`, and that picture is saved without loss (PNG, or lossless WebP); 512 is enough. The page dyes it in the material
-  (`dyed` in `scene.js`): the colour `dye.other` of his data, as light or as dark as the cloth is in that point against `dye.own`, its mean colour. The checker sees that the picture is there and
+  (`skinOf` in `scene.js`): the colour `dye.other` of his data, as light or as dark as the cloth is in that point against `dye.own`, its mean colour. The checker sees that the picture is there and
   how it is saved; what is in it is looked at on the page.
 - Compression: `KHR_mesh_quantization` is fine. Draco, meshopt and KTX2 are not: each needs a decoder on the phone.
 - No animations, no morph targets, no cameras, no lights.
@@ -55,7 +55,7 @@ a bone swings around its joint with the middle of what it carries.
 ### The others
 
 Live 3D for every fighter. The file is the same for all: units, rest pose, limits and the bones of the trunk and of the limbs, as above.
-What changes from one to another is what hangs, and that is data: a new `.glb` is a file in `assets/models/`, one in `src/render/figures/solid/models/` and its line in `index.js` there.
+What changes from one to another is what hangs, and that is data: a new `.glb` is a file in `assets/models/`, one in `src/render/figures/solid/models/`, its line in `index.js` there and its name in `READY`: until then he is painted.
 
 `src/render/figures/solid/models/<id>.js` has all that is his own in the 3D, and `parts.js` there says what each field is: how far he is turned when he stands, how much his waist
 turns, how he holds his arms, and his **chains**, one line each: bones, what they hang from, a spring for each bone, what they cannot go through. A chain may
@@ -83,6 +83,20 @@ that is not his. If a lock of hair comes out fused with the head, its bones go a
 | **La Madonna** | no legs, feet or toes. `tail_1` to `tail_16` from `hips`, one every 0.14 m, straight down in the rest pose: the hips stay at 1.00, so the tip is at -1.24. The tail is 0.54 wide at the hips, 0.58 at 0.28 m from there, then 0.44, 0.31, 0.27, 0.21, 0.17, 0.13 and 0.07 every 0.28. `veilF_1`, `_2`, `veilB_1`, `_2`, `veilN_1` to `_3` from `head` | `belly`, `hem`; the halo is drawn |
 
 The skirt of a tunic and the coils of a tail bend a lot: rings of points close together there (0.03 m) and few on what never bends.
+
+## In the game
+
+With `#figures=3d`, until everybody has a model. Without the flag nothing of it is downloaded: `renderer.js` asks for `figures/solid.js` only then, and a test follows the imports.
+
+- **Who draws the bodies** is one of two files with the same functions (`figures/cast.js` says which): `painted.js`, `solid.js`. What is to be seen of each fighter, a flash, a halo, a tool, a parcel, is decided
+  in `cast.js`, once for both. A match is all in 3D or all painted, and stays as it began.
+- **Three sheets:** the stage behind, the bodies, and in front of them projectiles, blood, bars and buttons.
+- **What is not in the file** of the model is made in `solid/things.js`: the halo and the tools, that follow his bones. The parcel is painted.
+- **On the cross** (`spread` in `puppet.js`) his hands go where his own arms are stretched to 97%, at the height of the beam, and the beam is as wide as that.
+- **The models are waited for:** a screen with a bar before the match, and a button to play it painted. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
+  downloaded one at a time, while nobody fights. Published, a model is in `m/<hash of the file>/`, beside the builds, and `src/data/stored.js` says where: a new build does not make anybody download it again.
+- **When there is no 3D:** without WebGL 2, or with a model that does not come, the match is painted and nobody waits. If the phone takes the graphics chip away (`app/context.js`) the game stands still; after three seconds in sight it goes on painted.
+- **GRAFICA** in the pause, only in 3D: LEGGERA is one pixel a point and flat shadows. The result screen says so to who has less than 50 frames a second.
 
 ## The page
 
