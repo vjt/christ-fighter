@@ -8,7 +8,7 @@ import { worldToScreen } from './view.js';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44 }; // ticks
-const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a';
+const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a', CREAM = '#fff3b0';
 const DASH_DUST_EVERY = 4; // ticks
 const VENOM = '#b06cf0', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
 const SNOUT = 34; // units from between the eyes to where a bray is seen first
@@ -59,7 +59,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const color = ev.blocked ? BLOCK_COLOR : getChar(att.charId).skin.fx;
       const dir = Math.sign(def.x - att.x) || att.facing;
       list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color },
-        { kind: 'text', born, x: ev.x, y: ev.y, color, text: ev.blocked ? T.blocked : `-${ev.damage}` });
+        { kind: 'text', born, x: ev.x, y: ev.y, color: ev.blocked ? color : CREAM, text: ev.blocked ? T.blocked : `-${ev.damage}` }); // the number is cream: in the colour of who hits it is lost on a coat of that colour
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
     } else if (ev.type === 'letGo') { // they push each other away
