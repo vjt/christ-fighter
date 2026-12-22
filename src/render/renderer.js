@@ -16,7 +16,7 @@ import { colorOf } from './palette.js';
 
 // The look of a fight (look.js) is not in the first page. Its files, all asked for at once: one after the other, as each names the next, would be three journeys to the server.
 const LOOK = ['impact', 'director', 'words', 'supers', 'comic', 'look'];
-// A fight without it: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O.; the words are there, and do not come in.
+// A fight without it: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow; the big words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 };
 const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
 
@@ -98,7 +98,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
-    look.over(ctx, scene, state, cast);
+    look.over(ctx, scene, state, cast, view);
     effects.drawHits(ctx, scene, state.tick);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state), look.slam); look.front(ctx, view, state);

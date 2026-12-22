@@ -55,45 +55,16 @@ function drawCentred(ctx, view, text, y, px, fill) {
   ctx.fillStyle = fill; ctx.fillText(text, x, yy);
 }
 
-// Cosmetic memory of the running combo: shown while it runs and for 45 ticks after, never in another round.
+// Cosmetic memory of a round: what the resurrection says, never in another round. (The counter of a combo is in comic.js.)
 export function createComboTracker() {
-  const rec = [null, null]; // per attacker: { n, last }
   let res = null; // the last resurrection stage text: { stage, tick }
   const cut = createCut();
   return {
     note(ev, tick) { if (ev.type === 'resurrection' && ev.stage > 0) res = { stage: ev.stage, tick }; },
     resText(state) { return res && state.tick - res.tick < 70 && state.tick >= res.tick ? T.resurrection[res.stage - 1] : null; },
     resAge(state) { return res ? state.tick - res.tick : 0; }, // ticks since that text came
-    update(state) {
-      if (cut(state)) { rec[0] = rec[1] = null; res = null; }
-      for (const d of state.fighters) {
-        const a = 1 - d.idx;
-        if (d.comboHits >= 2) rec[a] = { n: d.comboHits, last: state.tick };
-      }
-    },
-    get(idx, state) {
-      const r = rec[idx];
-      return r && state.tick - r.last <= 45 ? r.n : 0;
-    },
+    update(state) { if (cut(state)) res = null; },
   };
-}
-
-function comboWord(n) {
-  return n >= 7 ? T.combo7 : n >= 5 ? T.combo5 : n >= 3 ? T.combo3 : null;
-}
-
-function drawCombo(ctx, view, idx, n) {
-  const k = view.scale;
-  const x = view.offX + (idx === 0 ? 60 : 900) * k;
-  ctx.textAlign = idx === 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
-  const line = (text, y, px, fill) => {
-    ctx.font = `900 ${px * k}px ${FONT}`; ctx.lineWidth = Math.max(2, px * 0.14 * k);
-    ctx.strokeText(text, x, view.offY + y * k); ctx.fillStyle = fill; ctx.fillText(text, x, view.offY + y * k);
-  };
-  line(`${n} ${T.hits}`, 170, 48, '#ffffff');
-  const word = comboWord(n);
-  if (word) line(word, 214, 32, '#e8c547');
 }
 
 // A tap before the ring is there does nothing, but it was seen: the ring shakes its head.
@@ -207,9 +178,6 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
   }
   if (combo) {
     combo.update(state);
-    for (const f of state.fighters) { const n = combo.get(f.idx, state); if (n >= 2) drawCombo(ctx, view, f.idx, n); }
-  }
-  if (combo) {
     const rt = combo.resText(state);
     if (rt) drawCentred(ctx, view, rt, BANNER.y, BANNER.px * slam(state, combo.resAge(state)), '#fff3b0');
   }

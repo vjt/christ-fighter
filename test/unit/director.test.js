@@ -56,7 +56,7 @@ test('his move has its name on a band of his colour, which comes in from his sid
   const right = watch(false, ['babbo', 'gesu'], [900, 700]); assert.ok(from(right[0]) > from(right[3]));
   assert.equal(getChar('babbo').skin.color, '#c0392b'); assert.equal(seen[10].front.all('fillStyle')[0][0], 'rgb(134, 40, 30)', 'his colour, darker'); assert.equal(watch(false, ['babbo', 'babbo'])[10].front.all('fillStyle')[0][0], 'rgb(134, 40, 30)');
   const places = new Set(seen.slice(4, 40).map((x) => x.front.all('fillText')[0][1])); assert.equal(places.size, 1, 'a letter stays where it was written');
-  assert.equal(seen[10].front.said.length, 17); assert.equal(seen[10].front.all('fillText')[0][1], -5 * name.length, 'in the middle of the band');
+  assert.equal(seen[10].front.said.length, 16); assert.equal(seen[10].front.all('fillText')[0][1], -5 * name.length, 'in the middle of the band');
 });
 test('less motion: no cut, nothing turns or comes in; the dark and the name are there', () => {
   const seen = watch(true);

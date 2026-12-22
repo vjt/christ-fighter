@@ -136,7 +136,8 @@ test('a screen that stands still is drawn once, and again when something changes
 // numbers, another computer) moves it a little either way: look at the same fight before and after the drawing.
 // 611.6 on the narrow stage. More: 23 for the wider sky, which has more stars that twinkle, 4 for the spot of the throw, 21 for the effects of
 // another fight, with 24 hits in place of 19 (three calls for a drop of blood in the air, one for a stain).
-const CALLS = 661.6;
+// 658.2 since a quick blow and a blow of a combo have no number: 54 numbers written in this fight, sums of the combos among them, where there were 102.
+const CALLS = 658.2;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
   await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls

@@ -3,7 +3,16 @@ import { FONT } from '../data/font.js';
 
 const CREAM = '#fff3b0';
 const fonts = new Map(); // the size of the letters in pixels -> what the canvas is told: made once for each
-function fontOf(px) { let f = fonts.get(px); if (!f) { f = `900 ${px}px ${FONT}`; fonts.set(px, f); } return f; }
+export function fontOf(px) { let f = fonts.get(px); if (!f) { f = `900 ${px}px ${FONT}`; fonts.set(px, f); } return f; }
+// How wide a text is in a font: the canvas is asked once for each, and again when the letters of the game come in place of those of the device.
+const widths = new Map(); // a font -> a text -> pixels
+globalThis.document?.fonts?.addEventListener?.('loadingdone', () => widths.clear());
+export function widthOf(ctx, font, text) {
+  let of = widths.get(font); if (!of) widths.set(font, (of = new Map()));
+  let w = of.get(text);
+  if (w === undefined) { ctx.font = font; w = ctx.measureText(text).width; of.set(text, w); }
+  return w;
+}
 const bands = new Map(), DIM = 0.7; // a colour, '#rrggbb' -> the same, darker: the cream of the letters is read on every one of them, also on a white tunic
 function bandOf(color) {
   let b = bands.get(color);
@@ -22,9 +31,20 @@ export function drawTitle(ctx, view, text, color, t, side) {
   ctx.transform(1, 0, TITLE.slant, 1, view.offX + (480 + side * 960 * (1 - here)) * k, view.offY + TITLE.y * k); // from here on: slanted, and from the middle of the band
   ctx.fillStyle = bandOf(color); ctx.fillRect(-720 * k, (-TITLE.h / 2) * k, 1440 * k, TITLE.h * k);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.fillRect(-720 * k, (TITLE.h / 2 - 7) * k, 1440 * k, 7 * k);
-  ctx.font = fontOf(Math.round(TITLE.px * k)); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const x = -ctx.measureText(text).width / 2; // of the whole name: every letter stays where it was written
+  const font = fontOf(Math.round(TITLE.px * k)), x = -widthOf(ctx, font, text) / 2; // of the whole name: every letter stays where it was written
+  ctx.font = font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2, TITLE.px * 0.14 * k); ctx.strokeStyle = '#000'; ctx.strokeText(startsOf(text)[n], x, 0);
   ctx.fillStyle = CREAM; ctx.fillText(startsOf(text)[n], x, 0);
+  ctx.restore();
+}
+
+// A word with a black edge, its middle at a point of the screen: `big` times its size, leaning by `tilt` radians. `font`: from fontOf; `edge`: pixels of the black.
+export function drawWord(ctx, text, x, y, font, edge, fill, big = 1, tilt = 0, alpha = 1) {
+  const c = big * Math.cos(tilt), s = big * Math.sin(tilt);
+  ctx.save();
+  ctx.transform(c, s, -s, c, x, y); ctx.globalAlpha = alpha;
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = edge; ctx.strokeStyle = '#000'; ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
   ctx.restore();
 }

@@ -1,5 +1,6 @@
 import { FONT } from '../data/font.js';
 import { forceOf } from '../sim/moves.js';
+import { HEAVY } from '../audio/cues.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { rigOf } from '../data/rigs/index.js';
@@ -58,8 +59,11 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], force = forceOf(ev, state);
       const color = ev.blocked ? BLOCK_COLOR : getChar(att.charId).skin.fx;
       const dir = Math.sign(def.x - att.x) || att.facing;
-      list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color },
-        { kind: 'text', born, x: ev.x, y: ev.y, color: ev.blocked ? color : CREAM, text: ev.blocked ? T.blocked : `-${ev.damage}` }); // the number is cream: in the colour of who hits it is lost on a coat of that colour
+      list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color });
+      // A number only for a strong blow, a special or a super that is not one of a combo: a quick blow has none, and a combo gives its sum when it ends (comic.js).
+      // It is cream: in the colour of who hits it is lost on a coat of that colour.
+      if (ev.blocked) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color, text: T.blocked });
+      else if (ev.combo < 2 && (force >= HEAVY || getChar(att.charId).moves[ev.move].kind !== 'normal')) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color: CREAM, text: `-${ev.damage}` });
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
     } else if (ev.type === 'letGo') { // they push each other away

@@ -11,8 +11,10 @@ export function createLook({ calm }) {
   return {
     note(ev, state) { impact.note(ev, state); director.note(ev, state); supers.note(ev, state); comic.note(ev, state); }, // every event of the fight, in the frame it comes with
     shake: impact.shake, struck: impact.struck, flash: impact.flash,     // impact.js
-    shot: director.shot, behind: director.behind, front: director.front, // director.js
-    over(ctx, scene, state, cast) { supers.draw(ctx, scene, state, cast); director.over(ctx, scene, state); }, // supers.js, and the rays of a K.O.
+    shot: director.shot, behind: director.behind,                        // director.js
+    front(ctx, view, state) { director.front(ctx, view, state); comic.front(ctx, view, state); }, // the name of a super, and the counter of a combo
+    // what a super is made of, the rays of a K.O., the words of the blows. `view`: that of the screen
+    over(ctx, scene, state, cast, view) { supers.draw(ctx, scene, state, cast); director.over(ctx, scene, state); comic.over(ctx, scene, state, view); },
     slam: comic.slam,                                                    // comic.js
   };
 }
