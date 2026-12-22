@@ -62,7 +62,6 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const dir = Math.sign(def.x - att.x) || att.facing;
       list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color },
         { kind: 'text', born, x: ev.x, y: ev.y, color, text: ev.blocked ? T.blocked : `-${ev.damage}` });
-      if (ev.armored) list.push({ kind: 'armor', born, idx: def.idx, ticks: force });
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
       // grows with the square of the force: a jab is under a unit, a super shakes the stable
@@ -117,9 +116,6 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
     list = list.filter(alive);
     shakes = shakes.filter(alive); blood.tidy(state.tick);
   }
-
-  // Whether a fighter has just taken a hit without flinching: as long as the game stands still for it.
-  const armored = (idx, tick) => list.some((p) => p.kind === 'armor' && p.idx === idx && age(p, tick) < p.ticks);
 
   // Offset of the scene in view units: the strongest shake that is running.
   function shake(tick) {
@@ -240,7 +236,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
   }
 
   return {
-    add, watch, shake, armored, glint, bleed,
+    add, watch, shake, glint, bleed,
     drawFloor(ctx, view, tick) { blood.drawFloor(ctx, view, tick); draw(ctx, view, tick, ['dust']); },
     drawHits(ctx, view, tick) { draw(ctx, view, tick, ['venom', 'bray', 'spark', 'block', 'breaker']); blood.drawAir(ctx, view, tick); draw(ctx, view, tick, ['text']); },
     count: (kind) => (kind === 'blood' ? blood.count : list.filter((p) => p.kind === kind).length),

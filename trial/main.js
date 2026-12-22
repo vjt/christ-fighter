@@ -21,6 +21,7 @@ import { attachTouch } from '../src/input/touch.js';
 import { computeLayout } from '../src/input/touch-layout.js';
 import { createCamera } from '../src/render/camera.js';
 import { createEffects } from '../src/render/effects.js';
+import { createImpact } from '../src/render/impact.js';
 import { castOf } from '../src/render/figures/cast.js';
 import { createPainted } from '../src/render/figures/painted.js';
 import { createComboTracker, drawHud } from '../src/render/hud.js';
@@ -42,7 +43,7 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker(), painted = createPainted({ calm });
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), impact = createImpact({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
 let state, motion, poses;
 function begin() {
   camera.cut();
@@ -62,7 +63,7 @@ function tick(bits) {
   }
   effects.watch(state);
   step(state, [bits, mode.two ? cpuInput(state, 1) : 0]);
-  for (const e of state.events) { effects.add(e, state); combo.note(e, state.tick); }
+  for (const e of state.events) { effects.add(e, state); impact.note(e, state); combo.note(e, state.tick); }
   if (!mode.two) f.x = Math.max(ROOM[0], Math.min(ROOM[1], f.x));
   else if (mode.apart && whole()) state.fighters.forEach((x, i) => { x.x = STAGE.W / 2 + (i ? 1 : -1) * STAGE.APART / 2; });
   if (wide()) { camera.tick(state); middle = camera.x; }
@@ -130,7 +131,7 @@ function ground(part, view) {
   g.globalCompositeOperation = 'lighter'; g.fillStyle = light; g.fillRect(0, 0, part.w, H); g.globalCompositeOperation = 'source-over';
 }
 // The painted bodies, as the game draws them. `lamps`: as the stage says them, y down; without the stage it is the one under the finger.
-const troupe = () => castOf(state, cast().map((i) => state.fighters[i]), poses, { armored: (i) => effects.armored(i, state.tick) });
+const troupe = () => castOf(state, impact.struck(state, cast().map((i) => state.fighters[i])), poses, { flash: impact.flash });
 const finger = () => [{ x: middle + lamp.x, y: STAGE.FLOOR_Y - lamp.y }];
 const shades = (view, lamps = finger()) => painted.floor(base, view, troupe(), lamps);
 function drawn(view, lamps = finger()) { shades(view, lamps); painted.draw(base, view, troupe(), lamps, state); }

@@ -71,18 +71,6 @@ test('a new match starts clean', () => {
   const n = near(); fx.watch(n);
   assert.equal(fx.count('spark'), 0); assert.deepEqual(fx.shake(n.tick), { dx: 0, dy: 0 });
 });
-test('who takes a hit without flinching glows as long as the game stands still for it', () => {
-  const fx = createEffects(), s = place(newFight({ chars: ['giuseppe', 'babbo'] }), 400, 480), glow = [];
-  fx.watch(s);
-  for (const [a, b] of [[IN.HEAVY, 0], [0, 0], [0, IN.LIGHT], ...Array(30).fill([0, 0])]) {
-    step(s, [a, b]); fx.watch(s);
-    for (const e of s.events) { fx.add(e, s); if (e.type === 'hit' && e.armored) glow.push(e.defender); }
-    if (glow.length) glow.push(fx.armored(0, s.tick));
-    assert.equal(fx.armored(1, s.tick), false);
-  }
-  assert.equal(glow[0], 0, 'the armored hit'); assert.equal(glow[1], true);
-  assert.equal(glow.filter((v) => v === true).length, getChar('babbo').moves.L1.hitstop);
-});
 
 // What `inputs` of fighter 0 leave in blood: how many drops, the most there were at once.
 function bleeds(chars, inputs, { other = 0, gap = 80, before = () => {} } = {}) {

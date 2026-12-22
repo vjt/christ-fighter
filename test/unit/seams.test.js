@@ -16,12 +16,12 @@ test('at half the rate the same ticks come half as often', () => {
 });
 test('a fight goes at the speed of the screen', () => { assert.equal(paceOf(newFight({ chars: ['babbo', 'gesu'] })), 1); });
 
-test('the flash of a body is asked, if there is someone to ask; else it is that of a fresh hit', () => {
+test('the flash of a body is asked, and there is no other rule beside it', () => {
   const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), motion = createMotion(), poses = s.fighters.map((f) => motion.pose(s, f, getChar(f.charId)));
   Object.assign(s.fighters[1], { action: 'hitstun', actionTick: 0 });
-  assert.deepEqual(castOf(s, s.fighters, poses).map((one) => one.flash), [null, getChar('babbo').skin.fx]);
-  const asked = [], says = castOf(s, s.fighters, poses, { armored: () => true, flash: (f, i) => { asked.push([f, i]); return i ? null : '#ffffff'; } });
-  assert.deepEqual(says.map((one) => one.flash), ['#ffffff', null], 'and no other rule beside it');
+  assert.deepEqual(castOf(s, s.fighters, poses).map((one) => one.flash), [null, null]);
+  const asked = [], says = castOf(s, s.fighters, poses, { flash: (f, i) => { asked.push([f, i]); return i ? null : '#ffffff'; } });
+  assert.deepEqual(says.map((one) => one.flash), ['#ffffff', null]);
   assert.deepEqual(asked, [[s.fighters[0], 0], [s.fighters[1], 1]]);
 });
 
