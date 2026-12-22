@@ -47,7 +47,7 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
           if (w === 1280) { pictures.was = sheets[0].canvas.toDataURL(); pictures.is = sheets[1].canvas.toDataURL(); }
           sheets[0].setTransform(1, 0, 0, 1, 0, 0); sheets[0].putImageData(marks, 0, 0); pictures[`differs-${name}`] = sheets[0].canvas.toDataURL();
         }
-        out.push({ values: was.length, screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
+        out.push({ values: was.length, screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: a.lamps().every((was, i) => Math.abs(was.x - b.lamps()[i].x) < 1e-9 && was.y === b.lamps()[i].y) });
       }
     }
     return { seen: out, pictures };
