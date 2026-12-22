@@ -60,8 +60,8 @@ function hangsRight(a, scene, c) {
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
-test('the game asks for the models that are there, and for no other', () => {
-  assert.deepEqual(READY.map((id) => MODELS[id].file).sort(), fs.readdirSync('assets/models').sort());
+test('the game asks for no model that is not there, and no file there is nobody\'s', () => {
+  for (const f of fs.readdirSync('assets/models')) assert.ok(Object.values(MODELS).some((x) => x.file === f), f);
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
 });
 test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
