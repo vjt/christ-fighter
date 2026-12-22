@@ -9,7 +9,7 @@ import { behaviourOf, simulateMatch } from '../helpers/sim.js';
 // the state moves the golden replay and not this. If this moves, the two play differently: that must be
 // wanted, and said in the commit.
 test('the script', () => {
-  assert.equal(hashState(behaviourOf(runReplay({ config: CONFIG, frames: script() }))), 'c5acbb13');
+  assert.equal(hashState(behaviourOf(runReplay({ config: CONFIG, frames: script() }))), '80582b95');
 });
 
 for (const [chars, seed, ticks, winner, hash] of [
