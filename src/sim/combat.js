@@ -111,6 +111,7 @@ function absorb(state, att, def, data, x, y, moveId) {
 // blockstun, hitstop, push.
 export function applyHit(state, att, def, data, blocked, x, y, moveId) {
   if (!blocked && armorHolds(def, data)) return absorb(state, att, def, data, x, y, moveId);
+  if (!blocked && def.action === 'attack' && def.armorUsed > 0) state.events.push({ type: 'armorBreak', idx: def.idx });
   const dir = Math.sign(def.x - att.x) || att.facing;
   let damage;
   def.moveId = null;
@@ -162,10 +163,10 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 }
 
 // Taken: for a while nothing happens to either (updateHold in fighter.js).
-function take(att, def) {
+function take(state, att, def) {
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 });
   Object.assign(def, { action: 'held', actionTick: 0, vx: 0, moveId: null, moveConnect: null, stun: 0, crouching: false });
-  def.buf.light = 0; def.buf.lowLight = 0;
+  def.buf.light = 0; def.buf.lowLight = 0; state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.
 function throwHim(state, def) {
@@ -178,7 +179,7 @@ export function resolveCombat(state) {
   const taken = takenOf(state); if (taken && taken.actionTick >= RULES.HOLD_TICKS) throwHim(state, taken);
   const all = collectHits(state), throws = all.filter((h) => h.data.kind === 'throw');
   if (throws.length === 2) letGo(state); // each has taken the other
-  else if (throws.length && !all.some((h) => h.def === throws[0].att)) take(throws[0].att, throws[0].def); // a blow that lands on this very tick is quicker than his hands
+  else if (throws.length && !all.some((h) => h.def === throws[0].att)) take(state, throws[0].att, throws[0].def); // a blow that lands on this very tick is quicker than his hands
   for (const h of all) {
     if (h.data.kind === 'throw' || h.def.action === 'held') continue;
     // whoever a blow of this very tick has thrown is out of reach of the others

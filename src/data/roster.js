@@ -14,7 +14,7 @@ function deepFreeze(o) {
   return o;
 }
 
-const withThrow = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w) } });
+const withThrow = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c.hold) } });
 
 // Every fighter; ROSTER_ORDER is who the player can meet.
 export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna }).map(([id, c]) => [id, withThrow(c)])));

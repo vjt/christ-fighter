@@ -52,7 +52,7 @@ test('armor does not help', () => {
   assert.deepEqual([g.action, g.armorUsed], ['knockdown', 0]);
 });
 test('thrown by the last blow of any move that launches, there is time to get up before the finisher', () => {
-  const presses = { scornata: GRAB, spire: GRAB, aratura: IN.SUPER, doppio: IN.SPECIAL | IN.SW_LEFT };
+  const presses = { scornata: GRAB, spire: GRAB, aratura: IN.SUPER, doppio: IN.SPECIAL | IN.SW_LEFT, throw: IN.LIGHT | IN.LOW_LIGHT };
   const thrown = [...new Set([...ROSTER_ORDER, 'bue'])].flatMap((id) => Object.entries(getChar(id).moves).filter(([, m]) => m.launch).map(([move, m]) => [id, move, m.launch]));
   for (const [id, move, launch] of thrown) {
     const s = facing([id, 'babbo'], 300, 380), [f, o] = s.fighters;

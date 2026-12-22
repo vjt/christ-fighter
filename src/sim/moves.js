@@ -70,6 +70,7 @@ export function startMove(state, f, moveId, stance = 'stand') {
   f.armorUsed = 0;
   f.crouching = stance === 'crouch';
   if (stance === 'air') f.airAttackUsed = true; // one air attack per jump
+  state.events.push({ type: 'swing', idx: f.idx, move: moveId });
 }
 
 // The special the pending press selects: back selects the up special for who has none of his own there, a

@@ -2,9 +2,10 @@ import { IN } from '../sim/constants.js';
 
 // Standard mapping. The four face buttons are the four attack buttons laid out like the touch square:
 // top Y (3) high heavy, left X (2) high light, right B (1) low light, bottom A (0) low heavy.
-// L1/L2 (4, 6) are the neutral special, R1/R2 (5, 7) the super, Start (9) pauses.
+// L1 (4) is the neutral special, L2 (6) the two quick ones at once, the throw: they are across from each other, too far for one thumb.
+// R1/R2 (5, 7) are the super, Start (9) pauses.
 const PULSES = [[2, IN.LIGHT], [3, IN.HEAVY], [1, IN.LOW_LIGHT], [0, IN.LOW_HEAVY],
-  [4, IN.SPECIAL], [6, IN.SPECIAL], [5, IN.SUPER], [7, IN.SUPER]];
+  [4, IN.SPECIAL], [6, IN.LIGHT | IN.LOW_LIGHT], [5, IN.SUPER], [7, IN.SUPER]];
 const PAUSE_BUTTON = 9;
 
 const down = (b) => !!b && (b.pressed === true || b.value > 0.5);

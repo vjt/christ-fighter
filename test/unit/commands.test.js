@@ -15,11 +15,11 @@ const how = (e) => page(e).all().filter((x) => x.tagName === 'DD').map((x) => x.
 test('the keys that COMANDI names do what it says', () => {
   const row = (what) => T.keys.find(([w]) => w === what)[1];
   const says = [['Muoversi', { A: IN.LEFT, D: IN.RIGHT }], ['Salto', { W: IN.UP }], ['Accucciarsi', { S: IN.DOWN }], ['Pugni', { J: IN.LIGHT, K: IN.HEAVY, Z: IN.LIGHT, X: IN.HEAVY }],
-    ['Calci', { N: IN.LOW_LIGHT, M: IN.LOW_HEAVY, C: IN.LOW_LIGHT, V: IN.LOW_HEAVY }], ['Speciale', { L: IN.SPECIAL }], ['Combo', { J: IN.LIGHT, K: IN.HEAVY, L: IN.SPECIAL }], ['Super', { B: IN.SUPER }], ['Fatality', { J: IN.LIGHT }]];
+    ['Calci', { N: IN.LOW_LIGHT, M: IN.LOW_HEAVY, C: IN.LOW_LIGHT, V: IN.LOW_HEAVY }], ['Presa', { J: IN.LIGHT, N: IN.LOW_LIGHT }], ['Speciale', { L: IN.SPECIAL }], ['Combo', { J: IN.LIGHT, K: IN.HEAVY, L: IN.SPECIAL }], ['Super', { B: IN.SUPER }], ['Fatality', { J: IN.LIGHT }]];
   for (const [what, keys] of says) for (const [k, bit] of Object.entries(keys)) { assert.match(row(what), new RegExp(`\\b${k}\\b`), what); assert.equal(KEYMAP[`Key${k}`], bit, `${what}: ${k}`); }
   assert.match(row('Super'), /SPAZIO/); assert.equal(KEYMAP.Space, IN.SUPER);
   const pad = (i) => padToInput({ axes: [0, 0], buttons: Array.from({ length: 17 }, (_, j) => ({ pressed: j === i, value: 0 })) }).pulses;
-  assert.deepEqual([0, 1, 2, 3].map(pad).sort(), [IN.LIGHT, IN.HEAVY, IN.LOW_LIGHT, IN.LOW_HEAVY].sort(), 'four buttons'); assert.equal(pad(4), IN.SPECIAL); assert.equal(pad(5), IN.SUPER);
+  assert.deepEqual([0, 1, 2, 3].map(pad).sort(), [IN.LIGHT, IN.HEAVY, IN.LOW_LIGHT, IN.LOW_HEAVY].sort(), 'four buttons'); assert.equal(pad(4), IN.SPECIAL); assert.equal(pad(5), IN.SUPER); assert.equal(pad(6), IN.LIGHT | IN.LOW_LIGHT, 'LT');
 });
 
 test('the combo that COMANDI teaches is three blows for everybody, on everybody, with the keys and with the fingers', () => {

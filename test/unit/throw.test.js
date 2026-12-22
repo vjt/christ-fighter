@@ -14,7 +14,7 @@ const close = (chars, gap = 10, at = 400) => place(newFight({ chars }), at, at +
 function play(s, ticks, one, other = () => 0) {
   const seen = { hits: [], letGo: 0, moves: [], held: 0 }; let last = null;
   for (let i = 0; i < ticks; i++) {
-    step(s, [one(i, s) | 0, other(i, s) | 0]); const [f, o] = s.fighters, now = f.action === 'attack' ? f.moveId : null;
+    step(s, [one(i, s) | 0, other(i, s) | 0]); const [f, o] = s.fighters, now = f.action === 'attack' || f.action === 'held' ? f.moveId : null; // while he holds the other he is still in the throw
     if (now && now !== last) seen.moves.push(now); last = now; if (o.action === 'held') seen.held += 1;
     for (const e of s.events) { if (e.type === 'hit') seen.hits.push(e); if (e.type === 'letGo') seen.letGo += 1; }
   }
@@ -49,7 +49,9 @@ test('out of a guard: pressed while he cannot move, it comes on the first free t
 });
 test('it takes who guards, standing or crouched, and who is behind an armor; not who is in the air, who reels, who gets up', () => {
   const back = IN.RIGHT, on = (set, held = 0) => { const s = close(['babbo', 'giuseppe']); set(s.fighters[1], s); return thrown(play(s, 40, at(0, BOTH), () => held)); };
-  assert.equal(on(() => {}, back), 1); assert.equal(on(() => {}, back | IN.DOWN), 1);
+  const atWall = (s) => place(s, STAGE.WALL_R - (wide('babbo') + wide('giuseppe')) / 2 - 10, STAGE.WALL_R);
+  assert.equal(on((o, s) => atWall(s), back), 1); assert.equal(on(() => {}, back | IN.DOWN), 1); assert.equal(on((o) => Object.assign(o, { action: 'blockstun', stun: 4 }), back), 1, 'he has just guarded');
+  assert.equal(on(() => {}, back), 0, 'standing with room behind him he walks out of reach: he pays with the ground');
   const s = close(['babbo', 'giuseppe']); Object.assign(s.fighters[1], { action: 'attack', moveId: 'martello', actionTick: 0 }); assert.ok(getChar('giuseppe').moves.martello.armor);
   assert.ok(play(s, 8, at(0, BOTH)).held > 0, 'armor');
   assert.equal(on((o) => Object.assign(o, { action: 'jump', y: 120, vy: 4 })), 0); assert.equal(on((o) => Object.assign(o, { action: 'hitstun', stun: 20 })), 0);

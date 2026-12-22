@@ -44,6 +44,9 @@ export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick 
   disc(ctx, b.lowLight, T.btnKick, T.btnFast, D, !!pressed.lowLight);
   disc(ctx, b.lowHeavy, T.btnKick, T.btnStrong, D, !!pressed.lowHeavy);
 
+  const t = b.both, on = pressed.light && pressed.lowLight; // the spot of the throw: a link between the two
+  ctx.beginPath(); ctx.arc(t.cx, t.cy, t.r, 0, Math.PI * 2); ctx.fillStyle = on ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.28)'; ctx.fill();
+
   const p = b.super;
   const lit = superReady || pressed.super;
   if (!lit) { ctx.restore(); return; } // the SUPER pill only shows up when the FEDE bar is full

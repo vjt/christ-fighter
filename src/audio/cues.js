@@ -17,6 +17,8 @@ const CUES = {
   fatality: one('fatality'),
   breaker: one('breaker'),
   roundEnd: () => [], // `ko` says it, or the clock
+  // No sound of their own yet: a move starts (`idx`, `move`), something leaves his hands, somebody lands or is thrown on the floor, the armor gives way, one is taken, he gets free
+  swing: () => [], launch: () => [], land: () => [], armorBreak: () => [], held: () => [], letGo: () => [],
 };
 // Every sound that may be asked for.
 export const IDS = ['hit_light', 'hit_heavy', 'guard_light', 'guard_heavy', 'armor_hit', 'superflash', 'ko', 'round_start', 'match_end', 'resurrection_day', 'resurrection', 'finish_good', 'finish_missed', 'fatality', 'breaker'];

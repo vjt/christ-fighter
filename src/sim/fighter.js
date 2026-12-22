@@ -185,7 +185,7 @@ export function physics(state, from = places(state)) {
     if (f.y > 0 || f.vy !== 0) {
       f.x += f.vx; f.y += f.vy; f.vy -= getChar(f.charId).stats.gravity;
       if (f.y <= 0) {
-        f.y = 0; f.vy = 0;
+        f.y = 0; f.vy = 0; state.events.push({ type: 'land', idx: f.idx, thrown: f.action === 'knockdown' });
         if (f.action === 'knockdown') {
           f.vx = 0; f.action = 'down'; f.actionTick = 0;
         } else if (m && m.rise) {

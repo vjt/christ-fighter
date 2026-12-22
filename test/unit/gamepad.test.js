@@ -27,7 +27,7 @@ test('the four face buttons are the four attacks', () => {
   assert.equal(padToInput(pad({ 1: 1 })).pulses, IN.LOW_LIGHT);
   assert.equal(padToInput(pad({ 0: 1 })).pulses, IN.LOW_HEAVY);
   assert.equal(padToInput(pad({ 4: 1 })).pulses, IN.SPECIAL);
-  assert.equal(padToInput(pad({ 6: 1 })).pulses, IN.SPECIAL);
+  assert.equal(padToInput(pad({ 6: 1 })).pulses, IN.LIGHT | IN.LOW_LIGHT, 'LT: the throw');
   assert.equal(padToInput(pad({ 5: 1 })).pulses, IN.SUPER);
   assert.equal(padToInput(pad({ 7: 1 })).pulses, IN.SUPER);
 });

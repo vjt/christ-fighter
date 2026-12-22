@@ -67,6 +67,8 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
       // grows with the square of the force: a jab is under a unit, a super shakes the stable
       if (!ev.blocked) shakes.push({ born, amp: (force * force) / 28, ticks: 8 + force });
+    } else if (ev.type === 'letGo') { // they push each other away
+      const [a, b] = state.fighters; list.push({ kind: 'block', born, x: (a.x + b.x) / 2, y: 130, dir: a.facing, force: 7, color: BLOCK_COLOR });
     } else if (ev.type === 'ko' && struck[ev.loser]) {
       blood.spray(born, struck[ev.loser], KO);
     } else if (ev.type === 'fatality' && ev.id === 'pacco_regalo') { // the parcel is pulled tight, and a little comes out at both sides

@@ -25,6 +25,7 @@ export function computeLayout({ w, h, insets = NO }) {
   // a 2x2 square: high row on top, low row below; light on the left, heavy on the right
   const light = disc(1.92, 1.84), heavy = disc(0.78, 1.84);
   const lowLight = disc(1.92, 0.70), lowHeavy = disc(0.78, 0.70);
+  const both = { cx: r((light.cx + lowLight.cx) / 2), cy: r((light.cy + lowLight.cy) / 2), r: r(0.22 * D) }; // halfway between the two quick ones: both of them, the throw
   const pillH = r(Math.max(44, 0.6 * D));
   const superPill = {
     x: r(right - 1.35 * D - 0.65 * D), y: r(bottom - 1.84 * D - 0.5 * D - 10 - pillH), // 10 px above the high row
@@ -38,7 +39,7 @@ export function computeLayout({ w, h, insets = NO }) {
   const zx1 = Math.min(swipeX, r(sc.cx + R + pad));
   return {
     w, h, insets, D, R, left, right, top, bottom, hud,
-    buttons: { light, heavy, lowLight, lowHeavy, super: superPill },
+    buttons: { light, heavy, lowLight, lowHeavy, both, super: superPill },
     stick: {
       zone: { x: 0, y: zy0, w: zx1, h: h - zy0 },
       radius: R,
@@ -56,6 +57,7 @@ const inDisc = (b, x, y, pad) => (x - b.cx) ** 2 + (y - b.cy) ** 2 <= (b.r + pad
 
 export function hitTest(layout, x, y) {
   const b = layout.buttons;
+  if (inDisc(b.both, x, y, 0)) return 'both'; // it lies on the edges of the two, so it is asked first
   for (const k of ['light', 'heavy', 'lowLight', 'lowHeavy']) if (inDisc(b[k], x, y, 4)) return k;
   if (inRect(b.super, x, y)) return 'super';
   if (inRect(layout.pause, x, y)) return 'pause';

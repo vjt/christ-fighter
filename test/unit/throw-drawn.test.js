@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { rigOf } from '../../src/data/rigs/index.js';
+import { bonesOf } from '../../src/render/body.js';
+import { createHands } from '../../src/render/grab.js';
+import { createMotion } from '../../src/render/motion.js';
+import { IN, RULES, STAGE } from '../../src/sim/constants.js';
+import { step } from '../../src/sim/step.js';
+import { newFight, place } from '../helpers/sim.js';
+
+// How the throw looks. The simulation keeps the two where they were; the drawing puts one in the hands of the other.
+const BOTH = IN.LIGHT | IN.LOW_LIGHT, wide = (id) => getChar(id).stats.w;
+// Every tick of a throw as it is drawn. `side`: 1, he who throws is on the left. `free`: the tick of the hold he gets free on.
+function film(a, b, { gap = 30, side = 1, free = 0, at = 480 } = {}) {
+  const s = place(newFight({ chars: side > 0 ? [a, b] : [b, a] }), at, at + (wide(a) + wide(b)) / 2 + gap), one = side > 0 ? 0 : 1, hands = createHands(), motion = createMotion(), out = [];
+  for (let i = 0; i < 70; i++) {
+    const o = s.fighters[1 - one], bits = [0, 0]; if (i === 1) bits[one] = BOTH; if (free && o.action === 'held' && o.actionTick === free - 1) bits[1 - one] = BOTH;
+    step(s, bits); const was = JSON.stringify(s), seen = hands(s, s.fighters), poses = seen.map((f) => motion.pose(s, f, getChar(f.charId))); assert.equal(JSON.stringify(s), was, 'the drawing only reads');
+    out.push({ real: s.fighters.map((f) => ({ ...f })), seen, bones: poses.map((p, k) => Object.fromEntries(bonesOf(getChar(seen[k].charId), p, getChar(seen[k].charId).stats.h / 200).map((x) => [x.id, x]))), hold: s.fighters[one].action === 'held', one, letGo: s.events.some((e) => e.type === 'letGo') });
+  }
+  return out;
+}
+for (const a of ROSTER_ORDER) test(`${a} takes and throws each of the others, on either side: he is in the hands, he never jumps from one place to another`, () => {
+  const { move, rig } = { move: getChar(a).moves.throw, rig: rigOf(getChar(a)) }; assert.ok(rig.poses[move.pose] && rig.poses[move.then]);
+  for (const b of ROSTER_ORDER) for (const side of [1, -1]) for (const free of [0, 1, 4, 10]) {
+    const shots = film(a, b, { side, free }), name = `${a} on ${b}, side ${side}, free ${free}`, held = shots.filter((x) => x.hold); let last = null;
+    assert.equal(held.length, free || RULES.HOLD_TICKS, name); assert.equal(shots.some((x) => x.letGo), free > 0, name);
+    for (const { seen, bones, one } of shots) {
+      const o = seen[1 - one]; for (const x of bones.flatMap(Object.values)) assert.ok([x.x1, x.y1, x.x2, x.y2].every(Number.isFinite), name);
+      if (last) assert.ok(Math.hypot(o.x - last.x, o.y - last.y) < 25, `${name}: ${Math.hypot(o.x - last.x, o.y - last.y)} in one tick`); last = o;
+    }
+    if (free) { const { real, seen } = shots.at(-1); assert.deepEqual(seen.map((f) => [f.x, f.y]), real.map((f) => [f.x, f.y]), name); continue; }
+    const { seen, bones, one } = held.at(-1), f = seen[one], o = seen[1 - one], apart = (o.x - f.x) * f.facing, near = (wide(a) + wide(b)) / 2;
+    assert.equal(f.action, 'attack'); assert.ok(o.held && apart >= near - 1e-6, `${name}: ${apart}`);
+    if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she has him by the ankles
+    const tips = move.by ? [bones[one][move.by].x2] : ['armF_l', 'armB_l'].map((id) => bones[one][id].x2), hand = Math.max(...tips);
+    assert.ok(o.y > 5, name); assert.ok(hand > apart - wide(b) / 2 - 12 && hand <= apart + 20, `${name}: hands at ${hand}, he is at ${apart}, ${wide(b)} wide`);
+  }
+});
+test('at the walls he is not held behind them', () => {
+  for (const [side, at] of [[1, STAGE.WALL_R - 100], [-1, STAGE.WALL_L]]) for (const { seen } of film('gesu', 'babbo', { side, at, gap: 0 })) for (const f of seen) assert.ok(f.x >= STAGE.WALL_L && f.x <= STAGE.WALL_R, `${f.x}`);
+});
+test('what happens is told, for the sounds: who starts which move, what leaves his hands, who lands, whose armor breaks, who is taken and let go', () => {
+  const told = (chars, inputs, n = 90, set = () => {}) => { const s = place(newFight({ chars }), 400, 400 + (wide(chars[0]) + wide(chars[1])) / 2 + 10), all = []; set(s); for (let i = 0; i < n; i++) { step(s, inputs(i, s)); all.push(...s.events); } return all.filter((e) => e.type !== 'hit'); };
+  const first = (bits, more = 0) => (i) => [i === 0 ? bits : 0, more];
+  assert.deepEqual(told(['babbo', 'gesu'], first(IN.LIGHT), 20), [{ type: 'swing', idx: 0, move: 'L1' }]);
+  assert.deepEqual(told(['babbo', 'gesu'], first(BOTH)).map((e) => [e.type, e.idx, e.move ?? e.thrown]), [['swing', 0, 'throw'], ['held', 1, undefined], ['land', 1, true]]);
+  assert.deepEqual(told(['babbo', 'gesu'], (i, s) => [i === 0 ? BOTH : 0, s.fighters[1].action === 'held' ? BOTH : 0]).map((e) => e.type), ['swing', 'held', 'letGo']);
+  assert.deepEqual(told(['babbo', 'gesu'], first(IN.UP)).map((e) => [e.type, e.idx, e.thrown]), [['land', 0, false]]);
+  const cast = getChar('babbo').commands.special.n; assert.ok(getChar('babbo').moves[cast].projectile);
+  assert.deepEqual(told(['babbo', 'gesu'], first(IN.SPECIAL), 30).slice(0, 2), [{ type: 'swing', idx: 0, move: cast }, { type: 'launch', idx: 0, move: cast }]);
+  const heavy = getChar('giuseppe').moves.martello; assert.equal(heavy.armor, 1);
+  const broken = told(['babbo', 'giuseppe'], (i) => [i === 0 ? IN.LIGHT : 0, 0], 12, (s) => Object.assign(s.fighters[1], { action: 'attack', moveId: 'martello', actionTick: 0, armorUsed: 1 })); assert.deepEqual(broken.map((e) => [e.type, e.idx]), [['swing', 0], ['armorBreak', 1]]);
+});

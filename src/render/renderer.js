@@ -6,7 +6,7 @@ import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
 import { createEffects } from './effects.js';
-import { inHands } from './grab.js';
+import { createHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
 import { createStage, WIDE_STABLE } from './stage.js';
@@ -26,7 +26,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const effects = createEffects({ calm: () => lessMotion.matches });
   // On the wide stage the camera moves away as the two do; on the one of today it only slides, and that is the stage's own.
   const calm = () => lessMotion.matches, camera = STAGE.W > FRAME.W ? createCamera({ calm }) : null, stage = createStage({ calm, ...(camera && { plan: WIDE_STABLE, camera }) });
-  const motion = createMotion();
+  const motion = createMotion(), hands = createHands();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
@@ -81,7 +81,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     stage.draw(back, scene, state);
     const winner = ['matchEnd', 'finish', 'fatality', 'finishFail'].includes(state.phase)
       ? (state.finish ? state.finish.winner : (state.result ? state.result.winner : null)) : null;
-    const actors = inHands(state, placed); // who is drawn: the fighters, but for one who is held and for a scene of their own
+    const actors = hands(state, placed); // who is drawn: the fighters, but for one who is held and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
     const cast = castOf(state, actors, poses, { armored: (i) => effects.armored(i, state.tick), wins }), lamps = stage.lamps();
     figures.floor(back, scene, cast, lamps);
