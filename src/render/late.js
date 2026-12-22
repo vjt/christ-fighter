@@ -8,8 +8,8 @@ export const LATE = {
   impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
   look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
-  'finisher-kit': ['supers', 'words'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
-  finishers: ['fuga-egitto', 'pacco-regalo'],
+  'finisher-kit': ['supers', 'words'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'], seminatore: ['finisher-kit', 'supers'],
+  finishers: ['fuga-egitto', 'pacco-regalo', 'seminatore'],
 };
 
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again

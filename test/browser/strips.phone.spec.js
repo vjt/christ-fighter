@@ -17,7 +17,7 @@ const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the 
 // or only so many of its beats: the next is left to pass;
 // `who`: the two, when they are not those of PAIRS: painted only, there is no body in 3D for them yet.
 const SUPER = [[1, 31, 6], [34, 112, 2]]; // the name, then what the super is made of
-const FINISHER = { at: [420, 510], weak: true, last: true, keys: [[0, 'KeyK']], strips: [WIDE] }, WHOLE = [[100, 640, 10]], MISSED = [[100, 500, 10]]; // from the last blow to the end of the match, a picture every ten ticks
+const FINISHER = { at: [420, 510], weak: true, last: true, keys: [[0, 'KeyK']], strips: [WIDE] }, WHOLE = [[100, 660, 10]], MISSED = [[100, 500, 10]]; // from the last blow to the end of the match and to what is still alive after it, a picture every ten ticks
 const SCENES = {
   light: { at: [420, 510], keys: [[0, 'KeyJ']], plan: [[3, 20, 1]], strips: [WIDE, CLOSE] },
   strong: { at: [420, 510], keys: [[0, 'KeyK']], plan: [[7, 36, 1]], strips: [WIDE, CLOSE] },
@@ -32,6 +32,7 @@ const SCENES = {
   win: { at: [420, 510], weak: true, last: true, taps: true, keys: [[0, 'KeyK']], plan: [[100, 370, 10], [376, 520, 6], [530, 640, 10]], strips: [WIDE] },
   finisher: { ...FINISHER, taps: true, plan: WHOLE }, 'finisher-miss': { ...FINISHER, taps: 2, plan: MISSED },
   'finisher-asinello': { ...FINISHER, who: ['asinello', 'babbo'], taps: true, plan: WHOLE }, 'finisher-asinello-miss': { ...FINISHER, who: ['asinello', 'babbo'], taps: 2, plan: MISSED },
+  'finisher-bue': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE }, 'finisher-bue-miss': { ...FINISHER, who: ['bue', 'babbo'], taps: 2, plan: MISSED },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 

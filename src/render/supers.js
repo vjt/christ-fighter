@@ -11,7 +11,7 @@ import { VENOM } from './props.js';
 
 const PX = 2; // pixels a unit in what is painted here, if it is drawn as big as it is painted: more than a phone shows of one
 // Always the same number for the same i, 0..1.
-const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+export const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const part = (v) => Math.max(0, Math.min(1, v));
 
 // A sheet of pictures, `cols` by `rows`, each w by h units. `paint(g, col, row)` draws one, in units from the lower left corner of its own, y up.
@@ -40,7 +40,7 @@ function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
 const PAINTED = { deer: [204, 184, 1.5], coil: [88, 100, 2], apple: [74, 80, 2], clods: [24, 24, 4] };
 const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NONE = [];
 const asked = {};
-const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
+export const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
 const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };
 function line(g, width, ...at) { g.lineWidth = width; g.beginPath(); g.moveTo(at[0], at[1]); for (let i = 2; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.stroke(); }

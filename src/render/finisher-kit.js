@@ -1,5 +1,8 @@
+import { rigOf } from '../data/rigs/index.js';
 import { STAGE } from '../sim/constants.js';
 import { loadPicture } from './picture.js';
+import { poseFor } from './poses.js';
+import { solve } from './rig.js';
 import { dustOf } from './supers.js';
 import { fontOf, widthOf } from './words.js';
 
@@ -19,6 +22,13 @@ export function stir(e, lasts) {
 }
 // The two that are drawn, as a scene wants them: its own copies, the same two objects at every frame. `i`: his place among them.
 export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; mine.front = false; mine.turn = 0; return mine; }
+
+// How high over his feet the neck of somebody is, as he stands when he is finished. Each has his own: they are not equally tall, and one has a tail.
+const necks = new Map();
+export function neckOf(char) {
+  if (!necks.has(char.id)) necks.set(char.id, solve(rigOf(char), poseFor({ action: 'finished', y: 0, vy: 0, crouching: false }, char, 0), char.stats.h / 200).find((bone) => bone.id === 'head').y1);
+  return necks.get(char.id);
+}
 
 // One bone of who is drawn, by its name (figures/cast.js: `bones`): from the middle of his feet, x the way he looks.
 export function boneOf(bones, id) { for (let i = 0; i < bones.length; i++) if (bones[i].id === id) return bones[i]; return null; }
