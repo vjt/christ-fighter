@@ -15,10 +15,10 @@ function drift(ctx, t) {
 }
 
 // What he makes to order, on a board over the bench.
-const SIGN = [553, 240];
+const SIGN = [562, 242];
 function sign(g, b, rnd) {
   const [x, y] = SIGN;
-  hung(g, x, y - 12, 24, 20); board(g, rnd, x, y, lines(T.workshopSign, 9), { tone: [150, 124, 88] });
+  hung(g, x, y - 17, 28, 20); board(g, rnd, x, y, lines(T.workshopSign, 9), { tone: [150, 124, 88] });
 }
 
 export default {
@@ -28,7 +28,7 @@ export default {
     { id: 'yard', far: 0.55, clear: true, picture: 'yard', box: [529, 197, 1071, 378], through: GATE, sealed: true },
     { id: 'floor', far: null, clear: false, picture: 'floor', box: [-1545, 396, 3029, 706] },
     { id: 'wall', far: BACK, clear: true, picture: 'wall', box: [-360, -280, 1928, 420], alive: drift },
-    { id: 'sign', far: BACK, clear: true, seed: 5, box: [SIGN[0] - 50, SIGN[1] - 36, SIGN[0] + 50, SIGN[1] + 24], paint: sign },
+    { id: 'sign', far: BACK, clear: true, seed: 5, box: [SIGN[0] - 58, SIGN[1] - 42, SIGN[0] + 58, SIGN[1] + 28], paint: sign },
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[276, 452, 540, 548], [-276, 476, -36, 548], [1164, 476, 1260, 548], [1668, 476, 1812, 548]] },
   ],
   lamps: LAMPS.map((x) => ({ hook: [x, 28], cord: 162 })),

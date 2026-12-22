@@ -19,7 +19,7 @@ function flames(ctx, t, glow) {
 }
 
 // A board on its stake at the edge of the water, behind the step.
-const SIGN = [832, 340];
+const SIGN = [832, 336];
 function sign(g, b, rnd) {
   const [x, y] = SIGN;
   wood(g, rnd, x - 2.5, y, 5, FAR - y, [78, 74, 72], 'y'); board(g, rnd, x, y, lines(T.grottoSign, 9), { tone: [124, 118, 112], turn: 0.04 });
@@ -31,7 +31,7 @@ export default {
     { id: 'deep', far: 0.85, clear: false, picture: 'deep', box: [-92, -8.22, 1692, 400.32] },
     { id: 'mid', far: 0.55, clear: true, picture: 'mid', box: [-236, -8.0, 1812, 400.0], parts: [[-236, -8.0, 1812, 312.0], [-236, 392.0, -196, 400.0], [1804, 392.0, 1812, 400.0]] },
     { id: 'floor', far: null, clear: false, picture: 'floor', box: [-1545, 396, 3029, 706] },
-    { id: 'sign', far: BACK, clear: true, seed: 5, box: [SIGN[0] - 50, SIGN[1] - 24, SIGN[0] + 50, FAR], paint: sign },
+    { id: 'sign', far: BACK, clear: true, seed: 5, box: [SIGN[0] - 58, SIGN[1] - 28, SIGN[0] + 58, FAR], paint: sign },
     { id: 'wall', far: BACK, clear: true, picture: 'wall', box: [-360, -280, 1928, 420], alive: flames },
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[-876, 452, -684, 548], [-540, 452, 324, 548], [852, 452, 948, 548], [1716, 452, 2414, 548], [516, 476, 660, 548], [1188, 476, 1356, 548], [1524, 476, 1644, 548]] },
   ],

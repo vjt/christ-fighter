@@ -59,7 +59,7 @@ export function straw(g, rnd, x, y, n, w, h, bright = 1) {
 
 // A board with words on it, round (x, y): the pale wood and the dark letters of the one on the manger. `rows`: what it says, a line each; `size`: of its letters;
 // `wide`: no wider than this; `turn`: how crooked it is; `tone`: its wood, darker where the night is.
-export function board(g, rnd, x, y, rows, { size = 12, wide = 90, turn = -0.05, tone = [190, 160, 112] } = {}) {
+export function board(g, rnd, x, y, rows, { size = 14, wide = 104, turn = -0.05, tone = [190, 160, 112] } = {}) {
   g.save(); g.translate(x, y); g.rotate(turn);
   g.font = `700 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   const w = Math.min(wide, Math.max(...rows.map((row) => g.measureText(row).width)) + size), h = (rows.length * 1.1 + 0.6) * size;
