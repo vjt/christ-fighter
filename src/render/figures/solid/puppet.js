@@ -42,6 +42,8 @@ const basis = (way, front) => {
   const f = front.clone().addScaledVector(way, -front.dot(way)).normalize();
   return new Matrix4().makeBasis(new Vector3().crossVectors(way, f), way, f);
 };
+// How far under the ankle a point of the foot is, [behind, under] in the rest pose, when the toes are `up` by so much.
+const under = ([back, down], up) => down * Math.cos(up) + back * Math.sin(up);
 const rotation = (rest, way, front) => new Quaternion().setFromRotationMatrix(basis(way, front).multiply(rest.clone().transpose()));
 
 // `model`: the scene of the file, `look`: what is his own (models/). `stands`: the turn of the pose in which he stands: there the model is turned by `look.shown`, the poses
@@ -59,12 +61,14 @@ export function createPuppet(model, look, stands = 0.8) {
   bone('head', 'head_top');
   for (const { upper, lower, end } of LIMBS) { bone(upper, lower); bone(lower, end); }
   // A foot is turned by its sole and not by its bone, which goes down to the ball more or less steeply: `down` and `long` are from the ankle to the ball,
-  // `tip` is how far the toes go past it (0: the file does not say).
+  // `tip` is how far the toes go past it (0: the file does not say), `heel` the points it stands on while its toes are up: [how far behind the ankle, how far under it].
   const points = followers(model), feet = {};
   for (const s of ['F', 'B']) {
     const toBall = offset(`toe${s}`, `foot${s}`), sole = toBall.clone().setY(0).normalize(), turn = bones[`toe${s}`].matrixWorld.clone().setPosition(0, 0, 0);
     rest[`foot${s}`] = rest[`toe${s}`] = basis(sole, Y);
-    feet[`foot${s}`] = { toe: `toe${s}`, down: -toBall.y, long: toBall.dot(sole), tip: (points[`toe${s}`] || []).reduce((m, [p]) => Math.max(m, p.clone().applyMatrix4(turn).dot(sole)), 0) };
+    const own = (points[`foot${s}`] || []).filter(([, w]) => w > 0.5).map(([p]) => { const q = p.clone().applyMatrix4(bones[`foot${s}`].matrixWorld).sub(at[`foot${s}`]); return [-q.dot(sole), -q.y]; });
+    const heel = [...new Set(Array.from({ length: 91 }, (_, d) => (d * Math.PI) / 180).map((up) => own.reduce((m, q) => (under(q, up) > under(m, up) ? q : m), own[0])))].filter(Boolean);
+    feet[`foot${s}`] = { toe: `toe${s}`, heel, down: -toBall.y, long: toBall.dot(sole), tip: (points[`toe${s}`] || []).reduce((m, [p]) => Math.max(m, p.clone().applyMatrix4(turn).dot(sole)), 0) };
   }
   const order = ['hips', 'torso', 'head', ...LIMBS.flatMap((l) => [l.upper, l.lower]), 'footF', 'footB', 'toeF', 'toeB'];
   const outer = bones.hips.parent, outerTurn = outer.getWorldQuaternion(new Quaternion()), toOuter = outer.matrixWorld.clone().invert();
@@ -140,8 +144,9 @@ export function createPuppet(model, look, stands = 0.8) {
 
   // How a boot stands on the floor. `dip`: how much the sole points down in the pose, `ankle`: how high the ankle is. A boot is longer than the foot
   // of the game: the floor pushes its ball up, and then the toes, that stay flat on it while the heel is up. In the air nothing changes.
-  function tread({ down, long, tip }, dip, ankle) {
+  function tread({ down, long, tip, heel }, drawn, ankle) {
     const floor = -root.position.y / root.scale.y, all = Math.hypot(down, long), own = Math.atan2(down, long), high = (sole) => ankle - floor - all * Math.sin(sole + own);
+    const dip = drawn < 0 ? drawn + least(-drawn, (x) => heel.every((q) => under(q, -drawn - x) <= ankle - floor)) : drawn;
     const sole = high(dip) < 0 ? Math.asin(Math.max(-1, Math.min(1, (ankle - floor) / all))) - own : dip, over = Math.max(0, high(sole));
     return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
   }
