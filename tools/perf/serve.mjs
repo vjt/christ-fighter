@@ -25,12 +25,26 @@ function certificate() {
   } catch { return null; }
 }
 
+// The modules a page asks for before it runs, found as the browser finds them: by what each one imports, from the first.
+export function modulesOf(root, entry) {
+  const list = [entry];
+  for (const file of list) {
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const m of text.matchAll(/^[ \t]*(?:import|export)\s[^'"]*?\sfrom\s*['"]([^'"]+)['"]|^[ \t]*import\s*['"]([^'"]+)['"]/gm)) {
+      const to = path.posix.join(path.posix.dirname(file), m[1] || m[2]);
+      if (!list.includes(to)) list.push(to);
+    }
+  }
+  return list;
+}
+
 // `root`: what is served. `film`: how many bytes the film has where the game is published; the stand-in of the tests is made as long as that.
-// Returns { url, protocol, close() }.
+// Returns { url, protocol, close(), name(on) }: with name(true) the page names all its modules (rel=modulepreload), which it does not do yet: a trial of what that is worth.
 export async function serve(root, { film = 0 } = {}) {
   root = path.resolve(root);
   const kept = new Map(); // by file: { body, head }
-  const standIn = path.join(root, 'test/browser/film.mp4');
+  const standIn = path.join(root, 'test/browser/film.mp4'), page = path.join(root, 'index.html');
+  let named = false;
   function read(file) {
     if (kept.has(file)) return kept.get(file);
     let body;
@@ -38,6 +52,7 @@ export async function serve(root, { film = 0 } = {}) {
       if (file !== path.join(root, 'assets/intro.mp4')) return null;
       body = fs.readFileSync(standIn); if (film > body.length) body = Buffer.concat([body, Buffer.alloc(film - body.length)]);
     }
+    if (file === page && named) body = Buffer.from(String(body).replace('</head>', `${modulesOf(root, 'src/main.js').map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}\n</head>`));
     const ext = path.extname(file), head = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : 'max-age=2592000' };
     if (TEXT.has(ext)) { body = zlib.gzipSync(body, { level: 6 }); head['content-encoding'] = 'gzip'; head.vary = 'Accept-Encoding'; } else head['accept-ranges'] = 'bytes';
     const one = { body, head }; kept.set(file, one); return one;
@@ -58,7 +73,7 @@ export async function serve(root, { film = 0 } = {}) {
   }
   const tls = certificate(), server = tls ? http2.createSecureServer({ ...tls, allowHTTP1: true }, answer) : http.createServer(answer);
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, protocol: tls ? 'h2' : 'http/1.1', close: () => new Promise((r) => { server.close(r); server.closeAllConnections?.(); }) };
+  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, protocol: tls ? 'h2' : 'http/1.1', name(on) { named = on; kept.delete(page); }, close: () => new Promise((r) => { server.close(r); server.closeAllConnections?.(); }) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

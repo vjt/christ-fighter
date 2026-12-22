@@ -108,8 +108,10 @@ async function watchNetwork(cdp) {
 const kind = (url) => { const p = new URL(url).pathname; return p.endsWith('/') ? 'page' : /three\.js$/.test(p) ? 'three.js' : /\.js$/.test(p) ? 'modules' : /\.css$/.test(p) ? 'style' : /-face\.webp$/.test(p) ? 'faces' : /poster\.webp$/.test(p) ? 'poster' : /\.webp$/.test(p) ? 'painted sheets' : /\/sfx\//.test(p) ? 'effects' : /\/music\//.test(p) ? 'music' : /\.mp4$/.test(p) ? 'film' : /\.glb$/.test(p) ? 'models' : 'other'; };
 
 async function net(browser, server) {
-  const cases = [['2D, phone', PHONE, COMPUTERS, false], ['3D, phone', PHONE, `${COMPUTERS},p1=babbo,p2=babbo,figures=3d`, true], ['phone held upright', UPRIGHT, '', null]];
-  for (const [what, screen, hash, solid] of cases) {
+  // the last one is a trial: the same page, but it names its modules, so that they are asked for at once and not one level of imports after the other
+  const cases = [['2D, phone', PHONE, COMPUTERS, false], ['3D, phone', PHONE, `${COMPUTERS},p1=babbo,p2=babbo,figures=3d`, true], ['phone held upright', UPRIGHT, '', null], ['2D, phone, the page names its modules', PHONE, COMPUTERS, false, true]];
+  for (const [what, screen, hash, solid, named = false] of cases) {
+    server.name(named);
     for (const [line, [mbit, latency]] of [['no limit', [0, 0]], ...Object.entries(LINES)]) {
       const o = await open(browser, server, screen, { seen: false, marked: true }), watch = await watchNetwork(o.cdp);
       if (mbit) await o.cdp.send('Network.emulateNetworkConditions', { offline: false, latency, downloadThroughput: (mbit * 1e6) / 8, uploadThroughput: 750e3 / 8 });
@@ -129,6 +131,7 @@ async function net(browser, server) {
       await o.close();
     }
   }
+  server.name(false);
   // the second visit: what the browser asks for again
   const o = await open(browser, server, PHONE, { seen: false, marked: true }), watch = await watchNetwork(o.cdp);
   await o.go(COMPUTERS); await o.fighting(); await watch.quiet();
