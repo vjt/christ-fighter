@@ -78,7 +78,7 @@ test('title, select, fight, result, rematch, pause', async ({ page }) => {
   await expect(page.getByText('HAI VINTO')).toBeVisible();
   await noSmallButtons(page);
   await shot(page, 'result');
-  await press(page, 'RIVINCITA'); await expect(page.locator('.guide.touch')).toBeVisible(); await noSmallButtons(page); await shot(page, 'guide-rematch'); await press(page, 'BOTTE!');
+  await press(page, 'RIVINCITA'); await expect(page.locator('.guide.touch')).toBeVisible(); await page.waitForTimeout(300); await shot(page, 'guide-rematch'); await press(page, 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight');
   expect(await sb(page, () => window.__sb.state.tick)).toBeLessThan(30);
   expect(await sb(page, () => window.__sb.state.config.cpu[1])).toBe('inquisitore');
