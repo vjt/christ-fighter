@@ -1,15 +1,18 @@
-// What the player chooses once and finds again: yes or no, kept on the device. Everything starts from yes.
-// `changed(name)`: called after each change.
-export function createOptions(store, changed = () => {}) {
-  const on = new Map(), key = (name) => `sb-${name}`;
-  const read = (name) => { try { return store?.getItem(key(name)) !== 'no'; } catch { return true; } };
+// What the player chooses once and finds again, kept on the device. A button goes round the values of an option, which are yes and no if `rounds` does not say others.
+// Everything starts from the first, and what was kept and is not among them is the first too. `changed(name)`: called after each change.
+const YES_NO = ['yes', 'no'];
+export function createOptions(store, changed = () => {}, rounds = {}) {
+  const kept = new Map(), key = (name) => `sb-${name}`, round = (name) => rounds[name] ?? YES_NO;
+  const read = (name) => { let v = null; try { v = store?.getItem(key(name)); } catch { /* the first */ } return round(name).includes(v) ? v : round(name)[0]; };
   return {
-    get(name) { if (!on.has(name)) on.set(name, read(name)); return on.get(name); },
+    value(name) { if (!kept.has(name)) kept.set(name, read(name)); return kept.get(name); },
+    get(name) { return this.value(name) !== 'no'; },
+    at(name) { return round(name).indexOf(this.value(name)); }, // the place of its value in the round
     toggle(name) {
-      on.set(name, !this.get(name));
-      try { store?.setItem(key(name), on.get(name) ? 'yes' : 'no'); } catch { /* not kept: until the page is closed */ }
+      kept.set(name, round(name)[(this.at(name) + 1) % round(name).length]);
+      try { store?.setItem(key(name), kept.get(name)); } catch { /* not kept: until the page is closed */ }
       changed(name);
-      return on.get(name);
+      return this.get(name);
     },
   };
 }

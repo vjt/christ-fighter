@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createOptions } from '../../src/app/options.js';
+import { createSound, DUCK } from '../../src/audio/player.js';
+import { SPEAKS, voicesOf, WORTH } from '../../src/audio/shouts.js';
+import { MUSIC } from '../../src/data/music.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { SOUNDS } from '../../src/data/sounds.js';
+import { T } from '../../src/data/strings.js';
+import { VOICES } from '../../src/data/voices.js';
+import { cpuInput } from '../../src/ai/cpu.js';
+import { createMatch } from '../../src/sim/match.js';
+import { step } from '../../src/sim/step.js';
+import { framesOf } from '../../tools/sounds.mjs';
+import { browser as fake, settle } from '../helpers/audio.js';
+import { boot } from '../helpers/dom.js';
+
+// The music and the voices, with files that do not exist: no voice is here yet, and the piece that is here has a test of its own at the end.
+const PIECE = { file: 'tune', loop: [0.4, 5.2], gain: 0.355 }, SECOND = 48000 / 1024;
+const voice = (id) => Object.fromEntries(['attack', 'pain', 'ko', 'super', 'strong', 'hurt', 'win'].map((k) => [k, { [`${id}_${k}_1`]: 94, [`${id}_${k}_2`]: 94 }]).concat([['moves', Object.fromEntries(Object.entries(getChar(id).moves).filter(([, m]) => m.kind === 'special').map(([m]) => [m, { [`${id}_${m}`]: 94 }]))]]));
+const CAST = Object.fromEntries(ROSTER_ORDER.map((id) => [id, voice(id)]));
+const FRAMES = { ...Object.fromEntries(Object.values(SOUNDS).flatMap(Object.entries)), tune: Math.round(5.4 * SECOND) };
+for (const c of Object.values(CAST)) for (const g of [...Object.entries(c).filter(([k]) => k !== 'moves').map(([, v]) => v), ...Object.values(c.moves)]) Object.assign(FRAMES, g);
+
+const browser = (more) => fake({ frames: FRAMES, ...more });
+function make(env, { level = () => 'yes', music = { stable: PIECE }, voices = CAST, roll } = {}) { globalThis.AudioContext = env.Audio; return createSound({ level, get: env.get, music, voices, ...(roll && { roll }) }); }
+// A match that begins: its first tick. `more(...events)`: a later one.
+const first = (chars = ['babbo', 'gesu']) => { const s = createMatch({ chars }); step(s, [0, 0]); return s; };
+const more = (s, ...events) => ({ ...s, tick: s.tick + 1, events });
+async function fight(env, opts, chars) { const sound = make(env, opts), s = first(chars); sound.load(); sound.touch(); sound.scene('fight'); sound.hear(s); await settle(); await settle(); return { sound, s }; }
+const tunes = (env) => env.played.filter((p) => p.name === 'tune');
+const spoken = (env) => env.names().filter((n) => !(n in SOUNDS) && !Object.values(SOUNDS).some((v) => n in v) && n !== 'tune');
+const swing = (move, idx = 0) => ({ type: 'swing', idx, move }), hit = (move, more = {}) => ({ type: 'hit', attacker: 0, defender: 1, move, damage: 40, blocked: false, combo: 1, ...more });
+
+test('SUONO goes round three values and is found again; who had yes or no still has it; a value that is not in the round is the first', () => {
+  const store = new Map(), kept = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, three = { sound: ['yes', 'effects', 'no'] }, make = (r = three) => createOptions(kept, undefined, r);
+  const o = make(); assert.deepEqual([o.value('sound'), o.at('sound'), o.value('arrows'), o.at('arrows')], ['yes', 0, 'yes', 0]);
+  for (const [v, on] of [['effects', true], ['no', false], ['yes', true]]) { assert.equal(o.toggle('sound'), on); assert.equal(o.value('sound'), v); assert.equal(make().value('sound'), v); }
+  store.set('sb-sound', 'effects'); assert.equal(make({}).value('sound'), 'yes'); store.set('sb-sound', 'no'); assert.equal(make().value('sound'), 'no'); assert.equal(make({}).get('sound'), false);
+});
+test('without a piece and without voices nothing is asked for but the effects, and they are played as before', async () => {
+  const env = browser(), { sound, s } = await fight(env, { music: {}, voices: {} }); sound.hear(more(s, swing('regalo'), hit('L1'), { type: 'ko', loser: 1 }, { type: 'superflash', idx: 0 }));
+  assert.deepEqual(env.asked.sort(), Object.values(SOUNDS).flatMap(Object.keys).sort()); assert.equal(sound.now.music, null);
+  assert.deepEqual(spoken(env), []); assert.equal(env.played.length, 4);
+});
+test('the voices of the two who fight are asked for when the fight runs, and the music after them; nothing of it before', async () => {
+  let let_go; const gate = new Promise((r) => { let_go = r; }), env = browser(); env.slow = (n) => (n.startsWith('gesu') ? gate : null);
+  const sound = make(env); sound.load(); sound.touch(); await settle(); assert.ok(env.asked.every((n) => Object.values(SOUNDS).some((v) => n in v)), 'in the title, the effects');
+  sound.scene('fight'); sound.hear(first()); await settle(); const asked = env.asked.filter((n) => /^[a-z]+_/.test(n) && n in FRAMES && !Object.values(SOUNDS).some((v) => n in v));
+  assert.deepEqual([...new Set(asked.map((n) => n.split('_')[0]))].sort(), ['babbo', 'gesu']); assert.ok(!env.asked.includes('tune')); assert.equal(tunes(env).length, 0);
+  let_go(); await settle(); await settle(); assert.equal(env.asked.at(-1), 'tune'); assert.equal(tunes(env).length, 1); assert.deepEqual([...env.dirs].sort(), ['music', 'sfx', 'voices/babbo', 'voices/gesu']);
+});
+test('the music begins with its lead-in and goes round between its two points, never the whole file; it is as loud as its data say', async () => {
+  const env = browser(); await fight(env); const [{ node, from }] = tunes(env); assert.deepEqual([from, node.loop, node.loopStart, node.loopEnd, node.to.gain.value], [0, true, 0.4, 5.2, 0.355]);
+});
+test('it goes on from one round to the next; in a pause time stops, and no touch starts it again but going on; it fades out with the match', async () => {
+  const env = browser(), { sound, s } = await fight(env); env.now = 5; sound.hear(more(s, { type: 'ko', loser: 0 }, { type: 'roundEnd', winner: 1 })); sound.hear(more(s, { type: 'round', n: 2 })); await settle();
+  assert.equal(tunes(env).length, 1); const [{ node }] = tunes(env); assert.equal(node.stopped, undefined); assert.equal(sound.now.music.at, 5);
+  sound.scene('pause'); assert.equal(env.state, 'suspended'); for (let i = 0; i < 3; i++) sound.touch(); assert.deepEqual([env.state, env.suspended, env.resumed], ['suspended', 1, 0]);
+  sound.scene('fight'); assert.equal(env.state, 'running'); assert.equal(tunes(env).length, 1); assert.equal(node.stopped, undefined);
+  sound.hear({ ...more(s, { type: 'matchEnd' }), result: { winner: 1 } }); assert.equal(node.stopped, 7); assert.deepEqual([5, 6, 7].map((t) => +node.to.gain.at(t).toFixed(4)), [0.355, 0.1775, 0]); assert.equal(sound.now.music, null);
+  env.now = 7; sound.scene('menu'); assert.equal(node.stopped, 7); sound.scene('fight'); sound.hear(first()); await settle(); await settle();
+  assert.equal(tunes(env).length, 2, 'the next match has it from the beginning'); assert.equal(env.asked.filter((n) => n === 'tune').length, 1, 'and it is here already');
+});
+test('who goes away in a pause leaves silence behind him', async () => {
+  const env = browser(), { sound, s } = await fight(env); env.now = 3; sound.hear(more(s, swing('regalo'), { type: 'fatality' })); sound.scene('pause'); sound.scene('menu');
+  assert.ok(env.played.filter((p) => p.name !== 'round_start').every((p) => p.node.stopped !== undefined)); assert.equal(env.state, 'running'); assert.equal(sound.now.music, null);
+});
+test('what comes late: in the middle of the fight it starts, after the match it does not; a piece that did not come is asked for again at the next match', async () => {
+  for (const over of [false, true]) {
+    let let_go; const gate = new Promise((r) => { let_go = r; }), env = browser(); env.slow = (n) => (n === 'tune' ? gate : null); const { sound, s } = await fight(env);
+    env.now = 9; sound.hear({ ...more(s, ...(over ? [{ type: 'matchEnd' }] : [])), result: { winner: 0 } }); let_go(); await settle(); await settle(); assert.equal(tunes(env).length, over ? 0 : 1);
+  }
+  const env = browser(); env.missing = ['tune']; const { sound } = await fight(env); assert.equal(tunes(env).length, 0); env.missing = []; sound.scene('menu'); sound.scene('fight'); sound.hear(first()); await settle(); await settle(); assert.equal(tunes(env).length, 1);
+});
+test('SOLO EFFETTI: no music and no voices, and nothing of them is asked for; turned on in the pause they come; turned off they are silent at once', async () => {
+  let level = 'effects'; const env = browser(), { sound, s } = await fight(env, { level: () => level }); sound.hear(more(s, swing('regalo'), hit('H')));
+  assert.deepEqual(spoken(env), []); assert.ok(!env.asked.includes('tune')); assert.ok(env.names().includes('hit_heavy_a')); const [out, extra] = env.out;
+  sound.scene('pause'); level = 'yes'; sound.follow(); await settle(); await settle(); assert.equal(env.state, 'suspended', 'still a pause'); sound.scene('fight'); assert.equal(tunes(env).length, 1); assert.deepEqual([out.gain.value, extra.gain.value], [1, 1]);
+  level = 'effects'; sound.follow(); assert.deepEqual([out.gain.value, extra.gain.value], [1, 0]); level = 'no'; sound.follow(); assert.equal(out.gain.value, 0);
+});
+test('chosen in a pause by who had no sound: it is made in that touch, and is heard when he goes on', async () => {
+  let level = 'no'; const env = browser(), { sound } = await fight(env, { level: () => level }); assert.equal(env.made, 0); assert.deepEqual(env.asked, []);
+  sound.scene('pause'); level = 'yes'; sound.follow(); await settle(); await settle(); assert.deepEqual([env.made, env.state], [1, 'suspended']); sound.scene('fight'); assert.equal(env.state, 'running');
+});
+
+test('who says what: each special has its shout, a super and a victory their phrase, and a cry is not at every quick blow', () => {
+  const s = first(), says = (...events) => voicesOf({ ...s, events }).map((v) => [v.idx, v.what, v.move, +v.odds.toFixed(2)]);
+  assert.deepEqual(says(swing('L1')), [[0, 'attack', null, 0.33]]); assert.deepEqual(says(swing('H')), [[0, 'attack', null, 1]]); assert.deepEqual(says(swing('regalo')), [[0, 'moves', 'regalo', 1]]);
+  assert.deepEqual(says(swing('tormenta'), { type: 'superflash', idx: 0 }), [[0, 'super', null, 1]]); assert.deepEqual(says(hit('L1')), [[1, 'pain', null, 0.33]]); assert.deepEqual(says(hit('H')), [[1, 'pain', null, 1]]);
+  for (const more of [{ blocked: true }, { armored: true }]) assert.deepEqual(says(hit('H', more)), []);
+  assert.deepEqual(says(hit('L3', { combo: 3 })), [[0, 'strong', null, 1], [1, 'pain', null, 1]]); assert.deepEqual(says(hit('H'), { type: 'ko', loser: 1 }), [[1, 'ko', null, 1]]); assert.deepEqual(says({ type: 'ko', loser: 0 }, { type: 'ko', loser: 1 }).map((v) => v[1]), ['ko', 'ko']);
+  const { hp } = getChar('gesu').stats, at = (left) => { s.fighters[1].hp = left; return says(hit('H'))[0][1]; }; assert.deepEqual([at(0.3 * hp + 1), at(0.3 * hp - 1), at(0.3 * hp - 50)], ['pain', 'hurt', 'pain'], 'once, when the bar turns red');
+  for (const winner of [0, 1, null]) assert.deepEqual(voicesOf({ ...s, events: [{ type: 'matchEnd' }], result: { winner } }).map((v) => [v.idx, v.what]), winner === null ? [] : [[winner, 'win']]);
+});
+test('one voice at a time for each: a phrase interrupts a cry, a cry never interrupts a phrase; the two may speak together', async () => {
+  const env = browser(), { sound, s } = await fight(env), says = (t, ...events) => { env.now = t; const n = spoken(env).length; sound.hear({ ...more(s, ...events), result: { winner: 0 } }); return spoken(env).slice(n).map((x) => x.replace(/_\d$/, '')); };
+  assert.deepEqual(says(1, swing('H')), ['babbo_attack']); const cry = env.played.at(-1).node; assert.deepEqual(says(1.2, swing('H')), [], 'he is still crying'); assert.deepEqual(says(1.3, swing('regalo')), ['babbo_regalo']); assert.ok(Math.abs(cry.stopped - 1.33) < 1e-9);
+  assert.deepEqual([1.4, 1.5].map((t) => cry.to.gain.at(t)), [0, 0]); assert.deepEqual(says(1.5, swing('H'), hit('H', { attacker: 1, defender: 0 })), []); assert.deepEqual(says(1.6, swing('H', 1)), ['gesu_attack']);
+  assert.deepEqual(says(1.7, { type: 'superflash', idx: 0 }), ['babbo_super']); assert.deepEqual(says(1.8, swing('slitta'), hit('L3', { combo: 3 })), []); assert.deepEqual(says(1.9, { type: 'ko', loser: 0 }), ['babbo_ko']); assert.deepEqual(says(2, { type: 'matchEnd' }), []);
+  assert.deepEqual(says(5, swing('H')), ['babbo_attack'], 'he is done'); assert.ok(Object.keys(WORTH).every((k) => k === 'moves' || k in CAST.babbo) && [...SPEAKS].every((k) => k in WORTH));
+});
+test('about one quick blow in three has a cry, from the dice of the player: the match is only read', async () => {
+  const env = browser(), { sound, s } = await fight(env), was = JSON.stringify(s); let n = 0;
+  for (let i = 0; i < 600; i++) { env.now += 3; const before = spoken(env).length; sound.hear(more(s, swing('L1'))); n += spoken(env).length - before; }
+  assert.ok(n > 160 && n < 240, `${n} of 600`); assert.equal(JSON.stringify(s), was);
+});
+test('while a phrase or a shout lasts the effects are 10 dB lower and the music 6; they come back softly, after the last of the two; a cry changes nothing', async () => {
+  const env = browser(), { sound, s } = await fight(env), [, , effects, tune] = env.out, db = (g, t) => 20 * Math.log10(g.gain.at(t)), near = (x, y, d = 0.3) => assert.ok(Math.abs(x - y) < d, `${x}, not ${y}`);
+  near(20 * Math.log10(DUCK.effects), -10, 0.01); near(20 * Math.log10(DUCK.music), -6, 0.01); const LASTS = 93 / SECOND;
+  env.now = 10; sound.hear(more(s, swing('H'))); near(db(effects, 11), 0, 0.01);
+  env.now = 20; sound.hear(more(s, swing('regalo'))); near(db(effects, 20.15), -10); near(db(tune, 20.15), -6); near(db(effects, 20 + LASTS - 0.01), -10);
+  env.now = 21; sound.hear(more(s, swing('pesce', 1))); near(db(effects, 20 + LASTS + 0.5), -10); const end = 21 + LASTS, back = [0, 0.1, 0.3, 0.6, 2].map((t) => db(effects, end + t));
+  back.forEach((x, i) => assert.ok(i === 0 || x > back[i - 1])); near(back[0], -10); near(back[4], 0); assert.ok(back[1] < -5, 'softly');
+  env.now = 30; sound.hear(more(s, swing('regalo'))); env.now = 30.5; sound.hear(more(s, { type: 'ko', loser: 0 })); near(db(effects, 31.8), 0, 0.2);
+});
+test('against his double there is one set of voices; those of who does not fight any more are let go, those of who does are not asked for again', async () => {
+  const env = browser(), { sound } = await fight(env, {}, ['babbo', 'babbo']), of = (id) => env.asked.filter((n) => n.startsWith(`${id}_`)); assert.equal(of('babbo').length, new Set(of('babbo')).size); const n = of('babbo').length; assert.ok(n > 10);
+  sound.scene('menu'); sound.scene('fight'); sound.hear(first(['bue', 'babbo'])); await settle(); await settle(); assert.equal(of('babbo').length, n); assert.deepEqual([...new Set(sound.now.voices.map((v) => v.split(' ')[0]))].sort(), ['babbo', 'bue']);
+  sound.scene('menu'); sound.scene('fight'); sound.hear(first(['bue', 'gesu'])); await settle(); await settle(); assert.ok(sound.now.voices.every((v) => !v.startsWith('babbo')));
+});
+test('whole matches of all of them with everything on: no error, one voice at a time, and all that is asked for is there', async () => {
+  for (const [i, a] of ROSTER_ORDER.entries()) {
+    const env = browser(), chars = [a, ROSTER_ORDER[(i + 1) % 6]], s = createMatch({ chars, cpu: ['parroco', 'parroco'], seed: 5 + i }), sound = make(env); sound.load(); sound.touch(); sound.scene('fight'); const ends = {};
+    for (let t = 0; t < 30000 && !s.result; t++) {
+      env.now = t / 60; step(s, [0, 1].map((k) => cpuInput(s, k))); const n = env.played.length; sound.hear(s); if (t < 3) { await settle(); await settle(); }
+      for (const { name, node } of env.played.slice(n)) { const who = name.split('_')[0]; if (!chars.includes(who)) continue; assert.ok(!(ends[who]?.end > env.now) || ends[who].node.stopped <= env.now + 0.031, `${name} at ${env.now}`); ends[who] = { end: env.now + 93 / SECOND, node }; }
+    }
+    assert.ok(s.result, a); assert.equal(tunes(env).length, 1); const said = spoken(env); assert.ok(chars.every((id) => said.some((n) => n.startsWith(id))), said.join()); assert.ok(said.length > 10);
+  }
+});
+
+test('the files: every piece and every voice is there, as long as it is said to be, and none is there for nothing; 1.3 MB a piece, 300 KB of voices a match', () => {
+  const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []), size = (f) => fs.statSync(f).size;
+  assert.deepEqual(list('assets/music'), [...new Set(Object.values(MUSIC).map((p) => `${p.file}.m4a`))].sort()); assert.deepEqual(list('assets/voices'), Object.keys(VOICES).sort());
+  for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.3e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
+  const bytes = {};
+  for (const [id, { moves = {}, ...rest }] of Object.entries(VOICES)) {
+    assert.ok(Object.keys(rest).every((k) => k in WORTH) && Object.keys(moves).every((m) => getChar(id).moves[m]?.kind === 'special'), id); const all = [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries);
+    assert.deepEqual(list(`assets/voices/${id}`), [...new Set(all.map(([n]) => `${n}.m4a`))].sort()); bytes[id] = list(`assets/voices/${id}`).reduce((n, f) => n + size(`assets/voices/${id}/${f}`), 0);
+    for (const [name, frames] of all) assert.equal(framesOf(fs.readFileSync(`assets/voices/${id}/${name}.m4a`)), frames, name);
+  }
+  const two = Object.values(bytes).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); assert.ok(two <= 300e3, `${two} bytes for the two with most to say`);
+});
+test('in the page: SUONO has three words, and they are kept; the pause stops the music and going on starts it again; who goes away leaves silence', async () => {
+  const words = T.sounds.map((w) => `${T.sound}: ${w}`), env = browser(), local = new Map();
+  const e = await boot({ hash: 'seed=1,cpu=off', coarse: false, local, audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }) }); e.frame(3); await e.settle(); for (const [i, kept] of [[0, 'effects'], [1, 'no'], [2, 'yes']]) { e.button(words[i]).click(); assert.equal(local.get('sb-sound'), kept); assert.ok(e.buttons().includes(words[(i + 1) % 3])); }
+  e.key('Enter'); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight'); await e.settle(); await e.settle(); assert.ok(e.sb.sound.music);
+  e.key('Escape'); assert.equal(e.sb.sound.state, 'suspended'); e.key('Enter'); e.frame(2); assert.equal(e.sb.sound.state, 'running'); assert.ok(e.sb.sound.music);
+  e.key('Escape'); e.button('ESCI').click(); assert.deepEqual([e.sb.sound.music, e.sb.sound.state], [null, 'running']);
+});

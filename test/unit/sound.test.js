@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import { createSound } from '../../src/audio/player.js';
 import { cuesOf, EVENTS, IDS } from '../../src/audio/cues.js';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
+import { MUSIC } from '../../src/data/music.js';
 import { SOUNDS } from '../../src/data/sounds.js';
 import { T } from '../../src/data/strings.js';
 import { framesOf } from '../../tools/sounds.mjs';
+import { browser as fake, settle } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
 import { newFight } from '../helpers/sim.js';
 
@@ -36,36 +38,19 @@ test('every event of the simulation has its place, and every sound its files, as
   assert.ok(bytes < 300e3, `${bytes} bytes`);
 });
 
-// A browser that writes down what it is asked to play. `reads(name)`: how many frames it finds in a file, or an error.
-function browser({ state = 'running', reads = (frames) => frames - 1 } = {}) {
-  const env = { made: 0, played: [], state, asked: [], out: [] };
-  const node = () => ({ gain: { value: 1 }, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, playbackRate: { value: 1 }, connect(to) { this.to = to; } });
-  env.Audio = class {
-    constructor() { env.made += 1; env.ctx = this; }
-    get state() { return env.state; }
-    async resume() { env.resumed = (env.resumed || 0) + 1; }
-    createGain() { const g = node(); env.out.push(g); return g; }
-    createDynamicsCompressor() { return node(); }
-    createBufferSource() { const n = node(); n.start = (when, from) => env.played.push({ name: n.buffer.name, rate: n.playbackRate.value, from }); return n; }
-    async decodeAudioData({ name, frames }) { const n = reads(frames, name); if (n instanceof Error) throw n; return { name, duration: (n * 1024) / 48000 }; }
-  };
-  const frames = Object.fromEntries(Object.values(SOUNDS).flatMap(Object.entries));
-  env.get = async (url) => { const name = url.match(/(\w+)\.m4a$/)[1]; env.asked.push(name); return env.missing?.includes(name) ? { ok: false } : { ok: true, arrayBuffer: async () => ({ name, frames: frames[name] }) }; };
-  return env;
-}
-const settle = () => new Promise((r) => setImmediate(r));
-async function player(env, wanted = () => true) {
-  globalThis.AudioContext = env.Audio; const sound = createSound({ wanted, get: env.get });
+const FRAMES = Object.fromEntries(Object.values(SOUNDS).flatMap(Object.entries)), browser = (more) => fake({ frames: FRAMES, ...more });
+async function player(env, level = () => 'yes') {
+  globalThis.AudioContext = env.Audio; const sound = createSound({ level, get: env.get });
   sound.load(); sound.touch(); await settle(); return sound;
 }
 const tick = (...events) => ({ ...newFight({ chars: ['babbo', 'gesu'] }), events });
 
 test('the files are asked for once; the sound begins at a touch and not before, whichever comes first', async () => {
-  const env = browser(); globalThis.AudioContext = env.Audio; const sound = createSound({ wanted: () => true, get: env.get });
+  const env = browser(); globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => 'yes', get: env.get });
   sound.load(); sound.load(); await settle(); assert.equal(env.made, 0); assert.equal(env.asked.length, new Set(env.asked).size);
   sound.hear(tick({ type: 'ko' })); sound.touch(); sound.touch(); await settle(); assert.equal(env.made, 1); assert.deepEqual(env.played, [], 'nothing late');
   sound.hear(tick({ type: 'ko' })); assert.deepEqual(env.played.map((p) => p.name), ['ko']);
-  const other = browser(); globalThis.AudioContext = other.Audio; const late = createSound({ wanted: () => true, get: other.get });
+  const other = browser(); globalThis.AudioContext = other.Audio; const late = createSound({ level: () => 'yes', get: other.get });
   late.touch(); late.load(); await settle(); late.hear(tick({ type: 'ko' })); assert.equal(other.played.length, 1);
 });
 test('silenced by a call: what happens meanwhile is not played, and the next touch asks to go on', async () => {
@@ -91,20 +76,20 @@ test('a file that is missing, or that the browser cannot read, is silence, and s
   for (const Audio of [undefined, class { constructor() { throw new Error('no device'); } }]) { const s = await player({ ...browser(), Audio }); s.touch(); s.hear(tick({ type: 'ko' })); s.follow(); assert.equal(s.now.state, null); }
 });
 test('switched off nothing is asked for; switched on by a touch it is there; off again it is silent at once', async () => {
-  let on = false; const env = browser(), sound = await player(env, () => on); sound.follow(); assert.deepEqual([env.asked.length, env.made], [0, 0]);
+  let on = false; const env = browser(), sound = await player(env, () => (on ? 'yes' : 'no')); sound.follow(); assert.deepEqual([env.asked.length, env.made], [0, 0]);
   on = true; sound.follow(); await settle(); assert.equal(env.made, 1); sound.hear(tick({ type: 'ko' })); assert.equal(env.played.length, 1);
   on = false; sound.follow(); assert.equal(env.out[0].gain.value, 0); sound.hear(tick({ type: 'ko' })); assert.equal(env.played.length, 1);
   on = true; sound.follow(); assert.equal(env.out[0].gain.value, 1); assert.equal(env.made, 1);
 });
 
 const page = (env, hash, more = {}) => boot({ hash, audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }), ...more });
-const YES = `${T.sound}: ${T.yes}`, NO = `${T.sound}: ${T.no}`;
+const [ALL, SOME, NONE] = T.sounds.map((w) => `${T.sound}: ${w}`), effects = (env) => env.names().filter((n) => n !== MUSIC.stable.file);
 test('SUONO is in the title and in the pause, it is kept, and in the fight it is heard', async () => {
   const env = browser(), local = new Map(), e = await page(env, 'seed=1,cpu=off', { coarse: false, local }); e.frame(3); await e.settle(); assert.ok(env.asked.length > 10);
-  e.button(YES).click(); assert.equal(local.get('sb-sound'), 'no'); assert.equal(e.sb.screen, 'title'); e.button(NO).click(); await e.settle(); assert.equal(env.made, 1);
-  e.key('Enter'); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight'); assert.deepEqual(env.played.map((p) => p.name), ['round_start']);
-  e.key('Escape'); assert.ok(e.buttons().includes(T.commands)); e.button(YES).click(); e.key('Escape'); const { state } = e.sb; Object.assign(state.fighters[1], { x: state.fighters[0].x + 90 }); e.key('KeyJ'); e.ticks(20);
-  assert.ok(e.sb.log.some((x) => x.type === 'hit')); assert.equal(env.played.length, 1); assert.equal((await page(browser(), 'seed=1', { local })).buttons().includes(NO), true);
+  e.button(ALL).click(); e.button(SOME).click(); assert.equal(local.get('sb-sound'), 'no'); assert.equal(e.sb.screen, 'title'); e.button(NONE).click(); await e.settle(); assert.equal(env.made, 1);
+  e.key('Enter'); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight'); assert.deepEqual(effects(env), ['round_start']);
+  e.key('Escape'); assert.ok(e.buttons().includes(T.commands)); e.button(ALL).click(); e.button(SOME).click(); e.key('Escape'); const { state } = e.sb; Object.assign(state.fighters[1], { x: state.fighters[0].x + 90 }); e.key('KeyJ'); e.ticks(20);
+  assert.ok(e.sb.log.some((x) => x.type === 'hit')); assert.deepEqual(effects(env), ['round_start']); assert.equal((await page(browser(), 'seed=1', { local })).buttons().includes(NONE), true);
 });
 test('who wants no sound sees the film without it', async () => {
   for (const [kept, muted] of [['no', true], ['yes', false]]) {

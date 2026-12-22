@@ -26,7 +26,7 @@ function explained(label, line, onClick) {
 
 // A button that says what the player has chosen (options.js), and changes it. `then(on)`: what goes with it on the page.
 function choice(label, name, options, then = () => {}, words = [T.yes, T.no]) {
-  const show = () => { const on = options.get(name); b.textContent = `${label}: ${words[on ? 0 : 1]}`; then(on); };
+  const show = () => { b.textContent = `${label}: ${words[options.at(name)]}`; then(options.get(name)); };
   const b = button('', (e) => { e.stopPropagation(); options.toggle(name); show(); });
   show(); return b;
 }
@@ -103,7 +103,7 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
   s.dataset.screen = game.screen;
   let main = null;
   const write = feedback?.can ? button(T.feedback, () => open('feedback')) : ''; // on the screens that have it
-  const noise = () => choice(T.sound, 'sound', options), detail = () => (solid ? choice(T.detail, 'detail', options, undefined, [T.high, T.low]) : '');
+  const noise = () => choice(T.sound, 'sound', options, undefined, T.sounds), detail = () => (solid ? choice(T.detail, 'detail', options, undefined, [T.high, T.low]) : '');
   if (sheet === 'feedback') {
     const { go, parts } = letter(feedback, send, open);
     main = go; s.className += ' feedback'; s.append(...parts);

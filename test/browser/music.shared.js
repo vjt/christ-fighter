@@ -1,0 +1,57 @@
+import fs from 'node:fs';
+import { expect } from '@playwright/test';
+import { boot, sb, shot } from './helpers.js';
+import { framesOf } from '../../tools/sounds.mjs';
+
+// The music and the voices in a real browser. No voice is here yet: they are effects of the game under other names, and with them goes a short tune of ours (loop.mjs).
+const here = (f) => new URL(f, import.meta.url).pathname, LOOP = [0.4, 5.2];
+const VOICE = { attack: { hit_light_1: 14 }, pain: { hit_light_2: 15 }, ko: { ko: 76 }, super: { fatality: 119 }, strong: { breaker: 39 }, hurt: { breaker: 39 }, win: { match_end: 55 }, moves: { regalo: { resurrection: 72 }, pesce: { resurrection: 72 } } };
+async function give(page) {
+  const say = (name, what) => page.route(`**/src/data/${name}.js*`, (r) => r.fulfill({ contentType: 'text/javascript', body: `export const ${name.toUpperCase()} = ${JSON.stringify(what)};` }));
+  await say('music', { stable: { file: 'loop', loop: LOOP, gain: 0.355 } }); await say('voices', { babbo: VOICE, gesu: VOICE });
+  await page.route('**/assets/music/loop.m4a', (r) => r.fulfill({ contentType: 'audio/mp4', body: fs.readFileSync(here('loop.m4a')) }));
+  await page.route('**/assets/voices/**', (r) => r.fulfill({ contentType: 'audio/mp4', body: fs.readFileSync(here(`../../assets/sfx/${r.request().url().split('/').pop()}`)) }));
+}
+
+// The joint, on what this browser makes of the file, at the two rates that a device may have. Where the end of the loop is most like its beginning (`best`, in samples: nought, or the two points are wrong),
+// how much of a difference is left there (`noise`, dB: the coding) and a frame farther (`beside`); then what is heard: `same`, the greatest difference between the second round and the first,
+// `corner` how sharp the wave is where it is joined, and `sharpest` in the rest of it. `head`: samples of silence before the first sound.
+const joint = (page, piece) => page.evaluate(async ({ file, loop: [from, to] }) => {
+  const { begin } = await import(new URL('src/audio/player.js', location.href.split('#')[0]).href), data = await (await fetch(new URL(`assets/music/${file}.m4a`, location.href.split('#')[0]))).arrayBuffer(), all = {};
+  for (const rate of [48000, 44100]) {
+    const more = Math.min(4, to - from) * rate, ctx = new OfflineAudioContext(2, Math.ceil(to * rate + more), rate); let buffer; try { buffer = await ctx.decodeAudioData(data.slice(0)); } catch { all[rate] = null; continue; }
+    const b = buffer.getChannelData(0), a = Math.round(from * rate), z = Math.round(to * rate), N = 2048, db = (x) => +(20 * Math.log10(x)).toFixed(1);
+    const off = (late) => { let d = 0, s = 0; for (let i = -N; i < N; i++) { d += (b[z + late + i] - b[a + i]) ** 2; s += b[a + i] ** 2; } return Math.sqrt(d / s); };
+    let best = 0, least = off(0); for (let late = -1100; late <= 1100; late++) { const d = off(late); if (d < least) { best = late; least = d; } }
+    begin(ctx, ctx.destination, buffer, { loop: [from, to], gain: 1 }); const x = (await ctx.startRendering()).getChannelData(0), off0 = off(0); let same = 0;
+    for (let i = 0; i < more; i++) same = Math.max(same, Math.abs(x[z + i] - x[a + i])); for (let i = 0; i < z; i++) same = Math.max(same, Math.abs(x[i] - b[i]));
+    const bend = (i) => Math.abs(x[i + 1] - 3 * x[i] + 3 * x[i - 1] - x[i - 2]); let corner = 0, sharpest = 0;
+    for (let i = a; i < z - 24; i++) sharpest = Math.max(sharpest, bend(i)); for (let i = z - 24; i < z + 24; i++) corner = Math.max(corner, bend(i));
+    all[rate] = { length: b.length, frames: +((buffer.duration * 48000) / 1024).toFixed(2), head: b.findIndex((v) => Math.abs(v) > 1e-3), best, noise: db(off0), beside: db(off(1024)), same: +same.toFixed(6), corner: +corner.toFixed(4), sharpest: +sharpest.toFixed(4) };
+  }
+  return all;
+}, piece);
+
+// `piece`: as in data/music.js. Without one, the tune of the tests, whose coding is good enough to measure how near the two ends are.
+export async function theJoint(page, name, piece) {
+  if (!piece) await give(page); await boot(page, 'seed=1,touch'); const { file, loop } = piece ?? { file: 'loop', loop: LOOP }, all = await joint(page, { file, loop });
+  console.log('JOINT', name, file, framesOf(fs.readFileSync(here(piece ? `../../assets/music/${file}.m4a` : 'loop.m4a'))), 'frames in the file', JSON.stringify(all));
+  for (const [rate, x] of Object.entries(all)) if (x) { expect(x.length / rate, `${rate}: the second point is in the file`).toBeGreaterThan(loop[1]); expect(x.best, `${rate}`).toBe(0); if (!piece) expect(x.noise).toBeLessThan(x.beside - 20); expect(x.same).toBeLessThan(1e-3); expect(x.corner).toBeLessThan(x.sharpest); }
+  return all;
+}
+
+// A fight with everything on, on the smallest phone.
+export async function theFight(page, name, { tap }) {
+  await page.setViewportSize({ width: 568, height: 320 }); await give(page); const asked = []; page.on('request', (r) => { const m = r.url().match(/assets\/(music|voices)\/.*/); if (m) asked.push(m[0]); });
+  const { errors } = await boot(page, 'touch,seed=3,cpu=off'), button = (n) => page.getByRole('button', { name: n, exact: true });
+  const inside = async () => { for (const b of await page.locator('#ui button').all()) { const r = await b.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= 568 && r.y + r.height <= 320, `${await b.textContent()}: ${JSON.stringify(r)}`).toBe(true); } };
+  for (const [now, next] of [['TUTTO', 'SOLO EFFETTI'], ['SOLO EFFETTI', 'MUTO'], ['MUTO', 'TUTTO']]) { await inside(); if (now === 'SOLO EFFETTI') await shot(page, `music-568-title-${name}`); await button(`SUONO: ${now}`)[tap](); await expect(button(`SUONO: ${next}`)).toBeVisible(); }
+  for (const n of ['TOCCA PER INIZIARE', 'SCALA SANTA']) { expect(asked).toEqual([]); await button(n)[tap](); }
+  const music = () => sb(page, () => window.__sb.sound.music), state = () => sb(page, () => window.__sb.sound.state); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
+  await page.waitForTimeout(1500); const sound = await sb(page, () => ({ ...window.__sb.sound, state: window.__sb.sound.state })); console.log('MUSIC', name, JSON.stringify({ state: sound.state, voices: sound.voices.length, music: sound.music, asked })); expect(asked.at(-1)).toBe('assets/music/loop.m4a');
+  const reads = sound.ready.length > 0; if (reads) { await expect.poll(music).not.toBeNull(); const { at } = await music(); await expect.poll(async () => (await music()).at).toBeGreaterThan(at); }
+  await page.keyboard.press('Escape'); await expect(button('SUONO: TUTTO')).toBeVisible(); await inside(); await button('SUONO: TUTTO')[tap](); await inside(); await shot(page, `music-568-pause-${name}`); await button('SUONO: SOLO EFFETTI')[tap](); await button('SUONO: MUTO')[tap]();
+  if (reads) { await expect.poll(state).toBe('suspended'); const { at } = await music(); await page.waitForTimeout(400); expect((await music()).at, 'time stands still').toBe(at); }
+  await button('RIPRENDI')[tap](); if (reads) { const { at } = await music(); await expect.poll(state).toBe('running'); await expect.poll(async () => (await music()).at).toBeGreaterThan(at); }
+  await page.keyboard.press('Escape'); await button('ESCI')[tap](); expect(await music()).toBeNull(); expect(asked.length).toBe(new Set(asked).size); expect(errors).toEqual([]);
+}

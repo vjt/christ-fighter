@@ -95,6 +95,7 @@ export const T = {
   ],
   arrows: 'MOSSE CON LE FRECCE',
   sound: 'SUONO',
+  sounds: ['TUTTO', 'SOLO EFFETTI', 'MUTO'],
   detail: 'GRAFICA',
   high: 'ALTA',
   low: 'LEGGERA',

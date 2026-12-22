@@ -51,8 +51,8 @@ const pads = () => (navigator.getGamepads ? navigator.getGamepads() : []);
 const gamepad = createGamepad(pads);
 let kept = null;
 try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
-const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } });
-const sound = createSound({ wanted: () => options.get('sound') });
+const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
+const sound = createSound({ level: () => options.value('sound') });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 // The side the other one is on, for the player's motions; 0 when none is to be read.
 function toward() {
@@ -133,6 +133,7 @@ function syncUi() {
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
+  sound.scene(game.screen !== 'fight' ? 'menu' : running ? 'fight' : 'pause');
   if (key === uiKey) return;
   uiKey = key;
   renew();

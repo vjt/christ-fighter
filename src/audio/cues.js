@@ -2,7 +2,7 @@ import { forceOf } from '../sim/moves.js';
 
 // What is heard of what happens in a match. Pure: it does not know who plays it. A cue is { id, rate, loose }: `id` is a sound of data/sounds.js, `rate` how fast it goes (1: as it is),
 // `loose`: it is heard many times in a fight, so it goes a little faster or slower each time.
-const HEAVY = 8; // ticks of hitstop: the quick blows of everybody are under it, the strong ones are not
+export const HEAVY = 8; // ticks of hitstop: the quick blows of everybody are under it, the strong ones are not
 const DAYS = [1, 1.06, 1.12, 1.19]; // the tolls of the Resurrezione go up
 const one = (id) => () => [{ id }];
 
