@@ -1,11 +1,12 @@
 import { getMove } from '../sim/moves.js';
 import { STAGE } from '../sim/constants.js';
+import { loadPicture } from './picture.js';
 
 // What a super is made of, drawn over the bodies: the simulation has only a box that hits. The box hits all that is in it at its first tick: so what is
 // drawn is all over the box at that tick, and not on its way there.
 // The clock is that of the move, `t`: ticks from when its box opens, less than zero before. It stands still when the bodies do, so a blow stops the
 // picture with them; what must not die in that stop (snow, dust) goes by the tick of the game.
-// The shapes are painted once, at the first super that needs them; in a frame there are only copies of them.
+// The small shapes are painted once, at the first super that needs them; the large ones are paintings, of assets/supers. In a frame there are only copies of them.
 
 const PX = 2; // pixels a unit in what is painted here, if it is drawn as big as it is painted: more than a phone shows of one
 // Always the same number for the same i, 0..1.
@@ -30,50 +31,28 @@ function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
 }
 // One picture of a sheet: its middle at x, its foot `up` over the floor, `size` times as big.
 function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
+  if (img.naturalWidth === 0) return; // a painting that has not come
   ctx.drawImage(img, col * w * px, row * h * px, w * px, h * px, x - (w * size) / 2, -up - h * size, w * size, h * size);
 }
+// The paintings: [units a cell is wide and high, pixels a unit]. To `put`, as a sheet made here. Each is asked for with the fighter whose super is made of it, at the
+// first frame he is in, so that his first super finds it there.
+const PAINTED = { deer: [204, 184, 1.5], coil: [88, 100, 2], apple: [74, 80, 2], clods: [24, 24, 4] };
+const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NONE = [];
+const asked = {};
+const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
-const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };
 function line(g, width, ...at) { g.lineWidth = width; g.beginPath(); g.moveTo(at[0], at[1]); for (let i = 2; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.stroke(); }
 
 // --- La Tormenta di Renne: the team comes down from the sky behind him, is all over the box when it opens, and gallops away, in the snow -----
-const DEER = { w: 132, h: 116, steps: 4, size: 1.5 }; // the cell of one, in units; the pictures of its gallop; how big it is drawn: its back is at the height of his belt
-const COAT = '#a0703c', FAR = '#6e4a26', HOOF = '#2c1b0e', PALE = '#efe2c8', HORN = '#e6d3a4';
-// The four legs at each step of the gallop: [hip x, the angle of the thigh, the angle of the shin on it], degrees from straight down, forward positive.
-const GALLOP = [
-  [[38, 50, -70], [44, 35, -80], [74, -40, 75], [80, -55, 60]], // gathered under him
-  [[38, 10, -30], [44, -10, -20], [74, 20, 30], [80, 5, 40]],
-  [[38, -55, -10], [44, -65, 0], [74, 60, 10], [80, 70, 0]],    // stretched
-  [[38, -20, -45], [44, -35, -30], [74, 25, 55], [80, 40, 45]],
-];
-function paintDeer(g, step, lead) { // the second row: the one with the red nose
-  const rad = Math.PI / 180, fur = g.createLinearGradient(0, 70, 0, 34); // the light is on its back: from there to under its belly
-  fur.addColorStop(0, '#cf9a5e'); fur.addColorStop(0.5, COAT); fur.addColorStop(1, '#573a1d');
-  GALLOP[step].forEach(([hip, thigh, shin], i) => { // legs, behind the body
-    const kx = hip + 20 * Math.sin(thigh * rad), ky = 44 - 20 * Math.cos(thigh * rad), fx = kx + 20 * Math.sin((thigh + shin) * rad), fy = ky - 20 * Math.cos((thigh + shin) * rad);
-    g.strokeStyle = i % 2 ? COAT : FAR; line(g, 6, hip, 44, kx, ky, fx, fy);
-    g.strokeStyle = HOOF; line(g, 6.5, fx, fy, fx + 0.1, fy - 2.5);
-  });
-  g.fillStyle = PALE; oval(g, 27, 56, 6, 4, 0.5); // tail
-  g.fillStyle = fur; oval(g, 60, 50, 32, 15);
-  g.strokeStyle = fur; line(g, 15, 82, 54, 100, 76); // neck
-  g.fillStyle = PALE; oval(g, 84, 45, 9, 12, -0.3); // the fur of the chest
-  g.fillStyle = fur; oval(g, 108, 80, 13, 8, -0.15); // head
-  g.beginPath(); g.moveTo(97, 84); g.lineTo(91, 95); g.lineTo(103, 87); g.fill(); // ear
-  g.strokeStyle = HORN; line(g, 3, 101, 86, 95, 102, 83, 112); line(g, 3, 95, 102, 104, 113); line(g, 3, 89, 107, 80, 101); line(g, 3, 98, 94, 109, 104);
-  g.strokeStyle = '#d8262a'; line(g, 5, 88, 67, 96, 60); // collar
-  g.fillStyle = '#f2c94c'; dot(g, 94, 56, 3.2); // and its bell
-  g.fillStyle = '#16100a'; dot(g, 109, 83, 1.8); // eye
-  g.fillStyle = lead ? '#ff2a1f' : HOOF; dot(g, 121, 79, lead ? 5.5 : 3); // nose
-  if (lead) { g.fillStyle = '#ffd0c8'; dot(g, 122.5, 81, 1.6); }
-}
-let deer = null;
+// Of its painting: the pictures of its gallop, hind hooves that push and front hooves that come down; the ticks each is shown for; the cell that has the red nose alone, in its
+// middle; where the nose is in each of the pictures, in units from the lower left corner of the cell. Its back is at the height of his belt.
+const DEER = { steps: 2, pace: 3, red: 2, nose: [[179.4, 101.6], [175.1, 95.6]] };
 const TEAM = 5, FIRST = 60, GAP = 100; // how many; units ahead of him the last of them comes down at; units from one to the next: 60 to 460, the box is 0 to 500
 const ROW = [16, 44, 2, 52, 28], LATE = [0, 1, 0, 1, 0], BACK_FIRST = [3, 1, 4, 0, 2]; // units over the floor each gallops at; ticks after the box opens it gets there; the order they are drawn in: the higher are farther
 const DIVE = 12, SPEED = 26, FALL = 30; // ticks it takes to come down; units a tick forward, and down
 const FLAKES = 12, GUST = 660, STORM = 26; // snow: how many, units it blows over; ticks from when the box opens to the end
 function tormenta(ctx, t, tick) {
-  deer ??= sheetOf(DEER.w, DEER.h, DEER.steps, 2, paintDeer, { px: PX * DEER.size });
+  const deer = painted('deer');
   const much = Math.min(part((t + DIVE + 1) / 3), part((STORM - t) / 6));
   ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.8 * much;
   for (let i = 0; i < FLAKES; i++) { // the wind has it: short strokes, all one way
@@ -83,7 +62,9 @@ function tormenta(ctx, t, tick) {
   ctx.globalAlpha = much;
   for (let j = 0; j < TEAM; j++) {
     const i = BACK_FIRST[j], since = t - LATE[i], up = since < 0 ? ROW[i] - FALL * since : ROW[i] + 4 * Math.abs(Math.sin(since * 0.9 + i));
-    put(ctx, deer, (t + DIVE + 2 * i) % DEER.steps, i === TEAM - 1 ? 1 : 0, FIRST + GAP * i + SPEED * since, up, DEER.size);
+    const x = FIRST + GAP * i + SPEED * since, step = Math.floor((t + DIVE + 2 * i) / DEER.pace) % DEER.steps; // not in step with one another
+    put(ctx, deer, step, 0, x, up);
+    if (i === TEAM - 1) put(ctx, deer, DEER.red, 0, x + DEER.nose[step][0] - deer.w / 2, up + DEER.nose[step][1] - deer.h / 2); // the first of them
   }
 }
 
@@ -192,21 +173,9 @@ function ihoh(ctx, t, tick, f, move, run) {
 }
 
 // --- L'Aratura: he ploughs the stable; the furrow stays open behind him, from where he began, and the clods fly -----------------------------
-let clods = null;
-function paintClod(g, kind) { // three lumps of earth, each of crumbs stuck together: dark and wide below, lit from above; a root in each, and grass on the last
-  const k = 31 * kind;
-  for (let i = 0; i < 10; i++) {
-    const up = i / 9, x = 12 + (noise(k + i) - 0.5) * (15 - 8 * up), y = 5 + 11 * up + 2 * (noise(k + i * 3.7) - 0.5), r = 5 - 2.2 * up + 1.2 * noise(k + i * 1.9);
-    g.fillStyle = up < 0.4 ? '#3a2414' : up < 0.75 ? '#573620' : '#7a5232'; oval(g, x, y, r, 0.8 * r, 3 * noise(k + i));
-  }
-  g.fillStyle = '#9a6e45'; for (let i = 0; i < 4; i++) dot(g, 8 + 8 * noise(k + 50 + i), 14 + 4 * noise(k + 60 + i), 0.9); // crumbs in the light
-  g.fillStyle = '#24160b'; for (let i = 0; i < 5; i++) dot(g, 5 + 14 * noise(k + 70 + i), 5 + 8 * noise(k + 80 + i), 0.8);  // holes
-  g.strokeStyle = '#c9b48a'; line(g, 0.6, 15, 9, 19, 7, 21, 4 + 3 * noise(k));
-  if (kind === 2) { g.strokeStyle = '#5c9a46'; line(g, 1.4, 9, 16, 7, 22); line(g, 1.4, 12, 17, 13, 23); line(g, 1.4, 15, 16, 18, 21); }
-}
 const HEAPS = 36, HEAP = 2, FLY = { every: 1.5, lasts: 12, most: 20, size: 1.4 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
 function aratura(ctx, t, tick, f, move, run) {
-  clods ??= sheetOf(24, 24, 3, 1, paintClod, { px: PX * HEAP }); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
+  const clods = painted('clods'); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
   const back = (run.from - f.x) * f.facing, ahead = run.far + back; // from him: to where he began, behind, and to where he got to at most, which is before him if he has been pushed back
   ctx.globalAlpha = part((move.active + move.recovery - t) / 10); // it closes when he has done
   ctx.fillStyle = '#1d120a'; ctx.fillRect(back, 4, ahead + 20 - back, 10); // the furrow, in front of the line they stand on
@@ -222,34 +191,18 @@ function aratura(ctx, t, tick, f, move, run) {
 }
 
 // --- Il Peccato: the coils close on the box, the apple comes down in the middle of it; who is hit has bitten it ------------------------------
-let coil = null, apple = null, venom = null;
-function paintCoil(g) { // one turn of the serpent
-  const lean = -0.3; // it leans, as a turn of a spring does
-  g.translate(40, 50); g.rotate(lean);
-  g.strokeStyle = '#2f9a4d'; g.lineWidth = 20; g.beginPath(); g.ellipse(0, 0, 20, 36, 0, 0, 2 * Math.PI); g.stroke();
-  g.strokeStyle = '#c4f2a6'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, 13, 29, 0, 0, 2 * Math.PI); g.stroke(); // its belly, inside
-  g.fillStyle = '#1b5e2e'; for (let i = 0; i < 12; i++) dot(g, 25 * Math.cos(i * 0.5236 + 0.2), 41 * Math.sin(i * 0.5236 + 0.2), 3); // the scales of its back
-}
-function paintApple(g, bitten) {
-  g.strokeStyle = '#5b3a1c'; line(g, 3, 28, 40, 31, 53);
-  g.fillStyle = '#3fae5a'; oval(g, 39, 50, 8, 4, 0.5); // leaf
-  g.fillStyle = '#d8262a'; dot(g, 20, 26, 16); dot(g, 36, 26, 16); oval(g, 28, 21, 19, 16);
-  g.fillStyle = '#ff8f86'; oval(g, 16, 33, 3.5, 7, 0.5);
-  if (!bitten) return;
-  g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#f7ecc8'; dot(g, 51, 27, 14); // its flesh, where the teeth went
-  g.globalCompositeOperation = 'destination-out'; dot(g, 55, 27, 11);
-}
+let venom = null;
 function paintVenom(g) { g.fillStyle = '#6dff8f'; dot(g, 6, 6, 4.2); g.fillStyle = '#eaffef'; dot(g, 4.8, 7.4, 1.3); }
-const COILS = 5, TURN = 2, FIRST_COIL = 40, COIL_GAP = 38, EDEN = { x: 125, up: 118, fall: 26, size: 1.3 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens, where the first is and units to the next, each over half of the one before: her box is 20 to 230 ahead; the apple: where it stops, units a tick it falls; ticks to the end
+const COILS = 5, TURN = 2, FIRST_COIL = 40, COIL_GAP = 38, EDEN = { x: 125, up: 118, fall: 26 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens, where the first is and units to the next, each over half of the one before: her box is 20 to 230 ahead; the apple: where it stops, units a tick it falls; ticks to the end
 function peccato(ctx, t, tick, f) {
-  coil ??= sheetOf(80, 100, 1, 1, paintCoil); apple ??= sheetOf(56, 60, 2, 1, paintApple, { px: PX * EDEN.size }); venom ??= sheetOf(12, 12, 1, 1, paintVenom);
+  const coil = painted('coil'), apple = painted('apple'); venom ??= sheetOf(12, 12, 1, 1, paintVenom);
   const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
   ctx.globalAlpha = much;
   for (let i = 0; i < COILS; i++) {
     const size = part((t + TURN * (COILS - i)) / TURN);
     if (size > 0) put(ctx, coil, 0, 0, FIRST_COIL + COIL_GAP * i, 20 + 50 * (1 - size) + 5 * Math.sin(tick * 0.3 + 2 * i), size);
   }
-  put(ctx, apple, f.moveConnect === 'hit' ? 1 : 0, 0, EDEN.x, up, EDEN.size);
+  put(ctx, apple, f.moveConnect === 'hit' ? 1 : 0, 0, EDEN.x, up);
   if (f.moveConnect !== 'hit') return;
   for (let i = 0; i < DROPS; i++) { // and the venom goes up from it
     const gone = ((tick + 3 * i) % 18) / 18;
@@ -278,6 +231,7 @@ export function createSupers() {
     // Over the bodies. `view`: that of the stage; `cast`: who is drawn in this frame, with his bones (cast.js).
     draw(ctx, view, state, cast) {
       for (const f of state.fighters) {
+        for (const name of WITH[f.charId] ?? NONE) painted(name);
         const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
         if (!made) continue;
         const move = getMove(f), t = f.actionTick - move.startup - state.freeze, k = view.scale, run = runOf(f); // the game stands still before it, at its tick 0: those ticks are counted too
