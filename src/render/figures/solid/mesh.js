@@ -2,6 +2,13 @@ import { Matrix4, Vector3 } from '../../../vendor/three.js';
 
 // What the bones of a model carry, read from its mesh: nothing of its size is written in the code.
 
+// The bones by name, and where a joint is.
+export function named(model) {
+  const out = {}; model.traverse((o) => { if (o.name && !(o.name in out)) out[o.name] = o; });
+  return out;
+}
+export const placeOf = (bone) => new Vector3().setFromMatrixPosition(bone.matrixWorld);
+
 // The points that follow each bone, in the place of that bone: { id: [[point, weight]] }.
 export function followers(model) {
   const out = {};
@@ -52,11 +59,60 @@ export function trunkOf(points, bones, ids, from, to) {
 // bone) => that distance. Between two places, and between two sides, it goes by degrees.
 const ALONG = 8, ROUND = 16;
 export function surfaceOf(list, tip) {
-  const long = tip.length(), axis = tip.clone().normalize(), e1 = new Vector3(0, 0, 1).addScaledVector(axis, -axis.z).normalize(), e2 = new Vector3().crossVectors(axis, e1), d = new Vector3();
-  const where = (p) => { const t = p.dot(axis); d.copy(p).addScaledVector(axis, -t); return [(t / long) * ALONG, ((Math.atan2(d.dot(e2), d.dot(e1)) / (2 * Math.PI) + 1) * ROUND) % ROUND, d.length()]; };
-  const far = Array.from({ length: ALONG }, () => new Array(ROUND).fill(0));
-  for (const [p, w] of list) { if (w < 0.5) continue; const [t, a, r] = where(p), i = Math.floor(t), j = Math.floor(a); if (i >= 0 && i < ALONG) far[i][j] = Math.max(far[i][j], r); }
-  for (const row of far) for (let j = 0; j < ROUND; j++) if (!row[j]) row[j] = Math.max(row[(j + 1) % ROUND], row[(j + ROUND - 1) % ROUND]); // a side with no point of its own
-  const at = (i, j) => far[Math.max(0, Math.min(ALONG - 1, i))][(j + ROUND) % ROUND];
-  return (p) => { const [t, a] = where(p), i = Math.floor(t - 0.5), j = Math.floor(a - 0.5), u = t - 0.5 - i, v = a - 0.5 - j; return (at(i, j) * (1 - v) + at(i, j + 1) * v) * (1 - u) + (at(i + 1, j) * (1 - v) + at(i + 1, j + 1) * v) * u; };
+  const long = tip.length(), axis = tip.clone().normalize(), front = new Vector3(0, 0, 1).addScaledVector(axis, -axis.z).normalize(), left = new Vector3().crossVectors(axis, front);
+  const d = new Vector3(), spot = new Float64Array(2); // where a point is, along the bone and round it: asked for many times a tick, so nothing is made for it
+  const find = (p) => {
+    const along = p.dot(axis); d.copy(p).addScaledVector(axis, -along);
+    spot[0] = (along / long) * ALONG; spot[1] = ((Math.atan2(d.dot(left), d.dot(front)) / (2 * Math.PI) + 1) * ROUND) % ROUND;
+  };
+  const far = new Float64Array(ALONG * ROUND); // one place along the bone after the other
+  for (const [p, w] of list) {
+    if (w < 0.5) continue; find(p); const row = Math.floor(spot[0]) * ROUND; if (row < 0 || row >= far.length) continue;
+    // A mesh has points just at its front, its back and its sides: on the edge between two sides they are of both, or its mirror image would not be the same.
+    for (const j of [Math.floor(spot[1]), Math.ceil(spot[1] + ROUND - 1) % ROUND]) far[row + j] = Math.max(far[row + j], d.length());
+  }
+  // a side with no point of its own takes from the nearest that has one, on both sides of it alike
+  for (let row = 0; row < far.length; row += ROUND) {
+    const own = far.slice(row, row + ROUND);
+    for (let j = 0; j < ROUND; j++) for (let n = 1; !far[row + j] && n <= ROUND / 2; n++) far[row + j] = Math.max(own[(j + n) % ROUND], own[(j + ROUND - n) % ROUND]);
+  }
+  const skin = (p) => {
+    find(p); const i = Math.floor(spot[0] - 0.5), j = Math.floor(spot[1] - 0.5), u = spot[0] - 0.5 - i, v = spot[1] - 0.5 - j;
+    const row = Math.max(0, Math.min(ALONG - 1, i)) * ROUND, next = Math.max(0, Math.min(ALONG - 1, i + 1)) * ROUND, a = (j + ROUND) % ROUND, b = (j + 1) % ROUND;
+    return (far[row + a] * (1 - v) + far[row + b] * v) * (1 - u) + (far[next + a] * (1 - v) + far[next + b] * v) * u;
+  };
+  skin.most = Math.max(...far); // it goes no farther than this
+  return skin;
+}
+
+// The outer side of a skirt, in the pose the model has now. `ids`: the bones that carry it, `middle`: a point of the line it goes round. Returns (a, b), two places seen from `middle` =>
+// how wide the cloth is between them, along all its folds: the length of the cut that a level plane makes through it, at their height.
+export function clothRound(model, ids, middle) {
+  const outer = [];
+  model.traverse((m) => {
+    if (!m.isSkinnedMesh) return;
+    const { index, attributes: { position, skinIndex, skinWeight } } = m.geometry, mine = m.skeleton.bones.map((b) => ids.includes(b.name)), at = [];
+    for (let i = 0; i < position.count; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (mine[skinIndex.getComponent(i, k)]) w += skinWeight.getComponent(i, k);
+      at.push(w > 0.5 ? m.applyBoneTransform(i, new Vector3().fromBufferAttribute(position, i)).applyMatrix4(m.matrixWorld).sub(middle) : null);
+    }
+    for (let i = 0; i < index.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((j) => at[index.getX(i + j)]); if (!a || !b || !c) continue;
+      const n = new Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)); if (n.x * a.x + n.z * a.z > 0) outer.push([a, b, c]); // the others are the lining
+    }
+  });
+  const cross = (a, b) => a.z * b.x - a.x * b.z;
+  return (a, b) => {
+    const y = (a.y + b.y) / 2, sense = Math.sign(cross(a, b)); let sum = 0;
+    for (const t of outer) {
+      const ends = t.flatMap((u, j) => { const v = t[(j + 1) % 3]; return u.y > y === v.y > y ? [] : [u.clone().lerp(v, (y - u.y) / (v.y - u.y))]; });
+      if (!ends.length) continue;
+      const [p, q] = ends; let from = 0, to = 1; // of the way from `p` to `q`: what lies between the upright planes through the two places
+      for (const [u, v] of [[cross(a, p), cross(a, q)], [cross(p, b), cross(q, b)]].map((two) => two.map((x) => x * sense))) {
+        if (u < 0 && v < 0) to = 0; else if (u < 0) from = Math.max(from, u / (u - v)); else if (v < 0) to = Math.min(to, u / (u - v));
+      }
+      sum += Math.max(0, to - from) * p.distanceTo(q);
+    }
+    return sum;
+  };
 }

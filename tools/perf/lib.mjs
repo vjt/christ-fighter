@@ -135,6 +135,22 @@ export function counters() {
   const where = (cv) => (cv.isConnected ? (cv.id || cv.className || 'canvas') : 'off-screen');
   const C = CanvasRenderingContext2D.prototype, transformOf = C.getTransform;
   const SIZED = { drawImage: 1, fillRect: 1, clearRect: 1 };
+  // The pixels of a rectangle as they fall on the canvas: turned and moved as the context does it, and cut where the canvas ends. What is asked for beside the canvas is no
+  // work, so it is not counted: counted whole, a picture that the game cut to the screen by itself looked cheaper than the same picture left whole.
+  const onCanvas = (m, x, y, w, h, cv) => {
+    let q = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => [m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f]);
+    for (const [axis, edge, side] of [[0, 0, 1], [0, cv.width, -1], [1, 0, 1], [1, cv.height, -1]]) { // one side of the canvas after the other
+      const kept = [];
+      q.forEach((p, i) => {
+        const o = q[(i + 1) % q.length], a = side * (p[axis] - edge), b = side * (o[axis] - edge);
+        if (a >= 0) kept.push(p);
+        if ((a >= 0) !== (b >= 0)) { const t = a / (a - b); kept.push([p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t]); }
+      });
+      q = kept;
+    }
+    let twice = 0; q.forEach((p, i) => { const o = q[(i + 1) % q.length]; twice += p[0] * o[1] - o[0] * p[1]; });
+    return Math.abs(twice) / 2 || 0;
+  };
   // Who asked: the files of the game in the stack, the nearest first. The part is found from them afterwards (callsByPart).
   const FILE = /\/((?:src|trial)\/[^\s:)]+\.js)/g;
   const asker = () => [...new Set(new Error().stack.match(FILE) || ['/other'])].slice(0, 4).join(' ');
@@ -155,9 +171,9 @@ export function counters() {
         const who = asker(), f = P.from[who] || (P.from[who] = [0, 0]);
         f[0] += 1;
         if (SIZED[name]) {
-          let w, h;
-          if (name === 'drawImage') { if (a.length >= 9) { w = a[7]; h = a[8]; } else if (a.length >= 5) { w = a[3]; h = a[4]; } else { w = a[0].naturalWidth || a[0].width; h = a[0].naturalHeight || a[0].height; } } else { w = a[2]; h = a[3]; }
-          const m = transformOf.call(this), px = Math.min(Math.abs(w * h * (m.a * m.d - m.b * m.c)), cv.width * cv.height) || 0;
+          let [x, y, w, h] = a;
+          if (name === 'drawImage') { if (a.length >= 9) [, , , , , x, y, w, h] = a; else if (a.length >= 5) [, x, y, w, h] = a; else { [, x, y] = a; w = a[0].naturalWidth || a[0].width; h = a[0].naturalHeight || a[0].height; } }
+          const px = onCanvas(transformOf.call(this), x, y, w, h, cv);
           if (name === 'clearRect') P.clear += px; else { P.area += px; f[1] += px; const k = where(cv); P.areaBy[k] = (P.areaBy[k] || 0) + px; }
         }
       }

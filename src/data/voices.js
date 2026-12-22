@@ -1,5 +1,66 @@
-// The voices of each fighter, by what they are for, as in data/sounds.js: { name of the file in assets/voices/<his id>/: how many frames of AAC it has }.
-//   babbo: { attack: { … }, pain: { … }, ko: { … }, super: { … }, strong: { … }, hurt: { … }, win: { … }, moves: { regalo: { … } } }
-// `attack` and `pain` are cries; `moves`: what he shouts when that special starts; `super`, `strong` (a good combo of his), `hurt` (little health left) and `win` are phrases.
-// Empty: nobody has a voice yet. What is not here is silence.
-export const VOICES = {};
+// Written by tools/voices.mjs: do not edit. The voices of each fighter, by what they are for (src/audio/shouts.js): { name of the file in assets/voices/<his id>/: how many frames of AAC it has }.
+// `moves`: what he shouts when that special starts. What is not here is silence.
+export const VOICES = {
+  babbo: {
+    attackLight: { babbo_atk_light_1: 12, babbo_atk_light_2: 23 },
+    attackHeavy: { babbo_atk_heavy_1: 42, babbo_atk_heavy_2: 42 },
+    painLight: { babbo_hurt_light_1: 23, babbo_hurt_light_2: 23 },
+    painHeavy: { babbo_hurt_heavy_1: 34, babbo_hurt_heavy_2: 34 },
+    ko: { babbo_ko: 68 },
+    super: { babbo_super: 60 },
+    strong: { babbo_taunt: 66 },
+    hurt: { babbo_ouch: 92 },
+    win: { babbo_win: 150 },
+    moves: { regalo: { babbo_sp_neutral: 44 }, slitta: { babbo_sp_forward: 50 }, camino: { babbo_sp_up: 66 } },
+  },
+  giuseppe: {
+    attackLight: { giuseppe_atk_light_1: 16, giuseppe_atk_light_2: 16 },
+    attackHeavy: { giuseppe_atk_heavy_1: 40, giuseppe_atk_heavy_2: 42 },
+    painLight: { giuseppe_hurt_light_1: 24, giuseppe_hurt_light_2: 18 },
+    painHeavy: { giuseppe_hurt_heavy_1: 34, giuseppe_hurt_heavy_2: 34 },
+    ko: { giuseppe_ko: 50 },
+    super: { giuseppe_super: 40 },
+    strong: { giuseppe_taunt: 65 },
+    hurt: { giuseppe_ouch: 78 },
+    win: { giuseppe_win: 79 },
+    moves: { martello: { giuseppe_sp_neutral: 55 }, pialla: { giuseppe_sp_forward: 39 }, sega: { giuseppe_sp_up: 56 }, chiodo: { giuseppe_sp_back: 38 } },
+  },
+  asinello: {
+    attackLight: { asinello_atk_light_1: 7, asinello_atk_light_2: 9 },
+    attackHeavy: { asinello_atk_heavy_1: 33, asinello_atk_heavy_2: 34 },
+    painLight: { asinello_hurt_light_1: 24, asinello_hurt_light_2: 18 },
+    painHeavy: { asinello_hurt_heavy_1: 33, asinello_hurt_heavy_2: 33 },
+    ko: { asinello_ko: 84 },
+    super: { asinello_super: 86 },
+    strong: { asinello_taunt: 60 },
+    hurt: { asinello_ouch: 53 },
+    win: { asinello_win: 60 },
+    moves: { raglio: { asinello_sp_neutral: 44 }, rotolata: { asinello_sp_forward: 57 }, impennata: { asinello_sp_up: 53 }, doppio: { asinello_sp_back: 54 } },
+  },
+  bue: {
+    attackLight: { bue_atk_light_1: 23, bue_atk_light_2: 22 },
+    attackHeavy: { bue_atk_heavy_1: 42, bue_atk_heavy_2: 43 },
+    painLight: { bue_hurt_light_1: 28, bue_hurt_light_2: 29 },
+    painHeavy: { bue_hurt_heavy_1: 33, bue_hurt_heavy_2: 33 },
+    ko: { bue_ko: 82 },
+    super: { bue_super: 78 },
+    strong: { bue_taunt: 98 },
+    hurt: { bue_ouch: 72 },
+    win: { bue_win: 89 },
+    moves: { fiato: { bue_sp_neutral: 64 }, incornata: { bue_sp_forward: 86 }, zoccolata: { bue_sp_up: 83 }, scornata: { bue_sp_back: 50 } },
+  },
+  madonna: {
+    attackLight: { madonna_atk_light_1: 23, madonna_atk_light_2: 21 },
+    attackHeavy: { madonna_atk_heavy_1: 43, madonna_atk_heavy_2: 41 },
+    painLight: { madonna_hurt_light_1: 23, madonna_hurt_light_2: 22 },
+    painHeavy: { madonna_hurt_heavy_1: 34, madonna_hurt_heavy_2: 33 },
+    ko: { madonna_ko: 82 },
+    super: { madonna_super: 58 },
+    strong: { madonna_taunt: 46 },
+    hurt: { madonna_ouch: 75 },
+    win: { madonna_win: 83 },
+    moves: { sputo: { madonna_sp_neutral: 55 }, strisciata: { madonna_sp_forward: 75 }, coda: { madonna_sp_up: 53 }, spire: { madonna_sp_back: 55 } },
+  },
+};
+// The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
+export const HERALD = {};
