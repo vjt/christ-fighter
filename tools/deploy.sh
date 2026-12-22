@@ -73,21 +73,19 @@ BARE=$(sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
 ! grep -qE '(href|src)="assets/' <<< "$BARE" || { echo "index.html names a file of assets/ that is not there" >&2; exit 1; }
 [ "$(grep -cF "\"$SB_PUBLIC_URL/" <<< "$BARE")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
 MODULES=$(node tools/modules.mjs src/main.js)
-named() { # the page it is given, with the names; $1 = what else each of them says
-  sed "s|</head>|$(sed "s|.*|<link rel=\"modulepreload\" href=\"b/$BUILD/&\"$1>|" <<< "$MODULES" | tr -d '\n')\n</head>|"
+named() { # the page it is given, with the names
+  sed "s|</head>|$(sed "s|.*|<link rel=\"modulepreload\" href=\"b/$BUILD/&\">|" <<< "$MODULES" | tr -d '\n')\n</head>|"
 }
-named '' <<< "$BARE" > "$DEST/index.html.tmp"
+named <<< "$BARE" > "$DEST/index.html.tmp"
 [ "$(grep -o 'rel="modulepreload"' "$DEST/index.html.tmp" | wc -l)" -eq "$(wc -l <<< "$MODULES")" ] || { echo "index.html: the names of the modules not found" >&2; exit 1; }
-# A trial, to measure what the names are worth: the game three times more beside the page of the two Babbos, served the same way. plain.html without the names,
-# named.html as the page is, low.html with the names asked for at low priority.
+# A trial, to measure what the names are worth: the game twice more beside the page of the two Babbos, served the same way. plain.html without the names,
+# named.html as the page is. The names asked for at low priority were tried and are not there: the button of the title came later than without any name.
 if [ -n "$TRIAL" ]; then
   apart() { sed -e 's|<head>|<head>\n<base href="../../../">\n<meta name="robots" content="noindex, nofollow">|'; }
   apart <<< "$BARE" > "$DEST/b/$BUILD/trial/plain.html"; apart < "$DEST/index.html.tmp" > "$DEST/b/$BUILD/trial/named.html"
-  named ' fetchpriority="low"' <<< "$BARE" | apart > "$DEST/b/$BUILD/trial/low.html"
-  for F in plain named low; do grep -q '<base href' "$DEST/b/$BUILD/trial/$F.html" || { echo "the pages of the trial: markers not found" >&2; exit 1; }; done
-  [ "$(grep -o 'fetchpriority="low"' "$DEST/b/$BUILD/trial/low.html" | wc -l)" -eq "$(wc -l <<< "$MODULES")" ] || { echo "the pages of the trial: the names not found" >&2; exit 1; }
-  chmod go=r "$DEST/b/$BUILD/trial/"{plain,named,low}.html
-  wait_for "the pages of the trial" $SB_REMOTE "test \"\$(cd '$RDEST/b/$BUILD/trial' && cat plain.html named.html low.html | cksum)\" = '$(cd "$DEST/b/$BUILD/trial" && cat plain.html named.html low.html | cksum)'"
+  for F in plain named; do grep -q '<base href' "$DEST/b/$BUILD/trial/$F.html" || { echo "the pages of the trial: markers not found" >&2; exit 1; }; done
+  chmod go=r "$DEST/b/$BUILD/trial/"{plain,named}.html
+  wait_for "the pages of the trial" $SB_REMOTE "test \"\$(cd '$RDEST/b/$BUILD/trial' && cat plain.html named.html | cksum)\" = '$(cd "$DEST/b/$BUILD/trial" && cat plain.html named.html | cksum)'"
 fi
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}
@@ -124,4 +122,4 @@ for D in "$DEST"/m/*/; do # and the models that no build names any more
   grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js || rm -rf "$D"
 done
 echo "DEPLOYED $BUILD $URL/"
-[ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/ and there plain.html, named.html, low.html"
+[ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/ and there plain.html, named.html"
