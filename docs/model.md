@@ -45,12 +45,18 @@ the joints follow the body: the page puts hands and feet where the game says, wi
 | `belly` | `torso` | on the spine, at the height of the navel |
 | `beard_1`, `_2`, `_3` | `head`, then a chain | from the chin down |
 | `hat_1`, `_2`, `_3`, `pompom` | `head`, then a chain | from where the hat bends to the middle of the ball |
+| `twistF_1`, `_2`, `twistB_1`, `_2` | `armF_u`, `armB_u`, each | at the shoulder, as the upper arm; all four or none |
 | `hem_1` … `hem_8` | `hips`, each | around the belt, one every 45 degrees; the skirt of the coat hangs from them |
 
 `head_top` only says where a bone ends. `toeF` and `toeB` should have the weights of what is in front of the ball: the page bends the boot there, so that the toes stay flat on the floor while
 the heel is up; without weights the boot is stiff, and its tip goes a little into the floor. `handF` and `handB` may have the weights of the
 fist, or none. `belly`, beard, hat and hem are moved by springs and not by the poses: for these the weights matter, because
 a bone swings around its joint with the middle of what it carries.
+
+**The shoulders.** For the elbow to fold where the pose has it, the page turns an upper arm round its own line, by anything up to half a turn. Cloth hides that; a bare
+shoulder that takes all of it is wrung like a rag. The first twist bone goes
+with the arm but takes none of that turn, the second takes half of it, or what is missing to half a turn if that is less. The skin goes from the first to the second to
+the arm itself from the shoulder down to the elbow, and what the trunk shares with the arm it shares with the first one.
 
 ### The others
 
@@ -108,7 +114,9 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **Nothing covers the two:** they stand between the ring of the thumb and the buttons, at full size; the numbers are one line above them.
 - **From the flat poses to the model.** The game knows where hands, feet and joints are on the plane, and how far shoulders and
   hips are turned to the camera: that is an angle. Hands and feet of the model go where the game's are, with the lengths of the model; elbows and hands go
-  round the belly, whose size is read from the mesh, and the hands round the beard. Who faces left is the same man turned round, not a mirror image.
+  round the trunk, as high as its own flesh goes and as wide as the mesh says, and round the beard, and the hands round the head too. An elbow goes round by degrees, by as much as it is
+  in: from one tick to the next it goes at most 12 units farther than the drawing or his own hand do. So one that is deep in a belly gets out of it as far as that is worth the way, and
+  not always all of it. Who faces left is the same man turned round, not a mirror image.
 - **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
@@ -116,10 +124,12 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **Who is hit** holds his belly: the arms bent 0.6 of what the game's are. Where the game has the near hand, on the buckle, no arm of his gets but through the belly.
 - **The waist** turns by 50 degrees at most (`waist`): the poses turn the shoulders of a cross by 112 over still hips, and the back was wrung like a rag. Past that the hips go with the
   shoulders, only as far as both feet still reach their place.
-- **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes.
+- **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes. While the toes are up it
+  pushes the heel, or whatever is lowest behind: the sole comes down until that is on the floor and not in it.
 - **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
   what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
-  slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. The skirt is a ring: when the hips turn round their axis all of it goes round.
+  slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. A flap hangs from the middle of its cloth. The skirt is a ring: when the hips turn round their axis all of it goes round.
+  Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it.
   **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
   How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
 - **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.
