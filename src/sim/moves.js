@@ -106,10 +106,10 @@ export function trySpecial(state, f) {
 
 // The command of each button on the ground, by its name in `buf`.
 const SLOTS = { light: 'light', heavy: 'heavy', lowLight: 'kickLight', lowHeavy: 'kickHeavy' };
-// Two buttons pressed together are a move of their own, by its id: no more than `window` ticks from one to the other. For each of them `buf` has the tick of the match it was pressed at
+// Two buttons pressed together are a move of their own, by its id: no more than `within` ticks from one to the other. For each of them `buf` has the tick of the match it was pressed at
 // (`lightAt`): the buffers would not do, they stand still in a hitstop, and two presses far apart would look like one.
-const PAIRS = { throw: { buttons: ['light', 'lowLight'], window: RULES.THROW_WINDOW } };
-const together = ({ buf }, { buttons: [a, b], window }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= window;
+const PAIRS = { throw: { buttons: ['light', 'lowLight'], within: RULES.THROW_WINDOW } };
+const together = ({ buf }, { buttons: [a, b], within }) => Math.abs(buf[`${a}At`] - buf[`${b}At`]) <= within;
 export const pairPressed = (f, id) => PAIRS[id].buttons.every((b) => f.buf[b] > 0) && together(f, PAIRS[id]);
 export function spendPair(f, id) { for (const b of PAIRS[id].buttons) f.buf[b] = 0; }
 function startPair(state, f, id) {
@@ -123,7 +123,7 @@ function begunBy(f, move, button) {
   if (move.kind === 'normal') return [stand, crouch].some((c) => c[SLOTS[button]] === f.moveId);
   return move.kind === 'special' && f.buf[button] > 0 && f.buf[button] <= RULES.BUFFER_TICKS - f.actionTick;
 }
-// The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes within the window, and the blow has touched nobody,
+// The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes in time, and the blow has touched nobody,
 // that blow becomes the move of the two.
 export function becomesPair(state, f, move) {
   if (move.air || f.moveConnect !== null) return false;
