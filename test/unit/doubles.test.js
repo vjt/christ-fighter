@@ -46,7 +46,7 @@ test('he is open while he calls them, for as long as it is said; called again, t
   const old = s.doubles.slice(); tap(s, CALL); run(s, startup); assert.equal(s.doubles.length, 2); assert.ok(s.doubles.every((d) => !old.includes(d)));
 });
 test('the light over his head is on the true one, also after his Resurrezione; the doubles have no light, no gold and no wound', () => {
-  const s = with3(400, 700, [-105, 105]), motion = createMotion(); s.fighters[0].carisma.used = true; s.fighters[0].status.charged = 1; const poses = s.fighters.map((f) => motion.pose(s, f, getChar(f.charId))), cast = castOf(s, s.fighters, poses, { armored: () => true }), two = castDoubles(s, cast);
+  const s = with3(400, 700, [-105, 105]), motion = createMotion(); s.fighters[0].carisma.used = true; s.fighters[0].status.charged = 1; const poses = s.fighters.map((f) => motion.pose(s, f, getChar(f.charId))), cast = castOf(s, s.fighters, poses, { flash: () => '#ffffff' }), two = castDoubles(s, cast);
   assert.equal(cast[0].halo, true); assert.equal(two.length, 2); for (const one of two) { assert.deepEqual([one.halo, one.gold, one.glow, one.flash, one.pale, one.of], [false, false, 0, null, true, 0]); assert.equal(one.bones, cast[0].bones); assert.equal(one.body.x, one.f.x); }
   assert.deepEqual(two.map((one) => one.f.x), [400, 400], 'they come out of him'); for (const d of s.doubles) d.life -= 30; assert.deepEqual(castDoubles(s, cast).map((one) => one.f.x), [295, 505]); s.doubles = []; assert.equal(castOf(s, s.fighters, poses)[0].halo, false);
 });

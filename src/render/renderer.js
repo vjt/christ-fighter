@@ -11,6 +11,7 @@ import { createGlory } from './glory.js';
 import { createLoaves } from './loaves.js';
 import { createStars } from './stars.js';
 import { createHands } from './grab.js';
+import { createImpact } from './impact.js';
 import { createInCroce } from './in-croce.js';
 import { createMotion } from './motion.js';
 import { createStage } from './stage.js';
@@ -26,7 +27,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   let cssW = 0, cssH = 0, dpr = 1;
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const effects = createEffects({ calm: () => lessMotion.matches });
+  const effects = createEffects({ calm: () => lessMotion.matches }), impact = createImpact({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
   const motion = createMotion(), hands = createHands(), stars = createStars(), glory = createGlory({ calm }), loaves = createLoaves();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
@@ -69,7 +70,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [] } = {}) { // `bare`: the scene alone, behind a menu
     effects.watch(state);
-    for (const e of events) { effects.add(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); loaves.note(e, state); }
+    for (const e of events) { effects.add(e, state); impact.note(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); loaves.note(e, state); }
     if (flags.poses) {
       drawPoseSheet(ctx, view, { only: flags.poses === true ? null : flags.poses, debug: !!flags.debug });
       return;
@@ -77,15 +78,15 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     choose(state); let back = ctx; // what is behind the bodies
     if (figures !== painted) { ctx.clearRect(0, 0, cssW, cssH); back = under.getContext('2d'); }
     // the scene is seen by the camera, and it shakes; the HUD and the buttons do not
-    const placed = inCroce.cast(state), { dx, dy } = effects.shake(state.tick);
+    const placed = inCroce.cast(state), { dx, dy } = impact.shake(state);
     sight = camera.follow(state, placed);
     const scene = { ...sight, offX: sight.offX + dx * sight.scale, offY: sight.offY + dy * sight.scale };
     stage.draw(back, scene, state);
     const winner = ['matchEnd', 'finish', 'fatality', 'finishFail'].includes(state.phase)
       ? (state.finish ? state.finish.winner : (state.result ? state.result.winner : null)) : null;
-    const actors = hands(state, placed); // who is drawn: the fighters, but for one who is held and for a scene of their own
+    const actors = impact.struck(state, hands(state, placed)); // who is drawn: the fighters, but for one who is held, one who trembles under a blow, and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
-    const cast = castOf(state, actors, poses, { armored: (i) => effects.armored(i, state.tick), wins }), lamps = stage.lamps();
+    const cast = castOf(state, actors, poses, { wins, flash: impact.flash }), lamps = stage.lamps();
     figures.floor(back, scene, cast, lamps);
     effects.drawFloor(back, scene, state.tick);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
