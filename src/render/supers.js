@@ -151,11 +151,37 @@ function bottega(ctx, t) {
   }
 }
 
+// --- L'Ih-Oh: he runs and brays; the bray goes before him, the dust stays behind ----------------------------------------------------------
+let puff = null, bray = null;
+function paintPuff(g) { const soft = g.createRadialGradient(32, 32, 2, 32, 32, 30); soft.addColorStop(0, 'rgba(216, 194, 156, 0.95)'); soft.addColorStop(1, 'rgba(216, 194, 156, 0)'); g.fillStyle = soft; g.fillRect(0, 0, 64, 64); }
+function paintBray(g) { g.strokeStyle = '#fff3b0'; g.lineWidth = 7; g.beginPath(); g.arc(-60, 70, 96, -0.62, 0.62); g.stroke(); } // one wave of it: an arc, open behind
+const WAVES = 3, PITCH = 12, MOUTH = { x: 30, up: 110, far: 110 }; // of the bray: how many; ticks one takes to go; where they start, ahead of him and up, and how far they get: his box is 10 to 130 ahead, 40 to 180 up
+const TRAIL = 2, HANGS = 14, DUSTY = 34; // dust: a puff every two ticks he runs for; ticks it hangs; ticks from when the box opens to the end
+function ihoh(ctx, t, tick, f, move) {
+  puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null }); bray ??= sheetOf(60, 140, 1, 1, paintBray);
+  const much = part((DUSTY - t) / 6), ran = Math.min(t, move.active); // ticks he has run for
+  for (let born = 0; born <= ran; born += TRAIL) { // where he was then: he has gone on since
+    const a = t - born;
+    if (a >= HANGS) continue;
+    ctx.globalAlpha = 0.7 * much * (1 - a / HANGS);
+    put(ctx, puff, 0, 0, -24 - move.advance * (ran - born) - 20 * noise(born) * (a / HANGS), -14 + 2.5 * a, 0.8 + 0.07 * a);
+  }
+  if (t >= move.active) return;
+  ctx.globalAlpha = 0.55 * much;
+  for (let i = 0; i < 2; i++) put(ctx, puff, 0, 0, 36 * Math.cos(tick * 0.6 + i * Math.PI), -20 + 10 * Math.sin(tick * 0.6 + i * Math.PI), 0.9); // and it whirls at his hooves
+  for (let i = 0; i < WAVES; i++) {
+    const gone = ((tick + (i * PITCH) / WAVES) % PITCH) / PITCH, size = 0.55 + 0.6 * gone;
+    ctx.globalAlpha = much * (1 - gone * gone);
+    put(ctx, bray, 0, 0, MOUTH.x + MOUTH.far * gone, MOUTH.up - 70 * size, size);
+  }
+}
+
 // By the move: what draws it, and the ticks it is seen for, before its box opens and after.
 const DRAWN = {
   tormenta: { draw: tormenta, before: DIVE, after: STORM },
   cacciata: { draw: cacciata, before: TABLE.early, after: TEMPLE },
   bottega: { draw: bottega, before: HIGH, after: BENCH },
+  ihoh: { draw: ihoh, before: 0, after: DUSTY },
 };
 
 // Over the bodies. `view`: that of the stage.
@@ -163,11 +189,11 @@ export function drawSupers(ctx, view, state) {
   for (const f of state.fighters) {
     const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
     if (!made) continue;
-    const t = f.actionTick - getMove(f).startup - state.freeze, k = view.scale; // the game stands still before it, at its tick 0: those ticks are counted too
+    const move = getMove(f), t = f.actionTick - move.startup - state.freeze, k = view.scale; // the game stands still before it, at its tick 0: those ticks are counted too
     if (t < -made.before || t >= made.after) continue;
     ctx.save();
     ctx.transform(k * f.facing, 0, 0, k, view.offX + f.x * k, view.offY + STAGE.FLOOR_Y * k); // from here on: units from the floor under him, x the way he looks, y down
-    made.draw(ctx, t, state.tick);
+    made.draw(ctx, t, state.tick, f, move);
     ctx.restore();
   }
 }

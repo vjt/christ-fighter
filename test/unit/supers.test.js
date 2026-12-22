@@ -16,6 +16,7 @@ let sheets = 0; // the canvases made for the pictures
 globalThis.document = { createElement: () => { sheets += 1; return { getContext: () => paper().ctx }; } };
 
 const VIEW = { scale: 0.5, offX: 10, offY: 20 }, near = (v) => Math.round(v * 1e6) / 1e6;
+const known = new Map(), sheetOf = (img) => known.get(img) ?? known.set(img, known.size).size - 1; // which sheet a picture is of: a number for each, in the order they are first seen
 // The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
 // and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
 function watch(chars, at = [380, 580], second = 0) {
@@ -29,7 +30,7 @@ function watch(chars, at = [380, 580], second = 0) {
     const move = getMove(f);
     seen.push({
       t: f.actionTick - move.startup - s.freeze, freeze: s.freeze, stop: s.hitstop, hit: s.events.some((e) => e.type === 'hit'), x: f.x, facing: f.facing, calls: p.said.length, made: sheets - made,
-      frame: p.all('transform')[0], rects: p.all('fillRect'), said: p.said, drawn: p.all('drawImage').filter((a) => a.length === 9).map(([, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ x: near(dx + dw / 2), up: near(-dy - dh), col: Math.round(sx / sw), row: Math.round(sy / sh), size: near(dw / sw) })),
+      frame: p.all('transform')[0], rects: p.all('fillRect'), said: p.said, drawn: p.all('drawImage').filter((a) => a.length === 9).map(([img, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ sheet: sheetOf(img), x: near(dx + dw / 2), up: near(-dy - dh), col: Math.round(sx / sw), row: Math.round(sy / sh), wide: dw })),
     });
   }
   return seen;
@@ -91,8 +92,21 @@ test('Bottega: the tools come down on the box, the first on the floor when it op
   assert.equal(seen.find((x) => x.t === 2).rects.length, 4, 'shavings where one has just got to the floor');
 });
 
+test('Ih-Oh: the bray goes before him and does not stop for the blow, the dust stays where he was', () => {
+  const seen = watch(['asinello', 'babbo'], [380, 560]), still = seen.filter((x) => x.stop > 0), puff = still[0].drawn[0].sheet;
+  const waves = (x) => x.drawn.filter((d) => d.sheet !== puff), dust = (x) => x.drawn.filter((d) => d.sheet === puff && d.wide !== 0.9 * 64); // the two that whirl at his hooves are all of one size
+  assert.equal(waves(still[0]).length, 3); assert.ok(waves(still[0]).every((d) => d.x >= 30 && d.x <= 140), 'his box is from 10 to 130 ahead');
+  assert.equal(still[0].drawn.length - waves(still[0]).length - dust(still[0]).length, 2, 'the whirl');
+  assert.notDeepEqual(waves(still[1]), waves(still[0]), 'it goes on');
+  const run = seen.find((x) => x.t === 6 && x.stop === 0), behind = dust(run).map((d) => d.x);
+  assert.equal(behind.length, 4, 'a puff every two ticks'); assert.equal(behind.at(-1), -24, 'the last at his heels');
+  assert.deepEqual(behind, [...behind].sort((a, b) => a - b), 'the older ones farther behind'); assert.ok(behind[0] <= -24 - 6 * 10, 'he does 10 units a tick');
+  const after = seen.find((x) => x.t === 30); assert.equal(waves(after).length, 0, 'he brays as long as he runs'); assert.ok(dust(after).length > 0, 'the dust hangs');
+  assert.equal(seen.filter((x) => x.calls > 0).at(-1).t, 33);
+});
+
 test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {
-  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo'], ['giuseppe', 'babbo']]) {
+  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo'], ['giuseppe', 'babbo'], ['asinello', 'babbo']]) {
     const seen = watch(chars), again = watch(chars);
     assert.ok(seen.some((x) => x.calls > 0), chars[0]);
     for (const x of seen) assert.ok(x.calls <= 40, `${chars[0]}, tick ${x.t}: ${x.calls}`);
