@@ -30,8 +30,9 @@ function watch({ calm = false, both = false, press = IN.HEAVY } = {}) {
   const seen = []; let stop = 0;
   for (let i = 0; i < 200 && s.phase !== 'intro'; i++) {
     step(s, [i ? 0 : press, i || !both ? 0 : press]); for (const e of s.events) { look.note(e, s); if (e.type === 'hit') stop = forceOf(e, s); }
-    const own = { zoom: camera.zoom, x: camera.x }, shot = look.shot(s, camera), over = paper(); camera.hold(shot); const sight = { ...camera.follow(s) }; look.over(over.ctx, sight, s, []);
-    if (s.phase === 'ko') seen.push({ t: s.phaseTicks, stop, still: s.hitstop, down: s.fighters[1].x, own, shot: shot && { ...shot }, sight, over, word: bannerText(s), big: look.slam(s, bannerAge(s), true), pace: paceOf(s) });
+    const own = { zoom: camera.zoom, x: camera.x }, shot = look.shot(s, camera), over = paper(); camera.hold(shot); const sight = { ...camera.follow(s) }; look.behind(over.ctx, sight, s);
+    if (s.phase === 'ko') seen.push({ t: s.phaseTicks, stop, still: s.hitstop, down: s.fighters[1].x, own, shot: shot && { ...shot }, sight, over, // `over`: what is drawn behind the bodies
+      word: bannerText(s), big: look.slam(s, bannerAge(s), true), pace: paceOf(s) });
   }
   return seen;
 }
@@ -55,7 +56,7 @@ test('the camera goes in on who goes down in 4 ticks, follows him, and goes back
   const most = Math.max(...seen.slice(1).map((x, i) => Math.abs(x.sight.offX - seen[i].sight.offX))); assert.ok(most < 40, `no cut: ${most} px in a tick at most`);
 });
 
-test('long rays where the blow landed, as long as the game stands still for it, and they go in 12 ticks more', () => {
+test('long rays behind the two, from where the blow landed, as long as the game stands still for it; they go in 12 ticks more', () => {
   const seen = watch(), stop = seen[0].stop, drawn = seen.filter((x) => x.over.said.length);
   assert.ok(stop >= 8, 'a strong blow'); assert.deepEqual(drawn.map((x) => x.t), Array.from({ length: stop + 12 }, (_, i) => i));
   const wide = (x) => x.over.all('drawImage')[0][3] / x.sight.scale, alpha = (x) => x.over.all('globalAlpha')[0][0];

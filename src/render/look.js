@@ -13,8 +13,8 @@ export function createLook({ calm }) {
     shake: impact.shake, struck: impact.struck, flash: impact.flash,     // impact.js
     shot: director.shot, behind: director.behind,                        // director.js
     front(ctx, view, state) { director.front(ctx, view, state); comic.front(ctx, view, state); }, // the name of a super, and the counter of a combo
-    // what a super is made of, the rays of a K.O., the words of the blows. `view`: that of the screen
-    over(ctx, scene, state, cast, view) { supers.draw(ctx, scene, state, cast); director.over(ctx, scene, state); comic.over(ctx, scene, state, view); },
+    // what a super is made of, and the words of the blows. `view`: that of the screen
+    over(ctx, scene, state, cast, view) { supers.draw(ctx, scene, state, cast); comic.over(ctx, scene, state, view); },
     slam: comic.slam,                                                    // comic.js
   };
 }

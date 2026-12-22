@@ -10,7 +10,7 @@ import { drawTitle } from './words.js';
 // what is shown is told by the state alone, so it is the same in a replay.
 // The super, for the ticks the game stands still for it: the camera cuts to who does it, the stable goes dark behind the two, who keep their light, rays turn
 // behind him, and his move has its name on a band. The camera cuts back before the game moves again, so that who defends reads the fight.
-// The K.O.: long rays where the last blow landed, as long as the game stands still for it and a little more; the camera goes in on who goes down and follows him
+// The K.O.: long rays behind the two, from where the last blow landed, as long as the game stands still for it and a little more; the camera goes in on who goes down and follows him
 // for the ticks that are seen slowly (pace.js), then it goes back to where the two are. Where the blow landed is the one thing kept here: an event tells it, the state does not.
 const SUPER = { zoom: 1.5, rise: 17, lead: 40, back: 24 }; // times the size; units the floor goes down, so that his chest is in the middle; units of room before him; the tick of the cut back
 const DARK = '#06040e', DEEP = 0.72, COME = 3, GO = 6; // how dark the stable gets, and the ticks it takes to get so and to clear
@@ -43,6 +43,18 @@ export function createDirector({ calm = () => false } = {}) {
   const shot = { zoom: 1, x: 0, rise: 0 }, blows = [{ x: 0, y: 0, at: NEVER }, { x: 0, y: 0, at: NEVER }], last = { x: 0, y: 0, born: NEVER, stop: 0 }; // `blows`: where each was hit last; `last`: the blow of the K.O.
   let match = null;
   const fresh = (state) => { if (match !== state) { match = state; last.born = blows[0].at = blows[1].at = NEVER; } }; // the ticks of another match are not those of this one
+  // The rays of the K.O., behind the bodies: the two are read against them.
+  function burst(ctx, view, state) {
+    fresh(state);
+    const t = state.tick - last.born, lasts = last.stop + KO.fade, k = view.scale, r = (KO.reach + KO.grow * t) * k;
+    if (t < 0 || t >= lasts) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, (lasts - t) / KO.fade);
+    ctx.translate(view.offX + last.x * k, view.offY + (STAGE.FLOOR_Y - last.y) * k);
+    if (!calm()) ctx.rotate(TURN * t);
+    ctx.drawImage((rays ??= wheel()), -r, -r, 2 * r, 2 * r);
+    ctx.restore();
+  }
   return {
     note(ev, state) {
       fresh(state);
@@ -64,24 +76,12 @@ export function createDirector({ calm = () => false } = {}) {
     // Over the stage and behind the bodies. `view`: that of the stage.
     behind(ctx, view, state) {
       const f = owner(state);
-      if (!f) return;
+      if (!f) { burst(ctx, view, state); return; }
       const t = sinceOf(state), much = Math.min(1, (t + 1) / COME, state.freeze / GO), r = REACH * view.scale;
       ctx.save();
       ctx.globalAlpha = DEEP * much; ctx.fillStyle = DARK; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = much;
       ctx.translate(view.offX + f.x * view.scale, view.offY + (STAGE.FLOOR_Y - f.y - CHEST * getChar(f.charId).stats.h) * view.scale);
-      if (!calm()) ctx.rotate(TURN * t);
-      ctx.drawImage((rays ??= wheel()), -r, -r, 2 * r, 2 * r);
-      ctx.restore();
-    },
-    // Over the bodies and under the star of the blow. `view`: that of the stage.
-    over(ctx, view, state) {
-      fresh(state);
-      const t = state.tick - last.born, lasts = last.stop + KO.fade, k = view.scale, r = (KO.reach + KO.grow * t) * k;
-      if (t < 0 || t >= lasts) return;
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, (lasts - t) / KO.fade);
-      ctx.translate(view.offX + last.x * k, view.offY + (STAGE.FLOOR_Y - last.y) * k);
       if (!calm()) ctx.rotate(TURN * t);
       ctx.drawImage((rays ??= wheel()), -r, -r, 2 * r, 2 * r);
       ctx.restore();
