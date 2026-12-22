@@ -88,7 +88,7 @@ test('a browser without WebGL: painted, and nobody waits', async ({ page }) => {
   const models = []; page.on('request', (r) => { if (r.url().endsWith('.glb')) models.push(r.url()); });
   await enter(page, `${BABBOS},figures=3d`); expect(await sb(page, () => [window.__sb.solid, document.querySelectorAll('canvas').length])).toEqual([null, 1]); expect(models).toEqual([]);
 });
-test('the phone takes the graphics chip away: the fight stands still, and with it back he is there again; without it, painted after three seconds', async ({ page }) => {
+test('the phone takes the graphics chip away: the fight stands still, painted, and with it back he is in 3D again; without it, it goes on after three seconds', async ({ page }) => {
   await page.setViewportSize(SIZES.phone); const errors = await enter(page, `${BABBOS},figures=3d`); await hold(page, [400, 560]); await page.evaluate(() => clearInterval(window.held));
   const now = () => sb(page, () => ({ on: window.__sb.solid.on, paused: window.__sb.paused, tick: window.__sb.state.tick })), of = (what) => page.evaluate((w) => {
     window.chip ??= document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context'); window.chip[w]();
@@ -99,7 +99,8 @@ test('the phone takes the graphics chip away: the fight stands still, and with i
   };
   const see = (on) => page.evaluate((v) => { document.querySelectorAll('body > .sheet')[1].style.visibility = v ? '' : 'hidden'; }, on);
   const before = await red(); await see(false); const none = await red(); await see(true); expect(none, 'the red is his').toBeLessThan(before / 10);
-  await of('loseContext'); await page.waitForFunction(() => window.__sb.paused); const { tick } = await now(); await page.waitForTimeout(400); expect(await now()).toEqual({ on: true, paused: true, tick }); await shot(page, 'solid-chip-gone');
+  await of('loseContext'); await page.waitForFunction(() => window.__sb.paused); const { tick } = await now(); await page.waitForTimeout(400); expect(await now()).toEqual({ on: false, paused: true, tick }); await shot(page, 'solid-chip-gone');
+  expect(none, 'he is there, painted: the sheet without a chip is white').toBeLessThan((await red()) / 10);
   await of('restoreContext'); await page.waitForFunction((t) => !window.__sb.paused && window.__sb.state.tick > t + 20, tick, { timeout: 30_000 }); expect((await now()).on).toBe(true);
   await hold(page, [400, 560]); await shot(page, 'solid-chip-back'); expect(Math.abs((await red()) / before - 1)).toBeLessThan(0.1);
   await page.evaluate(() => clearInterval(window.held)); await of('loseContext'); await page.waitForTimeout(1500); expect((await now()).paused, 'it has three seconds').toBe(true);

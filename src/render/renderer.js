@@ -26,7 +26,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const motion = createMotion();
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
-  let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away
+  let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
   const combo = createComboTracker();
   const sign = createFinishSign();
   const inCroce = createInCroce((state, i) => figures.reach?.(i));
@@ -101,8 +101,9 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     // The models of these characters are asked for, if there is any 3D; one that did not come is asked for again.
     load(ids) { asked = ids; solid?.load(ids); },
     more() { solid?.more(); },
-    // No 3D from now on, in the middle of a match too; or again, from the next one.
-    set broken(on) { broken = on; if (on) by(painted); },
+    // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
+    lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
+    regain(same) { broken = false; if (same && dropped && dropped === match) by(solid); },
     // Whether a match between these two will be in 3D and is not ready to be; `part`: how much of what it needs is here, from 0 to 1.
     waits: (ids) => coming || (!!solid && !broken && !solid.has(ids) && !solid.lost(ids)), part: (ids) => solid?.part(ids) ?? 0,
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },

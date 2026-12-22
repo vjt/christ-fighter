@@ -95,7 +95,7 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **On the cross** (`spread` in `puppet.js`) his hands go where his own arms are stretched to 97%, at the height of the beam, and the beam is as wide as that.
 - **The models are waited for:** a screen with a bar before the match, and a button to play it painted. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
   downloaded one at a time, while nobody fights. Published, a model is in `m/<hash of the file>/`, beside the builds, and `src/data/stored.js` says where: a new build does not make anybody download it again.
-- **When there is no 3D:** without WebGL 2, or with a model that does not come, the match is painted and nobody waits. If the phone takes the graphics chip away (`app/context.js`) the game stands still; after three seconds in sight it goes on painted.
+- **When there is no 3D:** without WebGL 2, or with a model that does not come, the match is painted and nobody waits. If the phone takes the graphics chip away (`app/context.js`) the game stands still, painted, because the sheet without its chip is white; after three seconds in sight it goes on so.
 - **GRAFICA** in the pause, only in 3D: LEGGERA is one pixel a point and flat shadows. The result screen says so to who has less than 50 frames a second.
 
 ## The page
