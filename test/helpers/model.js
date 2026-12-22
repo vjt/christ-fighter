@@ -49,6 +49,15 @@ export function fleshOf(root, which) {
   });
   return {
     triangles: tris.length,
+    // How far before the point `p` its skin is, as seen from the front of the stage: -Infinity where there is none.
+    before({ x, y, z }) {
+      let most = -Infinity;
+      for (const [a, b, c] of tris) {
+        const all = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y), s = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / all, t = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / all;
+        if (s >= 0 && t >= 0 && s + t <= 1) most = Math.max(most, a.z + s * (b.z - a.z) + t * (c.z - a.z) - z);
+      }
+      return most;
+    },
     bend() { root.updateMatrixWorld(true); for (const move of bent) move(); },
     depth(p) {
       let turns = 0, d = Infinity;
