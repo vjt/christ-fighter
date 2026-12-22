@@ -29,7 +29,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away
   const combo = createComboTracker();
   const sign = createFinishSign();
-  const inCroce = createInCroce();
+  const inCroce = createInCroce((state, i) => figures.reach?.(i));
   painted.load(Object.values(ROSTER).map((c) => c.id));
   if (wanted) {
     import('./figures/solid.js').then(({ createSolid }) => {

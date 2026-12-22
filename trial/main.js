@@ -13,7 +13,6 @@ import { cpuInput } from '../src/ai/cpu.js';
 import { parseFlags } from '../src/app/flags.js';
 import { createAccumulator, startLoop } from '../src/app/loop.js';
 import { createShell } from '../src/app/shell.js';
-import { rigOf } from '../src/data/rigs/index.js';
 import { getChar } from '../src/data/roster.js';
 import { createGamepad } from '../src/input/gamepad.js';
 import { createGestures } from '../src/input/gesture.js';
@@ -257,7 +256,7 @@ loop = startLoop({
 });
 setInterval(write, 500);
 loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then((model) => {
-  const s = createScene(modelCanvas); s.stand([false, true].map((second) => ({ model, look: MODELS[who], stands: rigOf(char).poses.idle.turn.arms, other: second })));
+  const s = createScene(modelCanvas); s.stand([false, true].map((second) => ({ model, look: MODELS[who], char, other: second })));
   scene = s; scene.shadow = mode.shadow; place(); look(); write();
 }).catch((e) => { trouble = `niente 3D: ${e.message}`; write(); });
 

@@ -7,8 +7,8 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 
 const R = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), imp = (p) => import(R + p);
-const { loadBare } = await imp('/test/helpers/model.js'); const { readGlb } = await imp('/tools/glb.mjs'); const { createPuppet, guardOf } = await imp('/src/render/figures/solid/puppet.js'); const { createSprings } = await imp('/src/render/figures/solid/springs.js');
-const { Scene, Vector3 } = await imp('/src/vendor/three.js'); const { castOf } = await imp('/src/render/figures/cast.js'); const { createThings } = await imp('/src/render/figures/solid/things.js'); const { newFight, place, run, tap } = await imp('/test/helpers/sim.js'); const { createMotion } = await imp('/src/render/motion.js'); const { bonesOf } = await imp('/src/render/body.js'); const { getChar } = await imp('/src/data/roster.js'); const { IN } = await imp('/src/sim/constants.js');
+const { loadBare } = await imp('/test/helpers/model.js'); const { readGlb } = await imp('/tools/glb.mjs'); const { createPuppet, guardOf, nailsOf } = await imp('/src/render/figures/solid/puppet.js'); const { createSprings } = await imp('/src/render/figures/solid/springs.js');
+const { Scene, Vector3 } = await imp('/src/vendor/three.js'); const { castOf } = await imp('/src/render/figures/cast.js'); const { createThings } = await imp('/src/render/figures/solid/things.js'); const { newFight, place, run, tap } = await imp('/test/helpers/sim.js'); const { createMotion } = await imp('/src/render/motion.js'); const { bonesOf } = await imp('/src/render/body.js'); const { getChar } = await imp('/src/data/roster.js'); const { rigOf } = await imp('/src/data/rigs/index.js'); const { IN } = await imp('/src/sim/constants.js');
 const [out, scale, ...views] = process.argv.slice(2), K = Number(scale), W = 420, H = 400, file = process.env.GLB || R + '/trial/mannequin.glb';
 const glb = readGlb(fs.readFileSync(file)), { materials: [skin], textures } = glb.json, tex = textures[skin.pbrMetallicRoughness.baseColorTexture.index], SKIN = 512;
 const paint = execFileSync('convert', ['-', '-resize', `${SKIN}x${SKIN}!`, '-depth', '8', 'rgb:-'], { input: glb.image(tex.source ?? tex.extensions.EXT_texture_webp.source), maxBuffer: 1e8 });
@@ -18,8 +18,9 @@ const { modelOf, MODELS } = await imp('/src/render/figures/solid/models/index.js
 for (const [n, name] of views.entries()) {
   const model = await loadBare(file), puppet = createPuppet(model, MODELS[who]), springs = createSprings(puppet), stage = new Scene(), things = createThings(stage, puppet), [what, tickS, faceS] = name.split(':'), tick = Number(tickS || 0), facing = Number(faceS || 1);
   const s = place(newFight({ chars: [as, as] }), facing > 0 ? 400 : 700, facing > 0 ? 700 : 400), [f] = s.fighters, motion = createMotion(); run(s, 1);
+  const { onCross } = rigOf(c).poses; puppet.spread(bonesOf(c, onCross, 1), onCross);
   const root = puppet.root; root.scale.setScalar(sc / 100 / puppet.size);
-  const win = what === 'win', show = () => { const p = motion.pose(s, f, c, { win }), eff = p.flip ? -f.facing : f.facing; root.position.set(f.x / 100, f.y / 100, 0); puppet.pose(bonesOf(c, p, 1, f.y / sc), p, eff, { cut: f.action === 'attack', held: win ? null : guardOf(f.action) }); springs.tick(); const [one] = castOf(s, [f], [p]); things.put(one, bonesOf(c, p, 1, f.y / sc), eff, sc / 100); };
+  const win = what === 'win', show = () => { const p = motion.pose(s, f, c, { win }), eff = p.flip ? -f.facing : f.facing; root.position.set(f.x / 100, f.y / 100, 0); puppet.pose(bonesOf(c, p, 1, f.y / sc), p, eff, { cut: f.action === 'attack', held: win ? null : guardOf(f.action), nailed: nailsOf(f.action) }); springs.tick(); const [one] = castOf(s, [f], [p]); things.put(one, bonesOf(c, p, 1, f.y / sc), eff, sc / 100); };
   for (let i = 0; i < 40; i++) { run(s, 1); show(); }
   const hold = facing > 0 ? IN.RIGHT : IN.LEFT;
   if (what === 'walk') for (let i = 0; i < tick; i++) { tap(s, hold); show(); }
@@ -30,6 +31,7 @@ for (const [n, name] of views.entries()) {
   else if (what === 'hit') { Object.assign(f, { action: 'hitstun', actionTick: 0, stun: 60 }); for (let i = 0; i < tick; i++) { run(s, 1); show(); } }
   else if (win) for (let i = 0; i < tick; i++) { run(s, 1); show(); }
   else if (what === 'down') { Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 }); for (let i = 0; i < tick; i++) { run(s, 1); show(); } }
+  else if (what === 'crucified') { Object.assign(f, { action: what, actionTick: 0 }); for (let i = 0; i < tick; i++) { run(s, 1); f.action = what; show(); } }
   else if (what !== 'idle') { Object.assign(f, { action: 'attack', moveId: what, actionTick: 0, moveConnect: null, y: c.moves[what].air ? 90 : 0 }); show(); for (let i = 0; i < tick; i++) { run(s, 1); show(); } }
   const x0 = w * (n % 4), y0 = h * Math.floor(n / 4), deep = new Float32Array(w * h).fill(-1e9), cx = f.x / 100;
   const D = 9, eye = 1.5;

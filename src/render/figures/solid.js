@@ -1,4 +1,3 @@
-import { rigOf } from '../../data/rigs/index.js';
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
 import { drawParcel } from '../props.js';
@@ -39,11 +38,12 @@ export function createSolid() {
     part: (ids) => ids.reduce((sum, id) => sum + (kept.get(id)?.part ?? 0), 0) / ids.length,
     resize(width, height, dpr) { w = width; h = height; scene.resize(w, h, dpr); },
     set detail(on) { detail = on; scene.shadow = on; }, // see renderer.js
+    reach: (i) => scene.cast[i].reach, // he has fought: he is on the stage
     floor(ctx, view, cast, lamps) { flatShadows(ctx, view, cast, lamps, (one) => !detail || one.box); }, // the others have theirs with the bodies
     draw(ctx, view, cast, lamps, state) {
       const who = cast.map(({ char, other }) => `${char.id} ${other}`).join();
       if (who !== standing) {
-        standing = who; scene.stand(cast.map(({ char, other }) => ({ model: modelOf(char.id), look: MODELS[char.id], stands: rigOf(char).poses.idle.turn.arms, other })));
+        standing = who; scene.stand(cast.map(({ char, other }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, other })));
         tidy(cast.map(({ char }) => char.id));
       }
       const fresh = cut(state), ticks = fresh ? 1 : state.tick - tick; tick = state.tick;

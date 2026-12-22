@@ -20,9 +20,13 @@ const AROUND = 1.9;   // radians: how far an elbow may go out of the plane of th
 const CUFF = 0.8;     // of the forearm: from here on it is cuff
 const HANGS = 0.35;   // radians: how far out the elbows are in guard
 const STRIKE = 3;     // ticks from the guard to where the game says: less than the start-up of the quickest blow
+const SPREAD = 0.97;  // of the length of his arms: on the cross they are nearly straight, and he hangs from them a little
+const NAILED = 7;     // ticks from his own hand to the beam, as motion.js takes for the pose
 const ARM = HUMANOID.bones.filter((b) => /^armF/.test(b.id)).reduce((sum, b) => sum + b.len, 0); // how long an arm of the game is
 // How he holds his arms, a name in the `holds` of his file: in guard, when he blocks, when he is hit. null: a blow, the hands are where the game says.
 export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].includes(action) ? 'guard' : action === 'blockstun' ? 'cover' : action === 'hitstun' ? 'hurt' : null);
+// In Croce: how many hands are on the beam. The first is the one toward who has the hammer.
+export const nailsOf = (action) => ({ nail1: 1, nail2: 2, crucified: 2 })[action] ?? 0;
 export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
@@ -105,6 +109,8 @@ export function createPuppet(model, look, stands = 0.8) {
         // as far as the arm still gets there: where the hand is on the screen comes first
         const z = e.z, room = Math.sqrt(Math.max(0, (STRAIGHT * (a + b)) ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z);
         e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist); e.z = z; return ok; });
+        sockets[l.end] = { at: s, long: a + b, high: goal.y2 };
+        if (nails[l.end]) e.lerp(flat((l.end === 'handB' ? reach.near : -reach.far) * k, goal.y2 * k, s.z), nails[l.end]);
       }
       const line = e.clone().sub(s), far = Math.max(Math.abs(a - b) + 1e-4, Math.min(STRAIGHT * (a + b), line.length() || 1e-6)); line.normalize();
       const side = ahead(line).multiplyScalar(l.fold); side.addScaledVector(line, -side.dot(line)).normalize();
@@ -113,7 +119,8 @@ export function createPuppet(model, look, stands = 0.8) {
         const away = new Vector3().crossVectors(line, side); if (away.z * near < 0) away.negate(); // out of the plane, on the side of this arm
         const flatSide = side.clone(), swing = (x) => side.copy(flatSide).multiplyScalar(Math.cos(x)).addScaledVector(away, Math.sin(x));
         const round = guard.on < 1 ? least(AROUND, (x) => { swing(x); return free(line.clone().multiplyScalar(along).addScaledVector(side, out).add(s), arm); }) : 0;
-        swing(round + (HANGS - round) * guard.on);
+        const down = flatSide.y > 0 ? Math.PI : 0, own = round + (HANGS - round) * guard.on; // on the cross the elbow is under the line from the shoulder to the hand
+        swing(own + (down - own) * (nails[l.end] ?? 0));
       }
       const first = line.clone().multiplyScalar(along).addScaledVector(side, out), second = line.clone().multiplyScalar(far).sub(first);
       // where a knee points, and where a forearm folds to: square to the bone, round the hinge, or it would change side when the limb is bent so much that a bone goes back past the middle
@@ -171,14 +178,23 @@ export function createPuppet(model, look, stands = 0.8) {
     for (const id of Object.keys(guard)) guard[id] = from[id] + (end[id] - from[id]) * t;
   }
 
+  // How far from the middle the hands get on the cross: near and far, as in in-croce.js, for a height of 200. `segs`: the bones in that pose.
+  const sockets = {}, nails = { handB: 0, handF: 0 }, reach = { near: 0, far: 0 };
+  function spread(segs, pose) {
+    solve(segs, pose.turn, 1);
+    const wide = ({ at: s, long, high }) => (Math.abs(s.x) + Math.sqrt((SPREAD * long) ** 2 - (high * size - s.y) ** 2)) / size;
+    return Object.assign(reach, { near: wide(sockets.handB), far: wide(sockets.handF) });
+  }
+
   let was = 0, since = TURN;
   return {
-    root, bones, size, look,
-    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf).
-    pose(segs, pose, facing, { cut = false, held = null, ticks = 1 } = {}) {
+    root, bones, size, look, spread,
+    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf).
+    pose(segs, pose, facing, { cut = false, held = null, nailed = 0, ticks = 1 } = {}) {
       if (was && facing !== was) since = 0;
       since = cut ? TURN : Math.min(TURN, since + ticks); was = facing;
       lookAtBeard(); raise(look.holds[held] ?? null, ticks);
+      ['handB', 'handF'].forEach((id, i) => { nails[id] = nailed > i ? Math.min(1, nails[id] + ticks / NAILED) : 0; });
       const now = solve(segs, pose.turn, facing);
       if (since < TURN) {
         const old = solve(segs, pose.turn, -facing), u = since / TURN, t = u * u * (3 - 2 * u);

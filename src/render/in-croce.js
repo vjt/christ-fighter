@@ -1,4 +1,7 @@
 import { getChar } from '../data/roster.js';
+import { rigOf } from '../data/rigs/index.js';
+import { STAGE } from '../sim/constants.js';
+import { bonesOf } from './body.js';
 import { CROSS, drawCross, drawNail } from './props.js';
 import { castShadow, drawSpot } from './lighting.js';
 import { worldToScreen } from './view.js';
@@ -6,7 +9,7 @@ import { worldToScreen } from './view.js';
 // In Croce, the finisher of San Giuseppe on Gesù, as a crib theatre would play it:
 // painted wood, a figurine, nails that are sparks. The simulation knows the taps and nothing of the scene:
 // who stands where, who swings and what flies is decided here, and only drawn.
-const APART = 228; // from this far the hammer of his strong punch ends on the near hand
+const HAMMER = 148; // from this far the hammer of his strong punch ends on the near hand
 const WALK = 40; // ticks to get to their places; the first tap counts from the 50th
 const SWUNG = 8; // the tick of that punch the swing begins at, so that it lands HIT ticks after the tap
 const HIT = 6, FLIGHT = 10;
@@ -18,26 +21,34 @@ const isOn = (state) => !!state.finish && state.finish.fatality === 'in_croce' &
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (t) => t * t * (3 - 2 * t);
 
+// How far from the middle his hands are on the beam, the near one (toward the one with the hammer) and the far one: painted, where the pose has them.
+export function reachOf(char) {
+  const wrist = (id) => Math.round(Math.abs(bonesOf(char, rigOf(char).poses.onCross, char.stats.h / 200).find((b) => b.id === id).x2));
+  return { near: wrist('armB_l'), far: wrist('armF_l') };
+}
 // Where the two end up: `side` is the side of the cross he stands on. The cross is where Gesù is, or as near as
-// leaves room for its beam and for him.
-export function places(state) {
+// leaves room for its beam and for him. `half`: of the beam, as long as his arms need.
+export function places(state, reach = reachOf(getChar(state.fighters[1 - state.finish.winner].charId))) {
   const w = state.fighters[state.finish.winner], l = state.fighters[1 - state.finish.winner];
   const side = w.x < l.x || (w.x === l.x && w.facing > 0) ? -1 : 1;
-  const room = CROSS.half + 12, x = side < 0 ? clamp(l.x, 60 + APART, 960 - room) : clamp(l.x, room, 900 - APART);
-  return { side, cross: x, winner: x + side * APART };
+  const half = Math.ceil(Math.max(reach.near, reach.far)) + CROSS.past, room = half + 12, apart = HAMMER + reach.near;
+  const x = side < 0 ? clamp(l.x, 60 + apart, STAGE.W - room) : clamp(l.x, room, STAGE.W - 60 - apart);
+  return { side, cross: x, winner: x + side * apart, half, reach };
 }
 const lift = (state) => {
   if (state.phase === 'fatality') return LIFT * smooth(clamp((state.phaseTicks - LIFT_FROM) / LIFT_TICKS, 0, 1));
   return state.phase === 'matchEnd' && state.result.fatality ? LIFT : 0;
 };
 
-export function createInCroce() {
+// `reach(state, i)`: as reachOf, for a body that is not the painted one.
+export function createInCroce(reach = () => undefined) {
   let seen = null, taps = []; // the match tick of each good tap
   const since = (state, i) => (taps[i] === undefined ? Infinity : state.tick - taps[i]);
   const lands = (i) => (i ? HIT + FLIGHT : HIT); // ticks from the tap to the nail in its place
 
   // Where the nails go: the near hand, the far one, the feet.
-  const targets = ({ side, cross }) => [[cross + side * CROSS.reach, CROSS.beam], [cross - side * CROSS.reach, CROSS.beam], [cross, CROSS.feet]];
+  const targets = ({ side, cross, reach: r }) => [[cross + side * r.near, CROSS.beam], [cross - side * r.far, CROSS.beam], [cross, CROSS.feet]];
+  const now = (state) => places(state, reach(state, 1 - state.finish.winner));
 
   return {
     isOn,
@@ -45,7 +56,7 @@ export function createInCroce() {
       if (seen !== state) { seen = state; taps = []; }
       if (!isOn(state) || e.type !== 'finishBeat' || !e.ok) return;
       taps[e.beat] = state.tick;
-      const p = places(state), [x, y] = targets(p)[e.beat];
+      const p = now(state), [x, y] = targets(p)[e.beat];
       const at = { x, y, dir: e.beat ? -p.side : p.side };
       effects.glint(state, at, lands(e.beat)); effects.bleed(state, at, lands(e.beat));
     },
@@ -53,7 +64,7 @@ export function createInCroce() {
     // The fighters as the scene wants them: copies, the state is not touched.
     cast(state) {
       if (!isOn(state)) return state.fighters;
-      const { side, cross, winner } = places(state), { finish, phase, phaseTicks } = state;
+      const { side, cross, winner } = now(state), { finish, phase, phaseTicks } = state;
       const t = phase === 'finish' ? Math.min(1, phaseTicks / WALK) : 1, good = finish.results.filter(Boolean).length;
       return state.fighters.map((f) => {
         const mine = f.idx === finish.winner, to = mine ? winner : cross, facing = mine ? -side : side;
@@ -69,22 +80,21 @@ export function createInCroce() {
 
     behind(ctx, scene, state, lamp) {
       if (!isOn(state)) return;
-      const { cross: x } = places(state), up = lift(state);
-      castShadow(ctx, scene, lamp, x, (g) => { g.rect(x - CROSS.post / 2, 0, CROSS.post, CROSS.top + up); g.rect(x - CROSS.half, CROSS.beam + up - 9, 2 * CROSS.half, 18); });
+      const { cross: x, half } = now(state), up = lift(state);
+      castShadow(ctx, scene, lamp, x, (g) => { g.rect(x - CROSS.post / 2, 0, CROSS.post, CROSS.top + up); g.rect(x - half, CROSS.beam + up - 9, 2 * half, 18); });
       drawSpot(ctx, scene, { l: x - 16, r: x + 16, up: 0 });
-      drawCross(ctx, scene, x, up);
+      drawCross(ctx, scene, x, up, half);
     },
 
-    // `segs`: the bones of the one on the cross, `f`: he as cast() gave him
+    // `segs`: the bones of the one on the cross, `f`: he as cast() gave him. The nails of the hands are where the hands go, the one of the feet on the foot
     front(ctx, scene, state, f, segs) {
       if (!isOn(state) || f.action === 'ko') return;
-      const end = (id, which) => { const s = segs.find((b) => b.id === id); return [f.x + f.facing * s[`x${which}`], f.y + s[`y${which}`]]; };
-      const p = places(state), at = targets(p), from = at[0], k = scene.scale;
+      const foot = segs.find((b) => b.id === 'footF'), p = now(state), at = targets(p), from = at[0], k = scene.scale;
       state.finish.results.forEach((ok, i) => {
         const d = since(state, i);
         if (!ok || d < HIT) return;
         if (d >= lands(i)) { // in: only its head shows
-          const [x, y] = [end('armB_l', 2), end('armF_l', 2), end('footF', 1)][i];
+          const [x, y] = i < 2 ? [at[i][0], at[i][1] + f.y] : [f.x + f.facing * foot.x1, f.y + foot.y1];
           drawNail(ctx, worldToScreen(scene, x, y), k, null);
           return;
         }

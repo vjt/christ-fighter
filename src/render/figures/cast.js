@@ -7,6 +7,7 @@ import { colorOf, inAlt } from '../palette.js';
 //   load(ids)                          asks for the pictures or the models of these characters; `count()` and `ready()` say how far they are
 //   floor(ctx, view, cast, lamps)      their shadows, before the dust and what lies on the floor
 //   draw(ctx, view, cast, lamps, state, { debug })     the bodies, with what they hold
+//   reach(i)                           on the cross, how far from the middle the hands of the one shown at that place get, if it is not where the pose has them (in-croce.js)
 //   sheet                              the canvas of its own that they are on, if it has one: painted.js draws on the `ctx` it is given, solid.js on its sheet
 // `lamps`: where the lanterns hang, { x, y } in view units, y down. `cast`: from here, one for each who is shown. What is to be seen of him is decided here, once for both.
 const FLASH = 4;   // ticks

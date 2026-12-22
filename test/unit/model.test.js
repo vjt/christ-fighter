@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createMeter } from '../../trial/meter.js';
-import { createPuppet, guardOf } from '../../src/render/figures/solid/puppet.js';
+import { createPuppet, guardOf, nailsOf } from '../../src/render/figures/solid/puppet.js';
 import { followers, surfaceOf, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings } from '../../src/render/figures/solid/springs.js';
 import { Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
@@ -286,12 +286,18 @@ test('a tool is in the fist, and it goes as far from the hand as the drawn one, 
 });
 // So with Gesù: the poses are his, the body is not yet.
 test('In Croce: the hands are on the beam, both ways', async () => {
-  const c = getChar('gesu'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms); puppet.root.scale.setScalar(size / M / puppet.size);
-  for (const facing of [1, -1]) {
-    const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 700), f = s.fighters[1], motion = createMotion(); Object.assign(f, { action: 'crucified', facing });
-    const pose = motion.pose(s, f, c); puppet.root.position.set(f.x / M, 0, 0); puppet.pose(bonesOf(c, pose, 1, 0), pose, facing, { cut: true, ticks: 20 }); // out of the guard by degrees
-    const hands = ['handF', 'handB'].map((id) => new Vector3().setFromMatrixPosition(puppet.bones[id].matrixWorld).multiplyScalar(M));
-    assert.ok((hands[0].x - f.x) * (hands[1].x - f.x) < 0, 'one on each side'); for (const p of hands) { const off = Math.hypot(Math.abs(p.x - f.x) - CROSS.reach, p.y - CROSS.beam); assert.ok(off < 6, `facing ${facing}: ${off.toFixed(1)} off`); }
+  const c = getChar('gesu'), size = c.stats.h / 200, { poses } = rigOf(c), puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, poses.idle.turn.arms); puppet.root.scale.setScalar(size / M / puppet.size);
+  const reach = puppet.spread(bonesOf(c, poses.onCross, 1), poses.onCross); assert.ok(Math.min(reach.near, reach.far) > 85, 'his arms are longer than those of the drawing');
+  for (const facing of [1, -1]) for (const [action, nailed] of [['nail1', 1], ['nail2', 2], ['crucified', 2]]) {
+    const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 700), f = s.fighters[1], motion = createMotion(); Object.assign(f, { action, facing });
+    const pose = motion.pose(s, f, c); puppet.root.position.set(f.x / M, 0, 0); puppet.pose(bonesOf(c, pose, 1, 0), pose, facing, { cut: true, nailed: nailsOf(action), ticks: 20 }); // out of the guard by degrees
+    assert.equal(nailsOf(action), nailed);
+    for (const [id, to] of [['handB', reach.near], ['handF', -reach.far]].slice(0, nailed)) { // named as in the pose: who faces left has his other hand there
+      const [shoulder, elbow, hand] = [id.replace('hand', 'arm') + '_u', id.replace('hand', 'arm') + '_l', id].map((x) => new Vector3().setFromMatrixPosition(puppet.bones[facing > 0 ? x : x.replace(/([FB])(?=_|$)/, (m) => (m === 'F' ? 'B' : 'F'))].matrixWorld).multiplyScalar(M)), why = `${action} ${id}, facing ${facing}`;
+      const off = Math.hypot((hand.x - f.x) * facing - to * size, hand.y - CROSS.beam), arm = shoulder.distanceTo(elbow) + elbow.distanceTo(hand), line = shoulder.clone().lerp(hand, 0.5);
+      assert.ok(off < 3, `${why}: ${off.toFixed(1)} off`); assert.ok(elbow.y < line.y, `${why}: the elbow is up`);
+      if (action === 'crucified') assert.ok(shoulder.distanceTo(hand) / arm > 0.94, `${why}: bent, ${(shoulder.distanceTo(hand) / arm).toFixed(2)}`);
+    }
   }
 });
 

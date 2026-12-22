@@ -165,27 +165,27 @@ export function drawHeld(ctx, frame, segs, { prop, pose }, scale) {
   ctx.restore();
 }
 
-// The cross of In Croce, in units, y up from the floor: half the length of the beam, the height of the beam and of
-// the top, how far from the middle the hands are, how high the feet; it is `below` the floor for as much as it goes up.
-export const CROSS = { half: 96, beam: 155, top: 250, post: 22, below: 40, reach: 80, feet: 22 };
+// The cross of In Croce, in units, y up from the floor: the height of the beam and of the top, how far the beam goes `past` the hands,
+// how high the feet; it is `below` the floor for as much as it goes up. How far the hands are is his who hangs there: `half` is of the beam, for his arms.
+export const CROSS = { beam: 155, top: 250, post: 22, below: 40, past: 16, feet: 22 };
 const ROUGH = [[0, '#5a3d22'], [0.25, '#8f6539'], [0.65, '#6e4a28'], [1, '#33200f']], Q = 3; // pixels to a unit
-const cross = () => picture('cross', () => canvas(2 * CROSS.half * Q, (CROSS.top + CROSS.below) * Q, (g) => {
-  const { half, beam, top, post, below } = CROSS;
+const cross = (half) => picture(`cross ${half}`, () => canvas(2 * half * Q, (CROSS.top + CROSS.below) * Q, (g) => {
+  const { beam, top, post, below } = CROSS;
   g.scale(Q, Q);
   g.save(); g.translate(half, 0); g.rotate(Math.PI / 2); timber(g, 0, -post / 2, top + below, post, 1.5, ROUGH); g.restore();
   g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.fillRect(half - post / 2, top - beam + 9, post, 4); // the shade of the beam on the post
   timber(g, 1, top - beam - 9, 2 * half - 2, 18, 2, ROUGH);
   g.fillStyle = 'rgba(30, 16, 5, 0.55)'; // knots
-  for (const [x, y, r] of [[22, 0, 3], [61, 3, 2], [150, -2, 3.4], [96, 62, 3], [92, 118, 2.4], [99, 190, 3]]) { g.beginPath(); g.ellipse(x, top - beam + y, r * 1.5, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
+  for (const [x, y, r] of [[-74, 0, 3], [-35, 3, 2], [54, -2, 3.4], [0, 62, 3], [-4, 118, 2.4], [3, 190, 3]]) { g.beginPath(); g.ellipse(half + x, top - beam + y, r * 1.5, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
   g.save(); g.translate(half, 14); g.rotate(-0.035); // the board, by the hand that wrote the one on the manger
   timber(g, -46, -8, 92, 17, 1.2, [[0, '#e0c48e'], [1, '#b08d56']]);
   g.fillStyle = '#3a2410'; g.font = 'bold 9.4px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(WORDS.crossSign, 0, 1, 86);
   g.restore();
 }));
 // Standing at x, `up` units out of the hole it stands in.
-export function drawCross(ctx, view, x, up) {
-  const { half, top, below } = CROSS, k = view.scale, high = top + up, a = worldToScreen(view, x - half, high);
-  ctx.drawImage(cross(), 0, 0, 2 * half * Q, Math.min(high, top + below) * Q, a.sx, a.sy, 2 * half * k, high * k);
+export function drawCross(ctx, view, x, up, half) {
+  const { top, below } = CROSS, k = view.scale, high = top + up, a = worldToScreen(view, x - half, high);
+  ctx.drawImage(cross(half), 0, 0, 2 * half * Q, Math.min(high, top + below) * Q, a.sx, a.sy, 2 * half * k, high * k);
 }
 // A nail at a point of the screen: flying along `angle`, or in the wood (null), when only its head shows.
 export function drawNail(ctx, { sx, sy }, k, angle) {

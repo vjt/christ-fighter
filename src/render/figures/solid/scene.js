@@ -1,7 +1,8 @@
 import { EYE as HIGH } from '../../camera.js';
 import { WALL } from '../../stage.js';
 import { bonesOf } from '../../body.js';
-import { createPuppet, FREE, guardOf } from './puppet.js';
+import { rigOf } from '../../../data/rigs/index.js';
+import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
 import { createSprings } from './springs.js';
 import { createThings } from './things.js';
 import {
@@ -97,9 +98,8 @@ export function createScene(canvas) {
   ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
   scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0;
-  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `stands`: the turn of his pose when he stands (rig.poses.idle.turn),
-  // `other`: in his second colour.
-  function actor({ model, look, stands, other }) {
+  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour.
+  function actor({ model, look, char, other }) {
     const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
@@ -109,10 +109,11 @@ export function createScene(canvas) {
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
       if (o.skeleton) own.push(o.skeleton);
     });
-    const puppet = createPuppet(m, look, stands), springs = createSprings(puppet);
+    const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet);
+    const { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross), tall = char.stats.h / 200;
     scene.add(puppet.root); const things = createThings(scene, puppet);
     return {
-      puppet, springs, things, away: false,
+      puppet, springs, things, away: false, reach: { near: near * tall, far: far * tall },
       // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel has none of it, and is not there.
       dress(one, segs, way) {
         this.away = !!one.box; if (this.away) { things.hide(); return; }
@@ -157,7 +158,7 @@ export function createScene(canvas) {
       if (ticks < 1) return;
       const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, f.y / size), way = pose.flip ? -f.facing : f.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.root.scale.setScalar(size / M / puppet.size);
-      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), ticks });
+      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
       cast[i].dress(one, segs, way);
     },
