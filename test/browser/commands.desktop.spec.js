@@ -29,7 +29,7 @@ for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 720], [1024, 768]]) for 
     await page.getByRole('button', { name, exact: true }).click(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, `select-with-card-${w}`); }
     await page.getByRole('button', { name: 'MOSSE', exact: true }).click(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeVisible();
     await page.waitForTimeout(200); if (way === 'pad') { await sb(page, () => { window.__pad.buttons[13] = { pressed: true, value: 1 }; }); await expect(page.locator('.moves kbd').first()).toHaveText('LB'); await sb(page, () => { window.__pad.buttons[13] = { pressed: false, value: 0 }; }); }
-    await readable(page, `card-${way}-${w}-${name.split(/[ ’]/).at(-1)}`); await page.keyboard.press('Escape');
+    await readable(page, `card-${way}-${w}-${name.split(/[ ’]/).at(-1)}`); await page.getByRole('button', { name: 'INDIETRO' }).click();
   }
   expect(errors).toEqual([]);
 });
