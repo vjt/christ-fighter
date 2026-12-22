@@ -33,7 +33,7 @@ for (const [w, h] of [[568, 320], [844, 390]]) test(`the cards of the six on ${w
     const tag = name.split(/[ ’]/).at(-1), turn = (n) => page.locator('.about').getByRole('button', { name: n, exact: true }).tap();
     await page.getByRole('button', { name, exact: true }).tap(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, `select-with-card-${w}`); }
     await page.getByRole('button', { name: 'MOSSE', exact: true }).tap(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeHidden(); await page.waitForTimeout(200); await readable(page, `card-${w}-${tag}-who`);
-    await turn('MOSSE'); await expect(page.locator('.moves')).toBeVisible(); await expect(page.locator('.told')).toBeHidden(); await readable(page, `card-${w}-${tag}-moves`, { broken: 1 }); // the combo
+    await turn('MOSSE'); await expect(page.locator('.moves')).toBeVisible(); await expect(page.locator('.told')).toBeHidden(); await readable(page, `card-${w}-${tag}-moves`, { broken: 2 }); // the combo, and a fatality that is only for one opponent
     await turn('INDIETRO');
   }
   expect(errors).toEqual([]);
