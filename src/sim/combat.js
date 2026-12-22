@@ -155,7 +155,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 // Taken: for a while nothing happens to either (updateHold in fighter.js).
 function take(state, att, def) {
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
-  become(def, 'held', { vx: 0 });
+  become(def, 'held', { vx: 0 }); state.freeze = 0; // his super of this very tick ends here, and so does the flash: nobody has longer to get free
   spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.

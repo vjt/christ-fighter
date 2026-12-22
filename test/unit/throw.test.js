@@ -58,6 +58,12 @@ test('a swipe that begins on the spot of the throw is the special, until the han
 test('the second of the two buttons ends a motion of the stick: it is the throw all the same', () => {
   for (const id of ROSTER_ORDER) for (const swipe of [0, IN.SW_UP, IN.SW_LEFT, IN.SW_RIGHT]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.LIGHT : i === 1 ? IN.SPECIAL | swipe | IN.LOW_LIGHT : 0)); assert.equal(thrown(r), 1, `${id} ${swipe}: ${r.moves}`); }
 });
+test('a super on the very tick of the hands does not hold up time: he is held as long as anybody, and the computer rolls once', () => {
+  const held = (id, tick) => { const s = close(['babbo', id]); s.fighters[1].meter = RULES.METER_MAX; return play(s, 80, at(0, BOTH), at(tick, IN.SUPER)); }, { startup } = getChar('babbo').moves.throw;
+  for (const id of ROSTER_ORDER) for (let tick = startup - 1; tick <= startup + 2; tick++) { const r = held(id, tick); if (r.held) assert.equal(r.held, RULES.HOLD_TICKS, `${id}, super on tick ${tick}`); else assert.equal(tick, startup - 1, `${id}: the flash of a super that began before stops the hands`); }
+  let free = 0; for (let seed = 1; seed <= 200; seed++) { const s = close(['babbo', 'gesu']); s.config.cpu = [null, 'parroco']; s.rng = createMatch({ chars: ['babbo', 'gesu'], seed }).rng; s.fighters[1].meter = RULES.METER_MAX; free += play(s, 60, at(0, BOTH), (i, m) => (i < startup ? 0 : i === startup ? IN.SUPER : cpuInput(m, 1))).letGo; }
+  assert.ok(free >= 30 && free <= 70, `parroco: free ${free} of 200, and techPct is 25`);
+});
 test('a quick blow alone is as quick as ever', () => {
   const s = close(['babbo', 'gesu']), r = play(s, 30, at(0, IN.LIGHT)); assert.deepEqual(r.hits.map((e) => e.move), [getChar('babbo').commands.stand.light]);
 });
