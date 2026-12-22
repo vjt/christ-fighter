@@ -19,7 +19,7 @@ const RUN_UP = { step: 4, most: 120 };       // Il Bue steps back for a run: uni
 const PLOUGH = { move: 'aratura', from: 8, runs: 30, beyond: 130, ahead: 20 }; // its startup, the ticks he runs for; units past who has lost he gets to; units the furrow is longer than his run
 const BACK = 7, STANDS = 40;                 // he walks back along the furrow, units a tick, to so far before where it began
 const HEAPS = 36, HEAP = 2, FLY = { every: 1.5, lasts: 12, most: 20, size: 1.4 }, FADES = 16; // the furrow, as L'Aratura has it; ticks it closes in when a beat is missed
-const SHOWS = 14;                            // units of his neck that are over the floor
+const SHOWS = 14, NECK = 1.1;                // units of his neck that are over the floor; the size of the clods round it: they hide the line of the floor and none of his face
 const DUST = 14, FLIES = 16;                 // where he lands: ticks of dust, and of the clods that fly
 const STAMP = { move: 'zoccolata', at: 20, hit: 18, lasts: 44 }, WAVE = 14; // the tick of the last picture he lifts his hoof at, not before he is back; the furrow closes from his hoof, units a tick
 const ROW = { gap: 62, most: 3, clear: 50, comes: 9, settles: 14 }; // the cabbages: units from one to the next, how many places on each side of the head; none so near to where Il Bue stands; ticks one comes up in
@@ -127,7 +127,7 @@ export function createScene({ calm }) {
       // where he is planted: earth all round his neck, so that he is not sawn at the floor
       const landed = a2 - at.lands, wide = getChar(state.fighters[1 - fin.winner].charId).stats.w;
       if (landed >= 0) {
-        for (let i = 0; i < 5; i++) put(ctx, view, clods, CLODS[i % 3], spot + (i - 2) * (wide / 4), -12 - 4 * noise(i + 3), 1.7);
+        for (let i = 0; i < 5; i++) put(ctx, view, clods, CLODS[i % 3], spot + (i - 2) * (wide / 5), -10 - 3 * noise(i + 3), NECK);
         if (landed < DUST) for (let d = -1; d <= 1; d += 2) puff(ctx, view, spot + d * (wide / 2 + 5 * landed), 12 + landed, 60 + 6 * landed, 0.7 * (1 - landed / DUST));
         if (landed < FLIES) for (let n = 0; n < 6; n++) put(ctx, view, clods, CLODS[n % 3], spot + (n - 2.5) * 9 * (1 + landed / 4), (14 + 8 * noise(n)) * landed * (1 - landed / FLIES), 1.3);
       }

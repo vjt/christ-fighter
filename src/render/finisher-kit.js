@@ -62,6 +62,25 @@ export function puff(ctx, view, x, up, r, alpha) {
   const k = view.scale;
   ctx.globalAlpha = alpha; ctx.drawImage(dustOf().img, view.offX + (x - r / 2) * k, view.offY + (STAGE.FLOOR_Y - up - r / 2) * k, r * k, r * k); ctx.globalAlpha = 1;
 }
+// A soft light of one colour, painted once: full in its middle, nothing at its rim. `rgb`: as '255, 211, 90'.
+const lights = new Map();
+function lightOf(rgb) {
+  if (!lights.has(rgb)) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d'), fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, `rgba(${rgb}, 1)`); fade.addColorStop(1, `rgba(${rgb}, 0)`); g.fillStyle = fade; g.fillRect(0, 0, 128, 128);
+    lights.set(rgb, cv);
+  }
+  return lights.get(rgb);
+}
+// It is added to what is there: its middle at a point, `r` units from side to side.
+export function glow(ctx, view, rgb, x, up, r, alpha) {
+  if (alpha <= 0) return;
+  const k = view.scale;
+  ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(lightOf(rgb), view.offX + (x - r / 2) * k, view.offY + (STAGE.FLOOR_Y - up - r / 2) * k, r * k, r * k);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+}
 // A word written on a thing: its middle at a point of the stage, its letters `px` units high, made narrower if it is wider than `most` units.
 // It leans by `turn` with what it is written on, and is `big` times its size while it slams. `edge`: the colour around the letters, or null.
 export function written(ctx, view, text, x, up, px, most, fill, edge = null, turn = 0, big = 1) {
