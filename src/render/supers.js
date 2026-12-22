@@ -41,6 +41,7 @@ const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NO
 const asked = {};
 const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
+const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };
 function line(g, width, ...at) { g.lineWidth = width; g.beginPath(); g.moveTo(at[0], at[1]); for (let i = 2; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.stroke(); }
 
 // --- La Tormenta di Renne: the team comes down from the sky behind him, is all over the box when it opens, and gallops away, in the snow -----
