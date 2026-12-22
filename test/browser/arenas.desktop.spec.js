@@ -35,12 +35,12 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
           const x = (i >> 2) % (w * dpr), y = Math.floor((i >> 2) / (w * dpr));
           if (boxes.some(([l, t, r, bottom]) => x >= l && x <= r && y >= t && y <= bottom)) { inside += 1; most = Math.max(most, d); } else { outside += 1; worst = Math.max(worst, d); sizes[d > 8 ? 9 : d] = (sizes[d > 8 ? 9 : d] ?? 0) + 1; where[0] = Math.min(where[0], x); where[1] = Math.min(where[1], y); where[2] = Math.max(where[2], x); where[3] = Math.max(where[3], y); }
         }
-        // the first screen at the left end, to look at: as it was, as it is, and where they differ (white)
-        if (w === 1280 && x0 === 50 && !tick) {
-          const marks = new ImageData(w * dpr, h * dpr);
-          for (let i = 0; i < was.length; i += 4) { const d = Math.max(Math.abs(was[i] - is[i]), Math.abs(was[i + 1] - is[i + 1]), Math.abs(was[i + 2] - is[i + 2])); marks.data[i] = marks.data[i + 1] = marks.data[i + 2] = d ? 255 : 0; marks.data[i + 3] = 255; }
-          pictures.was = sheets[0].canvas.toDataURL(); pictures.is = sheets[1].canvas.toDataURL();
-          sheets[0].setTransform(1, 0, 0, 1, 0, 0); sheets[0].putImageData(marks, 0, 0); pictures.differs = sheets[0].canvas.toDataURL();
+        // at the left end, to look at: as it was, as it is, and where they differ (the more, the whiter)
+        if (x0 === 50 && !tick) {
+          const marks = new ImageData(w * dpr, h * dpr), name = `${w}x${h}`;
+          for (let i = 0; i < was.length; i += 4) { const d = Math.max(Math.abs(was[i] - is[i]), Math.abs(was[i + 1] - is[i + 1]), Math.abs(was[i + 2] - is[i + 2])); marks.data[i] = marks.data[i + 1] = marks.data[i + 2] = !d ? 0 : d === 1 ? 110 : d < 9 ? 180 : 255; marks.data[i + 3] = 255; }
+          if (w === 1280) { pictures.was = sheets[0].canvas.toDataURL(); pictures.is = sheets[1].canvas.toDataURL(); }
+          sheets[0].setTransform(1, 0, 0, 1, 0, 0); sheets[0].putImageData(marks, 0, 0); pictures[`differs-${name}`] = sheets[0].canvas.toDataURL();
         }
         out.push({ screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
       }

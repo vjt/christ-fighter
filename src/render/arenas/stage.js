@@ -16,8 +16,10 @@ import { glow } from './brushes.js';
 //     paint(g, b, rnd)   paints it in view units: `b` is what of it must be there, { l, t, r, b }, `rnd` its dice (`seed`); or
 //     picture   a file of the place, `<picture>.webp`, which is at `box`
 //     box       [l, t, r, b]: no more than this of it exists; where a side is null, it goes as far as is seen
-//     parts     [[l, t, r, b], ...]: where in it there is something. The rest is empty: it is neither kept nor drawn. Without it, all of it
-//     through   [from, to]: it is only seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there, nor drawn than it shows now
+//     parts     [[l, t, r, b], ...]: where in it there is something: the rest is empty, and is neither kept nor drawn. Without it, all of it. No two of them touch: the edge
+//               of a part is not made of the same pixels as its middle, and where two met on a thing a line could show
+//     through   [from, to]: it is seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there.
+//     sealed    and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows
 //     front     it is before the bodies, not behind them
 //     alive(ctx, t)      what moves on it, drawn over it every frame, with it: a few calls
 //   lamps       the two that light the bodies, at BACK. One that stands is in the picture of its plane, and is here only for its light: `x`, `y`. One that hangs: `hook` [x, y] and
@@ -61,10 +63,12 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
   const lightOf = (lamp, i) => { if (!lamp.hook) return lamp; const a = angle(i), [x, y] = lamp.hook; return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
   // What the screen shows, in view units.
   const sight = ({ offX, offY, scale }) => ({ l: -offX / scale - EDGE, t: -offY / scale - EDGE, r: (screen[0] - offX) / scale + EDGE, b: (screen[1] - offY) / scale + EDGE });
-  // Of a canvas that begins at (x, y), with pixels (px, py) large: the whole pixels that fall in `see`.
-  function lay(ctx, cv, x, y, px, py, see) {
+  // Of a canvas that begins at (x, y), with pixels (px, py) large: the whole pixels that fall in `see`, if any. `before()` is called first, if something is drawn.
+  function lay(ctx, cv, x, y, px, py, see, before) {
     const c0 = Math.max(0, Math.floor((see.l - x) / px)), c1 = Math.min(cv.width, Math.ceil((see.r - x) / px)), r0 = Math.max(0, Math.floor((see.t - y) / py)), r1 = Math.min(cv.height, Math.ceil((see.b - y) / py));
-    if (c1 > c0 && r1 > r0) ctx.drawImage(cv, c0, r0, c1 - c0, r1 - r0, x + c0 * px, y + r0 * py, (c1 - c0) * px, (r1 - r0) * py);
+    if (!(c1 > c0 && r1 > r0)) return;
+    before?.();
+    ctx.drawImage(cv, c0, r0, c1 - c0, r1 - r0, x + c0 * px, y + r0 * py, (c1 - c0) * px, (r1 - r0) * py);
   }
   // The planes on one side of the bodies, each moved by its distance: of each, what is on the screen now. From here on, view units.
   function show(ctx, scene, t, front, see) {
@@ -76,7 +80,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       const floor = p.far === null, { px, py } = p;
       let { l, r } = see;
       if (floor) { const far = floorShift(at, Math.max(see.t, p.cut.t)), near = floorShift(at, Math.min(see.b, p.cut.b)); l -= Math.max(far, near); r -= Math.min(far, near); } else { l -= at * p.far; r -= at * p.far; }
-      if (p.through) { l = Math.max(l, p.through[0] + at * (BACK - p.far) - EDGE); r = Math.min(r, p.through[1] + at * (BACK - p.far) + EDGE); }
+      if (p.sealed) { l = Math.max(l, p.through[0] + at * (BACK - p.far) - EDGE); r = Math.min(r, p.through[1] + at * (BACK - p.far) + EDGE); }
       ctx.save();
       if (floor) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
       else ctx.translate(at * p.far, 0);
@@ -185,15 +189,12 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       const of = still.scale / k; // the dark is of the screen: it neither pans nor gets smaller
       ctx.drawImage(dark, (still.offX - scene.offX) / k + all.l * of, (still.offY - scene.offY) / k + all.t * of, (all.r - all.l) * of, (all.b - all.t) * of);
       // The pool of each lamp, added: as much of it as is on the screen.
-      const r = place.lamp.reach, to = light.width / (2 * r);
+      const r = place.lamp.reach, dot = (2 * r) / light.width;
       ctx.globalCompositeOperation = 'lighter';
       let lit = null;
       place.lamps.forEach((lamp, i) => {
-        const spot = lightOf(lamp, i), x = spot.x + shift - r, y = spot.y - r;
-        const l = Math.max(x, see.l), t = Math.max(y, see.t), w = Math.min(x + 2 * r, see.r) - l, h = Math.min(y + 2 * r, see.b) - t;
-        if (!(w > 0 && h > 0)) return;
-        const now = strength(place.lamp, tick - (lamp.late ?? 0)); if (now !== lit) ctx.globalAlpha = lit = now;
-        ctx.drawImage(light, (l - x) * to, (t - y) * to, w * to, h * to, l, t, w, h);
+        const spot = lightOf(lamp, i), now = strength(place.lamp, tick - (lamp.late ?? 0));
+        lay(ctx, light, spot.x + shift - r, spot.y - r, dot, dot, see, () => { if (now !== lit) ctx.globalAlpha = lit = now; });
       });
       ctx.restore();
     },

@@ -83,11 +83,12 @@ for (const [id, p] of Object.entries(places)) {
     const far = p.planes.map((x) => x.far ?? BACK); assert.deepEqual(far, [...far].sort((a, b) => b - a), 'from the farthest');
     for (const x of p.planes.filter((y) => y.front)) assert.ok(x.far < 0, `${x.id} is nearer than they are`);
     assert.equal(new Set(p.planes.map((x) => x.id)).size, p.planes.length);
-    for (const x of p.planes.filter((y) => y.parts)) { // two parts that share a point would lay it twice
+    for (const x of p.planes.filter((y) => y.parts)) { // two parts that touch would meet on a thing, or lay a point twice
       const ends = x.parts.map(([l, t, r, b]) => [l ?? -Infinity, t ?? -Infinity, r ?? Infinity, b ?? Infinity]);
       for (const [l, t, r, b] of ends) assert.ok(r > l && b > t, `${x.id}: a part with nothing in it`);
-      ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => assert.ok(a[0] >= b[2] || b[0] >= a[2] || a[1] >= b[3] || b[1] >= a[3], `${x.id}: parts ${a} and ${b} overlap`)));
+      ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => assert.ok(a[0] - b[2] >= 2 || b[0] - a[2] >= 2 || a[1] - b[3] >= 2 || b[1] - a[3] >= 2, `${x.id}: parts ${a} and ${b} touch`)));
     }
+    for (const x of p.planes.filter((y) => y.sealed)) assert.ok(x.through && x.far > BACK, `${x.id} is seen through an opening`);
     let bytes = 0;
     for (const x of p.planes) {
       assert.ok((typeof x.paint === 'function') !== !!x.picture, `${x.id} is painted or is a picture`);

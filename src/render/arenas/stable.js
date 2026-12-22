@@ -156,10 +156,6 @@ function twinkle(ctx, t) {
 // Sky, hills and palms are seen through the openings, between the beam and the floor: no more of them is painted.
 const out = { through: [PLAN.openings[0][0], PLAN.openings.at(-1)[1]], box: [null, BEAM[0], null, FAR + 2] };
 const planned = (paint) => (g, b, rnd) => paint(g, b, rnd, PLAN);
-// Where the stable is wood, with room to spare: the roof and the beam with its shadow; then, under them, each wall with its post and the braces (66 to the side of the post,
-// down to 209), and in the middle the manger too (80 to each side). Between them it is open.
-const UNDER = BEAM[1] + 20, [LEFT, MID, RIGHT] = PLAN.posts.map(([x]) => x);
-const WOOD = [[null, null, null, UNDER], [null, UNDER, LEFT + 94, null], [MID - 94, UNDER, MID + 94, null], [RIGHT - 94, UNDER, null, null]];
 
 export default {
   id: 'stable', music: 'stable',
@@ -168,7 +164,7 @@ export default {
     { id: 'hills', far: 0.8, clear: true, seed: 1230, ...out, parts: [[null, 296, null, null]], paint: planned(paintHills) }, // the highest hill is at 306, the highest roof at 300
     { id: 'palms', far: 0.6, clear: true, seed: 1230, ...out, parts: [[null, 292, null, null]], paint: planned(paintPalms) }, // the highest leaf is at 295
     { id: 'floor', far: null, clear: false, seed: 1230, paint: planned(paintFloor) },
-    { id: 'stable', far: BACK, clear: true, seed: 1231, box: [null, null, null, FAR + 24], parts: WOOD, paint: (g, b, rnd) => { paintStable(g, b, rnd, PLAN); paintManger(g, rnd, PLAN.manger); } },
+    { id: 'stable', far: BACK, clear: true, seed: 1231, box: [null, null, null, FAR + 24], paint: (g, b, rnd) => { paintStable(g, b, rnd, PLAN); paintManger(g, rnd, PLAN.manger); } },
   ],
   lamps: PLAN.lamps.map((x) => ({ hook: [x, BEAM[1]], cord: CORD })),
   lamp: { color: 0xffaa50, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 330, steady: 0.8, waves: [[0.08, 7], [0.06, 2.7]], box: [-11, -1, 11, 70], paint: paintLamp },
