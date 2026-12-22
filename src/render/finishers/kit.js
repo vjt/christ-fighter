@@ -1,6 +1,7 @@
 import { STAGE } from '../../sim/constants.js';
 import { loadPicture } from '../picture.js';
 import { dustOf } from '../supers.js';
+import { fontOf, widthOf } from '../words.js';
 
 // What the scenes of the finishers are made with. A scene has one sheet of pictures, assets/finishers/<name>.webp; a thing of it is [x, y, w, h, pixels
 // a unit]. `view`: of the stage or of the screen, the floor is at the same height in both.
@@ -12,12 +13,23 @@ export const spring = (t) => (t <= 0 || t >= 1 ? 0 : Math.cos(9 * t) * (1 - t) *
 // The two that are drawn, as a scene wants them: its own copies, the same two objects at every frame. `i`: his place among them.
 export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; return mine; }
 
+// One bone of who is drawn, by its name (figures/cast.js: `bones`): from the middle of his feet, x the way he looks.
+export function boneOf(bones, id) { for (let i = 0; i < bones.length; i++) if (bones[i].id === id) return bones[i]; return null; }
+
 // A thing with the middle of its foot at `x`, `up` over the floor. `size` times as big as it is painted; `wide` times as wide as that and as much less
 // tall: squeezed, it weighs the same. `shown`: the part of its width that is there, from its left.
 export function put(ctx, view, img, cell, x, up, size = 1, wide = 1, shown = 1) {
   if (img.naturalWidth === 0) return; // it has not come: the scene goes on without
   const k = (view.scale * size) / cell[4], w = cell[2] * k * wide, h = (cell[3] * k) / wide;
   ctx.drawImage(img, cell[0], cell[1], cell[2] * shown, cell[3], view.offX + x * view.scale - w / 2, view.offY + (STAGE.FLOOR_Y - up) * view.scale - h, w * shown, h);
+}
+// The same thing as it comes out of the floor: the part `out` of its height is over it, from its top.
+export function risen(ctx, view, img, cell, x, size, out, flip = 1) {
+  if (img.naturalWidth === 0 || out <= 0) return;
+  const k = (view.scale * size) / cell[4], w = cell[2] * k, h = cell[3] * k * out;
+  ctx.save(); ctx.translate(view.offX + x * view.scale, view.offY + STAGE.FLOOR_Y * view.scale); ctx.scale(flip, 1);
+  ctx.drawImage(img, cell[0], cell[1], cell[2], cell[3] * out, -w / 2, -h, w, h);
+  ctx.restore();
 }
 // A thing with its middle at a point, turned by `turn` radians, as much there as `alpha`. `flip`: -1, seen from its other side.
 export function turned(ctx, view, img, cell, x, up, size, turn = 0, alpha = 1, flip = 1) {
@@ -32,4 +44,14 @@ export function puff(ctx, view, x, up, r, alpha) {
   if (alpha <= 0) return;
   const k = view.scale;
   ctx.globalAlpha = alpha; ctx.drawImage(dustOf().img, view.offX + (x - r / 2) * k, view.offY + (STAGE.FLOOR_Y - up - r / 2) * k, r * k, r * k); ctx.globalAlpha = 1;
+}
+// A word written on a thing: its middle at a point of the stage, its letters `px` units high, made narrower if it is wider than `most` units.
+// It leans by `turn` with what it is written on, and is `big` times its size while it slams. `edge`: the colour around the letters, or null.
+export function written(ctx, view, text, x, up, px, most, fill, edge = null, turn = 0, big = 1) {
+  const k = view.scale, font = fontOf(Math.round(px * k)), fit = Math.min(1, (most * k) / widthOf(ctx, font, text)) * big;
+  ctx.save(); ctx.translate(view.offX + x * k, view.offY + (STAGE.FLOOR_Y - up) * k); ctx.rotate(turn); ctx.scale(fit, fit);
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (edge) { ctx.lineWidth = Math.max(2, px * 0.16 * k); ctx.strokeStyle = edge; ctx.strokeText(text, 0, 0); }
+  ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
+  ctx.restore();
 }

@@ -13,7 +13,7 @@ import { findFatality } from '../sim/finish.js';
 //   tap(state, beat, effects)                  if it has one: at a good tap, for what effects.js makes (blood, a glint)
 // `play`, the clock of a finisher, in ticks: `t[i]` since the good tap of each beat, less than zero if it has not come; `last`: of the last picture, or -1;
 // `missed`: since a beat was missed, or -1. They go on when the match is over: a scene goes on to its end, and stays there.
-const SCENES = { pacco_regalo: 'pacco-regalo' };
+const SCENES = { pacco_regalo: 'pacco-regalo', fuga_egitto: 'fuga-egitto' };
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
 
 // What the scenes share comes first: a file that fails because another did not come is not asked for again by WebKit (see LOOK in renderer.js).

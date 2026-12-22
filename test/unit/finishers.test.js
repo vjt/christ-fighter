@@ -59,23 +59,23 @@ async function play(chars, { hits = 3, calm = false, load = sceneFile, skips = f
   assert.equal(s.phase, 'matchEnd'); assert.equal(!!s.result.fatality, hits === 3);
   return { s, seen, bled, hud, door, last: frame(door, motion, s), at: (phase, p) => seen.find((f) => f.phase === phase && f.p === p), from: (phase, p) => seen.filter((f) => f.phase === phase && f.p >= p) };
 }
-const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903; // where each thing begins in its sheet
+const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374; // where each thing begins in its sheet
 const has = (f, sx) => f.sheet.some((pic) => pic.sx === sx), of = (f, sx) => f.sheet.find((pic) => pic.sx === sx);
 
-test('the scene of a match is asked for at its first tick, once; it has its file and its sheet, and the sheet is small', async () => {
+test('the scenes of the two of a match are asked for at its first tick, once; each has its file and its sheet, and the sheet is small', async () => {
   const asked = [], door = createFinishers({ load: (name) => { asked.push(name); return never(); } });
-  const a = createMatch({ chars: ['babbo', 'gesu'] });
+  const a = createMatch({ chars: ['babbo', 'asinello'] });
   door.behind(paper().ctx, VIEW, a); door.cast(a, a.fighters); assert.deepEqual(asked, [], 'it stands behind a menu'); tap(a);
   door.behind(paper().ctx, VIEW, a); door.behind(paper().ctx, VIEW, a); door.cast(a, a.fighters);
-  assert.deepEqual(asked, ['pacco-regalo']);
-  door.behind(paper().ctx, VIEW, newFight({ chars: ['gesu', 'babbo'] })); assert.equal(asked.length, 1, 'another match of the same two');
-  door.behind(paper().ctx, VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.equal(asked.length, 1, 'In Croce is not one of these');
+  assert.deepEqual(asked, ['pacco-regalo', 'fuga-egitto']);
+  door.behind(paper().ctx, VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked.length, 2, 'another match of the same two');
+  door.behind(paper().ctx, VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.equal(asked.length, 2, 'In Croce is not one of these');
   for (const name of asked) {
     assert.ok(fs.existsSync(`src/render/finishers/${name}.js`), name);
     const { size } = fs.statSync(`assets/finishers/${name}.webp`); assert.ok(size > 5000 && size < 60000, `${name}: ${size} bytes`);
   }
-  const before = pictures.length, { last } = await play(['babbo', 'gesu']);
-  assert.deepEqual(pictures.slice(before), ['assets/finishers/pacco-regalo.webp'], 'through urlOf, when the file of the scene comes');
+  const before = pictures.length, { last } = await play(['babbo', 'asinello']);
+  assert.deepEqual(pictures.slice(before).sort(), ['assets/finishers/fuga-egitto.webp', 'assets/finishers/pacco-regalo.webp'], 'through urlOf, when the file of the scene comes');
   assert.ok(has(last, PARCEL));
 });
 
@@ -86,7 +86,7 @@ test('a scene that did not come is asked for again when the next match is made, 
   assert.deepEqual(asked, ['pacco-regalo'], 'not at every frame');
   fails = false; door.behind(ctx(), VIEW, newFight({ chars: ['babbo', 'gesu'] })); assert.deepEqual(asked, ['pacco-regalo', 'pacco-regalo']);
   const door2 = fs.readFileSync('src/render/finishers.js', 'utf8'); assert.match(door2, /import\('\.\/finishers\/kit\.js'\)\.then\(\(\) => import\(/);
-  for (const name of ['pacco-regalo']) { // nothing else of theirs is new to the page when one is asked for
+  for (const name of ['pacco-regalo', 'fuga-egitto']) { // nothing else of theirs is new to the page when one is asked for
     const needs = [...fs.readFileSync(`src/render/finishers/${name}.js`, 'utf8').matchAll(/^import .* from '(\.[^']+)';$/gm)].map((m) => m[1]);
     assert.deepEqual(needs.filter((to) => to.startsWith('./')), ['./kit.js'], name);
   }
@@ -153,13 +153,52 @@ test('Pacco Regalo: who skips the last picture finds the same end; a beat that i
   assert.deepEqual(calm.last.sheet, lively.last.sheet);
 });
 
+test('Fuga in Egitto: the kick, the bray and the sign, the run; the stable is empty, and he comes back by the other side with a fez', async () => {
+  const { seen, at, from, last, s } = await play(['asinello', 'babbo']), tapped = RULES.FINISH_BEATS, [w, l] = s.fighters, loser = (f) => f.who[1], winner = (f) => f.who[0];
+  const side = Math.sign(l.x - w.x), home = l.x - side * 110, high = getChar('asinello').stats.h;
+  assert.ok(winner(at('finish', 20)).action === 'walkF' && winner(at('finish', 45)).x === home && winner(at('finish', 45)).facing === side && winner(at('finish', 45)).waits, 'he goes to where he kicks from');
+  // CALCIONE!
+  const kick = at('finish', tapped[0] + 5); assert.deepEqual([winner(kick).action, winner(kick).moveId, winner(kick).actionTick], ['attack', 'doppio', 5]);
+  const flies = from('finish', tapped[0] + 9).slice(0, 27).map(loser);
+  assert.ok(Math.max(...flies.map((f) => f.y)) > high + 60 && flies.slice(0, 26).every((f) => f.action === 'knockdown'), 'the other goes up, over his head');
+  const packed = loser(at('finish', tapped[1] - 1)); assert.deepEqual([packed.action, packed.y, Math.abs(packed.x - home) < 20, packed.hidden], ['down', 0.7 * high, true, false], 'and comes down across his back');
+  // RAGLIO!
+  const bray = at('finish', tapped[1] + 20); assert.deepEqual([winner(bray).moveId, winner(bray).actionTick], ['raglio', 20]); assert.equal(bray.other, 3, 'three waves from his mouth');
+  const rises = from('finish', tapped[1] + 7).slice(0, 11).map((f) => of(f, SIGN)?.sh ?? 0);
+  assert.ok(rises.every((sh, i) => i === 0 || sh > rises[i - 1]) && rises[0] > 0, `the sign comes out of the floor: ${rises}`);
+  const up = at('finish', tapped[2] - 1); assert.ok(of(up, SIGN).sh === 357 && up.texts.join() === T.fatalities.fuga_egitto.sign && !at('finish', tapped[1] + 7).texts.length);
+  // SI PARTE!
+  const runs = from('fatality', 0).slice(0, 40); assert.ok(runs.every((f) => winner(f).moveId === 'ihoh' && loser(f).action === 'down' && Math.abs(loser(f).x - winner(f).x + side * 8) < 1e-6), 'with him on his back');
+  assert.ok(runs.every((f, i) => i === 0 || (winner(f).x - winner(runs[i - 1]).x) * side >= 0) && (winner(runs[39]).x - home) * side > 700, 'off, the way the sign says');
+  const inPicture = ({ x, hidden }) => !hidden && x > EDGE[0] - 60 && x < EDGE[1] + 60, empty = from('fatality', 0).filter((f) => !f.who.some(inPicture));
+  assert.ok(empty.length >= 40 && empty.every((f, i) => i === 0 || f.p === empty[i - 1].p + 1) && empty.every((f) => has(f, SIGN)), `the stable is empty for ${empty.length} ticks, but for the sign`);
+  // and back
+  const back = from('fatality', empty.at(-1).p + 1);
+  assert.ok(back.every((f) => loser(f).hidden) && (winner(back[0]).x - (side > 0 ? EDGE[0] : EDGE[1])) * side < 0 && winner(back[0]).action === 'walkF' && winner(back[0]).facing === side, 'alone, by the other side');
+  assert.ok(back.every((f) => has(f, FEZ) && has(f, PYRAMID)), 'a fez on his head, a pyramid in his teeth');
+  assert.deepEqual([winner(last).action, inPicture(winner(last)), has(last, FEZ), has(last, PYRAMID), has(last, SIGN), loser(last).hidden], ['idle', true, true, true, true, true], 'and there he stands');
+  assert.ok(seen.every((f) => f.who.every(({ y }) => y >= 0)), 'nobody goes under the floor here: the 3D is not told of it');
+});
+
+test('Fuga in Egitto: who skips the last picture finds the same end; a beat that is missed leaves the stage clean', async () => {
+  const watched = await play(['asinello', 'babbo']), skipped = await play(['asinello', 'babbo'], { skips: true });
+  assert.deepEqual(skipped.last.sheet, watched.last.sheet); assert.deepEqual(skipped.last.texts, watched.last.texts); assert.deepEqual(skipped.last.who, watched.last.who);
+  for (const hits of [1, 2]) {
+    const { from, at, s } = await play(['asinello', 'babbo'], { hits }), [w, l] = s.fighters, home = l.x - Math.sign(l.x - w.x) * 110;
+    assert.deepEqual(at('finishFail', 0).who[1].y > 100, true, 'he was on his back');
+    const left = from('finishFail', 12).concat(from('matchEnd', 0));
+    assert.ok(left.every((f) => f.who[1].x === l.x && f.who[1].y === 0 && f.who[1].action === 'ko' && !f.who[1].hidden && f.who[0].x === home && f.who[0].action === 'idle'), 'he is on the floor where the game has him, and the other stands where he kicked from');
+    assert.ok(left.every((f) => f.asked === 0), 'and the sign has gone back into the floor');
+  }
+});
+
 // The real page. The other tests of this file have their own canvas and pictures: these come last, with those of the page.
 test('on the page: the title asks for nothing of the scenes, a match that begins asks for its own; and a scene puts only numbers on the canvas', async () => {
   const scenes = (e) => e.images.map((i) => i.src).filter((src) => src.includes('assets/finishers/')).map((src) => src.replace(/^.*\//, ''));
   const title = await boot({ hash: 'seed=1' }); await title.settle(); title.frame(3); await title.sb.look;
   for (let i = 0; i < 20; i++) { title.w = 800 + i; title.win.fire('resize'); title.frame(3); await title.settle(); } // drawn again, with the look, each time
   assert.equal(title.sb.screen, 'title'); assert.deepEqual(scenes(title), []);
-  for (const [p1, p2, sheets] of [['babbo', 'gesu', ['pacco-regalo.webp']]]) for (const taps of [3, 2, 1]) {
+  for (const [p1, p2, sheets] of [['babbo', 'gesu', ['pacco-regalo.webp']], ['asinello', 'babbo', ['fuga-egitto.webp', 'pacco-regalo.webp']]]) for (const taps of [3, 2, 1]) {
     const faults = new Set(), e = await boot({ hash: `autostart,cpu=off,p1=${p1},p2=${p2}`, context: (canvas) => strictContext(canvas, { fault: (text) => faults.add(text) }) });
     await e.settle(); await e.sb.look;
     for (let i = 0; i < 200 && scenes(e).length < sheets.length; i++) { e.frame(1); await e.settle(); }

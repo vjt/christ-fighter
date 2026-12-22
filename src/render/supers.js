@@ -171,11 +171,12 @@ let puff = null, bray = null;
 function paintPuff(g) { const soft = g.createRadialGradient(32, 32, 2, 32, 32, 30); soft.addColorStop(0, 'rgba(216, 194, 156, 0.95)'); soft.addColorStop(1, 'rgba(216, 194, 156, 0)'); g.fillStyle = soft; g.fillRect(0, 0, 64, 64); }
 function paintBray(g) { g.strokeStyle = '#fff3b0'; g.lineWidth = 10; g.beginPath(); g.arc(-62, 70, 96, -0.6, 0.6); g.stroke(); } // one wave of it: an arc, open behind
 const WAVES = 3, PITCH = 12, MOUTH = { x: 30, up: 110, far: 110 }; // of the bray: how many; ticks one takes to go; where they start, ahead of him and up, and how far they get: his box is 10 to 130 ahead, 40 to 180 up
-// Painted at the first use. The scenes of the finishers have their dust from here.
+// Painted at the first use. The scenes of the finishers have their dust and his bray from here.
 export const dustOf = () => (puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null }));
+export const brayOf = () => (bray ??= sheetOf(60, 140, 1, 1, paintBray));
 const TRAIL = 2, HANGS = 14, DUSTY = 34; // dust: a puff every two ticks he runs for; ticks it hangs; ticks from when the box opens to the end
 function ihoh(ctx, t, tick, f, move, run) {
-  const puff = dustOf(); bray ??= sheetOf(60, 140, 1, 1, paintBray);
+  const puff = dustOf(), bray = brayOf();
   const much = part((DUSTY - t) / 6), ran = Math.min(t, move.active); // ticks he has run for
   for (let born = 0; born <= ran; born += TRAIL) { // where he was then
     const a = t - born;
