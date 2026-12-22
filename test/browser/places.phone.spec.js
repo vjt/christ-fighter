@@ -10,12 +10,11 @@ for (const file of FILES) test(`${file} of a place does not come once: the match
   const n = await theNet(page, file); if (!file.endsWith('.js')) expect(n, 'asked for again by itself, twice, before it was given up').toBeGreaterThanOrEqual(4);
 });
 
-test('who lives in the stable is fought there, and nothing of a place is asked for but its door and what all places need', async ({ page }) => {
-  const asked = []; page.on('request', (r) => { if (/arenas/.test(r.url())) asked.push(r.url().replace(/^.*\/(src|assets)\//, '$1/')); });
+test('when the title stands the door of the places comes, with what it needs and no place; who lives in the stable is fought there, and nothing more is asked for', async ({ page }) => {
+  const asked = [], CODE = ['src/render/arenas/brushes.js', 'src/render/arenas/door.js', 'src/render/arenas/stage.js']; page.on('request', (r) => { if (/arenas/.test(r.url())) asked.push(r.url().replace(/^.*\/(src|assets)\//, '$1/')); });
   const { errors } = await boot(page, 'seed=1,cpu=off,p1=babbo,p2=bue'); await page.waitForFunction(() => window.__sb.artReady);
-  expect(asked, 'nothing with the title').toEqual([]);
-  await toGuide(page); await expect.poll(() => asked.length).toBe(4); await goOn(page); expect(await where(page)).toBe('stable');
-  expect(asked.sort()).toEqual(['src/data/arenas.js', 'src/render/arenas/brushes.js', 'src/render/arenas/door.js', 'src/render/arenas/stage.js']); expect(errors).toEqual([]);
+  await expect.poll(() => asked.length).toBe(3); expect([...asked].sort()).toEqual(CODE);
+  await toGuide(page); await goOn(page); expect(await where(page)).toBe('stable'); expect([...asked].sort()).toEqual(CODE); expect(errors).toEqual([]);
 });
 
 test('a slow line: no match waits for its place. It begins in the stable and stays there to its end; the next one is at Golgotha', async ({ page }) => {

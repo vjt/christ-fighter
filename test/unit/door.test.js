@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCamera } from '../../src/render/camera.js';
 import { computeView } from '../../src/render/view.js';
-import { createPlaces } from '../../src/render/arenas/door.js';
+import { createPlaces, HOME } from '../../src/render/arenas/door.js';
+import { createLate } from '../../src/render/late.js';
 import { createStage } from '../../src/render/stage.js';
-import { HOME } from '../../src/data/arenas.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { newFight } from '../helpers/sim.js';
 
@@ -24,7 +24,7 @@ function world({ real = false } = {}) {
   const camera = createCamera(), view = computeView(844, 390); camera.resize(844, 390);
   const stable = real ? createStage({ camera }) : { draw: () => said.push('drawn'), lamps: () => [{ x: 400, y: 196 }, { x: 1200, y: 196 }], resize: (width) => said.push(width ? 'painted' : 'rests') };
   stable.resize(844, 390, 2, view); said.length = 0; // as the renderer does, long before
-  const door = createPlaces(stable, () => false, camera, 844, 390, 2, view), ctx = sheet();
+  const door = createPlaces(stable, createLate().ask, () => false, camera, 844, 390, 2, view), ctx = sheet();
   return Object.assign(w, {
     door, asked,
     held: () => made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0),
@@ -43,7 +43,7 @@ function world({ real = false } = {}) {
 test('at the title, and at the home of who lives in the stable, the stable of the first page is drawn and no picture is asked for', async () => {
   const w = world(), title = w.match(['bue', 'asinello']);
   assert.deepEqual(w.frame(title), { where: 'stable', of: null, stable: ['drawn'] }); assert.equal(w.door.waits(), false);
-  w.door.go(['giuseppe', 'bue']); assert.equal(w.door.waits(), true); await w.settle();
+  w.door.go(['giuseppe', 'bue']); assert.equal(w.door.waits(), false, 'known at once');
   assert.deepEqual(w.frame(w.match(['giuseppe', 'bue'])), { where: 'stable', of: null, stable: ['drawn'] }); assert.deepEqual(w.asked, []);
 });
 

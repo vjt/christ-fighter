@@ -1,0 +1,27 @@
+/* The measuring page (bench.js): what it says before and after, to a phone held upright; and its one line over the game while it measures. */
+.bench body { margin: 0; background: #0b1026; }
+main#bench {
+  box-sizing: border-box; min-height: 100vh; min-height: 100dvh; max-width: 560px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(env(safe-area-inset-left, 0px) + 16px);
+  color: #f2e6c0; font: 600 18px/1.35 system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%;
+}
+main#bench h1 { margin: 0 0 12px; font-size: 26px; font-weight: 900; line-height: 1.1; }
+main#bench p { margin: 0 0 14px; }
+main#bench button { display: block; width: 100%; margin: 0 0 12px; padding: 18px 8px; border: 0; border-radius: 12px; background: #f2e6c0; color: #0b1026; font: 900 22px/1 system-ui, sans-serif; }
+main#bench button:active { background: #fff; }
+main#bench button.second { background: none; color: #f2e6c0; border: 2px solid rgba(242, 230, 192, 0.6); padding: 12px 8px; font-size: 17px; }
+main#bench table { width: 100%; margin: 0 0 12px; border-collapse: collapse; }
+main#bench th, main#bench td { padding: 5px 0 5px 10px; text-align: right; white-space: nowrap; font-weight: 800; border-bottom: 1px solid rgba(242, 230, 192, 0.2); }
+main#bench th:first-child { padding-left: 0; text-align: left; font-weight: 600; white-space: normal; }
+main#bench thead th { font-size: 14px; font-weight: 600; opacity: 0.75; }
+main#bench ul { margin: 0 0 16px; padding: 0; list-style: none; font-size: 16px; }
+main#bench li { margin: 0 0 4px; overflow-wrap: anywhere; }
+main#bench pre { margin: 0; padding: 10px; border-radius: 8px; background: rgba(242, 230, 192, 0.08); font: 500 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+main#bench .now { font-size: 22px; font-weight: 800; white-space: pre-line; }
+main#bench .about { font-size: 14px; opacity: 0.75; }
+/* over the game: one line at the bottom, between the stick and the buttons; a touch goes through it, and bench.js lets none reach the game */
+div#bench.over {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); z-index: 100; transform: translateX(-50%); max-width: 70vw; padding: 4px 12px; border-radius: 8px; pointer-events: none;
+  background: rgba(5, 6, 15, 0.75); color: #f2e6c0; font: 700 15px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap;
+}
+div#bench.over:empty { display: none; }

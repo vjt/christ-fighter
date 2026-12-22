@@ -87,6 +87,13 @@ function commands(s, { hands, layout, open, game }, label, onward) {
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided');
+// What the page that waits says now, and how much is here.
+function waiting({ game, renderer }, s) {
+  const lacks = renderer.lacks(), [title, bar, hint, main] = s.children, words = lacks ? T.building : T.loading;
+  if (title.textContent !== words) { title.textContent = words; bar.setAttribute('aria-label', words); main.textContent = lacks ? T.notComing : T.playNow; }
+  hint.hidden = !!lacks; main.hidden = lacks === 'coming';
+  bar.value = renderer.part(game.config.chars);
+}
 
 // The screens, one entry each: main.js asks here, and does not know them by name. Each of these is given what the page may need, `app` of main.js.
 //   page(s, app)   puts on `s` what is to be seen, and returns the button that is the way on: it looks like no other, and it is what Enter presses
@@ -148,16 +155,15 @@ export const SCREENS = {
     },
   },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
+  // The match waits (renderer.waits). For the saints in 3D, and the player may go on without them; or for what no match begins without (renderer.lacks): then there is
+  // nothing to skip, and when it did not come a touch asks for it again.
   loading: {
     fights: true,
     back: ({ act }) => act('quit'),
-    frame({ game, act, renderer }, s) {
-      s.querySelector('progress').value = renderer.part(game.config.chars);
-      if (!renderer.waits(game.config.chars)) act('ready');
-    },
-    page(s, { act }) {
-      const main = button(T.playNow, () => act('ready')), bar = Object.assign(document.createElement('progress'), { max: 1, value: 0 }); bar.setAttribute('aria-label', T.loading);
-      s.append(el('h1', 'compact', T.loading), bar, el('p', 'hint', T.loadingLine), main);
+    frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
+    page(s, app) {
+      const { game, act, renderer } = app, main = button('', () => (renderer.lacks() ? renderer.load(game.config.chars) : act('ready')));
+      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), main); waiting(app, s);
       return main;
     },
   },

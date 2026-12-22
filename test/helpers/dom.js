@@ -126,6 +126,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.film = () => env.ui.children.find((c) => c.className === 'film');
   env.button = (t) => { const b = env.ui.querySelectorAll('button').find((e) => e.textContent === t || e.getAttribute('aria-label') === t); if (!b) throw new Error('no button ' + t); return b; };
   env.buttons = () => env.ui.querySelectorAll('button').map((e) => e.textContent || e.getAttribute('aria-label'));
+  await env.sb.things; // what no match begins without is here, as for a player who has seen the title: a test goes to its fight in one breath
   await env.settle();
   return env;
 }

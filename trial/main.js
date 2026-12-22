@@ -11,7 +11,7 @@ import { createMeter } from './meter.js';
 import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
 import { parseFlags } from '../src/app/flags.js';
-import { ARENAS } from '../src/data/arenas.js';
+import { HOME } from '../src/render/arenas/door.js';
 import { createAccumulator, startLoop } from '../src/app/loop.js';
 import { createShell } from '../src/app/shell.js';
 import { getChar } from '../src/data/roster.js';
@@ -46,9 +46,9 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const where = Object.hasOwn(ARENAS, flags.place ?? '') ? flags.place : 'stable';
+const where = Object.values(HOME).includes(flags.place) ? flags.place : 'stable';
 const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), feel = createLook({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
-stage.enter((await ARENAS[where]()).default);
+stage.enter((await import(`../src/render/arenas/${where}.js`)).default);
 let state, motion, poses;
 function begin() {
   camera.cut();

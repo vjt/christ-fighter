@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createSound } from '../../src/audio/player.js';
-import { cuesOf, EVENTS, IDS, PRESSES } from '../../src/audio/cues.js';
+import { createEar, cuesOf, EVENTS, IDS, PRESSES } from '../../src/audio/cues.js';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { MUSIC } from '../../src/data/music.js';
 import { SOUNDS } from '../../src/data/sounds.js';
@@ -10,7 +10,9 @@ import { T } from '../../src/data/strings.js';
 import { framesOf } from '../../tools/sounds.mjs';
 import { browser as fake, settle } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
-import { newFight } from '../helpers/sim.js';
+import { newFight, place } from '../helpers/sim.js';
+import { IN, RULES } from '../../src/sim/constants.js';
+import { step } from '../../src/sim/step.js';
 
 const heard = (events, chars = ['babbo', 'gesu']) => cuesOf({ ...newFight({ chars }), events }).map((c) => c.id);
 const hit = (move, more = {}) => ({ type: 'hit', attacker: 0, defender: 1, move, blocked: false, ...more });
@@ -23,10 +25,31 @@ test('what is heard of a blow: how hard it is, on the body, on the guard, on arm
   }
 });
 test('two blows that land together are one sound; the tolls go up, and the last is another', () => {
-  assert.deepEqual(heard([hit('H'), { ...hit('H'), attacker: 1, defender: 0 }, { type: 'ko', loser: 0 }, { type: 'ko', loser: 1 }], ['babbo', 'babbo']), ['hit_heavy', 'ko']);
+  assert.deepEqual(heard([hit('H'), { ...hit('H'), attacker: 1, defender: 0 }, { type: 'ko', loser: 0 }, { type: 'ko', loser: 1 }], ['babbo', 'babbo']), ['hit_heavy']); assert.deepEqual(heard([{ type: 'fall', loser: 0 }, { type: 'fall', loser: 1 }]), ['ko']);
   const tolls = [0, 1, 2, 3, 4].map((stage) => cuesOf({ events: [{ type: 'resurrection', idx: 0, stage }] })[0]);
   assert.deepEqual(tolls.map((c) => c.id), [...Array(4).fill('resurrection_day'), 'resurrection']); assert.ok(tolls.every((c, i) => i === 0 || i === 4 || c.rate > tolls[i - 1].rate));
   assert.deepEqual([true, false].map((ok) => heard([{ type: 'finishBeat', beat: 0, ok }])[0]), ['finish_good', 'finish_missed']);
+});
+test('a strong blow is heard coming, as long as it takes to come; a quick one, a super and one who stands still are not', () => {
+  const swing = (id, move) => cuesOf({ ...newFight({ chars: [id, 'gesu'] }), events: [{ type: 'swing', idx: 0, move }] }), { moves } = ROSTER.babbo;
+  assert.deepEqual([swing('babbo', 'L1'), swing('babbo', 'tormenta')], [[], []]); const [c] = swing('babbo', 'H'); assert.deepEqual([c.id, c.loose], ['swing_heavy', true]); assert.ok(Math.abs(9.6 / c.rate - moves.H.startup) < 1e-9);
+  for (const id of ROSTER_ORDER) for (const move of Object.keys(ROSTER[id].moves)) for (const { rate } of swing(id, move)) assert.ok(rate > 0.5 && rate < 2.5, `${id} ${move}: ${rate}`);
+  assert.deepEqual([true, false].map((thrown) => heard([{ type: 'land', idx: 0, thrown }])), [['body_fall'], []]);
+});
+test('in a chain each quick blow is half a tone above the one before, up to the eighth; the push that ends it, a guard and armor are as they are', () => {
+  const at = (move, combo, more) => cuesOf({ ...newFight({ chars: ['babbo', 'gesu'] }), events: [hit(move, { combo, ...more })] })[0], tones = (c) => +(12 * Math.log2(c.rate)).toFixed(6);
+  assert.deepEqual([1, 2, 3, 8, 9, 20].map((n) => tones(at('L1', n))), [0, 1, 2, 7, 7, 7]); assert.deepEqual([1, 2].map((n) => at('L1', n).loose), [true, false], 'the tones are true');
+  assert.deepEqual([at('H', 4), at('L1', 0, { blocked: true }), at('L1', 0, { armored: true })].map((c) => [c.id, c.rate]), [['hit_heavy', 1], ['guard_light', 1], ['armor_hit', 1]]);
+});
+test('the last blow, a breath, and then who falls: when the game goes on again, not before; what plays is held back until forty ticks after', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 400, 500), ear = createEar(), seen = []; Object.assign(s.fighters[1], { hp: 1 }).carisma.used = true; let stop = 0;
+  for (let i = 0; i < 200; i++) { step(s, [i === 0 ? IN.HEAVY : 0, 0]); const e = ear(s); if (s.events.some((x) => x.type === 'ko')) { stop = s.hitstop; seen.push(['ko', i]); } if (e.falls.length) seen.push(['falls', i, e.falls, s.hitstop]); if (seen.length && seen.at(-1)[0] !== 'over' && !e.breath) seen.push(['over', i]); }
+  const [[, blow], [what, fell, falls, still], [, over]] = seen; assert.equal(seen.length, 3); assert.ok(stop >= 8); assert.deepEqual([what, fell - blow, falls, still], ['falls', stop, [{ type: 'fall', loser: 1 }], 0]); assert.equal(over - fell, 40);
+});
+test('who is dizzy: a star for each press, higher and higher; when he is himself again, nothing of it is left', () => {
+  const s = newFight({ chars: ['babbo', 'gesu'] }), [, o] = s.fighters, ear = createEar(), all = []; Object.assign(o, { action: 'dizzy', actionTick: 0, stun: RULES.DIZZY_TICKS, dazed: true });
+  for (let i = 0; i < 150; i++) { step(s, [0, i % 10 === 5 ? IN.LIGHT : 0]); all.push([ear(s), o.action]); }
+  const stars = all.map(([e]) => e.star).filter(Boolean); assert.ok(stars.length > 5, `${stars}`); assert.deepEqual(stars, stars.map((_, i) => Math.min(i + 1, 12))); for (const [e, action] of all) assert.equal(e.dizzy, action === 'dizzy'); assert.equal(all.at(-1)[0].dizzy, false);
 });
 test('every event of the simulation has its place, and every sound its files, as long as they are said to be', () => {
   const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));

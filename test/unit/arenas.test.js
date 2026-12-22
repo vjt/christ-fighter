@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ARENAS, HOME } from '../../src/data/arenas.js';
+import { HOME } from '../../src/render/arenas/door.js';
 import { MUSIC } from '../../src/data/music.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
@@ -18,7 +18,7 @@ const SCREENS_A_FRAME = 4;   // with the two of them near each other
 const NEAR = [[715, 885], [50, 190], [1410, 1550]];   // in the middle and at both ends
 // each: wide, high, pixels to a point, and the phone whose thumbs are on it (or none)
 const SCREENS = [...VIEWPORTS.flatMap((v) => [[v.w, v.h, 2, v], [v.w, v.h, 1, null]]), [1920, 1080, 1, null], [1920, 1080, 2, null], [2560, 1080, 1, null]];
-const places = Object.fromEntries(await Promise.all(Object.entries(ARENAS).map(async ([id, get]) => [id, (await get()).default])));
+const places = Object.fromEntries(await Promise.all([...new Set(['stable', ...Object.values(HOME)])].map(async (id) => [id, (await import(`../../src/render/arenas/${id}.js`)).default])));
 // The stable as it was before a plane could be kept in parts: the memory no place may pass.
 const WHOLE = { ...places.stable, planes: places.stable.planes.map(({ parts, ...p }) => p) };
 
