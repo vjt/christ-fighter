@@ -3,19 +3,23 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { modelOf, MODELS } from '../src/render/figures/solid/models/index.js';
+import { SERPENT } from '../src/data/rigs/serpent.js';
+import { TAIL } from '../src/data/rigs/serpent-poses.js';
 import { lossless, readGlb, sizeOf } from './glb.mjs';
 
 const LIMIT = { triangles: 20000, side: 1024, meshes: 2 }, EXTENSIONS = ['KHR_mesh_quantization', 'EXT_texture_webp', 'KHR_texture_transform'];
-const side = (s) => ({ [`arm${s}_u`]: 'torso', [`arm${s}_l`]: `arm${s}_u`, [`hand${s}`]: `arm${s}_l`, [`leg${s}_u`]: 'hips', [`leg${s}_l`]: `leg${s}_u`, [`foot${s}`]: `leg${s}_l`, [`toe${s}`]: `foot${s}` });
-// Every bone of a character and what it hangs from: trunk and limbs, and the chains of his file.
-export const parentsOf = ({ chains }) => ({
-  hips: null, torso: 'hips', head: 'torso', head_top: 'head', ...side('F'), ...side('B'),
+const arm = (s) => ({ [`arm${s}_u`]: 'torso', [`arm${s}_l`]: `arm${s}_u`, [`hand${s}`]: `arm${s}_l` }), leg = (s) => ({ [`leg${s}_u`]: 'hips', [`leg${s}_l`]: `leg${s}_u`, [`foot${s}`]: `leg${s}_l`, [`toe${s}`]: `foot${s}` });
+// Every bone of a character and what it hangs from: trunk and arms, legs or the tail his file names, and its chains.
+export const parentsOf = ({ chains, tail }) => ({
+  hips: null, torso: 'hips', head: 'torso', head_top: 'head', ...arm('F'), ...arm('B'),
+  ...(tail ? Object.fromEntries(tail.map((id, i) => [id, i ? tail[i - 1] : 'hips'])) : { ...leg('F'), ...leg('B') }),
   ...Object.fromEntries(Object.values(chains).flatMap(({ bones, from, ring, end }) => [...bones.map((id, i) => [id, ring ? chains[from]?.bones[i] ?? from : i ? bones[i - 1] : from]), ...(end ? [[end, bones.at(-1)]] : [])])),
 });
 // The bones that keep the shoulders from being wrung: a model has all four, or none.
 const TWIST = Object.fromEntries(['F', 'B'].flatMap((s) => [1, 2].map((i) => [`twist${s}_${i}`, `arm${s}_u`])));
 const EMPTY = ['head_top', 'toeF', 'toeB', 'handF', 'handB']; // the others must carry something
 const ARM = 0.64, LEG = 0.86, SOLE = 0.02; // of the height of the hips: a limb that is shorter ends a blow before its hitbox; how far from the floor the ball of the foot may be
+const LONG = (TAIL.bone * (TAIL.thick.length - 1)) / SERPENT.root.y; // and a tail: as long as the game lays it
 
 const times = (a, b) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[k * 4 + (i % 4)] * b[4 * Math.floor(i / 4) + k], 0));
 function local({ matrix, translation: [x, y, z] = [0, 0, 0], rotation: [a, b, c, d] = [0, 0, 0, 1], scale: [i, j, k] = [1, 1, 1] }) {
@@ -38,7 +42,7 @@ export function checkGlb(bytes, look) {
 
   for (const id of new Set((json.skins || []).flatMap((s) => s.joints.map((j) => nodes[j].name)))) say(id in parents, `a bone he does not have: ${id}`);
 
-  const skinned = nodes.filter((n) => n.mesh !== undefined), carried = new Map();
+  const skinned = nodes.filter((n) => n.mesh !== undefined), carried = new Map(), last = look.tail?.at(-1); let tip = Infinity; // the lowest point of the last bone of a tail
   say(skinned.length > 0 && skinned.length <= LIMIT.meshes, `${skinned.length} meshes`);
   let triangles = 0;
   for (const n of skinned) {
@@ -50,10 +54,10 @@ export function checkGlb(bytes, look) {
       const { count } = json.accessors[p.attributes.POSITION];
       if (p.indices !== undefined) say(rows(p.indices).every(([i]) => i < count), `a triangle with a point over the ${count} there are`);
       if (n.skin === undefined || p.attributes.WEIGHTS_0 === undefined) continue;
-      const joints = rows(p.attributes.JOINTS_0), { joints: bones } = json.skins[n.skin]; let bad = 0;
+      const joints = rows(p.attributes.JOINTS_0), { joints: bones } = json.skins[n.skin], where = last ? rows(p.attributes.POSITION) : null; let bad = 0;
       rows(p.attributes.WEIGHTS_0).forEach((w, i) => {
         if (Math.abs(w.reduce((s, x) => s + x, 0) - 1) > 0.02) bad += 1;
-        w.forEach((x, k) => { const id = nodes[bones[joints[i][k]]].name; if (x) carried.set(id, (carried.get(id) || 0) + x); });
+        w.forEach((x, k) => { const id = nodes[bones[joints[i][k]]].name; if (x) carried.set(id, (carried.get(id) || 0) + x); if (id === last && x >= 0.5) tip = Math.min(tip, where[i][1]); });
       });
       say(!bad, `the weights of ${bad} points do not add up to 1`);
     }
@@ -74,6 +78,10 @@ export function checkGlb(bytes, look) {
   const way = (a, b) => { if (!at[a] || !at[b]) return null; const d = at[b].map((x, i) => x - at[a][i]), n = Math.hypot(...d) || 1; return d.map((x) => x / n); };
   const points = (a, b, want, what) => { const d = way(a, b); if (d) say(d.reduce((s, x, i) => s + x * want[i], 0) > Math.cos((25 * Math.PI) / 180), `${what} (${d.map((x) => x.toFixed(2)).join(', ')})`); };
   points('torso', 'head', [0, 1, 0], 'he does not stand up along y');
+  if (last && at.hips) {
+    points('hips', last, [0, -1, 0], 'the tail does not hang straight down');
+    const long = (at.hips[1] - tip) / at.hips[1]; say(Math.abs(long - LONG) < 0.01, `the tail is ${long.toFixed(3)} of the height of the hips, the game lays ${LONG}`);
+  }
   for (const [s, x] of [['F', -1], ['B', 1]]) {
     points(`arm${s}_u`, `hand${s}`, [x * Math.SQRT1_2, -Math.SQRT1_2, 0], `arm${s} is not 45 degrees down on his ${x < 0 ? 'right, -x' : 'left, +x'}`);
     points(`leg${s}_u`, `foot${s}`, [0, -1, 0], `leg${s} is not straight down`);
