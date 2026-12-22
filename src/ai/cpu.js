@@ -83,11 +83,11 @@ const THROW = IN.LIGHT | IN.LOW_LIGHT;
 const guards = (state, o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : isActionable(o) && (o.held & backBit(state, o)) !== 0);
 const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
-// Until when he gives room: from the end of a string of his, from when he is himself again after a blow, and from when the other one, who was on the floor, is up. What he does while he gives room is no string.
+// Until when he gives room: from the end of a string of his, from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
 const BEATEN = new Set(['held', 'hitstun', 'knockdown', 'down', 'getup']);
 function roomOf(state, f, o, ai, level) {
-  const now = f.action === 'attack' ? ai.busy ?? (state.tick < ai.room ? 'shot' : 'string') : BEATEN.has(f.action) ? 'beaten' : null;
-  const over = now === null && (ai.busy === 'string' || ai.busy === 'beaten'); ai.busy = now;
+  if (state.config.cpu[o.idx]) return false;
+  const busy = f.action === 'attack' || BEATEN.has(f.action), over = ai.busy && !busy; ai.busy = busy;
   if (over || isFallen(o)) ai.room = state.tick + level.room;
   if (over) ai.until = state.tick; // a reason to decide now
   return state.tick < ai.room;
@@ -115,7 +115,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, caught: false, room: 0, busy: null };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, caught: false, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = opponentOf(state, f);
   const dist = Math.abs(o.x - f.x);
@@ -123,7 +123,7 @@ export function cpuInput(state, idx) {
   // 0. taken by a throw: one roll, and out with the same two buttons
   if (f.action === 'held') return !f.moveId && f.actionTick === 0 && chance(state, level.techPct) ? THROW : 0;
 
-  // 1. blocking: roll once for each new threat (who loses it is caught: he does not guard by walking back either), start after the reaction delay, keep it up until
+  // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. No guard stops a grab: jump away from it. Some have an answer of their own
   // to a projectile: they press it once, when the guard would begin
   const th = threatOf(state, f, o);
@@ -156,7 +156,7 @@ export function cpuInput(state, idx) {
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
 
-  const gives = roomOf(state, f, o, ai, level), back = backBit(state, f), goes = (bits) => { ai.hold = bits; return th && ai.caught && bits === back ? 0 : bits; };
+  const gives = roomOf(state, f, o, ai, level), back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
 
   if (state.tick < ai.until) return goes(ai.hold);
   ai.until = state.tick + level.thinkEvery;
@@ -174,11 +174,9 @@ export function cpuInput(state, idx) {
     return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
   }
   if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
-  // he gives room: he goes to and fro just out of the reach of the other, and throws what he has. With the wall behind him there is none to give
+  // he gives room: he goes to and fro just out of the reach of the other, and strikes nobody. With the wall behind him there is none to give
   if (gives && !atWall(f)) {
-    const { commands: { special }, moves, stats } = getChar(f.charId), shots = plan.far.filter((t) => moves[special[t]]?.projectile);
-    if (shots.length && !isFallen(o) && chance(state, level.specialPct)) { const shot = pick(state, shots); if (!isOut(state, f, shot)) return press(state, f, shot); }
-    return goes(dist > reachOf(o, f) + stats.walkF * level.thinkEvery && !trapAhead(state, f) ? fwd : back);
+    return goes(dist > reachOf(o, f) + getChar(f.charId).stats.walkF * level.thinkEvery && !trapAhead(state, f) ? fwd : back);
   }
   // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it
   if (dist > plan.melee) {
@@ -202,5 +200,6 @@ export function cpuInput(state, idx) {
     let r = randInt(state, 100);
     return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
   }
-  return goes(back);
+  ai.hold = back;
+  return back;
 }

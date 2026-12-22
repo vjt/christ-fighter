@@ -27,6 +27,11 @@ test('after a string of its own it goes away for as long as its level says, and 
     const seen = watch(fight('parroco', chars, 3), () => 0), away = seen.filter(({ dist }) => dist > 150).length; assert.ok(away > 0.2 * seen.length && gaps(seen).length >= 5, `${chars}: away ${away} of ${seen.length}, ${gaps(seen).length} attacks`);
   }
 });
+test('it is for a player: another computer gets no room, and the two fight as hard as they can', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'], cpu: ['parroco', 'parroco'], seed: 4 }), 500, 620); let ends = 0, was = false;
+  for (let t = 0; t < 900 && s.phase === 'fight'; t++) { step(s, [cpuInput(s, 0), cpuInput(s, 1)]); const on = s.fighters[1].action === 'attack'; if (was && !on) ends += 1; was = on; assert.equal(s.fighters[1].ai.room, 0); }
+  assert.ok(ends > 5, `${ends}`);
+});
 test('nobody strikes who lies on the floor, nor at once when he gets up', () => {
   for (const level of LEVELS) for (const chars of ORDERS) {
     const s = fight(level, chars, 2, [500, 640]), [a, b] = s.fighters; Object.assign(a, { action: 'down', actionTick: 0 });
@@ -38,7 +43,7 @@ test('it goes away after a blow too; with the wall behind there is no room to gi
   for (const [x, away] of [[[500, 600], true], [[STAGE.WALL_R - 100, STAGE.WALL_R], false]]) {
     let far = 0, struck = 0; for (let seed = 1; seed <= 20; seed++) {
       const s = fight('chierichetto', ['babbo', 'gesu'], seed, x), [a, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 3 }); let went = false, hit = false;
-      for (let t = 0; t < CPU_LEVELS.chierichetto.room; t++) { step(s, [0, cpuInput(s, 1)]); went ||= Math.abs(a.x - b.x) > 150; hit ||= b.action === 'attack' && !getChar('gesu').moves[b.moveId].projectile; }
+      for (let t = 0; t < CPU_LEVELS.chierichetto.room; t++) { step(s, [0, cpuInput(s, 1)]); went ||= Math.abs(a.x - b.x) > 150; hit ||= b.action === 'attack'; }
       far += went; struck += hit;
     }
     if (away) assert.deepEqual([far, struck], [20, 0]); else assert.ok(struck >= 10, `${struck} of 20`);
@@ -47,9 +52,9 @@ test('it goes away after a blow too; with the wall behind there is no room to gi
 test('while it walks away it guards as often as its level says, and not always', () => {
   for (const level of ['chierichetto', 'parroco']) {
     let blocked = 0, all = 0; for (let seed = 1; seed <= 300; seed++) {
-      const s = fight(level, ['babbo', 'babbo'], seed, [500, 610]), b = s.fighters[1]; Object.assign(b, { action: 'hitstun', stun: 1 }); let hit = null, shot = false; // who has just thrown something cannot guard
-      for (let t = 0; t < 60 && !hit; t++) { shot = b.action === 'attack'; step(s, [t === 4 ? IN.LOW_HEAVY : 0, cpuInput(s, 1)]); hit = s.events.find((e) => e.type === 'hit' && e.attacker === 0); }
-      if (hit && !shot) { all += 1; if (hit.blocked) blocked += 1; }
+      const s = fight(level, ['babbo', 'babbo'], seed, [500, 610]), b = s.fighters[1]; Object.assign(b, { action: 'hitstun', stun: 1 }); let hit = null;
+      for (let t = 0; t < 60 && !hit; t++) { step(s, [t === 4 ? IN.LOW_HEAVY : 0, cpuInput(s, 1)]); hit = s.events.find((e) => e.type === 'hit' && e.attacker === 0); }
+      if (hit) { all += 1; if (hit.blocked) blocked += 1; }
     }
     assert.ok(all > 200, `${all} landed`); assert.ok(Math.abs((100 * blocked) / all - CPU_LEVELS[level].blockPct) <= 9, `${level}: ${blocked} of ${all}`);
   }
