@@ -17,4 +17,5 @@ The fighters in 3D, a trial: [docs/model.md](docs/model.md).
 
 ## License
 
-MIT
+[GPL-3.0-or-later](LICENSE), or other terms on request to the author.
+Not ours: `src/vendor/three.js` is [MIT](src/vendor/three.LICENSE).

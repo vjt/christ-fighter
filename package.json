@@ -1,1 +1,1 @@
-{"name":"sante-botte","private":true,"type":"module","scripts":{"test":"node --test test/unit/"}}
+{"name":"sante-botte","private":true,"license":"GPL-3.0-or-later","type":"module","scripts":{"test":"node --test test/unit/"}}
