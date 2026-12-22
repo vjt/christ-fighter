@@ -25,11 +25,10 @@ export const letters = (page, ours) => sb(page, async (yes) => {
   const root = document.documentElement; root.style.removeProperty('--font'); const list = getComputedStyle(root).getPropertyValue('--font').replace(/Game,\s*/, ''); root.style.setProperty('--font', yes ? `Game, ${list}` : list);
   await document.fonts.load('600 16px Game'); await document.fonts.load('900 16px Game'); await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
 }, ours);
-// Each page in both: the same lines, and each thing where it was, up and down. Across, a word may be a little wider or narrower.
-export async function same(page, how) {
-  await everyPage(page, async (name) => {
-    await letters(page, false); const before = await laid(page); await letters(page, true); const after = await laid(page); expect(after.length).toBe(before.length); expect(after.length, name).toBeGreaterThan(2);
-    const moved = after.map((a, i) => [before[i], a]).filter(([b, a]) => a.lines !== b.lines || Math.abs(a.y - b.y) > 2 || Math.abs(a.h - b.h) > 2).map(([b, a]) => `${a.what}: ${b.lines} lines, now ${a.lines}; at ${Math.round(b.y)}, now ${Math.round(a.y)}`);
-    expect.soft(moved, name).toEqual([]);
-  }, how);
+// The page that is open, in both: the same lines, and each thing where it was, up and down. Across, a word may be a little wider or narrower.
+export async function still(page, name) {
+  await letters(page, false); const before = await laid(page); await letters(page, true); const after = await laid(page); expect(after.length).toBe(before.length); expect(after.length, name).toBeGreaterThan(2);
+  const moved = after.map((a, i) => [before[i], a]).filter(([b, a]) => a.lines !== b.lines || Math.abs(a.y - b.y) > 2 || Math.abs(a.h - b.h) > 2).map(([b, a]) => `${a.what}: ${b.lines} lines, now ${a.lines}; at ${Math.round(b.y)}, now ${Math.round(a.y)}`);
+  expect.soft(moved, name).toEqual([]);
 }
+export const same = (page, how) => everyPage(page, (name) => still(page, name), how);
