@@ -59,27 +59,35 @@ wait_for "assets of $BUILD" $SB_REMOTE \
 M=$(cat "$DEST"/m/*/* | cksum)
 wait_for "what is kept beside the builds" $SB_REMOTE "test \"\$(cat '$RDEST'/m/*/* | cksum)\" = '$M'"
 
-# 2. Only then the page that points at them.
-sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
+# 2. Only then the page that points at them. It names every module it will ask for, after all that the first picture needs: the browser asks for them at once,
+# and not one after the other as each file names the next. On a slow line the button of the title is there 0.3 to 0.5 s sooner for it.
+BARE=$(sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
     -e "s|src=\"src/main.js\"|src=\"b/$BUILD/src/main.js\"|" \
     -f <(for F in "${!KEPT[@]}"; do echo "s|href=\"${F//./\\.}\"|href=\"m/${KEPT[$F]}\"|"; done) \
     -e "s|name=\"sb-build\" content=\"dev\"|name=\"sb-build\" content=\"$BUILD\"|" \
     -e "s|rel=\"canonical\" href=\"./\"|rel=\"canonical\" href=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:url\" content=\"./\"|property=\"og:url\" content=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:image\" content=\"share.jpg\"|property=\"og:image\" content=\"$SB_PUBLIC_URL/share.jpg\"|" \
-    index.html > "$DEST/index.html.tmp"
-[ "$(grep -c "$BUILD" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html markers not found" >&2; exit 1; }
-! grep -qE '(href|src)="assets/' "$DEST/index.html.tmp" || { echo "index.html names a file of assets/ that is not there" >&2; exit 1; }
-[ "$(grep -cF "\"$SB_PUBLIC_URL/" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
-# A trial: does the game come sooner when the page names every module it will ask for, and is its first picture not later for it? Two pages of the game
-# beside the page of the two Babbos, served the same way, that differ in this alone: plain.html, and named.html with the names after all that the first picture needs.
+    index.html)
+[ "$(grep -c "$BUILD" <<< "$BARE")" -eq 3 ] || { echo "index.html markers not found" >&2; exit 1; }
+! grep -qE '(href|src)="assets/' <<< "$BARE" || { echo "index.html names a file of assets/ that is not there" >&2; exit 1; }
+[ "$(grep -cF "\"$SB_PUBLIC_URL/" <<< "$BARE")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
+MODULES=$(node tools/modules.mjs src/main.js)
+named() { # the page it is given, with the names; $1 = what else each of them says
+  sed "s|</head>|$(sed "s|.*|<link rel=\"modulepreload\" href=\"b/$BUILD/&\"$1>|" <<< "$MODULES" | tr -d '\n')\n</head>|"
+}
+named '' <<< "$BARE" > "$DEST/index.html.tmp"
+[ "$(grep -o 'rel="modulepreload"' "$DEST/index.html.tmp" | wc -l)" -eq "$(wc -l <<< "$MODULES")" ] || { echo "index.html: the names of the modules not found" >&2; exit 1; }
+# A trial, to measure what the names are worth: the game three times more beside the page of the two Babbos, served the same way. plain.html without the names,
+# named.html as the page is, low.html with the names asked for at low priority.
 if [ -n "$TRIAL" ]; then
-  sed -e 's|<head>|<head>\n<base href="../../../">\n<meta name="robots" content="noindex, nofollow">|' "$DEST/index.html.tmp" > "$DEST/b/$BUILD/trial/plain.html"
-  MODULES=$(node tools/modules.mjs src/main.js)
-  sed -e "s|</head>|$(sed "s|.*|<link rel=\"modulepreload\" href=\"b/$BUILD/&\">|" <<< "$MODULES" | tr -d '\n')\n</head>|" "$DEST/b/$BUILD/trial/plain.html" > "$DEST/b/$BUILD/trial/named.html"
-  [ "$(grep -o 'rel="modulepreload"' "$DEST/b/$BUILD/trial/named.html" | wc -l)" -eq "$(wc -l <<< "$MODULES")" ] && grep -q '<base href' "$DEST/b/$BUILD/trial/plain.html" || { echo "the pages of the trial: markers not found" >&2; exit 1; }
-  chmod go=r "$DEST/b/$BUILD/trial/"{plain,named}.html
-  wait_for "the pages of the trial" $SB_REMOTE "test \"\$(cat '$RDEST/b/$BUILD/trial/plain.html' '$RDEST/b/$BUILD/trial/named.html' | cksum)\" = '$(cat "$DEST/b/$BUILD/trial/plain.html" "$DEST/b/$BUILD/trial/named.html" | cksum)'"
+  apart() { sed -e 's|<head>|<head>\n<base href="../../../">\n<meta name="robots" content="noindex, nofollow">|'; }
+  apart <<< "$BARE" > "$DEST/b/$BUILD/trial/plain.html"; apart < "$DEST/index.html.tmp" > "$DEST/b/$BUILD/trial/named.html"
+  named ' fetchpriority="low"' <<< "$BARE" | apart > "$DEST/b/$BUILD/trial/low.html"
+  for F in plain named low; do grep -q '<base href' "$DEST/b/$BUILD/trial/$F.html" || { echo "the pages of the trial: markers not found" >&2; exit 1; }; done
+  [ "$(grep -o 'fetchpriority="low"' "$DEST/b/$BUILD/trial/low.html" | wc -l)" -eq "$(wc -l <<< "$MODULES")" ] || { echo "the pages of the trial: the names not found" >&2; exit 1; }
+  chmod go=r "$DEST/b/$BUILD/trial/"{plain,named,low}.html
+  wait_for "the pages of the trial" $SB_REMOTE "test \"\$(cd '$RDEST/b/$BUILD/trial' && cat plain.html named.html low.html | cksum)\" = '$(cd "$DEST/b/$BUILD/trial" && cat plain.html named.html low.html | cksum)'"
 fi
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}
@@ -116,4 +124,4 @@ for D in "$DEST"/m/*/; do # and the models that no build names any more
   grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js || rm -rf "$D"
 done
 echo "DEPLOYED $BUILD $URL/"
-[ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/ and there plain.html, named.html"
+[ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/ and there plain.html, named.html, low.html"
