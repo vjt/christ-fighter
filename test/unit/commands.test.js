@@ -42,7 +42,7 @@ test('the motions that the card tells give the special they stand beside, on bot
 test('the card has every move of a fighter that is no plain blow, by its name, and says how it is done with whatever he has in his hands', () => {
   for (const id of ROSTER_ORDER) for (const w of WAYS) for (const motions of [true, false]) {
     const { moves } = getChar(id), rows = rowsOf(id, createHands(w), motions), there = rows.map((r) => r[2]).filter(Boolean);
-    assert.deepEqual([...there].sort(), Object.keys(moves).filter((m) => moves[m].kind !== 'normal').sort(), `${id}: each of them, once`);
+    assert.deepEqual([...there].sort(), Object.keys(moves).filter((m) => !['normal', 'glory'].includes(moves[m].kind)).sort(), `${id}: each of them, once; the Trasfigurazione is in REGOLE`);
     for (const [name, parts, move] of rows) { assert.ok(name && typeof name === 'string', `${id}: ${move} has no name`); assert.ok(parts.length && parts.every((p) => (typeof p === 'string' ? p : p?.cap)), `${id}: ${name}: ${JSON.stringify(parts)}`); }
     assert.equal(rows.some(([name]) => name === T.combo), true); assert.deepEqual(rows.map((r) => r[0]).filter((n) => /!$/.test(n) && n !== T.moves.ihoh), FATALITIES.filter((f) => f.performer === id).map((f) => T.fatalities[f.id].name));
   }

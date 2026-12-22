@@ -17,14 +17,14 @@ export function inTurn(tokens, hands) {
   return runs.flatMap(({ t, n }, i) => [...(i ? [T.then] : []), ...hands.how(t), ...(n > 1 ? [`×${n}`] : [])]);
 }
 
-// Everything a fighter does that is not a plain blow, as [name, how, id]: read from his data, so that who is given a new move has it here. `motions`: also with the directions.
+// Everything a fighter does that is not a plain blow, as [name, how, id]: read from his data, so that who is given a new move has it here. The Trasfigurazione is not: it is a rule, the same for all, and REGOLE tells it. `motions`: also with the directions.
 export function rowsOf(id, hands, motions = false) {
   const { commands: { special, super: big }, moves } = getChar(id), rows = [], add = (move, how) => rows.push([T.moves[move], how, move]);
   for (const d of SPECIALS) if (special[d]) add(special[d], [...hands.how(d), ...(motions && hands.motion(d) ? [T.or, ...hands.motion(d)] : [])]);
   add(big, [...hands.how('super'), T.guide.superHow]);
   rows.push([T.combo, inTurn(comboOf(id), hands), null]);
   const flurry = flurryOf(id); if (flurry) rows.push([T.flurry, inTurn(flurry, hands), null]);
-  for (const [m, { kind }] of Object.entries(moves)) if (!['normal', 'special', 'super'].includes(kind)) add(m, [...hands.how(kind), T.about[kind]]); // those that everybody has
+  for (const [m, { kind }] of Object.entries(moves)) if (!['normal', 'special', 'super', 'glory'].includes(kind)) add(m, [...hands.how(kind), T.about[kind]]); // the throw
   for (const f of FATALITIES) if (f.performer === id) rows.push([T.fatalities[f.id].name, [...hands.how('L'), f.victim === '*' ? T.ring : `${T.ring}, ${T.only} ${T.chars[f.victim].name}`], null]);
   return rows;
 }
