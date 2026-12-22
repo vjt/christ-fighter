@@ -6,7 +6,8 @@ import { createPuppet, guardOf, nailsOf } from '../../src/render/figures/solid/p
 import { followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings, measureSprings } from '../../src/render/figures/solid/springs.js';
 import { createSkirt } from '../../src/render/figures/solid/skirt.js';
-import { Bone, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
+import { Bone, cloneSkinned, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
+import { readModel } from '../../src/render/figures/solid/scene.js';
 import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
@@ -22,7 +23,7 @@ import { IN } from '../../src/sim/constants.js';
 import { newFight, place, run } from '../helpers/sim.js';
 
 // The models in 3D and what moves them (docs/model.md), without a screen.
-const LIFTS = ['H', 'cU', 'L3', 'K1', 'K2', 'cH']; // the moves that lift a thigh to the belt
+const LIFTS = ['H', 'cU', 'L3', 'K1', 'K2', 'cH']; // the moves that lift a thigh to the belt: of each fighter those he has
 const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).map((f) => `${dir}/${f}`)), M = 100;
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
@@ -60,9 +61,17 @@ function hangsRight(a, scene, c) {
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
-test('the game asks for the models that are there, and for no other', () => {
-  assert.deepEqual(READY.map((id) => MODELS[id].file).sort(), fs.readdirSync('assets/models').sort());
+test('the game asks for no model that is not there, and no file there is nobody\'s', () => {
+  for (const f of fs.readdirSync('assets/models')) assert.ok(Object.values(MODELS).some((x) => x.file === f), f);
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
+});
+// The page reads it when the model has come (solid/scene.js), so that the first frame of a fight does not: once, from a copy, and no other numbers than a fighter read for himself.
+test('what the springs read from a model is read once for all who are made of it, and it is what each of them would read', async () => {
+  const look = MODELS.babbo, { scene } = stageOf('babbo', look), model = await loadBare('assets/models/babbo.glb'), state = () => { const all = []; model.traverse((o) => all.push(o.parent?.uuid, ...o.matrix.elements, ...o.matrixWorld.elements)); return all; };
+  const was = state(), read = readModel(model, look); assert.equal(readModel(model, look), read, 'once'); assert.deepEqual(state(), was, 'the model is as it came');
+  const [given, own] = [read, undefined].map((measured) => { const puppet = createPuppet(cloneSkinned(model), look); return { puppet, springs: createSprings(puppet, measured) }; });
+  const turns = (a) => { const { f, next } = scene(a), all = []; next(20); Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); for (let i = 0; i < 30; i++) { next(); all.push(...a.springs.rods.flatMap((r) => [...r.b.quaternion.toArray(), ...r.b.position.toArray()])); } return all; };
+  const a = turns(given), b = turns(own); assert.ok(a.length > 3000 && a.every(Number.isFinite)); assert.ok(a.every((x, i) => Object.is(x, b[i])), 'every rod, bit for bit');
 });
 test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
   // trunk and legs: the arms go round the beard where it was a tick ago, and what hangs is moved by its springs
@@ -133,7 +142,7 @@ for (const file of FILES) {
       for (let i = 0; i < 60; i++) {
         if (m && i === 15) Object.assign(f, { action: 'attack', moveId: what, actionTick: 0, y: m.air ? 90 : 0 });
         run(s, 1, what === 'crouch' ? IN.DOWN : what === 'walk' ? IN.RIGHT : 0); show();
-        for (const x of ['F', 'B']) assert.ok(low(x) > (pts[`toe${x}`] ? -4 : -1), `${what}, tick ${i}: boot ${x} at ${low(x).toFixed(1)}`);
+        for (const x of ['F', 'B']) assert.ok(low(x) > (pts[`toe${x}`] ? -2 : -1), `${what}, tick ${i}: boot ${x} at ${low(x).toFixed(1)}`);
       }
     }
   });
@@ -193,7 +202,7 @@ for (const file of FILES) {
     const a = await actor(file), { root, size: unit } = a.puppet, scale = root.scale.x * unit, hem = a.springs.rods.filter((r) => r.id.startsWith('hem'));
     const thighs = fleshOf(root, /^leg[FB]_u$/), body = fleshOf(root, /^(hips|torso|leg|belly)/), top = (r) => new Vector3().setFromMatrixPosition(r.b.matrixWorld);
     body.bend(); const rest = hem.map((r) => Math.max(0, body.depth(top(r)))), wrong = [];
-    for (const move of LIFTS) for (const facing of [1, -1]) {
+    for (const move of LIFTS.filter((id) => c.moves[id])) for (const facing of [1, -1]) {
       const { f, next } = scene(a, facing); next(20); Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null });
       for (let tick = 1; tick <= 16; tick++) {
         next(); thighs.bend();
@@ -210,7 +219,7 @@ for (const file of FILES) {
     const a = await actor(file), { root, bones } = a.puppet, ring = a.measured.chains.find((chain) => chain.skirt && !chain.above).skirt, skirt = createSkirt(ring, bones), wrong = [];
     const flat = (v, axis) => v.clone().addScaledVector(axis, -v.dot(axis)), past = ({ axis, free }, end, rest) => { const p = flat(end, axis), q = flat(rest, axis); return Math.atan2(p.clone().cross(q).dot(axis), p.dot(q)) - free; };
     root.updateMatrixWorld(true); const high = (t) => a.at(t.knee).y - a.at(t.id).y, still = ring.limbs.map(high);
-    for (const move of LIFTS) for (const facing of [1, -1]) {
+    for (const move of LIFTS.filter((id) => c.moves[id])) for (const facing of [1, -1]) {
       const { f, next } = scene(a, facing); next(20); Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null });
       const top = { rise: -Infinity }, holds = ring.limbs.map(() => new Set()); // by thigh: the ticks in which its stop holds a flap
       for (let tick = 1; tick <= 16; tick++) {
@@ -237,7 +246,7 @@ for (const file of FILES) {
   test(`${file}: the back is not wrung: the hips follow the shoulders in the widest blows`, async () => {
     const a = await actor(file), { bones } = a.puppet; a.puppet.root.updateMatrixWorld(true);
     const front = Object.fromEntries(['hips', 'torso'].map((id) => [id, new Vector3(0, 0, 1).applyQuaternion(bones[id].getWorldQuaternion(new Quaternion()).invert())]));
-    for (const facing of [1, -1]) for (const [move, tick] of [['L3', 9], ['H', 11]]) {
+    for (const facing of [1, -1]) for (const [move, tick] of [['L3', 9], ['H', 11]].filter(([id]) => c.moves[id])) {
       const { f, next } = scene(a, facing); next(20); Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null }); next(tick);
       const [h, t] = ['hips', 'torso'].map((id) => { const v = front[id].clone().applyQuaternion(bones[id].getWorldQuaternion(new Quaternion())); return Math.atan2(v.x, v.z); });
       const by = (Math.abs(Math.atan2(Math.sin(h - t), Math.cos(h - t))) * 180) / Math.PI; assert.ok(by < 60, `${move}, facing ${facing}: ${by.toFixed(0)} degrees`);
