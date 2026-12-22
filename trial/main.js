@@ -1,9 +1,9 @@
 // The page that shows a fighter of today and the one in 3D side by side, under the same lantern and the same commands, and says how each
 // of them runs (docs/model.md). Out of the game: the game does not load any of this.
-//   #char=babbo|gesu  #two  #full  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>  #blood=painted (the drops of the game of today)
+//   #char=babbo|gesu  #two  #full  #far  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>  #blood=painted (the drops of the game of today)
 // Two who fight, in one kind of drawing: the wider stage, and the camera that moves away (camera.js). `zoom`: how small they get at most.
 // `full`: the whole picture of the game round them, on three sheets one over the other: the painted stable, wide, with its two lanterns, behind; the bodies; and
-// in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D.
+// in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D. `far`: there, the two are held as far apart as they can be, whatever they do.
 import { createCamera, WIDE } from './camera.js';
 import { guardOf } from './puppet.js';
 import { createScene } from './scene.js';
@@ -39,7 +39,7 @@ const flags = parseFlags(location.hash), $ = (id) => document.getElementById(id)
 const canvas = $('game'), base = $('base').getContext('2d'), front = canvas.getContext('2d'), modelCanvas = $('model');
 const who = Object.hasOwn(MODELS, flags.char ?? '') ? flags.char : 'babbo', char = getChar(who), size = char.stats.h / 200;
 const VIEWS = ['both', 'drawn', 'model'], NAMES = { both: 'TUTTI E DUE', drawn: 'SOLO DISEGNO', model: 'SOLO 3D' };
-const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'model' : 'both', two: !!flags.two || !!flags.full, full: !!flags.full, shadow: !flags.noshadow };
+const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'model' : 'both', two: !!flags.two || !!flags.full, full: !!flags.full, apart: !!flags.far, shadow: !flags.noshadow };
 
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const TODAY = { ...STAGE }, wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
@@ -67,6 +67,7 @@ function tick(bits) {
   step(state, [bits, mode.two ? cpuInput(state, 1) : 0]);
   for (const e of state.events) { effects.add(e, state); combo.note(e, state.tick); }
   if (!mode.two) f.x = Math.max(ROOM[0], Math.min(ROOM[1], f.x));
+  else if (mode.apart && whole()) state.fighters.forEach((x, i) => { x.x = STAGE.W / 2 + (i ? 1 : -1) * STAGE.APART / 2; });
   if (wide()) { camera.tick(state); middle = camera.x; }
   else { const goal = mode.two ? (f.x + o.x) / 2 : f.x; middle += (goal - middle) * 0.12; } // by the tick: the same at 60 and at 120 frames
   look();
@@ -214,7 +215,7 @@ const meter = createMeter(), it = (x, n = 0) => x.toLocaleString('it-IT', { mini
 const MB = 1e6, weigh = (files) => performance.getEntriesByType('resource').filter((e) => files.some((f) => new URL(e.name).pathname.endsWith(f))).reduce((s, e) => s + (e.encodedBodySize || 0), 0) / MB;
 const file = /^[\w-]+\.glb$/.test(flags.model || '') ? flags.model : MODELS[who].file;
 const weights = () => ({ drawn: weigh([`/${who}.webp`, `/${who}-light.webp`, `/atlas/${who}.js`]), model: weigh([`/${file}`, '/three.js']) });
-const keyOf = () => `${NAMES[mode.view]}, ${whole() ? 'due, tutta la scena' : mode.two ? 'due' : 'uno'}${mode.view === 'drawn' ? '' : mode.shadow ? ', con ombra' : ', senza ombra'}`;
+const keyOf = () => `${NAMES[mode.view]}, ${whole() ? `due, tutta la scena${mode.apart ? ', lontani' : ''}` : mode.two ? 'due' : 'uno'}${mode.view === 'drawn' ? '' : mode.shadow ? ', con ombra' : ', senza ombra'}`;
 let trouble = '';
 function report() {
   const w = weights(), rows = meter.all.map(([k, m]) => `${k}: ${it(m.fps, 1)} fps, frame p95 ${it(m.p95, 1)} ms, lavoro nostro p95 ${it(m.work, 1)} ms (${it(m.seconds, 0)} s)`);
@@ -224,7 +225,7 @@ function report() {
 function write() {
   const m = meter.now, w = weights(), shown = mode.view === 'drawn' ? 0 : (scene?.triangles ?? 0) * cast().length;
   $('bar').innerHTML = [`<b>${it(m.fps)}</b> fps`, `p95 <b>${it(m.p95)}</b> ms`, trouble || (scene ? `${it(shown)} triangoli` : 'arriva il modello…'), `MB: disegno ${it(w.drawn, 2)}, 3D ${it(w.model, 2)}`].map((x) => `<span>${x}</span>`).join('');
-  $('shadow').textContent = mode.shadow ? 'OMBRA SÌ' : 'OMBRA NO';
+  $('shadow').textContent = mode.shadow ? 'OMBRA SÌ' : 'OMBRA NO'; $('far').textContent = mode.apart ? 'LONTANI SÌ' : 'LONTANI NO';
   $('view').textContent = NAMES[mode.view]; $('two').textContent = whole() ? 'TUTTO' : mode.two ? 'DUE' : 'UNO';
 }
 async function copy() {
@@ -244,7 +245,7 @@ function change(next) {
 function next() { return !mode.two ? { two: true, full: false } : whole() ? { two: false, full: false } : { full: true, view: mode.view === 'both' ? 'model' : mode.view }; }
 $('view').onclick = () => change({ view: VIEWS[(VIEWS.indexOf(mode.view) + 1) % VIEWS.length] });
 $('two').onclick = () => change(next());
-$('shadow').onclick = () => change({ shadow: !mode.shadow });
+$('shadow').onclick = () => change({ shadow: !mode.shadow }); $('far').onclick = () => change({ apart: !mode.apart });
 $('copy').textContent = 'COPIA'; $('copy').onclick = copy;
 
 // --- go ---------------------------------------------------------------------------------------------------------------------

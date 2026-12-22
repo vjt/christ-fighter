@@ -19,5 +19,7 @@
 .whole #bar { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); left: 50%; width: auto !important; transform: translateX(-50%); font-size: 13px; }
 .whole #bar b { font-size: 17px; }
 .whole #bar span:nth-child(n + 3) { display: none; }
-.whole #buttons { top: auto; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 2px); left: 50%; width: 280px !important; transform: translateX(-50%); grid-template-columns: repeat(4, 1fr); }
+#far { display: none; } /* it is of the whole picture */
+.whole #far { display: block; }
+.whole #buttons { top: auto; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 2px); left: 50%; width: 350px !important; transform: translateX(-50%); grid-template-columns: repeat(5, 1fr); }
 .whole #buttons button { height: 36px; font-size: 11px; }

@@ -85,7 +85,7 @@ test('the page of the two Babbos: the lantern under the finger, the buttons, the
   console.log(text);
   for (const line of ['TUTTI E DUE, uno, con ombra: ', 'SOLO DISEGNO, uno: ', 'SOLO 3D, uno, con ombra: ', 'SOLO 3D, uno, senza ombra: ', 'SOLO 3D, due, con ombra: ']) expect(text).toContain(line);
   expect(text).toMatch(/disegno 0,\d*[1-9]\d* MB, 3D [1-9],\d+ MB/);
-  for (const b of await page.locator('#buttons button').all()) { const r = await b.boundingBox(); expect(r.height).toBeGreaterThanOrEqual(48); expect(r.x + r.width).toBeLessThanOrEqual(box.width); }
+  for (const b of await page.locator('#buttons button:visible').all()) { const r = await b.boundingBox(); expect(r.height).toBeGreaterThanOrEqual(48); expect(r.x + r.width).toBeLessThanOrEqual(box.width); }
   expect(errors).toEqual([]);
 });
 

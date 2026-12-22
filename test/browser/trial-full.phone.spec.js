@@ -60,3 +60,15 @@ test('the button goes from one, to two, to the whole picture, and back', async (
   await expect(page.locator('#view')).toHaveText('SOLO 3D'); expect(await page.evaluate(() => window.__trial.report().includes('tutta la scena') || window.__trial.mode.full)).toBe(true);
   await two.click(); await expect(two).toHaveText('UNO');
 });
+test('LONTANI holds the two as far apart as they can be, whatever they do, and the camera is at its farthest', async ({ page }) => {
+  await page.setViewportSize(SIZES.phone); const errors = await open(page, 'far'), far = page.locator('#far');
+  await expect(far).toHaveText('LONTANI SÌ');
+  const where = () => page.evaluate(() => { const t = window.__trial; return { at: t.state.fighters.map((f) => f.x), zoom: t.camera.zoom, tick: t.state.tick }; });
+  await page.keyboard.down('KeyD'); // he walks, and goes nowhere
+  await page.waitForFunction(() => window.__trial.state.tick > 200 && window.__trial.camera.zoom < 0.752, null, { timeout: 40_000 });
+  const a = await where(); expect(a.at).toEqual([225, 1375]); await page.waitForFunction((t) => window.__trial.state.tick > t + 60, a.tick); expect((await where()).at).toEqual([225, 1375]);
+  await page.waitForFunction(() => window.__trial.report().includes('tutta la scena, lontani, con ombra'), null, { timeout: 20_000 }); await shot(page, 'full-held-far');
+  await far.click(); await expect(far).toHaveText('LONTANI NO'); // and now he gets there
+  await page.waitForFunction(() => window.__trial.state.fighters[0].x > 300, null, { timeout: 20_000 }); await page.keyboard.up('KeyD');
+  expect(errors).toEqual([]);
+});
