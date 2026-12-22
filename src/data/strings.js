@@ -166,6 +166,8 @@ export const T = {
   loading: 'ARRIVANO…',
   loadingLine: 'I santi in 3D pesano. La prossima volta sono già qui.',
   playNow: 'GIOCA SUBITO, DIPINTI',
+  building: 'STANNO MONTANDO LA STALLA',
+  notComing: 'NON ARRIVA. TOCCA PER RIPROVARE.',
   yes: 'SÌ',
   no: 'NO',
   back: 'INDIETRO',
