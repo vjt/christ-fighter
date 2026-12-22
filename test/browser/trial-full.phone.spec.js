@@ -35,20 +35,23 @@ for (const [name, size] of Object.entries(SIZES)) for (const view of ['model', '
   for (const b of boxes) expect(b.left >= free.left && b.right <= free.right && b.top >= free.top && b.bottom <= free.bottom, JSON.stringify({ b, free })).toBe(true);
   expect(errors).toEqual([]);
 });
-for (const drops of ['soft', 'painted']) test(`the whole picture: the blood on the model, ${drops}`, async ({ page }) => {
-  await page.setViewportSize(SIZES.phone); const errors = await open(page, `view=model,blood=${drops}`);
-  const near = [100, 1, 460], hit = [{ action: 'attack', moveId: 'H', actionTick: 12 }, { action: 'hitstun', actionTick: 6 }];
-  await hold(page, near, hit);
-  for (const [name, after] of [['air', 9], ['floor', 55]]) {
-    await page.evaluate((after) => {
-      const t = window.__trial, s = t.state, from = s.tick; Object.defineProperty(s, 'tick', { get: () => from, set() {}, configurable: true, enumerable: true });
-      t.effects.add({ type: 'hit', attacker: 0, defender: 1, move: 'H', moveId: 'H', damage: 90, x: 470, y: 130, blocked: false }, s);
-      Object.defineProperty(s, 'tick', { get: () => from + after, set() {}, configurable: true, enumerable: true });
-    }, after);
-    await page.waitForTimeout(400); expect(await page.evaluate(() => window.__trial.effects.count('blood'))).toBeGreaterThan(5);
-    await shot(page, `full-blood-${drops}-${name}`);
-  }
-  expect(errors).toEqual([]);
+test.describe('at the density of a phone', () => {
+  test.use({ deviceScaleFactor: 2 });
+  for (const drops of ['long', 'painted']) test(`the whole picture: the blood on the model, ${drops}`, async ({ page }) => {
+    await page.setViewportSize(SIZES.phone); const errors = await open(page, `view=model,blood=${drops}`);
+    await hold(page, [150, 1, 460], [{ action: 'attack', moveId: 'H', actionTick: 11 }, { action: 'hitstun', actionTick: 6 }]);
+    const { x, y } = await page.evaluate(() => window.__trial.onPage('model', 460, 0)), clip = { x: x - 110, y: y - 170, width: 330, height: 190 };
+    for (const [name, after] of [['air', 7], ['fall', 14], ['floor', 55]]) {
+      await page.evaluate((after) => { // time stands still `after` ticks from the blow; the same blow every time, or the dice are not the same
+        const t = window.__trial, s = t.state, at = (n) => Object.defineProperty(s, 'tick', { get: () => n, set() {}, configurable: true, enumerable: true });
+        at(9000); t.effects.watch(s); at(10000); t.effects.watch(s);
+        t.effects.add({ type: 'hit', attacker: 0, defender: 1, move: 'H', damage: 90, x: 500, y: 130, blocked: false }, s); at(10000 + after);
+      }, after);
+      await page.waitForTimeout(700); expect(await page.evaluate(() => window.__trial.effects.count('blood'))).toBe(9);
+      await shot(page, `full-blood-${drops}-${name}`, clip);
+    }
+    expect(errors).toEqual([]);
+  });
 });
 test('the button goes from one, to two, to the whole picture, and back', async ({ page }) => {
   await page.setViewportSize(SIZES.phone); await page.goto('./trial/#touch'); await page.waitForFunction(() => window.__trial?.scene, null, { timeout: 30_000 });
