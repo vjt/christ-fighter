@@ -29,9 +29,9 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, guide = false } = {}) { // `audio`: a class in place of AudioContext; `guide`: as on a device that has not seen the first screen yet
+  local = new Map(), film = '', canonical = null, audio, guide = false, full = false } = {}) { // `audio`: a class in place of AudioContext; `guide`: as on a device that has not seen the first screen yet
   if (!guide && !local.has('sb-guide')) local.set('sb-guide', 'keys pad touch');
-  const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
+  const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
   class El extends Target {
@@ -75,8 +75,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); env.rotate.hidden = true; const probe = make('div');
   const ids = { game: env.game, ui: env.ui, rotate: env.rotate, 'safe-probe': probe };
   doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null;
-  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html');
-  win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : false; } });
+  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
+  win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : q.includes('fullscreen') ? env.full : false; } });
   Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });
   win.visualViewport = new Target();
   const kept = new Map();
@@ -120,7 +120,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.down = (id, x, y) => { if (!env.ui.children.length && env.rotate.hidden) env.game.fire('pointerdown', pt(id, x, y)); };
   env.move = (id, x, y) => win.fire('pointermove', pt(id, x, y));
   env.up = (id, x = 0, y = 0) => win.fire('pointerup', pt(id, x, y));
-  env.key = (code, repeat = false) => win.fire('keydown', { code, repeat });
+  env.key = (code, repeat = false) => win.fire('keydown', { code, repeat, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code });
   env.keyup = (code) => win.fire('keyup', { code });
   env.film = () => env.ui.children.find((c) => c.className === 'film');
   env.button = (t) => { const b = env.ui.querySelectorAll('button').find((e) => e.textContent === t || e.getAttribute('aria-label') === t); if (!b) throw new Error('no button ' + t); return b; };

@@ -58,19 +58,23 @@ test('the combo of each card is one, on everybody, as long as it is said to be',
 });
 test('every fighter has a nickname, a story and two facts', () => { for (const id of ROSTER_ORDER) for (const k of ['nick', 'story', 'facts']) assert.ok(T.chars[id][k], `${id}.${k}`); });
 
+test('another pad, with other names on its buttons: the page says those, and is not closed by the button that says so', async () => {
+  const one = newPad('Xbox'), two = newPad('DualSense (Vendor: 054c)'), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [one, two] }), tap = (pad, i) => { push(pad, i); e.frame(2); push(pad, i, false); e.frame(2); };
+  e.button('COMANDI').click(); tap(one, 0); assert.ok(caps(e).includes('X')); tap(two, 0); assert.equal(way(e), 'pad'); assert.ok(caps(e).includes('□') && !caps(e).includes('X')); tap(two, 1); assert.equal(way(e), null);
+});
 test('COMANDI, from the title and from the pause: for the keys, for the pad that is pushed, for the glass that is touched; back where one was', async () => {
   const pad = newPad('Xbox'); const e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] });
   assert.ok(page(e).all().some((x) => x.textContent === T.commandsHint), 'the title says where the keys are');
   const closes = { Escape: () => e.key('Escape'), Enter: () => e.key('Enter'), 'a tap': () => page(e).click(), INDIETRO: () => e.button('INDIETRO').click() };
   for (const [name, close] of Object.entries(closes)) {
     e.button('COMANDI').click(); assert.equal(way(e), 'keys'); for (const k of ['A', 'D', 'W', 'S', 'J', 'K', 'N', 'M', 'L', 'SPAZIO']) assert.ok(caps(e).includes(k), k);
-    close(); assert.equal(e.sb.screen, 'title', name); assert.equal(way(e), null, name); assert.ok(e.buttons().includes('PREMI INVIO'), name);
+    close(); assert.equal(e.sb.screen, 'title', name); assert.equal(way(e), null, name); assert.ok(e.buttons().includes('PREMI UN TASTO'), name);
   }
   e.button('COMANDI').click(); push(pad, 13); e.frame(2); assert.equal(way(e), 'pad', 'he takes the pad'); assert.ok(['X', 'Y', 'B', 'A', 'LB', 'LT'].every((k) => caps(e).includes(k)));
   push(pad, 13, false); e.frame(2); push(pad, 0); e.frame(2); assert.equal(way(e), null, 'and closes it with a button'); push(pad, 0, false); e.frame(2);
   e.button('COMANDI').click(); assert.equal(way(e), 'pad'); finger(e); assert.equal(way(e), 'touch'); assert.ok(page(e).all().some((x) => /tocca fra i due VELOCE/.test(x.textContent)));
   e.key('KeyJ'); assert.equal(way(e), 'keys', 'the first key changes the page and closes nothing'); e.key('Escape'); assert.equal(way(e), null);
-  e.button('PREMI INVIO').click(); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight');
+  e.button('PREMI UN TASTO').click(); e.button('SCALA SANTA').click(); e.until(() => e.sb.state.phase === 'fight');
   for (const [name, close] of Object.entries(closes)) {
     e.key('Escape'); const { tick } = e.sb.state; e.button('COMANDI').click(); e.frame(30); assert.equal(way(e), 'keys');
     close(); e.frame(30); assert.ok(e.buttons().includes('RIPRENDI'), name); assert.equal(e.sb.state.tick, tick, `${name}: the fight still waits`); e.key('Escape'); e.frame(5); assert.ok(e.sb.state.tick > tick, name);

@@ -9,7 +9,7 @@ export const T = {
   title: 'CHRIST FIGHTER',
   subtitle: 'Rissa nel presepe',
   tapToStart: 'TOCCA PER INIZIARE',
-  pressEnter: 'PREMI INVIO',
+  pressAny: 'PREMI UN TASTO', // of the keyboard or of the pad: no page is told of a pad before one of its buttons is pressed
   film: 'VIDEO',
   skipTouch: 'TOCCA PER SALTARE',
   skipKey: 'UN TASTO PER SALTARE',
@@ -106,7 +106,8 @@ export const T = {
   changeSaint: 'CAMBIA SANTO',
   credits_btn: 'RICONOSCIMENTI',
   commands: 'COMANDI',
-  commandsHint: 'I tasti sono in COMANDI',
+  commandsHint: 'Come si gioca: vedi COMANDI',
+  padGone: 'Il pad si è scollegato',
   // The first screen, which is also COMANDI (app/guide.js), and how a thing is done (input/hands.js). No key and no button is named here: they come from the tables of the inputs.
   guide: {
     move: 'MUOVITI', jump: 'SALTA', crouch: 'GIÙ', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',

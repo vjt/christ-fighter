@@ -20,7 +20,7 @@ async function at(status, hash = 'seed=1,cpu=off') {
 test('FEEDBACK is on the title, the pause and the result, only at the address of the game', async () => {
   for (const canonical of [null, 'http://y/']) assert.ok(!(await boot({ canonical })).buttons().includes('FEEDBACK'));
   const { e } = await at(204); assert.ok(e.buttons().includes('FEEDBACK'));
-  e.button('PREMI INVIO').click(); assert.ok(!e.buttons().includes('FEEDBACK'), 'not on the choice');
+  e.button('PREMI UN TASTO').click(); assert.ok(!e.buttons().includes('FEEDBACK'), 'not on the choice');
   e.button('SCALA SANTA').click(); assert.deepEqual(e.buttons(), [], 'not in the fight');
   e.until(() => e.sb.state.phase === 'fight'); e.key('Escape'); assert.ok(e.buttons().includes('FEEDBACK'));
   e.key('Escape'); Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 1 } }); e.until(() => e.sb.screen === 'result'); assert.ok(e.buttons().includes('FEEDBACK'));
@@ -32,10 +32,10 @@ test('what is sent is the contract and nothing else, and T.feedbackWhat says all
   type(area(e), '  Manca il Papa \n'); e.button('INVIA').click(); await e.settle();
   const [url, how] = got[0]; assert.equal(url, '/feedback'); assert.equal(how.method, 'POST'); assert.deepEqual(how.headers, { 'Content-Type': 'application/json' }); assert.equal(how.credentials, 'omit');
   assert.deepEqual(JSON.parse(how.body), { text: 'Manca il Papa', ctx: { build: 'abc', screen: 'title', size: '844x390' } });
-  assert.ok(e.buttons().includes('PREMI INVIO'), 'back where one was'); assert.ok(says(e).includes(T.sent));
+  assert.ok(e.buttons().includes('PREMI UN TASTO'), 'back where one was'); assert.ok(says(e).includes(T.sent));
   e.button('FEEDBACK').click(); assert.equal(area(e).value, ''); e.button('INDIETRO').click(); assert.ok(!says(e).includes(T.sent), 'said once');
 
-  e.button('PREMI INVIO').click(); e.button('SCALA SANTA').click(); e.until(() => e.sb.fps.fight); e.key('Escape');
+  e.button('PREMI UN TASTO').click(); e.button('SCALA SANTA').click(); e.until(() => e.sb.fps.fight); e.key('Escape');
   e.button('FEEDBACK').click(); type(area(e), 'Il bue è forte'); type(nick(e), 'gino'); e.button('INVIA').click(); await e.settle();
   const { ctx, ...rest } = JSON.parse(got[1][1].body); assert.deepEqual(rest, { text: 'Il bue è forte', nick: 'gino' });
   assert.deepEqual(Object.keys(ctx).sort(), ['build', 'chars', 'fps', 'screen', 'size']); assert.equal(ctx.screen, 'pause'); assert.equal(ctx.chars, e.sb.state.config.chars.join('-')); assert.match(ctx.fps, /^\d+\/\d+$/);

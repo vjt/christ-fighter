@@ -40,12 +40,23 @@ test('a button held over three polls pulses once', () => {
 test('no pad, null entries, an empty list give zeros', () => {
   for (const list of [[], [null, null], null]) {
     const g = createGamepad(() => list);
-    assert.deepEqual(g.poll(), { held: 0, pulses: 0 });
+    assert.deepEqual(g.poll(), { held: 0, pulses: 0, any: false, back: false }); assert.equal(g.here, false);
   }
 });
-test('the first pad that exists is used', () => {
-  const g = createGamepad(() => [null, pad({}, [1, 0])]);
-  assert.equal(g.poll().held, IN.RIGHT);
+test('the pad that plays is the one of which a button went down last, wherever it is in the list', () => {
+  const thing = pad({}, [-1, -1]), one = pad(), two = pad(), list = [thing, null, one, two], used = [], press = (p, i, on = true) => { p.buttons[i] = { pressed: on, value: +on }; };
+  [one.id, two.id] = ['one', 'two']; const g = createGamepad(() => list, { used: (id) => used.push(id) });
+  one.axes[0] = 1; assert.equal(g.poll().held, 0, 'nobody has pressed anything: what is in front may be no pad'); assert.equal(g.here, false);
+  press(one, 10); assert.deepEqual(g.poll(), { held: IN.RIGHT, pulses: 0, any: true, back: false }, 'also with a button that does nothing in a fight'); press(one, 10, false);
+  two.axes[1] = 1; assert.equal(g.poll().held, IN.RIGHT); press(two, 0); assert.deepEqual(g.poll(), { held: IN.DOWN, pulses: IN.LOW_HEAVY, any: true, back: false });
+  press(one, 13); assert.deepEqual(g.poll(), { held: IN.RIGHT | IN.DOWN, pulses: 0, any: false, back: false }, 'a direction is a button too, but no "any button"'); assert.deepEqual([...new Set(used)], ['one', 'two']);
+});
+test('a pad that falls asleep is not here any more, and is again with its next button, also in another place', () => {
+  const one = pad({ 2: 1 }), other = pad({}, [1, 0]); let list = [one, other]; const g = createGamepad(() => list);
+  assert.equal(g.poll().pulses, IN.LIGHT); assert.equal(g.here, true);
+  list = [null, other]; assert.deepEqual(g.poll(), { held: 0, pulses: 0, any: false, back: false }, 'the other one does not take its place by itself'); assert.equal(g.here, false);
+  list = [null, other, one]; assert.equal(g.poll().pulses, IN.LIGHT); assert.equal(g.here, true);
+  one.connected = false; g.poll(); assert.equal(g.here, false);
 });
 test('a button still down after a release is not a new press', () => {
   const g = createGamepad(() => [pad({ 2: 1, 9: 1 })]);

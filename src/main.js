@@ -57,12 +57,12 @@ try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
 // What the player has in his hands: what he has used last, not what the device is. True if a page that speaks of it is open: it is another one now, and what was pressed goes no farther.
 let hands = createHands(fine() ? 'keys' : 'touch');
 function holds(way, id = '') {
-  if (hands.way === way) return false;
+  if (hands.way === way && hands.id === id) return false;
   hands = createHands(way, id);
   if (!here().hands) return false;
   anew(); return true;
 }
-const guide = createGuide(kept), gamepad = createGamepad(pads, (id) => { turned = holds('pad', id); });
+const guide = createGuide(kept), gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
 const sound = createSound({ level: () => options.value('sound') });
@@ -189,6 +189,7 @@ function heard(was, kind) {
   if (id) sound.press(id);
 }
 function doing(kind, what) { const was = seen(); what(); heard(was, kind); }
+const goBack = (page) => { if (page.back) doing('menu_back', () => page.back(app())); };
 let was = null, moving = false; // what was seen before the click; the click comes from a move
 ui.addEventListener('click', () => { was = seen(); }, true);
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
@@ -219,9 +220,9 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) doing(null, () => page.any(app()));
     return;
   }
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (page.back) doing('menu_back', () => page.back(app())); return; }
+  if (e.code === 'Escape' || (e.code === 'KeyP' && !page.calls)) { goBack(page); return; }
   if (page.plays) return;
-  if (e.code === 'Enter') {
+  if (e.code === 'Enter' || (page.calls && e.key?.length === 1 && e.code !== 'Space' && !(e.ctrlKey || e.metaKey || e.altKey))) {
     e.preventDefault();
     if (!e.repeat) pressFocused();
   } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
@@ -239,6 +240,7 @@ function onTick() {
   const t0 = performance.now();
   const human = manager.sample(t0);
   if (gamepad.takePause()) onPause('user');
+  if (hands.way === 'pad' && !gamepad.here) { note = T.padGone; onPause('user'); } // nobody holds him now
   if (human & (IN.LIGHT | IN.HEAVY | IN.LOW_LIGHT | IN.LOW_HEAVY)) {
     for (const t of pendingPresses) stats.addInput(t0 - t);
     pendingPresses.length = 0;
@@ -283,15 +285,17 @@ function onFrame() {
   const still = stands();
   if (!still) padHeld = -1;
   else {
-    // the pad drives the menus (any button = Enter, Start also resumes)
+    // the pad drives the menus: the right button of the four is Esc, any other is Enter, and Start also resumes
     turned = false; const r = gamepad.poll(), dirs = r.held & ~padHeld;
     padHeld = r.held;
     const start = gamepad.takePause(), page = here();
     if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1, !!(dirs & (IN.UP | IN.DOWN)));
-    if (turned || !(start || r.pulses)) { /* the page is another one now, or nothing is pressed */ }
+    if (turned || !(start || r.pulses || (page.calls && r.any))) { /* the page is another one now, or nothing is pressed */ }
     else if (page.any) doing(null, () => page.any(app()));
+    else if (page.plays) { /* the phone is upright: there is no page to press on */ }
+    else if (r.back && !page.calls) goBack(page);
     else if (start && page.start) page.start(app());
-    else if (!page.plays) pressFocused();
+    else pressFocused();
   }
   if (renderer.artReady()) sound.load(); // after the pictures, not among them
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);

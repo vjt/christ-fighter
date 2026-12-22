@@ -60,9 +60,9 @@ export function createShell({ onPause, onResume, onResize, releaseAll, isCoarse 
 
   return {
     insets,
-    // Both calls may be missing or refuse (iPhone has neither).
+    // Both calls may be missing or refuse (iPhone has neither). A page that has the whole screen already does not ask: the browser would write over it how to get out.
     async requestImmersive() {
-      try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { /* refused */ }
+      if (!matchMedia('(display-mode: fullscreen)').matches) try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { /* refused */ }
       try { await screen.orientation?.lock?.('landscape'); } catch { /* refused */ }
     },
   };

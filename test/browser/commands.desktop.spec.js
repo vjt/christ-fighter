@@ -4,7 +4,7 @@ import { readable } from './commands.shared.js';
 
 test('the first screen by keyboard, once; then COMANDI, closed by INVIO and ESC, from the pause too', async ({ page }) => {
   const { errors } = await boot(page, 'seed=3,cpu=off', { guide: true }), open = page.locator('.guide.keys');
-  await expect(page.getByText('I tasti sono in COMANDI')).toBeVisible(); await shot(page, 'commands-title');
+  await expect(page.getByText('Come si gioca: vedi COMANDI')).toBeVisible(); await shot(page, 'commands-title');
   for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); // the choice, the opponent, and the first screen
   await expect(open).toBeVisible(); await readable(page, 'guide-keys'); await page.keyboard.press('KeyJ'); await expect(open).toHaveCount(0);
   await page.waitForFunction(() => window.__sb.state.phase === 'fight');
