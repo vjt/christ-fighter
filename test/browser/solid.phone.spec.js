@@ -49,6 +49,7 @@ test('three sheets of the same size: the stable at the bottom, and on top the on
   const all = await sheets(); expect(all.map((c) => c.id)).toEqual(['', '', 'game']); for (const c of all) expect(c).toMatchObject({ at: [0, 0, 844, 390], size: [844, 390] });
   // over the sky, clear of everything: nothing on the front sheet, the stable on the one behind
   expect(await sb(page, () => [...document.querySelectorAll('body > canvas')].filter((_, i) => i !== 1).map((c) => c.getContext('2d').getImageData(422, 130, 1, 1).data[3]))).toEqual([255, 0]);
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await page.waitForFunction(() => !document.fullscreenElement); // where the game had it, and a window that is full screen has one size
   await page.setViewportSize(SIZES.desktop); await page.waitForTimeout(500); for (const c of await sheets()) expect(c).toMatchObject({ at: [0, 0, 1280, 720], size: [1280, 720] });
   const q = await sb(page, () => window.__sb.layout.pause); await td.tap(q.x + 22, q.y + 22); await expect(page.getByRole('button', { name: 'RIPRENDI' })).toBeVisible();
   expect(errors).toEqual([]);
