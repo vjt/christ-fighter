@@ -105,14 +105,17 @@ test('Ih-Oh: the bray goes before him and does not stop for the blow, the dust s
   assert.equal(seen.filter((x) => x.calls > 0).at(-1).t, 33);
 });
 
-test('Aratura: the furrow is open from where he began to where he is, also when a wall stops him, with its heaps where they were', () => {
+test('Aratura: the furrow is open from where he began to where he got to, with its heaps where they were; also when a wall stops him and he is pushed back', () => {
   for (const at of [[380, 560], [1300, 1450]]) {
     const seen = watch(['bue', 'babbo'], at), run = seen.filter((x) => x.calls > 0), heaps = (x) => x.drawn.filter((d) => d.wide === 48).map((d) => d.x + x.x);
     assert.equal(run[0].t, 0); assert.equal(run.at(-1).t, 59, 'as long as the move');
-    for (const x of run) assert.deepEqual(x.rects[0], [at[0] - x.x, 4, 20 - (at[0] - x.x), 10], `tick ${x.t}`);
-    const far = Math.max(...run.map((x) => x.x)) - at[0]; assert.ok(at[0] > 1000 ? far < 250 : far > 300, `he has gone ${far}, of the 360 of his ticks`);
-    for (const x of run) assert.deepEqual(heaps(x), heaps(x).map((_, i) => at[0] + 18 + 36 * i), `tick ${x.t}`);
-    assert.equal(heaps(run.at(-1)).length, Math.ceil((run.at(-1).x - at[0] - 8) / 36));
+    let end = at[0]; // the farthest he has been
+    for (const x of run) {
+      end = Math.max(end, x.x); assert.deepEqual(x.rects[0], [at[0] - x.x, 4, end + 20 - at[0], 10], `tick ${x.t}`);
+      assert.deepEqual(heaps(x), Array.from({ length: Math.ceil((end - at[0] - 8) / 36) }, (_, i) => at[0] + 18 + 36 * i), `tick ${x.t}`);
+    }
+    const far = end - at[0], last = run.at(-1).x; assert.ok(at[0] > 1000 ? far < 250 : far > 300, `he has gone ${far}, of the 360 of his ticks`);
+    if (at[0] > 1000) assert.ok(last < end - 50, `the body that came down at the wall has pushed him back: ${last}, from ${end}`); else assert.equal(last, end);
   }
 });
 
