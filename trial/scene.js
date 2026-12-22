@@ -4,7 +4,7 @@ import { createPuppet } from './puppet.js';
 import { createSprings } from './springs.js';
 import {
   cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
-  SpotLight, WebGLRenderer,
+  SpotLight, Vector3, WebGLRenderer,
 } from './vendor/three.js';
 
 // The side in 3D: two copies of the model on a transparent picture, lit by the lantern. One unit is a metre, a hundred of the game; the
@@ -34,6 +34,31 @@ function dyed(material, { own, other }) {
   return m;
 }
 
+// The floor, which only shows the shadows. A shadow takes away the light of one lantern and no more: it is as dark as that lantern's part of the light that
+// comes to that point, so the long one of a lantern far away is faint and is lost under the next lantern. (The material of Three.js makes every shadow as dark
+// as the only one.) `lamps`: where the lanterns are, in metres.
+function floor(lamps) {
+  const m = new ShadowMaterial({ opacity: 0.5 });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.lamps = { value: lamps };
+    shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec3 onFloor;\n$&\n  onFloor = (modelMatrix * vec4(position, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader.replace('getShadowMask()', '(1.0 - shade())').replace('void main() {', `uniform vec3 lamps[${LAMPS}];
+varying vec3 onFloor;
+float shade() {
+  float dark = 0.0, all = 0.0, light; vec3 way; SpotLightShadow s;
+  #pragma unroll_loop_start
+  for (int i = 0; i < NUM_SPOT_LIGHT_SHADOWS; i ++) {
+    way = lamps[ i ] - onFloor; light = way.y / dot(way, way); s = spotLightShadows[ i ]; // by the distance, and by how flat it falls on the floor
+    all += light; dark += light * (1.0 - getShadow(spotShadowMap[ i ], s.shadowMapSize, s.shadowIntensity, s.shadowBias, s.shadowRadius, vSpotLightCoord[ i ]));
+  }
+  #pragma unroll_loop_end
+  return dark / all;
+}
+$&`);
+  };
+  return m;
+}
+
 // `look`: what is his own (models/). `stands`: the turn of his pose when he stands (rig.poses.idle.turn).
 export async function createScene(canvas, file, { look, stands }) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
@@ -43,7 +68,7 @@ export async function createScene(canvas, file, { look, stands }) {
   rim.position.set(0.6, 0.9, -1);
   for (const { shadow } of spots) { shadow.mapSize.set(1024, 1024); shadow.camera.near = 0.3; shadow.camera.far = 14; shadow.bias = -0.0006; shadow.normalBias = 0.02; }
   let shades = true, lit = 1; // whether there are shadows, and how many lanterns
-  const back = depth(WALL / M), front = depth(-1), ground = new Mesh(new PlaneGeometry(22, front - back), new ShadowMaterial({ opacity: 0.5 })); // from the wall to us
+  const back = depth(WALL / M), front = depth(-1), hang = spots.map(() => new Vector3()), ground = new Mesh(new PlaneGeometry(22, front - back), floor(hang)); // from the wall to us
   ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
   scene.add(new HemisphereLight(NIGHT, EARTH, 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   const pictures = new Set();
@@ -88,7 +113,7 @@ export async function createScene(canvas, file, { look, stands }) {
       camera.position.set(x, EYE, distance); camera.projectionMatrix.makePerspective((l - x) * k, (r - x) * k, (top - EYE) * k, (bottom - EYE) * k, near, far);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       lit = lamps.length;
-      spots.forEach((s, i) => { s.visible = i < lit; s.castShadow = s.visible && shades; if (s.visible) aim(s, lamps[i], shown); });
+      spots.forEach((s, i) => { s.visible = i < lit; s.castShadow = s.visible && shades; if (s.visible) { aim(s, lamps[i], shown); hang[i].copy(s.position); } });
       ground.position.x = middle / M;
       ground.scale.y = away; ground.position.z = ((front + back) / 2) * away; // seen from farther, the same strip of the screen is deeper
       cast.forEach(({ puppet }, i) => { puppet.root.visible = i < shown; });
