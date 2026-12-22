@@ -29,5 +29,10 @@ test('who plays without the flag asks for nothing of the 3D: no file of it comes
     for (const [, p] of src.matchAll(/^(?:import|export)[^'"]*?from\s+'([^']+)'/gm)) walk(path.join(path.dirname(f), p));
     for (const [, p] of src.matchAll(/import\('([^']+)'\)/g)) later.push(path.join(path.dirname(f), p));
   };
-  walk('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor|stored/.test(f)), []); assert.deepEqual(later, ['src/render/figures/solid.js'], 'asked for by the flag');
+  walk('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later, ['src/render/figures/solid.js'], 'asked for by the flag');
+});
+
+test('the address of a file of assets/ is made in one place: data/url.js; the film and the models have theirs still', () => {
+  const makes = files('src').filter((f) => !f.includes('vendor') && fs.readFileSync(f, 'utf8').includes('import.meta.url'));
+  assert.deepEqual(makes.sort(), ['src/app/film.js', 'src/data/url.js', 'src/render/figures/solid/models/index.js']);
 });

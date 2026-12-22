@@ -21,6 +21,7 @@ test('an old build published again is a new one: it is not removed as old', () =
     publish('one'); // the way back
     assert.deepEqual(left(), ['one', 'two']);
     assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'b/one/assets/intro.mp4')), fs.readFileSync('test/browser/film.mp4')); assert.match(fs.readFileSync(path.join(dest, 'b/one/src/data/film.js'), 'utf8'), /^export const FILM = \{ bytes: 94514, seconds: 9\.417 \};$/m); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/assets')), ['intro.mp4'], 'the rest is beside the builds');
     age('one', 1.5); publish('three');
     assert.deepEqual(left(), ['one', 'three']); // two was replaced more than a day ago
   } finally { fs.rmSync(dest, { recursive: true }); }
@@ -51,8 +52,28 @@ test('a model is kept beside the builds, by what is in it: a new build finds the
     put('assets/models/babbo.glb', 'first'); run(dest, 'one', '', at); run(dest, 'two', '', at); const [one, two] = [await stored('one'), await stored('two')];
     assert.deepEqual(one, two); assert.equal(one.babbo.bytes, 5); assert.match(one.babbo.at, /^[0-9a-f]{16}\/babbo\.glb$/); assert.equal(fs.readFileSync(path.join(dest, 'm', one.babbo.at), 'utf8'), 'first');
     put('assets/models/babbo.glb', 'second'); age('one', 3); age('two', 2); run(dest, 'three', '', at); const three = await stored('three'); assert.notEqual(three.babbo.at, one.babbo.at);
-    assert.deepEqual(fs.readdirSync(path.join(dest, 'm')).length, 2, 'two is still served'); age('two', 3); age('three', 2); run(dest, 'four', '', at);
-    assert.deepEqual(fs.readdirSync(path.join(dest, 'm')), [three.babbo.at.split('/')[0]]);
+    const models = () => fs.readdirSync(path.join(dest, 'm')).filter((d) => fs.existsSync(path.join(dest, 'm', d, 'babbo.glb')));
+    assert.deepEqual(models().length, 2, 'two is still served'); age('two', 3); age('three', 2); run(dest, 'four', '', at);
+    assert.deepEqual(models(), [three.babbo.at.split('/')[0]]);
+  } finally { fs.rmSync(at, { recursive: true }); }
+});
+
+test('every other file of assets/ is kept the same way: a build that changes none asks for none again, and the style is told where they are', async () => {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'kept-')), dest = path.join(at, 'out'), put = (f, text) => { fs.mkdirSync(path.dirname(path.join(at, f)), { recursive: true }); fs.writeFileSync(path.join(at, f), text); };
+  const kept = async (build) => (await import(path.join(dest, 'b', build, 'src/data/stored.js'))).KEPT, age = (build, days) => { const t = Date.now() / 1000 - days * 86400; fs.utimesSync(path.join(dest, 'b', build), t, t); };
+  const style = (build) => fs.readFileSync(path.join(dest, 'b', build, 'css/a.css'), 'utf8'), there = (f) => fs.existsSync(path.join(dest, 'm', f));
+  try {
+    for (const f of ['src/main.js', 'src/render/figures/solid/scene.js', 'src/data/stored.js', 'assets/models/babbo.glb']) put(f, 'x');
+    put('assets/a.webp', 'first'); put('assets/sfx/b.m4a', 'sound'); put('assets/fonts/c.woff2', 'letters'); put('css/a.css', 'a { background: url("../assets/a.webp"); src: url(../assets/fonts/c.woff2) }');
+    run(dest, 'one', '', at); run(dest, 'two', '', at); const [one, two] = [await kept('one'), await kept('two')];
+    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a'], 'the models have their own list');
+    for (const [file, where] of Object.entries(one)) { assert.match(where, new RegExp(`^[0-9a-f]{16}/${path.basename(file).replace('.', '\\.')}$`)); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', where)), fs.readFileSync(path.join(at, file))); }
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/assets')), ['intro.mp4']);
+    assert.equal(style('one'), `a { background: url("../../../m/${one['assets/a.webp']}"); src: url(../../../m/${one['assets/fonts/c.woff2']}) }`);
+    put('assets/a.webp', 'second'); age('one', 3); age('two', 2); run(dest, 'three', '', at); const three = await kept('three');
+    assert.notEqual(three['assets/a.webp'], one['assets/a.webp']); assert.equal(three['assets/sfx/b.m4a'], one['assets/sfx/b.m4a']); assert.ok(there(one['assets/a.webp']), 'two is still served');
+    age('two', 3); age('three', 2); run(dest, 'four', '', at); assert.ok(!there(one['assets/a.webp'])); assert.ok(there(three['assets/a.webp']));
+    put('css/a.css', 'a { background: url(../assets/gone.webp) }'); assert.throws(() => run(dest, 'five', '', at), /not there/);
   } finally { fs.rmSync(at, { recursive: true }); }
 });
 
@@ -67,9 +88,11 @@ function sizeOf(b) {
 test('a link to the game shows its picture: whole addresses, the public one, and what the tags say of the picture is true', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'page-'));
   try {
-    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y' } });
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '' } });
     const html = fs.readFileSync(path.join(dest, 'index.html'), 'utf8'), tag = (name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`))?.[1];
-    assert.match(html, /<link rel="preload" as="image" href="b\/0123456789ab\/assets\/poster\.\w+"/); assert.match(html, /<link rel="canonical" href="https:\/\/x\.y\/">/); assert.equal(tag('og:url'), 'https://x.y/'); assert.equal(tag('og:image'), 'https://x.y/share.jpg');
+    const asked = [...html.matchAll(/<link rel="preload" as="(?:image|font)"[^>]* href="([^"]+)"/g)].map((m) => m[1]), style = fs.readFileSync(path.join(dest, 'b/0123456789ab/css/style.css'), 'utf8');
+    assert.equal(asked.length, 3); for (const href of asked) { assert.match(href, /^m\/[0-9a-f]{16}\/[\w.-]+$/); assert.ok(fs.existsSync(path.join(dest, href)), href); assert.ok(style.includes(`url(../../../${href})`) || style.includes(`url("../../../${href}")`), `the style asks for the same ${href}`); }
+    assert.match(html, /<link rel="canonical" href="https:\/\/x\.y\/">/); assert.equal(tag('og:url'), 'https://x.y/'); assert.equal(tag('og:image'), 'https://x.y/share.jpg');
     const bytes = fs.readFileSync(path.join(dest, 'share.jpg')); assert.ok(bytes.length < 300_000, `share.jpg: ${bytes.length}`);
     assert.deepEqual(sizeOf(bytes), { type: tag('og:image:type'), width: +tag('og:image:width'), height: +tag('og:image:height') }); assert.deepEqual([tag('og:image:width'), tag('og:image:height')], ['1200', '630']);
     assert.deepEqual(sizeOf(fs.readFileSync(path.join(dest, 'icon.png'))), { type: 'image/png', width: 180, height: 180 }); assert.match(html, /<link rel="apple-touch-icon" href="icon\.png">/);
