@@ -99,19 +99,20 @@ wait_for "index.html of $BUILD" $SB_REMOTE "grep -q '$BUILD' '$RDEST/index.html'
 
 # 3. Purge the five URLs that never change, then check what is really served.
 $SB_PURGE "$URL/" "$URL/index.html" "$URL/manifest.webmanifest" "$URL/share.jpg" "$URL/icon.png"
-curl -fsS "$URL/" | grep -q "content=\"$BUILD\"" || { echo "served page is not build $BUILD" >&2; exit 1; }
-curl -fsSI "$URL/b/$BUILD/src/main.js" | grep -qi '^content-type:.*javascript' \
+# What comes is read whole before it is looked at: `grep -q` leaves at the first match, curl then fails on the closed pipe, and with pipefail a good page is refused.
+SERVED=$(curl -fsS "$URL/") && grep -q "content=\"$BUILD\"" <<< "$SERVED" || { echo "served page is not build $BUILD" >&2; exit 1; }
+HEAD=$(curl -fsSI "$URL/b/$BUILD/src/main.js") && grep -qi '^content-type:.*javascript' <<< "$HEAD" \
   || { echo "main.js is not served as JavaScript" >&2; exit 1; }
 
 # No purge reaches a phone: the page must not be kept there. A rule of the CDN says so, for the page alone.
-curl -fsSI "$URL/" | grep -qi '^cache-control:.*no-store' \
+HEAD=$(curl -fsSI "$URL/") && grep -qi '^cache-control:.*no-store' <<< "$HEAD" \
   || { echo "the page is served without no-store: browsers will keep old builds" >&2; exit 1; }
 
 # The public address is another name for the same directory: it must give this build, and a page that browsers ask for again every time.
 PAGE=$(curl -fsS -D - "$SB_PUBLIC_URL/") || { echo "the public address does not answer" >&2; exit 1; }
 grep -q "content=\"$BUILD\"" <<< "$PAGE" || { echo "the public address does not serve build $BUILD" >&2; exit 1; }
 grep -qiE '^cache-control:.*no-(cache|store)' <<< "$PAGE" || { echo "the public page may be kept by browsers: they will keep old builds" >&2; exit 1; }
-curl -fsSI "$SB_PUBLIC_URL/share.jpg" | grep -qi '^content-type:.*image/jpeg' || { echo "the public address does not serve the picture of the previews" >&2; exit 1; }
+HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image/jpeg' <<< "$HEAD" || { echo "the public address does not serve the picture of the previews" >&2; exit 1; }
 
 # 4. A tab stays open for hours and loads its files when it needs them: remove only what was replaced more than
 #    a day ago, that is, what comes before a build that is itself older than that.
