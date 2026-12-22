@@ -120,12 +120,12 @@ export function createScene(canvas) {
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet);
     const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
     scene.add(puppet.root); const things = createThings(scene, puppet), copies = [];
-    // One more of him, `x` metres from him: the same mesh on the same bones, without shadows. Each is made when it is first needed.
+    // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. Each is made when it is first needed.
     const copy = () => {
-      const all = new Group(), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } };
+      const all = new Group(), plain = clothesOf(look.dye, other), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } };
       m.traverse((o) => {
         if (!o.isSkinnedMesh) return;
-        const c = new SkinnedMesh(o.geometry, skinOf(o.material, clothes, pale)); c.bindMode = 'detached'; c.bind(o.skeleton, o.bindMatrix); // the bones say where it is on the stage, and from there its own place moves it
+        const c = new SkinnedMesh(o.geometry, skinOf(o.material, plain, pale)); c.bindMode = 'detached'; c.bind(o.skeleton, o.bindMatrix); // the bones say where it is on the stage, and from there its own place moves it
         c.matrixAutoUpdate = false; c.matrix.copy(o.bindMatrix); c.frustumCulled = false; own.push(c.material); all.add(c);
       });
       scene.add(all); return all;

@@ -66,7 +66,7 @@ async function keys(page, all) { for (const k of all) await page.keyboard.down(k
 for (const [kind, flags] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) test(`strip: ${name}, ${kind}`, async ({ page }) => {
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
-  const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady);
+  const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   if (kind === 'solid') expect(await sb(page, () => window.__sb.solid.on)).toBe(true);

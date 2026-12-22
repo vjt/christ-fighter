@@ -65,6 +65,10 @@ test('after a move that hits nobody it goes on at once', () => {
     assert.equal(b.ai.room > s.tick, room, move);
   }
 });
+test('a new round begins with nothing in its mind of the one before', () => {
+  const s = fight('parroco', ['babbo', 'gesu'], 1), [a, b] = s.fighters; for (let t = 0; t < 200 || !b.ai.busy; t++) { a.hp = getChar('babbo').stats.hp; b.hp = getChar('gesu').stats.hp; step(s, [t % 20 ? 0 : IN.LIGHT, cpuInput(s, 1)]); }
+  s.timer = 1; while (s.round === 1) { step(s, [0, cpuInput(s, 1)]); } assert.equal(b.ai, null); while (s.phase !== 'fight') step(s, [0, cpuInput(s, 1)]); step(s, [0, cpuInput(s, 1)]); assert.deepEqual([b.ai.room, b.ai.busy], [0, false]);
+});
 test('while it walks away it guards as often as its level says, and not always', () => {
   for (const level of ['chierichetto', 'parroco']) {
     let blocked = 0, all = 0; for (let seed = 1; seed <= 300; seed++) {

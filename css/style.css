@@ -191,12 +191,16 @@ html, body {
 /* The card of a fighter: his picture with his story beside it, and his moves under them. */
 .panel h1 small { font-size: max(var(--small), 0.6em); font-weight: 500; letter-spacing: 0; }
 .panel .card { --words: max(var(--small), min(3.2vh, 1.8vw)); display: flex; flex-direction: column; gap: 1rem; align-items: center; max-width: var(--broad); }
-/* The rules: as large as their longest line lets them be, which is 30 letters' height long with keys and 35 with the names of the zones of the glass. */
-.panel.rules { --words: min(var(--broad) / 31, 5.5vh); }
-#ui[data-way="touch"] .panel.rules { --words: min(var(--broad) / 36, 5.5vh); }
-.panel.rules .keys { max-width: var(--broad); font-size: max(var(--small), var(--words)); line-height: 1.35; row-gap: 0.35em; }
-.panel.rules h1.compact { font-size: max(1.375rem, 1.4 * var(--words)); }
-.panel.rules button { font-size: max(var(--small), var(--words)); }
+/* A page of words, as large as the screen lets it be. --long: its longest line, in letters' heights. */
+.panel.big { --long: 31; --high: 5.5vh; --words: min(var(--broad) / var(--long), var(--high)); }
+.panel.big.guide { --long: 26; --high: 5vh; }
+#ui[data-way="touch"] .big { --long: 36; } /* the names of the zones of the glass */
+.panel.big :is(.keys, p, button) { font-size: max(var(--small), var(--words)); }
+.panel.big .hint { font-size: max(var(--small), 0.8 * var(--words)); }
+.panel.big [data-main] { font-size: max(1.5rem, 1.2 * var(--words)); }
+.panel.big h1.compact { font-size: max(1.375rem, 1.4 * var(--words)); }
+.panel.rules .keys { max-width: var(--broad); line-height: 1.35; row-gap: 0.35em; }
+.panel.rules dd { text-wrap: balance; } /* no word alone on its line */
 .panel .who { display: flex; align-items: center; gap: 1.5rem; }
 .panel .who canvas { flex: none; width: clamp(7.5rem, 20vh, 25rem); border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
 .panel .told { display: flex; flex-direction: column; gap: 0.375rem; text-align: left; }

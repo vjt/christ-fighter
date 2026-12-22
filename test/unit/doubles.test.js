@@ -6,6 +6,7 @@ import { castDoubles, castOf } from '../../src/render/figures/cast.js';
 import { createMotion } from '../../src/render/motion.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { doublesOf, doubleX } from '../../src/sim/doubles.js';
+import { getMove } from '../../src/sim/moves.js';
 import { step } from '../../src/sim/step.js';
 import { HP, newFight, place, run, runCollect, tap } from '../helpers/sim.js';
 
@@ -35,6 +36,8 @@ test('the first blow that touches one takes it away and goes on: it may strike h
 });
 test('a projectile is spent on one, and not when he would let it through', () => {
   const s = with3(400, 900, [105, 210]); tap(s, 0, IN.SPECIAL); while (!s.projectiles.length) run(s, 1); while (s.projectiles.length) run(s, 1); assert.deepEqual(s.doubles.map((d) => d.dx), [105]); assert.equal(s.fighters[0].hp, HP(s, 0));
+  const meets = (does) => { const t = with3(400, 900, [105]); tap(t, 0, IN.SPECIAL); while (!t.projectiles.length) run(t, 1); t.projectiles[0].x = 515; Object.assign(t.fighters[0], does); run(t, 1); return [t.doubles.length, t.projectiles.length]; };
+  assert.deepEqual(meets({}), [0, 0]); assert.deepEqual(meets({ action: 'attack', moveId: 'acque', actionTick: getChar('gesu').moves.acque.startup }), [1, 1]);
 });
 test('when he is hit all of them go, and when he is taken; not when he guards', () => {
   const s = with3(500, 590, [-200, -300]); tap(s, 0, IN.LIGHT); const all = runCollect(s, 8); assert.ok(all.some((e) => e.type === 'hit')); assert.equal(s.doubles.length, 0); assert.equal(all.filter((e) => e.type === 'undouble').length, 2);
@@ -43,7 +46,7 @@ test('when he is hit all of them go, and when he is taken; not when he guards', 
 });
 test('he is open while he calls them, for as long as it is said; called again, the new ones take the place of the old', () => {
   const s = called(); assert.equal(s.fighters[0].action, 'attack'); run(s, active + recovery - 1); assert.equal(s.fighters[0].action, 'attack'); run(s, 1); assert.equal(s.fighters[0].action, 'idle');
-  const old = s.doubles.slice(); tap(s, CALL); run(s, startup); assert.equal(s.doubles.length, 2); assert.ok(s.doubles.every((d) => !old.includes(d)));
+  const old = s.doubles.slice(); tap(s, CALL); const all = runCollect(s, startup); assert.equal(s.doubles.length, 2); assert.ok(s.doubles.every((d) => !old.includes(d))); assert.equal(all.filter((e) => e.type === 'undouble').length, 2, 'the old ones are seen to go');
 });
 test('the light over his head is on the true one, also after his Resurrezione; the doubles have no light, no gold and no wound', () => {
   const s = with3(400, 700, [-105, 105]), motion = createMotion(); s.fighters[0].carisma.used = true; s.fighters[0].status.charged = 1; const poses = s.fighters.map((f) => motion.pose(s, f, getChar(f.charId))), cast = castOf(s, s.fighters, poses, { flash: () => '#ffffff' }), two = castDoubles(s, cast);
@@ -57,5 +60,8 @@ test('the computer calls them from afar, and never while they are there', () => 
 test('the computer takes a double for him, the better it plays the less often; it strikes it, and then it knows', () => {
   const fooled = (level) => { let n = 0; for (let seed = 1; seed <= 100; seed++) { const s = with3(300, 700, [105, 210], ['gesu', 'babbo'], { cpu: [null, level], seed }), [f, o] = s.fighters; let took = false; for (let i = 0; i < 240 && s.doubles.length && f.hp === HP(s, 0); i++) { step(s, [0, cpuInput(s, 1)]); took ||= !!o.ai.fooled; } n += took; if (!s.doubles.length) { step(s, [0, cpuInput(s, 1)]); assert.equal(o.ai.fooled, null); } } return n; };
   const [a, b, c] = ['chierichetto', 'parroco', 'inquisitore'].map(fooled); assert.ok(a > b && b > c && c > 5, `${a} ${b} ${c}`);
+  // how many of 40 strike at once: with a double in front of them and him far away, and with him in front of them and the double far away
+  const strike = (x0, x1, dx, fooled) => { let n = 0; for (let seed = 1; seed <= 40; seed++) { const s = with3(x0, x1, [dx], ['gesu', 'babbo'], { cpu: [null, 'parroco'], seed }), o = s.fighters[1]; cpuInput(s, 1); o.ai.fooled = fooled; let blow = false; for (let t = 0; t < 30; t++) { step(s, [0, cpuInput(s, 1)]); blow ||= o.action === 'attack' && getMove(o).kind === 'normal'; } n += blow; } return n; };
+  assert.equal(strike(200, 600, 300, 0), 0); assert.ok(strike(200, 600, 300, 300) > 3); assert.equal(strike(600, 700, -300, -300), 0); assert.ok(strike(600, 700, -300, 0) > 8);
 });
 test('nobody else has any', () => { for (const id of ROSTER_ORDER) for (const [name, m] of Object.entries(getChar(id).moves)) assert.equal(!!m.doubles, id === 'gesu' && name === 'moltiplica'); });

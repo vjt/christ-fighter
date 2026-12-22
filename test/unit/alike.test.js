@@ -19,7 +19,7 @@ function hands(dice) {
 }
 const lcg = (seed) => () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000;
 // All that can be seen of a fighter and of what he has thrown, as it is or in the mirror.
-const seen = (s, i, m) => { const { idx, x, vx, facing, jumpDir, held, buf, ai, ...rest } = s.fighters[i], side = (v) => (m ? -v + 0 : v), at = (v) => (m ? STAGE.W - v : v); return JSON.stringify([rest, at(x), side(vx), side(facing), [...s.projectiles, ...s.hazards].filter((p) => p.owner === i).map((p) => [at(p.x), p.y, p.life])]); };
+const seen = (s, i, m) => { const { idx, x, vx, facing, jumpDir, held, buf, ai, ...rest } = s.fighters[i], side = (v) => (m ? -v + 0 : v), at = (v) => (m ? STAGE.W - v : v); return JSON.stringify([rest, at(x), side(vx), side(facing), [...s.projectiles, ...s.hazards].filter((p) => p.owner === i).map((p) => [at(p.x), p.y, p.life]), s.doubles.filter((d) => d.owner === i).map((d) => [side(d.dx), d.life])]); };
 
 for (const m of [false, true]) test(`every fighter against every other, twice, with the two changed over${m ? ' and the stage in a mirror' : ''}: the same match, tick by tick`, () => {
   const dice = lcg(12345); let ticks = 0, held = 0, supers = 0;
@@ -35,6 +35,14 @@ for (const m of [false, true]) test(`every fighter against every other, twice, w
     }
   }
   assert.ok(ticks > 200_000 && held > 100 && supers > 100, `${[ticks, held, supers]}`);
+});
+
+test('two who call their doubles on the same tick: where they stand is one roll for both', () => {
+  const stands = new Set(); for (let seed = 1; seed <= 20; seed++) {
+    const p = newFight({ chars: ['gesu', 'gesu'], seed }), q = newFight({ chars: ['gesu', 'gesu'], seed }); Object.assign(p.fighters[0], { x: 500, facing: 1 }); Object.assign(p.fighters[1], { x: 1100, facing: -1 }); Object.assign(q.fighters[1], { x: STAGE.W - 500, facing: -1 }); Object.assign(q.fighters[0], { x: STAGE.W - 1100, facing: 1 });
+    step(p, [IN.SPECIAL | IN.LEFT, IN.SPECIAL | IN.RIGHT]); step(q, [IN.SPECIAL | IN.LEFT, IN.SPECIAL | IN.RIGHT]); run(p, 20); run(q, 20); assert.equal(p.doubles.length, 4); for (const k of [0, 1]) assert.equal(seen(q, 1 - k, true), seen(p, k, false), `seed ${seed}`); stands.add(p.doubles.filter((d) => d.owner === 0).map((d) => d.dx).join());
+  }
+  assert.equal(stands.size, 3);
 });
 
 // The three ways in which they were not.

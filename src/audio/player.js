@@ -1,5 +1,6 @@
 import { MUSIC } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
+import { urlOf } from '../data/url.js';
 import { dice } from '../render/dice.js';
 import { cuesOf } from './cues.js';
 
@@ -46,7 +47,7 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
   // What a file holds, as soon as it is here and the browser lets us read it: null if it is missing, or if it cannot.
   let open; const opened = new Promise((r) => { open = r; });
   const read = async (path, first = opened) => {
-    try { const r = await get(new URL(`../../assets/${path}.m4a`, import.meta.url).href), data = r.ok ? await r.arrayBuffer() : null; await first; return data && await ctx.decodeAudioData(data); } catch { return null; }
+    try { const r = await get(urlOf(`assets/${path}.m4a`)), data = r.ok ? await r.arrayBuffer() : null; await first; return data && await ctx.decodeAudioData(data); } catch { return null; }
   };
   // The encoder puts a frame of silence before the sound, and the file says to skip it. Who obeys gives back at least a frame less than the file has; who does not, all of them, and we skip it.
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);

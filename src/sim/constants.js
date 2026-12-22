@@ -10,7 +10,6 @@ export const IN_ACTIONS = IN.LIGHT | IN.HEAVY | IN.SPECIAL | IN.SUPER |
   IN.SW_LEFT | IN.SW_RIGHT | IN.SW_UP | IN.SW_DOWN | IN.LOW_LIGHT | IN.LOW_HEAVY;
 export const IN_SWIPES = IN.SW_LEFT | IN.SW_RIGHT | IN.SW_UP | IN.SW_DOWN;
 
-export const TICK_HZ = 60;
 export const TICK_MS = 1000 / 60;
 
 // A swipe is recognised up to SWIPE_MS after the finger went down. On an attack button that is up to

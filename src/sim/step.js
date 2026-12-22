@@ -24,7 +24,10 @@ export function step(state, inputs) {
     const bits = cleanInput(inputs[i] | 0);
     const f = state.fighters[i];
     f.held = bits & IN_DIRS;
-    for (const [name, bit] of BUTTONS) if (bits & bit) { f.buf[name] = RULES.BUFFER_TICKS; if (`${name}At` in f.buf) f.buf[`${name}At`] = state.tick; }
+    for (const [name, bit] of BUTTONS) if (bits & bit) {
+      f.buf[name] = RULES.BUFFER_TICKS; if (`${name}At` in f.buf) f.buf[`${name}At`] = state.tick;
+      if (f.action === 'dizzy' && state.phase === 'fight') f.stun -= RULES.DIZZY_PRESS; // here, so that it counts also while everything stands still
+    }
     if (bits & IN.SPECIAL) f.buf.sdir = specialDir(bits);
   }
   state.tick += 1;
