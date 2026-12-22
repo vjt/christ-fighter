@@ -22,13 +22,13 @@ function gaps(seen) { const all = []; let end = null; seen.forEach(({ on }, i) =
 
 test('after a string of its own it goes away for as long as its level says, and comes back', () => {
   const by = LEVELS.map((level) => mid(ORDERS.flatMap((chars, i) => gaps(watch(fight(level, chars, i + 1), () => 0)))));
-  assert.ok(by[0] >= CPU_LEVELS.chierichetto.room && by[1] >= CPU_LEVELS.parroco.room && by[2] < 20, String(by)); // the hardest goes on as it did
+  LEVELS.forEach((level, i) => assert.ok(by[i] >= CPU_LEVELS[level].room, `${level}: ${by}`)); assert.ok(by[0] > by[1] && by[1] > by[2], String(by));
   for (const chars of ORDERS) {
     const seen = watch(fight('parroco', chars, 3), () => 0), away = seen.filter(({ dist }) => dist > 150).length; assert.ok(away > 0.2 * seen.length && gaps(seen).length >= 5, `${chars}: away ${away} of ${seen.length}, ${gaps(seen).length} attacks`);
   }
 });
 test('nobody strikes who lies on the floor, nor at once when he gets up', () => {
-  for (const level of ['chierichetto', 'parroco']) for (const chars of ORDERS) {
+  for (const level of LEVELS) for (const chars of ORDERS) {
     const s = fight(level, chars, 2, [500, 640]), [a, b] = s.fighters; Object.assign(a, { action: 'down', actionTick: 0 });
     let up = null, first = null; for (let t = 0; t < 600 && first === null; t++) { step(s, [0, cpuInput(s, 1)]); if (up === null && a.action === 'idle') up = t; if (b.action === 'attack') first = t; }
     assert.ok(up !== null && first - up >= CPU_LEVELS[level].room, `${level} ${chars}: ${first - up}`);

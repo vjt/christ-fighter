@@ -11,7 +11,7 @@ export const CPU_LEVELS = {
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
                   antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, room: 45 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, room: 0 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, room: 20 },
 };
 
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
@@ -89,7 +89,7 @@ function roomOf(state, f, o, ai, level) {
   const now = f.action === 'attack' ? ai.busy ?? (state.tick < ai.room ? 'shot' : 'string') : BEATEN.has(f.action) ? 'beaten' : null;
   const over = now === null && (ai.busy === 'string' || ai.busy === 'beaten'); ai.busy = now;
   if (over || isFallen(o)) ai.room = state.tick + level.room;
-  if (over && level.room) ai.until = state.tick; // a reason to decide now
+  if (over) ai.until = state.tick; // a reason to decide now
   return state.tick < ai.room;
 }
 // How far from `o` nothing of his that is on the ground gets to `f`.
