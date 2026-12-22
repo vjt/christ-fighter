@@ -9,6 +9,8 @@ NS=slow QUEUE=100
 LINES=('1.6 0.8 75' '4 2 50' '10 5 30') # Mbit a second down and up, ms each way
 
 ip netns add $NS
+# No IPv6 in there: its address comes a moment after the link is up, the browser takes that for a change of network and gives up what it was loading (seen: ERR_NETWORK_CHANGED).
+ip netns exec $NS sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
 ip link add ${NS}0 type veth peer name ${NS}1
 ip link set ${NS}1 netns $NS
 ip addr add 10.199.0.1/24 dev ${NS}0; ip link set ${NS}0 up
