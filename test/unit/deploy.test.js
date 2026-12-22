@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { modulesOf } from '../../tools/modules.mjs';
 
 // Steps 1 and 4 of the real script, cut out of the file, on a folder of this machine: nothing is remote.
 const part = (from, to) => { const t = fs.readFileSync('tools/deploy.sh', 'utf8'), i = t.indexOf(from); return t.slice(i, t.indexOf(to, i)); };
@@ -99,6 +100,19 @@ test('a link to the game shows its picture: whole addresses, the public one, and
     assert.equal(tag('robots'), undefined, 'search engines may show it'); assert.match(fs.readFileSync('trial/index.html', 'utf8'), /<meta name="robots" content="noindex, nofollow">/);
     for (const name of ['description', 'og:title', 'og:description', 'og:type', 'og:image:alt', 'twitter:card', 'theme-color']) assert.ok(tag(name), name);
     assert.equal(tag('description'), tag('og:description')); assert.ok(tag('description').length <= 160);
+  } finally { fs.rmSync(dest, { recursive: true }); }
+});
+
+test('with --trial the game is there twice more, served alike: as it is, and naming after what the first picture needs every module it will ask for', () => {
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'named-')), read = (f) => fs.readFileSync(path.join(dest, f), 'utf8');
+  try {
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '1' } });
+    const page = read('index.html'), plain = read('b/0123456789ab/trial/plain.html'), named = read('b/0123456789ab/trial/named.html'), names = [...named.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
+    assert.equal(plain.replace('<base href="../../../">\n<meta name="robots" content="noindex, nofollow">\n', ''), page); assert.notEqual(plain, page);
+    assert.equal(named.replace(/(?:<link rel="modulepreload" href="[^"]+">)+\n/, ''), plain); assert.ok(names.length > 40); assert.equal(new Set(names).size, names.length);
+    assert.deepEqual(names.map((n) => n.replace('b/0123456789ab/', '')), modulesOf('.', 'src/main.js')); for (const n of names) assert.ok(fs.existsSync(path.join(dest, n)), n);
+    assert.ok(named.indexOf('rel="modulepreload"') > Math.max(named.lastIndexOf('rel="preload"'), named.indexOf('rel="stylesheet"')), 'the style, the letters and the poster are asked for first');
+    assert.ok(!page.includes('modulepreload'), 'the page of the game does not name them yet');
   } finally { fs.rmSync(dest, { recursive: true }); }
 });
 

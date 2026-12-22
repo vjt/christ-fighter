@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { modulesOf } from '../modules.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -23,19 +24,6 @@ function certificate() {
       '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', `${dir}/key.pem`, '-out', `${dir}/cert.pem`], { stdio: 'ignore' });
     return { key: fs.readFileSync(`${dir}/key.pem`), cert: fs.readFileSync(`${dir}/cert.pem`) };
   } catch { return null; }
-}
-
-// The modules a page asks for before it runs, found as the browser finds them: by what each one imports, from the first.
-export function modulesOf(root, entry) {
-  const list = [entry];
-  for (const file of list) {
-    const text = fs.readFileSync(path.join(root, file), 'utf8');
-    for (const m of text.matchAll(/^[ \t]*(?:import|export)\s[^'"]*?\sfrom\s*['"]([^'"]+)['"]|^[ \t]*import\s*['"]([^'"]+)['"]/gm)) {
-      const to = path.posix.join(path.posix.dirname(file), m[1] || m[2]);
-      if (!list.includes(to)) list.push(to);
-    }
-  }
-  return list;
 }
 
 // `root`: what is served. `film`: how many bytes the film has where the game is published; the stand-in of the tests is made as long as that.

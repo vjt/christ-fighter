@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishes the working tree's HEAD, served at two addresses: SB_URL_ROOT/SB_SLUG, private, printed nowhere but on stdout, and SB_PUBLIC_URL.
-# Usage: deploy.sh [--trial]   `--trial`: with the page of the two Babbos (docs/model.md), at b/<build>/trial/
+# Usage: deploy.sh [--trial]   `--trial`: with the page of the two Babbos (docs/model.md), at b/<build>/trial/, and the two pages of the game that step 2 makes there
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .deploy.env ] || { echo "missing .deploy.env" >&2; exit 2; }
@@ -71,6 +71,16 @@ sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
 [ "$(grep -c "$BUILD" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html markers not found" >&2; exit 1; }
 ! grep -qE '(href|src)="assets/' "$DEST/index.html.tmp" || { echo "index.html names a file of assets/ that is not there" >&2; exit 1; }
 [ "$(grep -cF "\"$SB_PUBLIC_URL/" "$DEST/index.html.tmp")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
+# A trial: does the game come sooner when the page names every module it will ask for, and is its first picture not later for it? Two pages of the game
+# beside the page of the two Babbos, served the same way, that differ in this alone: plain.html, and named.html with the names after all that the first picture needs.
+if [ -n "$TRIAL" ]; then
+  sed -e 's|<head>|<head>\n<base href="../../../">\n<meta name="robots" content="noindex, nofollow">|' "$DEST/index.html.tmp" > "$DEST/b/$BUILD/trial/plain.html"
+  MODULES=$(node tools/modules.mjs src/main.js)
+  sed -e "s|</head>|$(sed "s|.*|<link rel=\"modulepreload\" href=\"b/$BUILD/&\">|" <<< "$MODULES" | tr -d '\n')\n</head>|" "$DEST/b/$BUILD/trial/plain.html" > "$DEST/b/$BUILD/trial/named.html"
+  [ "$(grep -o 'rel="modulepreload"' "$DEST/b/$BUILD/trial/named.html" | wc -l)" -eq "$(wc -l <<< "$MODULES")" ] && grep -q '<base href' "$DEST/b/$BUILD/trial/plain.html" || { echo "the pages of the trial: markers not found" >&2; exit 1; }
+  chmod go=r "$DEST/b/$BUILD/trial/"{plain,named}.html
+  wait_for "the pages of the trial" $SB_REMOTE "test \"\$(cat '$RDEST/b/$BUILD/trial/plain.html' '$RDEST/b/$BUILD/trial/named.html' | cksum)\" = '$(cat "$DEST/b/$BUILD/trial/plain.html" "$DEST/b/$BUILD/trial/named.html" | cksum)'"
+fi
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}
 wait_for "share.jpg and icon.png" $SB_REMOTE "test \"\$(cat '$RDEST/share.jpg' '$RDEST/icon.png' | cksum)\" = '$(cat share.jpg icon.png | cksum)'"
@@ -106,4 +116,4 @@ for D in "$DEST"/m/*/; do # and the models that no build names any more
   grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js || rm -rf "$D"
 done
 echo "DEPLOYED $BUILD $URL/"
-[ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/"
+[ -z "$TRIAL" ] || echo "TRIAL $URL/b/$BUILD/trial/ and there plain.html, named.html"
