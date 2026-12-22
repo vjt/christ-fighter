@@ -15,7 +15,7 @@ const PARCEL = 70; // the side of the parcel of the finisher
 const WRAP = 60;   // ticks until he is as small as that
 
 // `actors`: the fighters, where they are drawn; `poses`: from motion.js; `armored(i)`: he has just taken a hit without flinching; `wins(f)`: he is in the pose of who has won.
-export function castOf(state, actors, poses, { armored = () => false, wins = () => false } = {}) {
+export function castOf(state, actors, poses, { armored = () => false, wins = () => false, flash = null } = {}) {
   return actors.map((f, i) => {
     const char = getChar(f.charId), { skin, stats } = char, pose = poses[i], size = stats.h / 200, move = f.action === 'attack' ? getMove(f) : null;
     const hit = (f.action === 'hitstun' || f.action === 'knockdown') && f.actionTick < FLASH, wrapped = Math.min(1, state.phaseTicks / WRAP);
@@ -23,7 +23,7 @@ export function castOf(state, actors, poses, { armored = () => false, wins = () 
       f, char, pose, size, bones: bonesOf(char, pose, size, f.y), wins: wins(f),
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
       other: inAlt(state, f.idx),                        // in his second colour
-      flash: hit ? getChar(state.fighters[1 - f.idx].charId).skin.fx : armored(i) ? skin.fx : null, // a fresh hit, in the colour of the one who hit him; or in his own, if he took it and did not flinch
+      flash: flash ? flash(f, i) : hit ? getChar(state.fighters[1 - f.idx].charId).skin.fx : armored(i) ? skin.fx : null, // the colour over his body, or null. `flash(f, i)` says it, if given; else a fresh hit, in the colour of the one who hit him; or in his own, if he took it and did not flinch
       halo: !!(skin.halo || (skin.hat === 'halo' && f.carisma?.used === false)), // she always has it; for him it is the Resurrezione still to be spent
       tool: move ? (move.prop ? { prop: move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
       // the Pacco Regalo: he shrinks into a parcel in the paper of the winner

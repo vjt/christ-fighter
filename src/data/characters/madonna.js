@@ -89,6 +89,6 @@ export default {
              hitbox: { x: 100, y: 30, w: 130, h: 130 },
              cancel: [], pose: 'squeeze' },
   },
-  skin: { type: 'dummy', color: '#3d5fa8', accent: '#e9d9a0', fx: '#6dff8f', alt: '#c084d8', hat: 'none', halo: true, bulk: 1 },
+  skin: { type: 'dummy', color: '#3d5fa8', accent: '#e9d9a0', fx: '#6dff8f', alt: '#c084d8', hat: 'none', halo: true, bulk: 1, body: 'scales' },
   rig: 'serpent',
 };
