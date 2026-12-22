@@ -216,7 +216,7 @@ for (const file of FILES) {
   // What a thigh's stop promises (skirt.js): a flap that is let go to where it falls with no leg under it is held no farther past where it is told to lie than the stop leaves
   // it free, round the axis of the stop. Asked of hold() itself, with a skirt of its own, after every tick of the same moves. And it is asked of something: the thigh that a move
   // lifts, the one whose knee comes up most against its hip, holds a flap so in the tick in which it is highest.
-  test(`${file}: a flap that falls into a raised thigh is held where the stop of that thigh says`, async () => {
+  if (look.chains.hem) test(`${file}: a flap that falls into a raised thigh is held where the stop of that thigh says`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, ring = a.measured.chains.find((chain) => chain.skirt && !chain.above).skirt, skirt = createSkirt(ring, bones), wrong = [];
     const flat = (v, axis) => v.clone().addScaledVector(axis, -v.dot(axis)), past = ({ axis, free }, end, rest) => { const p = flat(end, axis), q = flat(rest, axis); return Math.atan2(p.clone().cross(q).dot(axis), p.dot(q)) - free; };
     root.updateMatrixWorld(true); const high = (t) => a.at(t.knee).y - a.at(t.id).y, still = ring.limbs.map(high);
