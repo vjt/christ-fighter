@@ -54,6 +54,18 @@ export const T = {
   combo3: 'BENEDETTO!',
   combo5: 'MIRACOLOSO!',
   combo7: 'APOCALITTICO!',
+  combo9: 'NOVENA!',
+  combo12: 'APOSTOLICO!',
+  combo14: 'VIA CRUCIS!',
+  closers: { // the blow that closes a combo, by who gives it: one in turn, by the tick
+    babbo: ['PACCO!', 'AUGURI!', 'CONSEGNATO!'],
+    gesu: ['AMEN!', 'OSANNA!', 'E COSÌ SIA!'],
+    giuseppe: ['PIALLATO!', 'INCHIODATO!', 'A REGOLA D’ARTE!'],
+    asinello: ['IH-OH!', 'ZOCCOLATA!', 'SOMARO!'],
+    bue: ['DONG!', 'INCORNATO!', 'MUUU!'],
+    madonna: ['SGRANATO!', 'ORA PRO NOBIS!', 'S-S-S-SANTA!'],
+  },
+  lands: ['PATAPUM!', 'TONF!', 'SBAM!'], // a body that comes down
   pause: 'PAUSA',
   quit: 'ESCI',
   fpsMean: 'fps in media',

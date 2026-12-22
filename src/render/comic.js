@@ -14,7 +14,7 @@ const SLAM = { from: 3, ticks: 6 }; // times its size a big word is when it come
 // `stays`: ticks it is there after the combo, with its sum; `gap`: between the two; `grade`: the word under it, and how far under.
 const COUNT = { x: [60, 900], top: 146, px: 48, most: 64, jump: 0.3, lands: 6, stays: 45, gap: 14, grade: { down: 52, px: 32 } };
 const WHITE = '#ffffff', CREAM = '#fff3b0', GOLD = '#e8c547';
-const GRADES = [14, 12, 9, 7, 5, 3]; // blows: `combo14` ... `combo3` of the strings, those that are there
+export const GRADES = [14, 12, 9, 7, 5, 3]; // blows: `combo14` ... `combo3` of the strings, those that are there
 // A word at a point of the stage. Units; times its size when it comes, and ticks to be its size; ticks it lasts, and those it goes in; radians it leans, one way or the other;
 // `head`: over the head of who is hit; `floor`: over the floor, the word of a body that comes down: it begins where he ends, as long on the floor as he is tall, on the side away from who threw him; `edge`: from the sides of the picture, at least.
 const POP = { px: 40, from: 2.2, lands: 5, lasts: 34, goes: 8, tilt: 0.1, head: 34, floor: 90, edge: 12 };

@@ -11,8 +11,6 @@ const SIZE = { width: 844, height: 390 };
 const PAIRS = { painted: 'p1=babbo,p2=gesu,cpu=off,seed=1,touch', solid: 'p1=babbo,p2=babbo,cpu=off,seed=1,touch,figures=3d' };
 const WIDE = { id: 'wide', crop: null, w: 520, h: 240, cols: 3, rows: 6 }, CLOSE = { id: 'close', crop: [212, 50, 420, 300], w: 420, h: 300, cols: 3, rows: 5 };
 const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the words are read
-// The words of the blows are not in strings.js yet: the page is given them here, so that they are seen in the pictures. To go when they are in.
-const WORDS = `Object.assign(T, { closers: { babbo: ['PACCO!', 'AUGURI!', 'CONSEGNATO!'], gesu: ['AMEN!', 'OSANNA!', 'E COSÌ SIA!'] }, lands: ['PATAPUM!', 'TONF!', 'SBAM!'], combo9: 'NOVENA!', combo12: 'APOSTOLICO!', combo14: 'VIA CRUCIS!' });`;
 
 // `at`: where the two stand; `keys`: [tick, key, ...] pressed together at that tick; `plan`: [from, to, every]: the ticks that are shown, counted from the first key;
 // `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done;
@@ -77,7 +75,6 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   const flags = scene.who ? pair.replace(/p1=\w+,p2=\w+/, `p1=${scene.who[0]},p2=${scene.who[1]}`) : pair;
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
-  await page.route('**/src/data/strings.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\n${WORDS}` }); });
   const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
