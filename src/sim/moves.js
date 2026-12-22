@@ -113,7 +113,7 @@ const together = ({ buf }, { buttons: [a, b], within }) => Math.abs(buf[`${a}At`
 export const pairPressed = (f, id) => PAIRS[id].buttons.every((b) => f.buf[b] > 0) && together(f, PAIRS[id]);
 export function spendPair(f, id) { for (const b of PAIRS[id].buttons) f.buf[b] = 0; }
 function startPair(state, f, id) {
-  spendPair(f, id);
+  spendPair(f, id); f.buf.special = 0; // one that waited is older than this
   startMove(state, f, id, 'stand');
   return true;
 }
@@ -171,8 +171,10 @@ export function outcomeOpen(f) {
 }
 
 // A ground normal that has missed gives way to a special for as long as a swipe that began on its button
-// can still be recognised.
+// can still be recognised. A throw gives way only until its hands are out: later, who misses pays for it, and with a special
+// at the end a missed throw would be worth more than one that takes.
 export function trySwipeCancel(state, f, move) {
+  if (move.kind === 'throw') return f.actionTick <= move.startup && trySpecial(state, f);
   if (move.kind !== 'normal' || move.air) return false;
   const missedAt = move.startup + move.active;
   if (f.actionTick < missedAt || f.actionTick > Math.max(missedAt, SWIPE_TICKS)) return false;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
-import { IN, RULES, STAGE } from '../../src/sim/constants.js';
+import { IN, RULES, STAGE, SWIPE_TICKS } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, place } from '../helpers/sim.js';
@@ -46,6 +46,17 @@ test('a special that came with a quick button, by a motion of the stick, gives w
     for (const gap of [1, 2, 3, 4]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.SPECIAL | swipe | a : 0) | (i === gap ? b : 0)); assert.equal(thrown(r), gap <= RULES.THROW_WINDOW ? 1 : 0, `${id}, ${swipe}, ${gap}: ${r.moves}`); }
     for (const [t, u] of [[1, 1], [1, 2], [2, 4]]) { const r = play(close([id, 'babbo']), 12, (i) => (i === 0 ? IN.SPECIAL | swipe : 0) | (i === t ? a : 0) | (i === u ? b : 0)); assert.ok(!r.moves.includes('throw'), `${id}, ${swipe}, ${t} and ${u}: ${r.moves}`); }
   }
+});
+// On the glass a finger that lands between the two quick buttons presses both, and may be the beginning of a swipe.
+test('a swipe that begins on the spot of the throw is the special, until the hands are out; then who misses pays for it, whatever he does with his finger', () => {
+  const { startup, active, recovery } = getChar('babbo').moves.throw;
+  for (const id of ROSTER_ORDER) for (const [swipe, dir] of [[IN.SW_UP, 'u'], [IN.SW_RIGHT, 'f'], [IN.SW_DOWN, 'n']]) for (let late = 1; late <= SWIPE_TICKS; late++) for (const gap of [10, 300]) {
+    const { special } = getChar(id).commands, r = play(close([id, 'babbo'], gap), startup + active + recovery - 1, (i) => (i === 0 ? BOTH : i === late ? IN.SPECIAL | swipe : 0), () => (gap === 10 ? IN.UP : 0)), what = `${id} ${dir}, ${late} ticks later, ${gap} away: ${r.moves}`;
+    assert.equal(r.moves[0], 'throw'); assert.equal(thrown(r), 0, what); if (late <= startup) assert.equal(r.moves[1], special[dir], what); else if (late < startup + active + recovery - RULES.BUFFER_TICKS) assert.deepEqual(r.moves, ['throw'], what);
+  }
+});
+test('the second of the two buttons ends a motion of the stick: it is the throw all the same', () => {
+  for (const id of ROSTER_ORDER) for (const swipe of [0, IN.SW_UP, IN.SW_LEFT, IN.SW_RIGHT]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.LIGHT : i === 1 ? IN.SPECIAL | swipe | IN.LOW_LIGHT : 0)); assert.equal(thrown(r), 1, `${id} ${swipe}: ${r.moves}`); }
 });
 test('a quick blow alone is as quick as ever', () => {
   const s = close(['babbo', 'gesu']), r = play(s, 30, at(0, IN.LIGHT)); assert.deepEqual(r.hits.map((e) => e.move), [getChar('babbo').commands.stand.light]);
