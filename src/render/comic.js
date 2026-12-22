@@ -16,7 +16,7 @@ const COUNT = { x: [60, 900], top: 146, px: 48, most: 64, jump: 0.3, lands: 6, s
 const WHITE = '#ffffff', CREAM = '#fff3b0', GOLD = '#e8c547';
 const GRADES = [14, 12, 9, 7, 5, 3]; // blows: `combo14` ... `combo3` of the strings, those that are there
 // A word at a point of the stage. Units; times its size when it comes, and ticks to be its size; ticks it lasts, and those it goes in; radians it leans, one way or the other;
-// `head`: over the head of who is hit; `floor`: over a body that comes down, from its middle away from who threw it; `edge`: from the sides of the picture, at least.
+// `head`: over the head of who is hit; `floor`: over the floor, the word of a body that comes down: it begins where he ends, as long on the floor as he is tall, on the side away from who threw him; `edge`: from the sides of the picture, at least.
 const POP = { px: 40, from: 2.2, lands: 5, lasts: 34, goes: 8, tilt: 0.1, head: 34, floor: 90, edge: 12 };
 const NEVER = -1e9;
 
@@ -65,8 +65,8 @@ export function createComic({ calm = () => false, words = T } = {}) {
       match = state; round = state.round; stop = state.hitstop + 1;
       if (runs[1 - ev.loser].n > 0) end(1 - ev.loser); // he does not get up: it ends here
     } else if (ev.type === 'land' && ev.thrown) {
-      const f = state.fighters[ev.idx], by = state.fighters[1 - ev.idx]; // not over who stands by him, or on him
-      pop(pick(words.lands, now), f.x, POP.floor, getChar(by.charId).skin.fx, Math.sign(f.x - by.x) || by.facing);
+      const f = state.fighters[ev.idx], by = state.fighters[1 - ev.idx], side = Math.sign(f.x - by.x) || by.facing; // not over who stands by him, or on him
+      pop(pick(words.lands, now), f.x + (side * getChar(f.charId).stats.h) / 2, POP.floor, getChar(by.charId).skin.fx, side);
     }
   }
 
