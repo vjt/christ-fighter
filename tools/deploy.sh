@@ -27,7 +27,7 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
 ! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
 mkdir -p "$DEST/b/$BUILD"
 cp -R src css assets ${TRIAL:+trial} "$DEST/b/$BUILD/"
-cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"
+cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"; { echo '// Written by tools/deploy.sh.'; node tools/film.mjs "$FILM"; } > "$DEST/b/$BUILD/src/data/film.js"
 rm -f "$DEST/b/$BUILD/trial/"*.glb
 # The models go beside the builds, by what is in them: who has one keeps it from a build to the next. The build is told where they are.
 {
