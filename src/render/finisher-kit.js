@@ -1,15 +1,22 @@
-import { STAGE } from '../../sim/constants.js';
-import { loadPicture } from '../picture.js';
-import { dustOf } from '../supers.js';
-import { fontOf, widthOf } from '../words.js';
+import { STAGE } from '../sim/constants.js';
+import { loadPicture } from './picture.js';
+import { dustOf } from './supers.js';
+import { fontOf, widthOf } from './words.js';
 
-// What the scenes of the finishers are made with. A scene has one sheet of pictures, assets/finishers/<name>.webp; a thing of it is [x, y, w, h, pixels
+// What the scenes of the finishers are made with (finishers.js). A scene has one sheet of pictures, assets/finishers/<name>.webp; a thing of it is [x, y, w, h, pixels
 // a unit]. `view`: of the stage or of the screen, the floor is at the same height in both.
 export const sheetOf = (name) => loadPicture(`assets/finishers/${name}.webp`);
 export const part = (v) => Math.max(0, Math.min(1, v));
 export const smooth = (t) => t * t * (3 - 2 * t);
 // What lands, what is pulled tight: from 1 it swings past 0 and back, less each time, and is still at the end. `t`: 0 to 1.
 export const spring = (t) => (t <= 0 || t >= 1 ? 0 : Math.cos(9 * t) * (1 - t) * (1 - t));
+// When all is done one small thing is still alive: once 40 ticks after the match is over, twice at 90. `e`: ticks since then; `lasts`: of one stir.
+// From 0 to 1 and back in each: how far it is from rest.
+const STIRS = [40, 90];
+export function stir(e, lasts) {
+  for (let i = 0; i < STIRS.length; i++) for (let k = 0; k <= i; k++) { const u = (e - STIRS[i] - k * (lasts + 2)) / lasts; if (u > 0 && u < 1) return 4 * u * (1 - u); }
+  return 0;
+}
 // The two that are drawn, as a scene wants them: its own copies, the same two objects at every frame. `i`: his place among them.
 export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; return mine; }
 

@@ -11,8 +11,8 @@ import { createSupers } from './supers.js';
 export function createLook({ calm }) {
   const impact = createImpact({ calm }), director = createDirector({ calm }), supers = createSupers(), loaves = createLoaves({ calm }), comic = createComic({ calm }), finishers = createFinishers({ calm });
   return {
-    // every event of the fight, in the frame it comes with. `effects`: effects.js, for the blood a scene asks for
-    note(ev, state, effects) { impact.note(ev, state); director.note(ev, state); supers.note(ev, state); loaves.note(ev, state); comic.note(ev, state); finishers.note(ev, state, effects); },
+    // every event of the fight, in the frame it comes with. `things`: those of the fight (fight.js), for the blood a scene asks for
+    note(ev, state, things) { impact.note(ev, state); director.note(ev, state); supers.note(ev, state); loaves.note(ev, state); comic.note(ev, state); finishers.note(ev, state, things); },
     shake: impact.shake, flash: impact.flash,                            // impact.js
     struck: (state, actors) => finishers.cast(state, impact.struck(state, actors)), // who is drawn: one who trembles under a blow, the two of a finisher where its scene wants them
     shot: director.shot,                                                 // director.js

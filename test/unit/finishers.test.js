@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { IN, RULES } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
-import { createFinishers, sceneFile } from '../../src/render/finishers.js';
+import { createFinishers } from '../../src/render/finishers.js';
 import { createComboTracker, drawHud } from '../../src/render/hud.js';
 import { createMotion } from '../../src/render/motion.js';
 import { castOf } from '../../src/render/figures/cast.js';
@@ -20,40 +20,38 @@ function paper() {
   const ctx = new Proxy({ canvas: { width: 568, height: 320 }, measureText: (text) => ({ width: 10 * text.length }) }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? grad : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });
   return { ctx, said, all: (k) => said.filter(([name]) => name === k).map(([, ...a]) => a) };
 }
-const pictures = []; // the files of pictures that were asked for
-class Picture { get naturalWidth() { return 1; } set src(url) { pictures.push(url.replace(/^.*\/(?=assets\/)/, '')); } }
+const pictures = []; // the pictures that were asked for: `file`, and whether it is here
+let arrive = true;   // a picture is here as soon as it is asked for
+class Picture { constructor() { this.naturalWidth = arrive ? 1 : 0; pictures.push(this); } set src(url) { this.file = url.replace(/^.*\/(?=assets\/)/, ''); } }
 globalThis.Image = Picture;
 globalThis.document = { createElement: () => ({ getContext: () => paper().ctx }) };
 
 const VIEW = computeView(568, 320), EDGE = [-VIEW.offX / VIEW.scale, (568 - VIEW.offX) / VIEW.scale]; // a telephone, and what it shows of the stage
-const never = () => new Promise(() => {});
 // One frame of a finisher through the door: who is drawn and how, the pictures of the sheet of its scene that are put before the bodies (by where each begins in the sheet), what is written.
 function frame(door, motion, s) {
   const back = paper(), front = paper();
   door.behind(back.ctx, VIEW, s);
   const actors = door.cast(s, s.fighters), cast = castOf(s, actors, actors.map((f) => motion.pose(s, f, getChar(f.charId), {})), {});
   door.over(front.ctx, VIEW, s, cast, VIEW);
-  const drawn = front.all('drawImage'), sheet = drawn.filter(([img]) => img instanceof Picture).map(([, sx, , sw, sh, , , dw, dh]) => ({ sx, sw, sh, dw, dh }));
+  const drawn = front.all('drawImage'), sheet = drawn.filter(([img]) => img instanceof Picture).map(([, sx, , sw, sh, dx, dy, dw, dh]) => ({ sx, sw, sh, dx, dy, dw, dh }));
   const top = (c) => c.f.y + Math.max(...c.bones.map((b) => Math.max(b.y1, b.y2))); // the highest point of his bones over the floor
   return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits }, i) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits, top: top(cast[i]) })),
     sheet, other: drawn.length - sheet.length, texts: front.all('fillText').map(([text]) => text), asked: back.said.length + front.said.length, said: front.said };
 }
 // The last blow of a match and its finisher, a frame a tick. `hits`: the beats that are tapped, the others pass; `skips`: he sees nothing of the last picture, only what is left of it;
-// `comes`: the tick of the finisher at which the files of the scenes come; `door`: one that has seen other matches; `second`: it is the second of the two who wins, from the right.
-async function play(chars, { hits = 3, calm = false, load = sceneFile, skips = false, more = 30, comes = null, door = null, second = false } = {}) {
+// `comes`: the tick of the finisher at which the pictures of the scenes come, `never`: they do not; `door`: one that has seen other matches; `second`: it is the second of the two who wins, from the right.
+async function play(chars, { hits = 3, calm = false, skips = false, more = 30, comes = null, never = false, door = null, second = false } = {}) {
   const s = place(newFight({ chars }), 620, 710), w = second ? 1 : 0, l = s.fighters[1 - w]; s.wins[w] = 1; l.hp = 5; if (l.carisma) l.carisma.used = true;
-  const coming = [], sent = [], late = (name) => new Promise((done) => { sent.push(() => done(load(name))); }), motion = createMotion(), bled = [], seen = [], hud = new Set();
-  door ??= createFinishers({ calm: () => calm, load: (name) => { coming.push((comes === null ? load : late)(name)); return coming.at(-1); } });
-  const here = async () => { await Promise.allSettled(coming); await null; await null; };
-  const effects = { bleed: (state, at, wait) => bled.push({ at: state.tick + wait, ...at }) };
-  door.behind(paper().ctx, VIEW, s); // the match is made
-  if (load !== never && comes === null) await here();
+  const motion = createMotion(), bled = [], seen = [], hud = new Set(), mine = pictures.length; arrive = comes === null && !never;
+  door ??= createFinishers({ calm: () => calm });
+  const things = { bleed: (state, at, wait) => bled.push({ at: state.tick + wait, ...at }) };
+  door.behind(paper().ctx, VIEW, s); arrive = true; // the first frame of the match: its pictures are asked for
   for (let i = 0; i < 1500 && !(s.phase === 'matchEnd' && s.phaseTicks >= more); i++) {
     const due = s.phase === 'finish' && s.finish.beat < hits && s.phaseTicks === RULES.FINISH_BEATS[s.finish.beat] - 1;
     const key = due || s.phase === 'fight' ? IN.HEAVY : 0; tap(s, second ? 0 : key, second ? key : 0);
-    for (const e of s.events) door.note(e, s, effects);
+    for (const e of s.events) door.note(e, s, things);
     if (!s.finish) continue;
-    if (s.phase === 'finish' && s.phaseTicks === comes) { for (const send of sent) send(); await here(); }
+    if (s.phase === 'finish' && s.phaseTicks === comes) for (const picture of pictures.slice(mine)) picture.naturalWidth = 1;
     if (!skips || s.phase !== 'fatality') seen.push(frame(door, motion, s));
     const words = paper(); drawHud(words.ctx, VIEW, s, createComboTracker(), Infinity); for (const [text] of words.all('fillText')) hud.add(text);
   }
@@ -63,51 +61,32 @@ async function play(chars, { hits = 3, calm = false, load = sceneFile, skips = f
 const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374; // where each thing begins in its sheet
 const has = (f, sx) => f.sheet.some((pic) => pic.sx === sx), of = (f, sx) => f.sheet.find((pic) => pic.sx === sx);
 
-test('the scenes of the two of a match are asked for at its first tick, once; each has its file and its sheet, and the sheet is small', async () => {
-  const asked = [], door = createFinishers({ load: (name) => { asked.push(name); return never(); } });
+test('the pictures of the scenes of the two of a match are asked for at its first tick, once; each sheet is there, and small', async () => {
+  const door = createFinishers(), from = pictures.length, asked = () => pictures.slice(from).map((picture) => picture.file), ctx = () => paper().ctx;
   const a = createMatch({ chars: ['babbo', 'asinello'] });
-  door.behind(paper().ctx, VIEW, a); door.cast(a, a.fighters); assert.deepEqual(asked, [], 'it stands behind a menu'); tap(a);
-  door.behind(paper().ctx, VIEW, a); door.behind(paper().ctx, VIEW, a); door.cast(a, a.fighters);
-  assert.deepEqual(asked, ['pacco-regalo', 'fuga-egitto']);
-  door.behind(paper().ctx, VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked.length, 2, 'another match of the same two');
-  door.behind(paper().ctx, VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.equal(asked.length, 2, 'In Croce is not one of these');
-  for (const name of asked) {
-    assert.ok(fs.existsSync(`src/render/finishers/${name}.js`), name);
-    const { size } = fs.statSync(`assets/finishers/${name}.webp`); assert.ok(size > 5000 && size < 60000, `${name}: ${size} bytes`);
-  }
-  const before = pictures.length, { last } = await play(['babbo', 'asinello']);
-  assert.deepEqual(pictures.slice(before).sort(), ['assets/finishers/fuga-egitto.webp', 'assets/finishers/pacco-regalo.webp'], 'through urlOf, when the file of the scene comes');
-  assert.ok(has(last, PARCEL));
+  door.behind(ctx(), VIEW, a); door.cast(a, a.fighters); assert.deepEqual(asked(), [], 'it stands behind a menu'); tap(a);
+  door.behind(ctx(), VIEW, a); door.behind(ctx(), VIEW, a); door.cast(a, a.fighters);
+  assert.deepEqual(asked(), ['assets/finishers/pacco-regalo.webp', 'assets/finishers/fuga-egitto.webp'], 'through urlOf');
+  door.behind(ctx(), VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked().length, 2, 'another match of the same two');
+  door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.equal(asked().length, 2, 'In Croce is not one of these');
+  for (const file of asked()) { const { size } = fs.statSync(file); assert.ok(size > 5000 && size < 60000, `${file}: ${size} bytes`); }
+  assert.deepEqual(fs.readdirSync('assets/finishers').map((name) => `assets/finishers/${name}`).filter((file) => !asked().includes(file)), [], 'and no sheet is there for nobody');
 });
 
-test('a scene that did not come is asked for again when the next match is made, not before; and what the scenes share is here before any of them', async () => {
-  let fails = true; const asked = [], door = createFinishers({ load: (name) => { asked.push(name); return fails ? Promise.reject(new Error('no line')) : sceneFile(name); } });
-  const first = newFight({ chars: ['babbo', 'gesu'] }), ctx = () => paper().ctx;
-  door.behind(ctx(), VIEW, first); await null; await null; door.behind(ctx(), VIEW, first); door.cast(first, first.fighters);
-  assert.deepEqual(asked, ['pacco-regalo'], 'not at every frame');
-  fails = false; door.behind(ctx(), VIEW, newFight({ chars: ['babbo', 'gesu'] })); assert.deepEqual(asked, ['pacco-regalo', 'pacco-regalo']);
-  assert.match(fs.readFileSync('src/render/finishers.js', 'utf8'), /sceneFile = \(name\) => fileOf\('kit'\)\.then\(\(\) => fileOf\(name\)\);/);
-  for (const name of ['pacco-regalo', 'fuga-egitto']) { // nothing else of theirs is new to the page when one is asked for
-    const needs = [...fs.readFileSync(`src/render/finishers/${name}.js`, 'utf8').matchAll(/^import .* from '(\.[^']+)';$/gm)].map((m) => m[1]);
-    assert.deepEqual(needs.filter((to) => to.startsWith('./')), ['./kit.js'], name);
-  }
-});
-
-test('a scene that has not come: the finisher goes on as the game makes it, words included, and nothing breaks', async () => {
-  const broken = async () => ({ createScene() { throw new Error('no pictures here'); } });
-  for (const load of [never, () => Promise.reject(new Error('no line')), broken]) for (const hits of [3, 1]) {
-    const { seen, hud, bled, s } = await play(['babbo', 'gesu'], { load, hits });
+test('a scene whose pictures are not here when its finisher begins: the finisher goes on as the game makes it, words included, and nothing breaks', async () => {
+  for (const hits of [3, 1]) {
+    const { seen, hud, bled, s } = await play(['babbo', 'gesu'], { never: true, hits });
     assert.ok(seen.length > 250 && seen.every((f) => f.same && f.asked === 0), 'the two as they are, and nothing of a scene');
     assert.deepEqual(bled, []);
     const words = T.fatalities.pacco_regalo;
     assert.ok(hud.has(T.finishIt) && hud.has(words.beats[0])); assert.equal(hud.has(words.beats[2]) && hud.has(words.name), hits === 3); assert.equal(hud.has(T.finishFail), hits !== 3);
     assert.equal(s.fighters[1].action, hits === 3 ? 'finished' : 'ko');
   }
-  // it comes when the finisher has begun: at its second tick, after the first beat, before the last
+  // they come when the finisher has begun: at its second tick, after the first beat, before the last
   for (const comes of [1, 120, 200]) {
     const first = await play(['babbo', 'gesu'], { comes });
     assert.ok(first.seen.length > 250 && first.seen.every((f) => f.same && f.asked === 0), `at ${comes}: this one stays as it began`); assert.deepEqual(first.bled, []);
-    const next = await play(['babbo', 'gesu'], { door: first.door }); assert.ok(has(next.last, PARCEL) && next.last.who[1].hidden, 'and it is there for the next');
+    const next = await play(['babbo', 'gesu'], { door: first.door }); assert.ok(has(next.last, PARCEL) && next.last.who[1].hidden, 'and the scene is there for the next');
   }
 });
 
@@ -129,16 +108,18 @@ test('Pacco Regalo: the box, the paper and the bow, each seen when its word is s
   assert.ok(from('fatality', 0).slice(0, 6).every((f) => has(f, BOW) && has(f, PAPER)), 'the bow comes down');
   const tied = at('fatality', 30); assert.ok(has(tied, PARCEL) && !has(tied, PAPER) && !has(tied, BOW) && wide(tied, PARCEL) < wide(paper1, PAPER), 'tied');
   assert.ok(seen.filter((f) => f.phase !== 'finish' || f.p >= tapped[0] + 7).every((f) => loser(f).hidden), 'he is in it to the end');
-  // the label
-  assert.ok(!has(at('fatality', 25), TAG) && has(at('fatality', 26), TAG));
-  const read = from('fatality', 31).filter((f) => f.p < 112); assert.ok(read.length > 75 && read.every((f) => has(f, TAG) && f.texts.join(' ') === T.fatalities.pacco_regalo.label), 'it is read for more than a second');
+  // the courier: his moment alone, then he turns his back on it and goes
+  const moment = from('fatality', 0).filter((f) => f.p < 45); assert.ok(moment.every((f) => !has(f, TAG) && !winner(f).waits && winner(f).action === 'idle' && winner(f).x === s.fighters[0].x), 'his arms up, and nothing over him');
+  const goes = from('fatality', 45).map((f) => winner(f).x), away = Math.sign(s.fighters[0].x - s.fighters[1].x);
+  assert.ok(goes.every((x, i) => i === 0 || (x - goes[i - 1]) * away > 0) && winner(at('fatality', 60)).action === 'walkF' && winner(at('fatality', 60)).facing === away, 'he goes');
+  // the label, when he is on his way: over the parcel and not over him
+  assert.ok(!has(at('fatality', 57), TAG) && has(at('fatality', 58), TAG));
+  const read = from('fatality', 63).filter((f) => f.p < 118); assert.ok(read.length === 55 && read.every((f) => has(f, TAG) && f.texts.join(' ') === T.fatalities.pacco_regalo.label), 'three words: it is read for 55 ticks');
   const letters = Math.max(...read[0].said.filter(([k]) => k === 'font').map(([, font]) => parseFloat(font.split(' ')[1])));
   assert.ok(letters >= 28, `on a telephone 568 wide its letters are ${letters} pixels high`);
+  const middle = (f) => f.said.find(([k], i) => k === 'translate' && f.said[i + 1][0] === 'rotate')[1], long = (521 / 1.25) * VIEW.scale, onScreen = (x) => VIEW.offX + x * VIEW.scale;
+  for (const f of read) assert.ok(Math.abs(middle(f) - onScreen(winner(f).x)) > long / 2 && Math.abs(middle(f) - onScreen(s.fighters[1].x)) < long / 2 && middle(f) - long / 2 >= 0 && middle(f) + long / 2 <= 568, `tick ${f.p}: ${middle(f)}`);
   assert.ok(has(last, TAG) && has(last, PARCEL), 'and it stays on the parcel');
-  // the courier
-  const goes = from('fatality', 44).map((f) => winner(f).x), away = Math.sign(s.fighters[0].x - s.fighters[1].x);
-  assert.ok(goes.every((x, i) => i === 0 || (x - goes[i - 1]) * away > 0) && winner(at('fatality', 60)).action === 'walkF' && winner(at('fatality', 60)).facing === away, 'he turns his back on it and goes');
-  assert.ok(!winner(at('fatality', 43)).waits && winner(at('fatality', 43)).x === s.fighters[0].x, 'after his moment');
 });
 
 test('Pacco Regalo: who skips the last picture finds the same end; a beat that is missed leaves the stage clean; less motion, nothing swings', async () => {
@@ -196,11 +177,25 @@ test('Fuga in Egitto: who skips the last picture finds the same end; a beat that
   }
 });
 
+test('when all is done one thing is still alive: once at 40, twice at 90', async () => {
+  const still = (f, sx) => of(f, sx).dy, stirs = [45, 95, 107], rests = [20, 60, 80, 125];
+  const parcel = await play(['babbo', 'gesu'], { more: 130 }), rest = still(parcel.at('matchEnd', 20), PARCEL);
+  assert.deepEqual(rests.map((p) => still(parcel.at('matchEnd', p), PARCEL)), rests.map(() => rest)); for (const p of stirs) assert.ok(still(parcel.at('matchEnd', p), PARCEL) < rest - 4, `somebody kicks from the inside at ${p}`);
+  assert.ok(parcel.from('matchEnd', 0).every((f) => has(f, TAG) && !has(f, BOW)), 'and the label goes with it');
+  const calm = await play(['babbo', 'gesu'], { more: 130, calm: true });
+  assert.ok(calm.from('matchEnd', 0).every((f) => still(f, PARCEL) === still(calm.at('matchEnd', 20), PARCEL)), 'less motion: the parcel is still');
+  assert.deepEqual(calm.from('matchEnd', 0).filter((f) => has(f, BOW)).map((f) => f.p).filter((p) => stirs.includes(p) || rests.includes(p)), stirs, 'and its bow moves');
+  const donkey = await play(['asinello', 'babbo'], { more: 130 }), bite = (p) => still(donkey.at('matchEnd', p), PYRAMID) - still(donkey.at('matchEnd', p), FEZ), jaw = bite(20); // from his fez: his head moves as he breathes
+  for (const p of rests) assert.ok(Math.abs(bite(p) - jaw) < 1, `shut at ${p}: ${bite(p)}, ${jaw}`);
+  for (const p of [44, 94, 104]) assert.ok(bite(p) > jaw + 2, `he chews at ${p}, his jaw goes down: ${bite(p)}, ${jaw}`);
+  assert.ok(donkey.from('matchEnd', 0).every((f) => f.who[0].action === 'idle'));
+});
+
 test('from the right it is the same, the other way round', async () => {
   const tapped = RULES.FINISH_BEATS;
   const parcel = await play(['gesu', 'babbo'], { second: true }), [gesu, babbo] = parcel.s.fighters; assert.ok(babbo.x > gesu.x);
   assert.ok(parcel.at('finish', tapped[0] + 7).who[0].hidden && has(parcel.last, PARCEL) && has(parcel.last, TAG));
-  const goes = parcel.from('fatality', 44).map((f) => f.who[1].x); assert.ok(goes.every((x, i) => i === 0 || x > goes[i - 1]) && parcel.at('fatality', 60).who[1].facing === 1, 'the courier goes out to the right');
+  const goes = parcel.from('fatality', 45).map((f) => f.who[1].x); assert.ok(goes.every((x, i) => i === 0 || x > goes[i - 1]) && parcel.at('fatality', 60).who[1].facing === 1, 'the courier goes out to the right');
   const flight = await play(['babbo', 'asinello'], { second: true }), [l, w] = flight.s.fighters, home = l.x + 110;
   assert.equal(flight.at('finish', 45).who[1].x, home); assert.equal(flight.at('finish', 45).who[1].facing, -1);
   const runs = flight.from('fatality', 0).slice(0, 40).map((f) => f.who[1].x); assert.ok(runs.every((x, i) => i === 0 || x <= runs[i - 1]) && runs[39] < home - 700, 'off to the left');

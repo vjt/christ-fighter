@@ -13,6 +13,7 @@ import { computeView } from '../../src/render/view.js';
 import { newFight, place } from '../helpers/sim.js';
 
 // A canvas that writes down what it is asked: the calls, and what is set.
+globalThis.Image ??= class { set src(url) {} }; // the look asks for the pictures of the scenes of the two when their match begins: who draws a match has pictures
 function paper() {
   const said = [], grad = { addColorStop() {} };
   const ctx = new Proxy({ canvas: { width: 844, height: 390 } }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? grad : k === 'measureText' ? { width: 10 * a[0].length } : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });

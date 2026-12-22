@@ -1,13 +1,14 @@
-import { getChar } from '../../data/roster.js';
-import { T } from '../../data/strings.js';
-import { STAGE } from '../../sim/constants.js';
-import { brayOf } from '../supers.js';
-import { FRAME } from '../view.js';
-import { boneOf, copyOf, part, puff, put, risen, sheetOf, smooth, turned, written } from './kit.js';
+import { getChar } from '../data/roster.js';
+import { T } from '../data/strings.js';
+import { RULES, STAGE } from '../sim/constants.js';
+import { brayOf } from './supers.js';
+import { FRAME } from './view.js';
+import { boneOf, copyOf, part, puff, put, risen, sheetOf, smooth, stir, turned, written } from './finisher-kit.js';
 
 // Fuga in Egitto, the finisher of L'Asinello. A kick with both hooves puts who has lost on his back like a pack; he brays, and a road sign comes out of
 // the floor; then he is off with him. The stable stays empty for as long as a joke needs, and he comes back by the other side, alone: a fez on his head
-// and a pyramid between his teeth. What he does with his body is his own moves: the kick is `doppio`, the bray `raglio`, the run `ihoh`.
+// and a pyramid between his teeth, which he chews when all is done. What he does with his body is his own moves: the kick is `doppio`, the bray `raglio`,
+// the run `ihoh`.
 const AT = { sign: [0, 0, 255, 357, 1.5], fez: [257, 0, 115, 105, 2.5], pyramid: [374, 0, 130, 101, 2.5] }; // from the tool that packs the sheet
 const WAVE = [0, 0, 120, 280, 2];       // one wave of his bray, as supers.js paints it
 const WALK = 40, KICK = 110;            // ticks he takes to get to his place; units from who he kicks
@@ -19,7 +20,7 @@ const SIGN = { ahead: 170, from: 6, rises: 12, sinks: 10, x: -17, up: 197, px: 4
 const TOP = 26, GETS = 8, GONE = 70;    // the run: units a tick, ticks to get as fast, the tick they are far from any screen at
 const DUSTY = 14;                       // ticks a puff of the run hangs for
 const BACK = 78, STROLL = 8, OUT = 70, IN = 0.3; // the tick of the last picture he comes back at; units a tick; units outside the picture he starts from; how far into it he stops, of its width
-const HEAD = { fez: 0.05, jaw: 0.35, teeth: 34 }; // on his head: how far past its bone the fez sits, between his ears; where his mouth is, of the bone and units ahead of it
+const HEAD = { fez: 0.05, back: 9, jaw: 0.35, teeth: 34, chews: 8, bite: 5 }; // on his head: how far past its bone the fez sits, between his ears, and units back, off his eyes; where his mouth is, of the bone and units ahead of it; ticks and units of a chew
 const DROPS = 12;                       // ticks who was on his back takes to get to the floor, when a beat is missed
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -38,6 +39,7 @@ export function createScene() {
   const returns = (t) => (at.side > 0 ? edge.l - OUT : edge.r + OUT) + at.side * strolled(t);
 
   return {
+    sheet,
     cast(state, actors, play) {
       places(state);
       const fin = state.finish, w = state.fighters[fin.winner], l = state.fighters[1 - fin.winner], { side, home } = at, a0 = play.t[0], a1 = play.t[1], a2 = play.t[2], t = play.last;
@@ -89,8 +91,8 @@ export function createScene() {
       // what he has brought back
       if (head && t >= BACK) {
         const x = one.f.x, y = one.f.y, dx = head.x2 - head.x1, dy = head.y2 - head.y1;
-        put(ctx, view, sheet, AT.fez, x + side * (head.x2 + HEAD.fez * dx), y + head.y2 + HEAD.fez * dy - 6, 1);
-        put(ctx, view, sheet, AT.pyramid, x + side * (head.x1 + HEAD.jaw * dx + HEAD.teeth), y + head.y1 + HEAD.jaw * dy - 14, 0.8);
+        put(ctx, view, sheet, AT.fez, x + side * (head.x2 + HEAD.fez * dx - HEAD.back), y + head.y2 + HEAD.fez * dy - 6, 1);
+        put(ctx, view, sheet, AT.pyramid, x + side * (head.x1 + HEAD.jaw * dx + HEAD.teeth), y + head.y1 + HEAD.jaw * dy - 20 - HEAD.bite * stir(t - RULES.FATALITY_TICKS, HEAD.chews), 1.2);
       }
     },
   };
