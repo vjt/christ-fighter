@@ -3,8 +3,8 @@
 // They start half a second in: the compressor of a browser begins from a gain of nothing, and in the game it has been running for long when the first sound comes.
 // `into`, `out`: the peaks. `held`: how many dB the limiter takes, every 50 ms from the start. `late`: samples it looks ahead.
 export const out = (page, mixes) => page.evaluate(async (mixes) => {
-  const from = (p) => new URL(p, location.href.split('#')[0]).href, { desk } = await import(from('src/audio/player.js')), { dice } = await import(from('src/render/dice.js')), RATE = 48000, LOUD_DB = 4.5;
-  const db = (x) => 20 * Math.log10(x), peak = (data) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  const from = (p) => new URL(p, location.href.split('#')[0]).href, { desk, LOUD, TOP } = await import(from('src/audio/player.js')), { dice } = await import(from('src/render/dice.js')), RATE = 48000;
+  const db = (x) => 20 * Math.log10(x), GAIN = db(LOUD * TOP), peak = (data) => data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
   const read = async (name) => { try { return await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await (await fetch(from(`assets/sfx/${name}.m4a`))).arrayBuffer()); } catch { return null; } };
   const blow = ({ seed, db: top }) => {
     const roll = dice(seed), data = new Float32Array(RATE * 0.4); let low = 0;
@@ -18,7 +18,7 @@ export const out = (page, mixes) => page.evaluate(async (mixes) => {
     for (const buffer of buffers) { const node = ctx.createBufferSource(); node.buffer = buffer; node.connect(into); node.start(LEAD / RATE); buffer.getChannelData(0).forEach((x, i) => { sum[LEAD + i] += x; }); }
     const data = (await ctx.startRendering()).getChannelData(0), begins = (x) => x.findIndex((v) => Math.abs(v) > 1e-3), late = begins(data) - begins(sum);
     const level = (x, at) => { let s = 0; for (let i = at; i < at + STEP; i++) s += x[i] ** 2; return db(Math.sqrt(s / STEP)); }, held = [];
-    for (let at = LEAD; at < LEAD + RATE && level(sum, at) > -50; at += 5 * STEP) held.push(+(LOUD_DB - (level(data, at + late) - level(sum, at))).toFixed(1));
+    for (let at = LEAD; at < LEAD + RATE && level(sum, at) > -50; at += 5 * STEP) held.push(+(GAIN - (level(data, at + late) - level(sum, at))).toFixed(1));
     all[name] = { into: +db(peak(sum)).toFixed(2), out: +db(peak(data)).toFixed(2), late, held, frames: +((buffers[0].duration * RATE) / 1024).toFixed(2) };
   }
   return all;

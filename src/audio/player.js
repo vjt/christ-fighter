@@ -5,17 +5,18 @@ import { cuesOf } from './cues.js';
 // Plays the sounds of a match. It never makes anybody wait: a sound that is not here, or that the browser cannot read, is silence, and one asked for while the browser
 // keeps us silent is not played later.
 const RATE = 48000, FRAME = 1024; // samples: of the files
-const LOUD = 1.68;    // the files are 4.5 dB lower than the sounds were made, because AAC raises their peaks
+export const LOUD = 1.68;    // the files are 4.5 dB lower than the sounds were made, because AAC raises their peaks
 const OVER = -3, HELD = 20; // dB, and to one: what goes over there is held down, one strong blow a little, three sounds together a lot
 const OWN = 10 ** ((0.6 * -OVER * (1 - 1 / HELD)) / 20); // the gain that the compressor of a browser adds by itself, for these numbers (Web Audio, "makeup gain")
+export const TOP = 0.92;     // after the limiter: it lets the first instant of three strong sounds together through, 0.64 dB over full scale (measured in CI)
 const LOOSE = 0.05;   // how much faster or slower a sound that is heard often may go
 
 // Where every sound goes in: the gain, and a limiter, so that no mix goes over full scale.
 export function desk(ctx) {
-  const into = ctx.createGain(), limit = ctx.createDynamicsCompressor();
-  into.gain.value = LOUD / OWN;
+  const into = ctx.createGain(), limit = ctx.createDynamicsCompressor(), top = ctx.createGain();
+  into.gain.value = LOUD / OWN; top.gain.value = TOP;
   for (const [k, v] of Object.entries({ threshold: OVER, knee: 0, ratio: HELD, attack: 0.001, release: 0.1 })) limit[k].value = v;
-  into.connect(limit); limit.connect(ctx.destination);
+  into.connect(limit); limit.connect(top); top.connect(ctx.destination);
   return into;
 }
 
