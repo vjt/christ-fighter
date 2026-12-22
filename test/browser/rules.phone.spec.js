@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { RULES } from '../../src/sim/constants.js';
 import { boot, press, sb, shot } from './helpers.js';
 
 // What the rules of 2026-12 look like: La Trasfigurazione and Stordimento, painted and in 3D. The page is not left to its own clock: the game goes on as many ticks as it is told, and stands still to be looked at.
@@ -31,13 +32,14 @@ for (const [kind, flags] of Object.entries(PAIRS)) test(`the new rules, ${kind}`
   await stand(400, 620); await keys(page, 'KeyK', 'KeyM'); await go(page, 150); await keys(page, 'KeyJ'); await go(page, 8); expect((await look(page)).charged).toBe(0); await see('glory-7-lost'); await go(page, 60);
   // dizzy: at the beginning, near the end, and who presses
   await stand(480, 570); await sb(page, () => { window.__sb.state.fighters[1].shock = 5000; }); await keys(page, 'KeyJ'); for (let i = 0; i < 120 && (await look(page)).other !== 'dizzy'; i++) await go(page, 1);
-  expect((await look(page)).other).toBe('dizzy'); await go(page, 12); await see('dizzy-1-start'); await sb(page, () => { window.__sb.state.fighters[1].buf.light = 9; }); await go(page, 8); await see('dizzy-2-pressed'); await go(page, 70); await see('dizzy-3-end');
+  expect((await look(page)).other).toBe('dizzy'); await go(page, 12); await see('dizzy-1-start'); await sb(page, (press) => { window.__sb.state.fighters[1].stun -= press; }, RULES.DIZZY_PRESS); await go(page, 8); await see('dizzy-2-pressed'); await go(page, 70); await see('dizzy-3-end');
   // the chimney: going down, gone, about to come up, up, and out of the soot; in 3D the other one is a Babbo too
   await stand(380, 620); await go(page, 200); await keys(page, 'KeyA', 'KeyL'); for (let i = 0; i < 20 && (await look(page)).move !== 'comignolo'; i++) await go(page, 1); expect((await look(page)).move).toBe('comignolo');
   for (const [name, at] of [['1-down', 4], ['2-gone', 9], ['3-under', 18], ['4-embers', 27], ['5-up', 31], ['6-out', 44]]) { await go(page, at - (await look(page)).at); expect((await look(page)).at).toBe(at); await see(`chimney-${name}`); }
   expect(await sb(page, () => { const [f, o] = window.__sb.state.fighters; return f.x > o.x; })).toBe(true);
   // doubles, here of who has none by himself: the same body on the same bones
   await go(page, 60); await stand(620, 900); await sb(page, () => { window.__sb.state.doubles.push({ owner: 0, dx: -130, life: 250 }, { owner: 0, dx: 130, life: 250 }); }); await go(page, 2); await see('doubles-0-of-babbo');
+  await sb(page, () => { window.__sb.state.fighters[0].status.charged = 1; }); await go(page, 20); await see('doubles-0-one-of-gold'); // the gold is on the true one alone
   expect(errors).toEqual([]);
 });
 
