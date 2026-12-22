@@ -28,7 +28,7 @@ const riseOf = ({ charId, y }, size) => { if (!(y > 0)) return 0; const char = g
 // `far`: the size at the greatest distance. `calm`: one size, the one that holds them at any distance; only the pan is left.
 export function createCamera({ far = 0.75, calm = () => false } = {}) {
   const cut = createCut();
-  let w = FRAME.W, h = FRAME.H, full = 1, zoom = 1, x = STAGE.W / 2, up = 0, fresh = true, last = 0, side = { left: 0, right: 0 };
+  let w = FRAME.W, h = FRAME.H, full = 1, zoom = 1, x = STAGE.W / 2, up = 0, fresh = true, last = 0, side = { left: 0, right: 0 }, held = null;
   const holds = (d) => w / full / (d + 2 * EDGE); // the size at which two so far apart are inside
   const still = () => Math.min(1, holds(STAGE.APART));
   // The ends of the stage win: they come in as far as the picture at its full size does, or as the controls that are over them, so that who fights in a corner is not under a thumb.
@@ -41,6 +41,7 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     const scale = full * size, floor = (h - FRAME.H * full) / 2 + STAGE.FLOOR_Y * full;
     return { scale, offX: w / 2 - at * scale, offY: floor - (STAGE.FLOOR_Y - rise) * scale, floor: STAGE.FLOOR_Y, zoom: size };
   }
+  const seen = () => (held ? viewOf(held.zoom, middle(held.zoom, held.x), held.rise) : viewOf(zoom, x, up));
   return {
     get zoom() { return zoom; },
     get x() { return x; }, // what is in the middle of the screen
@@ -50,6 +51,8 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
       const band = (w - FRAME.W * full) / 2; side = { left: Math.max(band, covered.left), right: Math.max(band, covered.right) };
     },
     cut() { fresh = true; }, // a new fight starts in place
+    // A shot of its own, `{ zoom, x, rise }`, for as long as it is given; null: where the two are. It goes on following them underneath, so it comes back to the right place.
+    hold(shot) { held = shot; },
     tick({ fighters }) {
       const at = fighters.map((f) => f.x), left = Math.min(...at), right = Math.max(...at), apart = right - left;
       const ease = fresh ? 1 : EASE;
@@ -63,11 +66,11 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     // The view of the stage for this state of the match, after all the ticks since the last one it was asked for. `fighters`: where they are shown, if it is not where they are.
     follow(state, fighters = state.fighters) {
       if (cut(state)) { fresh = true; this.tick({ fighters }); } else for (let n = state.tick - last; n > 0; n--) this.tick({ fighters });
-      last = state.tick; return viewOf(zoom, x, up);
+      last = state.tick; return seen();
     },
-    view: () => viewOf(zoom, x, up),
+    view: seen,
     // For the painted stable: how far it is from the middle of the stage, and the views at the ends of its way.
-    look: () => x - STAGE.W / 2,
+    look: () => (held ? middle(held.zoom, held.x) : x) - STAGE.W / 2,
     sights() {
       const least = Math.min(far, still());
       return [1, least].flatMap((size) => [0, Math.max(...Object.values(ROSTER).map((c) => needOf(c, size)))].flatMap((rise) => [0, STAGE.W].map((end) => {

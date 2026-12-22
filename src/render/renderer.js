@@ -1,4 +1,5 @@
 import { createCamera } from './camera.js';
+import { createDirector } from './director.js';
 import { computeView } from './view.js';
 import { castOf } from './figures/cast.js';
 import { createPainted } from './figures/painted.js';
@@ -25,7 +26,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createEffects({ calm: () => lessMotion.matches }), impact = createImpact({ calm: () => lessMotion.matches });
   const calm = () => lessMotion.matches, camera = createCamera({ calm }), stage = createStage({ calm, camera });
-  const motion = createMotion(), hands = createHands();
+  const motion = createMotion(), hands = createHands(), director = createDirector({ calm });
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
@@ -75,9 +76,9 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     if (figures !== painted) { ctx.clearRect(0, 0, cssW, cssH); back = under.getContext('2d'); }
     // the scene is seen by the camera, and it shakes; the HUD and the buttons do not
     const placed = inCroce.cast(state), { dx, dy } = impact.shake(state);
-    sight = camera.follow(state, placed);
+    camera.hold(director.shot(state)); sight = camera.follow(state, placed);
     const scene = { ...sight, offX: sight.offX + dx * sight.scale, offY: sight.offY + dy * sight.scale };
-    stage.draw(back, scene, state);
+    stage.draw(back, scene, state); director.behind(back, scene, state);
     const winner = ['matchEnd', 'finish', 'fatality', 'finishFail'].includes(state.phase)
       ? (state.finish ? state.finish.winner : (state.result ? state.result.winner : null)) : null;
     const actors = impact.struck(state, hands(state, placed)); // who is drawn: the fighters, but for one who is held, one who trembles under a blow, and for a scene of their own
@@ -94,7 +95,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     effects.drawHits(ctx, scene, state.tick);
     if (bare) return;
-    drawHud(ctx, view, state, combo, sign.since(state));
+    drawHud(ctx, view, state, combo, sign.since(state)); director.front(ctx, view, state);
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);
     if (fps) drawFps(ctx, view, fps.layout, fps.now);
   }

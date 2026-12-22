@@ -20,6 +20,7 @@ import { createInputManager } from '../src/input/manager.js';
 import { attachTouch } from '../src/input/touch.js';
 import { computeLayout } from '../src/input/touch-layout.js';
 import { createCamera } from '../src/render/camera.js';
+import { createDirector } from '../src/render/director.js';
 import { createEffects } from '../src/render/effects.js';
 import { createImpact } from '../src/render/impact.js';
 import { castOf } from '../src/render/figures/cast.js';
@@ -43,7 +44,7 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), impact = createImpact({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), impact = createImpact({ calm }), director = createDirector({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
 let state, motion, poses;
 function begin() {
   camera.cut();
@@ -145,15 +146,16 @@ function lantern(view, name) {
 }
 // The whole picture of the game.
 function picture() {
+  camera.hold(director.shot(state));
   const { dx, dy } = impact.shake(state), view = camera.view(), scale = view.scale, scene3 = scene, seen = gestures.view();
   view.offX += dx * scale; view.offY += dy * scale;
-  base.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(base, view, state); effects.drawFloor(base, view, state.tick);
+  base.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(base, view, state); director.behind(base, view, state); effects.drawFloor(base, view, state.tick);
   const lamps = stage.lamps();
   if (mode.view === 'drawn') drawn(view, lamps);
   else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
   effects.drawHits(front, view, state.tick);
-  drawHud(front, computeView(W, H), state, combo, Infinity);
+  drawHud(front, computeView(W, H), state, combo, Infinity); director.front(front, computeView(W, H), state);
   if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
 }
 function draw() {

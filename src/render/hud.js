@@ -1,7 +1,6 @@
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { RULES } from '../sim/constants.js';
-import { getMove } from '../sim/moves.js';
 import { createCut } from './cut.js';
 import { inAlt } from './palette.js';
 
@@ -200,12 +199,6 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity) {
   if (combo) {
     combo.update(state);
     for (const f of state.fighters) { const n = combo.get(f.idx, state); if (n >= 2) drawCombo(ctx, view, f.idx, n); }
-  }
-  if (state.freeze > 0) {
-    // the super flash: the scene darkens and the name crosses the screen
-    const sup = state.fighters.find((f) => f.action === 'attack' && getMove(f)?.kind === 'super');
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    if (sup) drawCentred(ctx, view, T.moves[sup.moveId], 270, 70, '#ffd54a');
   }
   if (combo) {
     const rt = combo.resText(state);
