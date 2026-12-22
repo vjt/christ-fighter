@@ -1,11 +1,10 @@
-const all = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna'], seeds = 800, of = (id) => all.filter((x) => x !== id).map((x) => `${id}-${x}`);
-const ai = { armor: true, close: true };
-const base = (more = () => {}) => (c) => {
-  c.giuseppe.ai.melee = 145; c.gesu.ai = { ...c.gesu.ai, melee: 134 }; c.bue.ai.nearSpecial = ['b', 'n'];
-  c.madonna.ai.close = [72, [['L', 50], ['K', 25], ['KH', 15], ['H', 10]]]; more(c);
+const all = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna'], of = (id) => all.filter((x) => x !== id).map((x) => `${id}-${x}`);
+const every = all.flatMap((a, i) => all.slice(i + 1).map((b) => `${a}-${b}`)), ai = { armor: true, close: true };
+const set = (far) => (c) => {
+  c.giuseppe.ai.melee = 145; c.gesu.ai = { ...c.gesu.ai, melee: 134 }; c.bue.ai.nearSpecial = ['b', 'n']; c.babbo.ai = { ...c.babbo.ai, far };
+  c.madonna.ai.close = [72, [['L', 50], ['K', 25], ['KH', 15], ['H', 10]]];
 };
-const far = (...list) => ({ name: `babbo, from afar ${list.join(' ')}`, pairs: of('babbo'), seeds, ai, change: base((c) => { c.babbo.ai = { ...c.babbo.ai, far: list }; }) });
 export const VARIANTS = [
-  far('n', 'n', 'b'), far('n', 'f', 'b'), far('n', 'n', 'f', 'b'), far('n', 'f'),
-  { name: 'madonna, strisciata 64', pairs: of('madonna'), seeds, ai, change: base((c) => { c.madonna.moves.strisciata.damage = 64; }) },
+  { name: 'all of it, babbo from afar n n n f b', pairs: every, seeds: 1000, ai, change: set(['n', 'n', 'n', 'f', 'b']) },
+  { name: 'babbo from afar n n n n f b b', pairs: of('babbo'), seeds: 1000, ai, change: set(['n', 'n', 'n', 'n', 'f', 'b', 'b']) },
 ];
