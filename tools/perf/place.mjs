@@ -11,11 +11,12 @@ const say = (name, data) => console.log(`PERF place | ${line} | ${name} ${JSON.s
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), seconds = (ms) => Math.round(ms / 10) / 100;
 
 // In the page, at every frame: which page of the game stands, in which place the match is drawn (src/render/arenas/door.js says it; nothing said: the stable of the
-// title), the phase of the match and whether it has begun. Each change with its time. It reads nothing that asks for a file.
+// title), the phase of the match, whether it has begun, and whether the pictures of the title are all here (then the game asks for what comes late). Each change
+// with its time. It reads nothing that asks for a file.
 function watch() {
   const seen = []; let last = '';
   const look = () => {
-    const sb = window.__sb, s = sb?.state, now = [sb?.screen ?? '-', document.documentElement.dataset.place ?? '-', s?.phase ?? '-', s ? (s.tick > 0 ? 'begun' : 'not begun') : '-'].join(', ');
+    const sb = window.__sb, s = sb?.state, now = [sb?.screen ?? '-', document.documentElement?.dataset.place ?? '-', s?.phase ?? '-', s ? (s.tick > 0 ? 'begun' : 'not begun') : '-', sb?.artReady ? 'title whole' : 'title not whole'].join(', ');
     if (now !== last) { last = now; seen.push([Math.round(performance.now()), now]); }
     requestAnimationFrame(look);
   };
@@ -32,7 +33,7 @@ async function person(browser, who, act) {
   });
   page.on('requestfailed', (r) => files.push({ path: new URL(r.url()).pathname, from: r.timing().startTime, to: null, bytes: 0, lost: r.failure()?.errorText ?? '' }));
   const now = () => page.evaluate(() => Math.round(performance.now()));
-  const state = () => page.evaluate(() => ({ screen: window.__sb?.screen ?? null, place: document.documentElement.dataset.place ?? '-', button: !!document.querySelector('#ui [data-main]'), chars: window.__sb?.game?.config?.chars ?? null }));
+  const state = () => page.evaluate(() => ({ screen: window.__sb?.screen ?? null, place: document.documentElement?.dataset.place ?? '-', button: !!document.querySelector('#ui [data-main]'), chars: window.__sb?.game?.config?.chars ?? null }));
   const me = {
     page, state,
     mark: async (what) => { marks.push([await now(), what]); },
@@ -66,13 +67,16 @@ async function person(browser, who, act) {
     await act(me);
   } catch (e) { errors.push(String(e).split('\n')[0]); }
   const seen = await page.evaluate(() => window.__seen).catch(() => []), at = (t) => (t === null ? null : seconds(t - origin));
-  const place = files.filter((f) => f.path.includes('/arenas/')).sort((a, b) => a.from - b.from), first = place.find((f) => f.path.includes('/assets/'));
-  const beside = first ? files.filter((f) => !f.path.includes('/arenas/') && f.from < first.from && (f.to === null || f.to > first.from)) : [];
+  // The code of a place keeps its name when the game is published; its pictures do not say whose they are: they are those asked for once its module is here.
+  files.sort((a, b) => a.from - b.from); const short = (f) => f.path.split('/').slice(-2).join('/');
+  const door = files.find((f) => f.path.includes('/arenas/')), module = files.find((f) => /\/arenas\/(workshop|grotto|pole|golgotha)\.js$/.test(f.path));
+  const place = files.filter((f) => f.path.includes('/arenas/') || (module?.to && f.from >= module.to - 5 && f.path.endsWith('.webp')));
+  const beside = door ? files.filter((f) => !place.includes(f) && f.from < door.from && (f.to === null || f.to > door.from)).sort((a, b) => b.bytes - a.bytes) : [];
   say(who, {
     build: await page.evaluate(() => document.querySelector('meta[name="sb-build"]')?.content).catch(() => null),
     seen: seen.map(([t, what]) => `${seconds(t)} ${what}`), marks: marks.map(([t, what]) => `${seconds(t)} ${what}`),
-    ofAPlace: place.map((f) => `${f.path.split('/arenas/')[1]}: asked ${at(f.from)}, here ${at(f.to)}${f.lost ? ` (${f.lost})` : `, ${Math.round(f.bytes / 1000)} kB`}`),
-    onTheLineWhenItsFirstPictureWasAsked: beside.map((f) => `${f.path.split('/').slice(-2).join('/')} ${Math.round(f.bytes / 1000)} kB, to ${at(f.to)}`),
+    ofAPlace: place.map((f) => `${short(f)}: asked ${at(f.from)}, here ${at(f.to)}${f.lost ? ` (${f.lost})` : `, ${Math.round(f.bytes / 1000)} kB`}`),
+    onTheLineWhenTheFirstOfThemWasAsked: { files: beside.length, kB: Math.round(beside.reduce((sum, f) => sum + f.bytes, 0) / 1000), largest: beside.slice(0, 8).map((f) => `${short(f)} ${Math.round(f.bytes / 1000)} kB, here ${at(f.to)}`) },
     errors,
   });
   await context.close();
@@ -87,17 +91,17 @@ await person(browser, 'quick', async (me) => {
   await me.end(0); await me.toFight({ guide: () => me.picture('match-3-commands') }); await me.mark(`match 3, of ${(await me.state()).chars}`); await sleep(1500); await me.picture('match-3');
   await sleep(6000); await me.picture('match-3-8s');
 });
-// He reads the commands until the place of his match has come, at most a minute: what stands behind the page before it comes and after, and the match.
+// He reads the commands until the place of his match has come, at most a minute and a half: what stands behind the page before it comes and after, and the match.
 await person(browser, 'reader', async (me) => {
   await me.toFight({
     async guide(s) {
       let before = await me.picture(null); await me.picture('commands-first', before);
-      for (const end = Date.now() + 60_000; Date.now() < end; await sleep(200)) {
+      for (const end = Date.now() + 90_000; Date.now() < end; await sleep(200)) {
         const now = await me.picture(null);
         if ((await me.state()).place !== s.place) { await me.mark('the place has come'); await me.picture('commands-before', before); await me.picture('commands-after', now); return; }
         before = now;
       }
-      await me.mark('no place in a minute');
+      await me.mark('no place in a minute and a half');
     },
   });
   await me.mark('match 1'); await sleep(1500); await me.picture('match-1');
