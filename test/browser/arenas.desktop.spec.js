@@ -9,7 +9,7 @@ import { boot } from './helpers.js';
 //   are made as small as the screen, not before;
 // - of a plane, and of the pool of a lamp, only what the screen shows is asked of the canvas, and a browser does not read a part of a canvas with the same arithmetic as all
 //   of it: where a colour changes slowly (the sky) a value is 1 of 255 off, and at a hard edge a few are off by more.
-// Measured in CI on these four screens: on the lanterns 9 at most; elsewhere up to 2.4% of the values by 1, 3 in 10000 by more, 9 at most. No line anywhere: when two parts of
+// Measured in CI on these four screens: on the lanterns 9 at most; elsewhere up to 1.8% of the values by 1, 2 in 10000 by more, 9 at most. No line anywhere: when two parts of
 // a plane touched, there were lines.
 // When stage.js is gone this test goes with it.
 const EDGES = 12, MORE_THAN_ONE = 1 / 1000; // of 255, the most a value may be off; and how many of the values may be off by more than 1
