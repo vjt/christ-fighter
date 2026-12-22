@@ -86,8 +86,46 @@ function tormenta(ctx, t, tick) {
   }
 }
 
+// --- La Cacciata dal Tempio: the whip of cords, a table of the money changers turned over, and its coins in the air -----------------------
+const WHIP = { x: 34, up: 128, long: 90, back: 1.1, lash: 9, lasts: 26 }; // his hand, ahead and up; units of cord; radians: half of how far back over his shoulder it goes; ticks of one lash; ticks he lashes for
+const TABLE = { x: 70, up: 10, vx: 6, vy: 15, fall: 0.55, turn: 0.3, flies: 27, early: 5 }; // beside what he moves by himself; it is in the air already when the box opens
+const COINS = 9, PURSE = { x: 50, up: 110, every: 2.5, flies: 16, early: 4 }, TEMPLE = 32;
+function paintTable(g) {
+  g.fillStyle = '#f2c94c'; dot(g, 30, 41, 4); dot(g, 39, 41, 4); dot(g, 34.5, 47, 4); // what is on it
+  g.strokeStyle = '#6b4320'; line(g, 6, 16, 30, 11, 5); line(g, 6, 64, 30, 69, 5); line(g, 3, 14, 17, 66, 17);
+  g.fillStyle = '#9a6a35'; g.fillRect(5, 30, 70, 8);
+}
+function paintBit(g, col) { // a coin seen flat, the same on its edge, the crack of the whip
+  if (col === 0) { g.fillStyle = '#f2c94c'; dot(g, 16, 16, 6.5); g.fillStyle = '#c9971c'; dot(g, 16, 16, 4); g.fillStyle = '#f9e08a'; dot(g, 14.5, 17.5, 1.7); }
+  if (col === 1) { g.fillStyle = '#f2c94c'; oval(g, 16, 16, 2.4, 6.5); }
+  if (col === 2) { g.fillStyle = '#fff6c8'; g.beginPath(); for (let i = 0; i < 8; i++) g.lineTo(16 + (i % 2 ? 4 : 14) * Math.cos((i * Math.PI) / 4), 16 + (i % 2 ? 4 : 14) * Math.sin((i * Math.PI) / 4)); g.fill(); }
+}
+let table = null, bits = null;
+function cacciata(ctx, t, tick) {
+  table ??= sheetOf(80, 56, 1, 1, paintTable); bits ??= sheetOf(32, 32, 3, 1, paintBit);
+  ctx.globalAlpha = part((TEMPLE - t) / 6);
+  const flown = t + TABLE.early;
+  if (flown < TABLE.flies) { // it turns in the air: the one thing here that is not put as it is
+    ctx.save(); ctx.translate(TABLE.x + TABLE.vx * flown, -TABLE.up - TABLE.vy * flown + TABLE.fall * flown * flown - 28); ctx.rotate(TABLE.turn * flown); ctx.drawImage(table, -40, -28, 80, 56); ctx.restore();
+  }
+  for (let i = 0; i < COINS; i++) {
+    const a = t + PURSE.early - PURSE.every * i;
+    if (a >= 0 && a < PURSE.flies) put(ctx, bits, 32, 32, ((tick + i) >> 1) & 1, 0, PURSE.x + (3 + 7 * noise(i)) * a, PURSE.up - 16 + (7 + 6 * noise(i + 20)) * a - 0.55 * a * a);
+  }
+  if (t < 0 || t >= WHIP.lasts) return;
+  // a lash: straight ahead when the box opens, back over his shoulder, and ahead again; the middle of the cord is late on its end
+  const turn = (2 * Math.PI) / WHIP.lash, now = WHIP.back * (Math.cos(turn * t) - 1), was = WHIP.back * (Math.cos(turn * (t - 2.2)) - 1);
+  const x = WHIP.x + WHIP.long * Math.cos(now), y = -WHIP.up + WHIP.long * Math.sin(now);
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(WHIP.x, -WHIP.up); ctx.quadraticCurveTo(WHIP.x + 0.55 * WHIP.long * Math.cos(was), -WHIP.up + 0.55 * WHIP.long * Math.sin(was), x, y);
+  ctx.strokeStyle = '#1c120a'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#e2c488'; ctx.lineWidth = 3.5; ctx.stroke();
+  if (Math.cos(turn * t) > 0.7) put(ctx, bits, 32, 32, 2, 0, x, -y - 16); // it cracks where it is straight
+}
+
 // By the move: what draws it, and the ticks it is seen for, before its box opens and after.
-const DRAWN = { tormenta: { draw: tormenta, before: DIVE, after: STORM } };
+const DRAWN = {
+  tormenta: { draw: tormenta, before: DIVE, after: STORM },
+  cacciata: { draw: cacciata, before: TABLE.early, after: TEMPLE },
+};
 
 // Over the bodies. `view`: that of the stage.
 export function drawSupers(ctx, view, state) {

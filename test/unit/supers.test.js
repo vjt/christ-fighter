@@ -29,7 +29,7 @@ function watch(chars, at = [380, 580], second = 0) {
     const move = getMove(f);
     seen.push({
       t: f.actionTick - move.startup - s.freeze, freeze: s.freeze, stop: s.hitstop, hit: s.events.some((e) => e.type === 'hit'), x: f.x, facing: f.facing, calls: p.said.length, made: sheets - made,
-      frame: p.all('transform')[0], rects: p.all('fillRect'), drawn: p.all('drawImage').map(([, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ x: dx + dw / 2, up: -dy - dh, col: sx / sw, row: sy / sh })),
+      frame: p.all('transform')[0], rects: p.all('fillRect'), said: p.said, drawn: p.all('drawImage').map(([, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ x: dx + dw / 2, up: -dy - dh, col: sx / sw, row: sy / sh })),
     });
   }
   return seen;
@@ -71,8 +71,18 @@ test('Tormenta di Renne: from the other side it is the same, mirrored', () => {
   assert.deepEqual(left.drawn, right.drawn);
 });
 
+test('Cacciata dal Tempio: when the box opens the whip is straight ahead and cracks, the table and the first coins are in the air', () => {
+  const seen = watch(['gesu', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), cord = open.said.find(([k]) => k === 'quadraticCurveTo');
+  assert.ok(open.hit); assert.deepEqual(cord.slice(3), [34 + 90, -128], 'its end: 90 units from his hand');
+  assert.deepEqual(open.drawn.filter((d) => d.col === 2).map((d) => [d.x, d.up + 16]), [[124, 128]], 'the crack, on its end');
+  assert.equal(open.drawn.filter((d) => d.col < 2).length, 2, 'coins');
+  const table = open.said.find(([k]) => k === 'translate'); assert.ok(table[1] > 70 && -table[2] > 60, `the table: ${table}`);
+  assert.equal(seen.find((x) => x.calls > 0).t, -5, 'the table goes up as soon as the game moves again');
+  const lashes = seen.filter((x) => x.stop === 0 && x.drawn.some((d) => d.col === 2)).map((x) => x.t); assert.deepEqual(lashes, [0, 1, 8, 9, 10, 17, 18, 19], 'three lashes');
+});
+
 test('a super costs no more than 40 calls a tick, and its pictures are made once', () => {
-  for (const chars of [['babbo', 'gesu']]) {
+  for (const chars of [['babbo', 'gesu'], ['gesu', 'babbo']]) {
     const seen = watch(chars), again = watch(chars);
     assert.ok(seen.some((x) => x.calls > 0), chars[0]);
     for (const x of seen) assert.ok(x.calls <= 40, `${chars[0]}, tick ${x.t}: ${x.calls}`);
