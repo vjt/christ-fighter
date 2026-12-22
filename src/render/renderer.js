@@ -18,7 +18,7 @@ import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
 
 // The look of a fight (look.js) is not in the first page. Its files, all asked for at once: one after the other, as each names the next, would be three journeys to the server.
-const LOOK = ['impact', 'loaves', 'director', 'words', 'supers', 'comic', 'look'];
+const LOOK = ['impact', 'loaves', 'director', 'words', 'supers', 'comic', 'finishers', 'look'];
 // A fight without it: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow, and a double is gone at once; the big words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 };
 const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
@@ -75,7 +75,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [] } = {}) { // `bare`: the scene alone, behind a menu
     effects.watch(state);
-    for (const e of events) { effects.add(e, state); look.note(e, state); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); }
+    for (const e of events) { effects.add(e, state); look.note(e, state, effects); combo.note(e, state.tick); inCroce.note(e, state, effects); sign.note(e, state); }
     if (flags.poses) {
       drawPoseSheet(ctx, view, { only: flags.poses === true ? null : flags.poses, debug: !!flags.debug });
       return;

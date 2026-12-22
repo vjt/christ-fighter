@@ -171,9 +171,11 @@ let puff = null, bray = null;
 function paintPuff(g) { const soft = g.createRadialGradient(32, 32, 2, 32, 32, 30); soft.addColorStop(0, 'rgba(216, 194, 156, 0.95)'); soft.addColorStop(1, 'rgba(216, 194, 156, 0)'); g.fillStyle = soft; g.fillRect(0, 0, 64, 64); }
 function paintBray(g) { g.strokeStyle = '#fff3b0'; g.lineWidth = 10; g.beginPath(); g.arc(-62, 70, 96, -0.6, 0.6); g.stroke(); } // one wave of it: an arc, open behind
 const WAVES = 3, PITCH = 12, MOUTH = { x: 30, up: 110, far: 110 }; // of the bray: how many; ticks one takes to go; where they start, ahead of him and up, and how far they get: his box is 10 to 130 ahead, 40 to 180 up
+// Painted at the first use. The scenes of the finishers have their dust from here.
+export const dustOf = () => (puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null }));
 const TRAIL = 2, HANGS = 14, DUSTY = 34; // dust: a puff every two ticks he runs for; ticks it hangs; ticks from when the box opens to the end
 function ihoh(ctx, t, tick, f, move, run) {
-  puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null }); bray ??= sheetOf(60, 140, 1, 1, paintBray);
+  const puff = dustOf(); bray ??= sheetOf(60, 140, 1, 1, paintBray);
   const much = part((DUSTY - t) / 6), ran = Math.min(t, move.active); // ticks he has run for
   for (let born = 0; born <= ran; born += TRAIL) { // where he was then
     const a = t - born;
@@ -206,7 +208,7 @@ function paintClod(g, kind) { // three lumps of earth, each of crumbs stuck toge
 }
 const HEAPS = 36, HEAP = 2, FLY = { every: 1.5, lasts: 12, most: 20, size: 1.4 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
 function aratura(ctx, t, tick, f, move, run) {
-  clods ??= sheetOf(24, 24, 3, 1, paintClod, { px: PX * HEAP }); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
+  clods ??= sheetOf(24, 24, 3, 1, paintClod, { px: PX * HEAP }); const puff = dustOf();
   const back = (run.from - f.x) * f.facing, ahead = run.far + back; // from him: to where he began, behind, and to where he got to at most, which is before him if he has been pushed back
   ctx.globalAlpha = part((move.active + move.recovery - t) / 10); // it closes when he has done
   ctx.fillStyle = '#1d120a'; ctx.fillRect(back, 4, ahead + 20 - back, 10); // the furrow, in front of the line they stand on
