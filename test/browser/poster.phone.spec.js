@@ -12,7 +12,8 @@ test('the poster, before any of the game: its words in the screen, none on the t
     await page.goto('./', { waitUntil: 'commit' }); await expect(page.locator('#rotate')).toBeVisible(); await expect(page.locator('#rotate p')).toHaveText('GIRA IL TELEFONO PORCO DIO!');
     await page.waitForFunction(() => performance.getEntriesByType('resource').some((r) => /assets\/poster\./.test(r.name) && r.responseEnd > 0)); await page.waitForTimeout(200);
     const seen = await page.evaluate(() => {
-      const box = (s) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(`#rotate ${s}`)); const all = [...r.getClientRects()]; return { left: Math.min(...all.map((x) => x.left)), right: Math.max(...all.map((x) => x.right)), top: Math.min(...all.map((x) => x.top)), bottom: Math.max(...all.map((x) => x.bottom)) }; };
+// across, the words themselves; up and down, their lines: the box of a letter is higher than its line, for signs that nobody writes here
+      const box = (s) => { const e = document.querySelector(`#rotate ${s}`), r = document.createRange(), { top, bottom } = e.getBoundingClientRect(); r.selectNodeContents(e); const all = [...r.getClientRects()]; return { left: Math.min(...all.map((x) => x.left)), right: Math.max(...all.map((x) => x.right)), top, bottom }; };
       return { title: box('h1'), words: box('p'), small: box('small'), asked: performance.getEntriesByType('resource').filter((r) => /poster/.test(r.name)).length };
     });
     const k = Math.max(w / PICTURE[0], h / PICTURE[1]), tall = PICTURE[1] * k, [from, to] = [FACES, BELTS].map((f) => (h - tall) * AT + f * tall); console.log('POSTER', name, JSON.stringify({ ...seen, free: [from, to].map(Math.round) })); await shot(page, `poster-${name}`);
