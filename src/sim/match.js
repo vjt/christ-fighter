@@ -1,7 +1,6 @@
-import { RULES, STAGE } from './constants.js';
-import { createFighter } from './fighter.js';
+import { RULES } from './constants.js';
+import { createFighter, freshRound } from './state.js';
 import { callCarisma, initCarisma } from './carismi/index.js';
-import { getChar } from '../data/roster.js';
 
 export function createMatch({ chars = ['babbo', 'gesu'], cpu = [null, null], seed = 1 } = {}) {
   const state = {
@@ -23,20 +22,10 @@ export function createMatch({ chars = ['babbo', 'gesu'], cpu = [null, null], see
   return state;
 }
 
-// Resets positions, health, timer and projectiles. FEDE (meter) carries over; so does the Carisma
-// state, except what its own `onRoundStart` ends.
+// Everything begins again but for what a fighter carries over (freshRound): of his Carisma, what its own `onRoundStart` does not end.
 export function startRound(state) {
   for (const f of state.fighters) {
-    f.x = STAGE.START_X[f.idx]; f.y = 0; f.vx = 0; f.vy = 0;
-    f.facing = f.idx === 0 ? 1 : -1;
-    f.hp = getChar(f.charId).stats.hp;
-    f.action = 'idle'; f.actionTick = 0;
-    f.moveId = null; f.moveConnect = null;
-    f.stun = 0; f.invuln = 0; f.crouching = false;
-    f.jumpDir = 0; f.airAttackUsed = false; f.held = 0;
-    f.buf = { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 };
-    f.comboHits = 0; f.comboMoves = []; f.struck = false;
-    f.armorUsed = 0; f.status = { poison: 0 };
+    Object.assign(f, freshRound(f));
     callCarisma(state, f, 'onRoundStart');
   }
   state.projectiles = []; state.hazards = [];

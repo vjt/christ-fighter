@@ -1,28 +1,8 @@
-import { IN, RULES, STAGE } from './constants.js';
+import { IN, RULES } from './constants.js';
 import { getChar } from '../data/roster.js';
+import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
 import { becomesThrow, bothQuick, getMove, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
-
-export function createFighter(idx, charId) {
-  const c = getChar(charId);
-  return {
-    idx, charId,
-    x: STAGE.START_X[idx], y: 0, vx: 0, vy: 0, facing: idx === 0 ? 1 : -1,
-    hp: c.stats.hp, meter: 0,
-    action: 'idle', actionTick: 0,
-    moveId: null, moveConnect: null,
-    stun: 0, invuln: 0, crouching: false,
-    jumpDir: 0, airAttackUsed: false,
-    held: 0,
-    buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, lowLightAt: 0 },
-    armorUsed: 0, // hits the current move has absorbed
-    status: { poison: 0 }, // ticks left
-    comboHits: 0, comboMoves: [], hitHeight: 'high', hitKind: null,
-    struck: false, // the push it is sliding with came from a strike, not from a projectile
-    carisma: {},
-    ai: null,
-  };
-}
 
 export function isActionable(f) {
   return f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
@@ -51,14 +31,12 @@ export function updateBreakers(state) {
   const free = state.fighters.filter((f) => breaks(state, f));
   for (const f of free) {
     const att = opponentOf(state, f);
-    att.action = 'hitstun'; att.actionTick = 0; att.stun = 24; att.moveId = null; att.moveConnect = null;
-    att.crouching = false; att.vx = -8 * (Math.sign(f.x - att.x) || -f.facing);
+    become(att, 'hitstun', { stun: 24, vx: -8 * (Math.sign(f.x - att.x) || -f.facing) });
   }
   for (const f of free) {
     f.meter -= RULES.BREAKER_COST;
     f.buf[breakerKey(f)] = 0;
-    f.action = 'idle'; f.actionTick = 0; f.stun = 0; f.invuln = 12;
-    f.comboHits = 0; f.comboMoves = []; f.vx = 8 * (Math.sign(f.x - opponentOf(state, f).x) || -f.facing);
+    become(f, 'idle', { invuln: 12, comboHits: 0, comboMoves: [], vx: 8 * (Math.sign(f.x - opponentOf(state, f).x) || -f.facing) });
     state.events.push({ type: 'breaker', idx: f.idx });
   }
 }
@@ -67,7 +45,7 @@ export function updateBreakers(state) {
 // After HOLD_TICKS it is a blow like any other (combat.js).
 export function letGo(state) {
   for (const f of state.fighters) {
-    Object.assign(f, { action: 'idle', actionTick: 0, moveId: null, moveConnect: null, crouching: false, vx: RULES.LET_GO * (Math.sign(f.x - opponentOf(state, f).x) || -f.facing) });
+    become(f, 'idle', { vx: RULES.LET_GO * (Math.sign(f.x - opponentOf(state, f).x) || -f.facing) });
     f.buf.light = 0; f.buf.lowLight = 0;
   }
   state.events.push({ type: 'letGo' });
@@ -95,26 +73,24 @@ function act(state, f) {
   if (f.action === 'hitstun' || f.action === 'blockstun') {
     if (f.stun > 0) { f.stun -= 1; return; }
     if (f.y > 0) return; // hit in the air: wait to land
-    f.action = 'idle'; f.actionTick = 0;
-    f.comboHits = 0; f.comboMoves = [];
+    become(f, 'idle', { comboHits: 0, comboMoves: [] });
   }
 
   if (f.action === 'knockdown') return;
   if (f.action === 'down') {
     // without health he stays there
-    if (f.hp > 0 && f.actionTick >= RULES.DOWN_TICKS) { f.action = 'getup'; f.actionTick = 0; }
+    if (f.hp > 0 && f.actionTick >= RULES.DOWN_TICKS) become(f, 'getup');
     return;
   }
   if (f.action === 'getup') {
     if (f.actionTick < RULES.GETUP_TICKS) return;
-    f.action = 'idle'; f.actionTick = 0; f.comboHits = 0; f.comboMoves = [];
+    become(f, 'idle', { comboHits: 0, comboMoves: [] });
   }
 
   if (f.action === 'jumpsquat') {
     if (trySuper(state, f) || trySpecial(state, f)) return; // the jump is abandoned
     if (f.actionTick === stats.jumpSquat) {
-      f.action = 'jump'; f.actionTick = 0; f.airAttackUsed = false;
-      f.vy = stats.jumpVy; f.vx = f.jumpDir * stats.jumpVx;
+      become(f, 'jump', { airAttackUsed: false, vy: stats.jumpVy, vx: f.jumpDir * stats.jumpVx });
     }
     return;
   }
@@ -133,7 +109,7 @@ function act(state, f) {
       if (f.actionTick === m.startup) { f.vy = m.rise; f.vx = 0; }
       else if (f.actionTick > m.startup && f.y === 0 && f.vy === 0) {
         if (f.stun > 0) f.stun -= 1;
-        else { f.moveId = null; f.moveConnect = null; f.actionTick = 0; f.action = 'idle'; }
+        else become(f, 'idle');
       }
       if (f.action === 'attack') {
         if (f.moveConnect !== null) tryCancel(state, f, m);
@@ -149,8 +125,7 @@ function act(state, f) {
         else trySwipeCancel(state, f, m);
         return;
       }
-      f.moveId = null; f.moveConnect = null; f.actionTick = 0;
-      f.action = m.air ? 'jump' : 'idle';
+      become(f, m.air ? 'jump' : 'idle');
     }
   }
 
@@ -187,12 +162,11 @@ export function physics(state, from = places(state)) {
       if (f.y <= 0) {
         f.y = 0; f.vy = 0; state.events.push({ type: 'land', idx: f.idx, thrown: f.action === 'knockdown' });
         if (f.action === 'knockdown') {
-          f.vx = 0; f.action = 'down'; f.actionTick = 0;
+          become(f, 'down', { vx: 0 });
         } else if (m && m.rise) {
           f.vx = 0; f.stun = m.landRecovery; // still attacking until the landing recovery is over
         } else if (inFlight) {
-          f.vx = 0; f.action = 'idle'; f.actionTick = 0;
-          f.moveId = null; f.moveConnect = null; f.airAttackUsed = false;
+          become(f, 'idle', { vx: 0, airAttackUsed: false });
         }
       }
     } else {

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
+import { createFighter } from '../../src/sim/state.js';
+import { cpuInput } from '../../src/ai/cpu.js';
 import { newFight, run, tap, place, HP, runCollect } from '../helpers/sim.js';
 import { step } from '../../src/sim/step.js';
 
@@ -119,4 +121,14 @@ test('a lethal blow on the last tick of the clock: Gesu still rises, and only th
   assert.deepEqual([s.timer, s.phase, g.action], [0, 'fight', 'risorge']);
   while (s.phase === 'fight') run(s, 1);
   assert.deepEqual([s.phase, g.hp, g.carisma.rising], ['timeup', 250, 0]);
+});
+
+test('a new round finds a fighter as a new match does, but for his FEDE, his Carisma and what the computer remembers', () => {
+  const s = newFight({ chars: ['gesu', 'madonna'], cpu: ['inquisitore', 'inquisitore'], seed: 5 }), carried = new Set(['meter', 'carisma', 'ai']); changed = new Set();
+  for (let t = 0; t < 20000 && s.round < 2; t++) {
+    for (const f of s.fighters) for (const [k, v] of Object.entries(createFighter(f.idx, f.charId))) if (JSON.stringify(f[k]) !== JSON.stringify(v)) changed.add(k);
+    step(s, [cpuInput(s, 0), cpuInput(s, 1)]);
+  }
+  assert.equal(s.round, 2); assert.ok(['hitKind', 'comboMoves', 'buf', 'armorUsed', 'jumpDir'].filter((k) => changed.has(k)).length >= 4, `the round has left its marks: ${[...changed]}`);
+  for (const f of s.fighters) { const fresh = createFighter(f.idx, f.charId); assert.deepEqual(Object.keys(f), Object.keys(fresh)); for (const k of Object.keys(f)) if (!carried.has(k)) assert.deepEqual(f[k], fresh[k], k); }
 });

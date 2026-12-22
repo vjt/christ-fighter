@@ -1,5 +1,6 @@
 import { RULES } from './constants.js';
 import { startRound } from './match.js';
+import { become } from './state.js';
 import { BUFS, letGo, physics, takenOf, updateFighter } from './fighter.js';
 import { findFatality, startFinish, updateFinish, updateFinishEnd } from './finish.js';
 import { updateProjectiles } from './projectiles.js';
@@ -64,8 +65,8 @@ function updateAftermath(state) {
   updateHazards(state);
   if (state.phase !== 'ko' || !outcome(state).row) return;
   const loser = state.fighters[1 - state.roundWinner];
-  if (loser.action === 'down' && loser.actionTick >= RULES.DOWN_TICKS) { loser.action = 'getup'; loser.actionTick = 0; }
-  else if (loser.action === 'idle') { loser.action = 'dizzy'; loser.actionTick = 0; }
+  if (loser.action === 'down' && loser.actionTick >= RULES.DOWN_TICKS) become(loser, 'getup');
+  else if (loser.action === 'idle') become(loser, 'dizzy');
 }
 
 function finishRound(state) {

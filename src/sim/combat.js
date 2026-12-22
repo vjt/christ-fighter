@@ -5,6 +5,7 @@ import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjecti
 import { projectileBox } from './projectiles.js';
 import { hazardBox } from './hazards.js';
 import { setStatus } from './status.js';
+import { become } from './state.js';
 import { backBit, isActionable, letGo, opponentOf, takenOf } from './fighter.js';
 import { callCarisma } from './carismi/index.js';
 
@@ -114,18 +115,13 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
   if (!blocked && def.action === 'attack' && def.armorUsed > 0) state.events.push({ type: 'armorBreak', idx: def.idx });
   const dir = Math.sign(def.x - att.x) || att.facing;
   let damage;
-  def.moveId = null;
-  def.actionTick = 0;
-  def.vx = dir * data.push;
   def.struck = data.hitbox !== undefined;
   if (blocked) {
     const cost = { chip: data.chip, push: data.push };
     callCarisma(state, def, 'onBlock', cost); // a Carisma may change what a guard costs
     damage = cost.chip;
-    def.vx = dir * cost.push;
     def.hp = Math.max(1, def.hp - damage); // chip damage is never lethal
-    def.action = 'blockstun';
-    def.stun = data.blockstun;
+    become(def, 'blockstun', { stun: data.blockstun, vx: dir * cost.push, crouching: def.crouching });
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
     if (att.moveId === moveId) att.moveConnect = 'block';
   } else {
@@ -134,21 +130,15 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     const repeat = def.comboMoves.includes(moveId);
     def.comboMoves.push(moveId);
     def.hp = Math.max(0, def.hp - damage);
-    def.moveConnect = null;
-    def.crouching = false;
     // for the combo breaker: how and where this hit came, and no press carried over from before it
     def.hitHeight = data.height || 'high'; def.hitKind = data.kind || null;
     def.buf.heavy = 0; def.buf.lowHeavy = 0;
     if (data.knockdown || repeat || def.y > 0 || def.hp === 0) {
       // a knockdown move, the last blow, or any hit on an airborne fighter: thrown in a short arc
-      def.action = 'knockdown';
-      def.stun = 0;
       const { vx, vy } = (data.knockdown && data.launch) || { vx: RULES.KD_VX, vy: RULES.KD_VY };
-      def.vy = vy;
-      def.vx = dir * vx;
+      become(def, 'knockdown', { vy, vx: dir * vx });
     } else {
-      def.action = 'hitstun';
-      def.stun = data.hitstun;
+      become(def, 'hitstun', { stun: data.hitstun, vx: dir * data.push });
     }
     def.comboHits += 1;
     if (data.status) setStatus(def, data.status);
@@ -164,8 +154,8 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 
 // Taken: for a while nothing happens to either (updateHold in fighter.js).
 function take(state, att, def) {
-  Object.assign(att, { action: 'held', actionTick: 0, vx: 0 });
-  Object.assign(def, { action: 'held', actionTick: 0, vx: 0, moveId: null, moveConnect: null, stun: 0, crouching: false });
+  Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
+  become(def, 'held', { vx: 0 });
   def.buf.light = 0; def.buf.lowLight = 0; state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.

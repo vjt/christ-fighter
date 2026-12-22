@@ -1,6 +1,7 @@
 import { getChar } from '../data/roster.js';
 import { FATALITIES } from '../data/fatalities.js';
 import { IN, RULES } from './constants.js';
+import { become } from './state.js';
 
 const PRESS = IN.LIGHT | IN.HEAVY | IN.LOW_LIGHT | IN.LOW_HEAVY | IN.SPECIAL | IN.SUPER;
 
@@ -22,17 +23,14 @@ export function startFinish(state, winnerIdx, row) {
   state.phase = 'finish';
   state.phaseTicks = 0;
   state.finish = { fatality: row.id, winner: winnerIdx, beat: 0, results: [] };
-  const loser = state.fighters[1 - winnerIdx];
-  loser.action = 'dizzy'; loser.actionTick = 0; loser.vx = 0; loser.vy = 0; loser.y = 0;
-  const w = state.fighters[winnerIdx];
-  w.action = 'idle'; w.actionTick = 0; w.vx = 0;
+  become(state.fighters[1 - winnerIdx], 'dizzy', { vx: 0, vy: 0, y: 0 });
+  become(state.fighters[winnerIdx], 'idle', { vx: 0 });
 }
 
 function fail(state) {
   state.phase = 'finishFail';
   state.phaseTicks = 0;
-  const loser = state.fighters[1 - state.finish.winner];
-  loser.action = 'ko'; loser.actionTick = 0;
+  become(state.fighters[1 - state.finish.winner], 'ko');
 }
 
 function toMatchEnd(state, fatality) {
@@ -57,8 +55,7 @@ export function updateFinish(state, inputs) {
   if (fin.beat >= RULES.FINISH_BEATS.length) {
     state.phase = 'fatality';
     state.phaseTicks = 0;
-    state.fighters[1 - fin.winner].action = FATALITIES.find((row) => row.id === fin.fatality).loserAction;
-    state.fighters[1 - fin.winner].actionTick = 0;
+    become(state.fighters[1 - fin.winner], FATALITIES.find((row) => row.id === fin.fatality).loserAction);
     state.events.push({ type: 'fatality', id: fin.fatality });
   }
 }

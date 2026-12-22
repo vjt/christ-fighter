@@ -1,3 +1,5 @@
+import { become } from '../state.js';
+
 // Gesu rises on the third day: once per match, the first lethal blow is not final.
 const RISE_TICKS = 150;
 
@@ -12,11 +14,7 @@ export default {
     if (f.carisma.used) return false;
     f.carisma.used = true;
     f.carisma.rising = RISE_TICKS;
-    f.hp = 0;
-    f.action = 'risorge'; f.actionTick = 0; f.moveId = null; f.moveConnect = null;
-    f.vx = 0; f.vy = 0; f.y = 0; f.stun = 0; f.crouching = false;
-    f.comboHits = 0; f.comboMoves = [];
-    f.invuln = 180;
+    become(f, 'risorge', { hp: 0, vx: 0, vy: 0, y: 0, comboHits: 0, comboMoves: [], invuln: 180 });
     state.events.push({ type: 'resurrection', idx: f.idx, stage: 0 });
     return true;
   },
@@ -34,7 +32,7 @@ export default {
       const o = state.fighters[1 - f.idx];
       if (o.y === 0 && Math.abs(o.x - f.x) <= 200) o.vx = 12 * (Math.sign(o.x - f.x) || -f.facing);
     } else if (e === RISE_TICKS) {
-      f.action = 'idle'; f.actionTick = 0;
+      become(f, 'idle');
     }
   },
 

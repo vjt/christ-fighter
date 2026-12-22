@@ -1,5 +1,6 @@
 import { getChar } from '../data/roster.js';
 import { IN, IN_SWIPES, RULES, SWIPE_TICKS } from './constants.js';
+import { become } from './state.js';
 
 export function getMove(f) {
   return f.moveId ? getChar(f.charId).moves[f.moveId] || null : null;
@@ -63,12 +64,7 @@ export function specialDir(bits) {
 
 // stance: 'stand' | 'crouch' | 'air'
 export function startMove(state, f, moveId, stance = 'stand') {
-  f.action = 'attack';
-  f.actionTick = 0;
-  f.moveId = moveId;
-  f.moveConnect = null;
-  f.armorUsed = 0;
-  f.crouching = stance === 'crouch';
+  become(f, 'attack', { moveId, armorUsed: 0, crouching: stance === 'crouch' });
   if (stance === 'air') f.airAttackUsed = true; // one air attack per jump
   state.events.push({ type: 'swing', idx: f.idx, move: moveId });
 }
