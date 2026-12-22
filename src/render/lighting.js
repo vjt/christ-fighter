@@ -6,6 +6,9 @@ const LEAN = 0.5 / 244, FLAT = 0.24; // how a shadow falls for each unit of heig
 const TALL = 290;                    // where it is thinnest
 const TAU = Math.PI * 2, RIGHT = Math.PI / 2;
 
+// The painted things know one lantern: the nearest.
+export const nearest = (lamps, x) => lamps.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+
 // A body is a round bar for every bone. `f`: whose bones they are, `girth`: bone id -> half width.
 export function traceBody(ctx, f, segs, girth) {
   for (const s of segs) {

@@ -3,7 +3,7 @@ import { rigOf } from '../data/rigs/index.js';
 import { STAGE } from '../sim/constants.js';
 import { bonesOf } from './body.js';
 import { CROSS, drawCross, drawNail } from './props.js';
-import { castShadow, drawSpot } from './lighting.js';
+import { castShadow, drawSpot, nearest } from './lighting.js';
 import { worldToScreen } from './view.js';
 
 // In Croce, the finisher of San Giuseppe on Gesù, as a crib theatre would play it:
@@ -78,10 +78,10 @@ export function createInCroce(reach = () => undefined) {
       });
     },
 
-    behind(ctx, scene, state, lamp) {
+    behind(ctx, scene, state, lamps) {
       if (!isOn(state)) return;
       const { cross: x, half } = now(state), up = lift(state);
-      castShadow(ctx, scene, lamp, x, (g) => { g.rect(x - CROSS.post / 2, 0, CROSS.post, CROSS.top + up); g.rect(x - half, CROSS.beam + up - 9, 2 * half, 18); });
+      castShadow(ctx, scene, nearest(lamps, x), x, (g) => { g.rect(x - CROSS.post / 2, 0, CROSS.post, CROSS.top + up); g.rect(x - half, CROSS.beam + up - 9, 2 * half, 18); });
       drawSpot(ctx, scene, { l: x - 16, r: x + 16, up: 0 });
       drawCross(ctx, scene, x, up, half);
     },

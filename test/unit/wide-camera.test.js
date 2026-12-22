@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cpuInput } from '../../src/ai/cpu.js';
-import { IN, STAGE } from '../../src/sim/constants.js';
+import { IN, STAGE, WIDE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
-import { createCamera, WIDE } from '../../trial/camera.js';
+import { createCamera } from '../../src/render/camera.js';
 import { newFight, place } from '../helpers/sim.js';
 
-// The camera of the trial page, on the stage that the page sets.
+// The camera of the wide stage.
 Object.assign(STAGE, WIDE);
 const DESKTOP = [1280, 720], PHONE = [844, 390], SMALL = [568, 320];
 const camera = (size, more) => { const c = createCamera(more); c.resize(...size); return c; };
@@ -27,6 +27,14 @@ test('it eases, a new fight starts in place, and a jump changes nothing', () => 
   place(s, 700, 900); c.cut(); c.tick(s); assert.equal(c.zoom, 1); assert.equal(c.x, 800);
   const before = c.view(); s.fighters[0].y = 180; c.tick(s); assert.deepEqual(c.view(), before);
   assert.ok(at(c, 700, 385)[1] > 0, 'the highest head is in the picture');
+});
+test('the frame rate does not matter, a new round starts in place, and it goes where the two are shown', () => {
+  const s = apart(300), one = camera(DESKTOP), two = camera(DESKTOP); one.follow(s); two.follow(s); place(s, 300, 1300);
+  for (let i = 0; i < 12; i++) { s.tick += 1; one.follow(s); if (i % 3 === 2) two.follow(s); }
+  const same = (a, b) => Object.keys(a).forEach((k) => assert.ok(Math.abs(a[k] - b[k]) < 1e-9, k));
+  same(one.view(), two.view()); const held = one.view(); same(one.follow(s), held); // the match stands still, and so does it
+  s.round += 1; place(s, 700, 900); one.follow(s); assert.deepEqual([one.zoom, one.x], [1, 800]);
+  s.round += 1; one.follow(s, [{ x: 900 }, { x: 1100 }]); assert.equal(one.x, 1000);
 });
 test('the line of the floor stays where it is, and the camera stops at the ends of the stage', () => {
   for (const size of [DESKTOP, PHONE, SMALL]) {

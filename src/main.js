@@ -1,6 +1,6 @@
 // Browser entry: builds everything and starts the loop.
 import { createMatch } from './sim/match.js';
-import { IN } from './sim/constants.js';
+import { IN, STAGE, WIDE } from './sim/constants.js';
 import { step } from './sim/step.js';
 import { parseFlags } from './app/flags.js';
 import { createAccumulator, startLoop } from './app/loop.js';
@@ -28,6 +28,7 @@ import { watchContext } from './app/context.js';
 import { createSound } from './audio/player.js';
 
 const flags = parseFlags(location.hash);
+if (flags.stage === 'wide') Object.assign(STAGE, WIDE); // to try it, until it is the stage of the game
 const canvas = document.getElementById('game');
 const version = document.querySelector('meta[name="sb-build"]')?.content ?? 'dev';
 
@@ -314,6 +315,7 @@ window.__sb = {
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them
   get filmReady() { return film.due; },
   get sound() { return sound.now; },
+  get sight() { return renderer.sight; }, // the flat view of the stage: where the camera is
   get hudMetrics() { return renderer.hudMetrics(); },
   get fps() { return { now: fps.now, fight: fps.fight, box: fpsBox(renderer.view, layout) }; },
   get ring() { return renderer.ring(); },

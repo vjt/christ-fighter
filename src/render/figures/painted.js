@@ -1,19 +1,16 @@
 import { getChar } from '../../data/roster.js';
 import { girthOf } from '../body.js';
-import { castShadow, drawSpot, traceBody } from '../lighting.js';
+import { castShadow, drawSpot, nearest, traceBody } from '../lighting.js';
 import { createLoose } from '../loose.js';
 import { artCount, artReady, loadArt } from '../skin-cutout.js';
 import { drawFighter, footprint } from '../skin-dummy.js';
 
 // The bodies painted on the canvas, piece by piece (cast.js says what is asked of them). They know one lantern: the one nearer to the middle of the two.
-function nearest(lamps, cast) {
-  const middle = cast.reduce((sum, { f }) => sum + f.x, 0) / cast.length;
-  return lamps.reduce((a, b) => (Math.abs(b.x - middle) < Math.abs(a.x - middle) ? b : a));
-}
+const lampOf = (lamps, cast) => nearest(lamps, cast.reduce((sum, { f }) => sum + f.x, 0) / cast.length);
 
 // The shadows of `some` of the cast, flat on the floor, and the dark spot under them.
 export function flatShadows(ctx, view, cast, lamps, some = () => true) {
-  const lamp = nearest(lamps, cast);
+  const lamp = lampOf(lamps, cast);
   for (const one of cast.filter(some)) {
     const { f, char, pose, size, bones, body, box } = one, on = footprint(one);
     castShadow(ctx, view, lamp, f.x, box ? (g) => g.rect(on.l, on.up, on.r - on.l, on.r - on.l) : (g) => traceBody(g, body, bones, girthOf(char, pose, size)));
@@ -28,7 +25,7 @@ export function createPainted({ calm = () => false } = {}) {
     count: artCount, ready: artReady,
     floor: flatShadows,
     draw(ctx, view, cast, lamps, state, { debug = false } = {}) {
-      const { x, y } = nearest(lamps, cast), lamp = { sx: view.offX + x * view.scale, sy: view.offY + y * view.scale };
+      const { x, y } = lampOf(lamps, cast), lamp = { sx: view.offX + x * view.scale, sy: view.offY + y * view.scale };
       const swings = cast.map(({ body, bones, size }) => loose.swing(state, body, bones, size));
       const show = (i, part) => drawFighter(ctx, view, cast[i], { debug, swing: swings[i], lamp, part });
       if (cast.length === 1) { show(0); return; }
