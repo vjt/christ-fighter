@@ -12,8 +12,8 @@ function disc(ctx, b, label, sub, D, pressed) {
   ctx.font = `800 ${0.19 * D}px ${FONT}`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, b.cx, b.cy + 0.1 * D);
-  ctx.font = `700 ${0.14 * D}px ${FONT}`;
-  ctx.fillText(sub, b.cx, b.cy - 0.16 * D);
+  ctx.font = `700 ${0.165 * D}px ${FONT}`;
+  ctx.fillText(sub, b.cx, b.cy - 0.15 * D);
 }
 
 // Two bars over the number of the clock; the whole square of the layout takes the tap.

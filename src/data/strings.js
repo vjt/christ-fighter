@@ -83,16 +83,14 @@ export const T = {
     ['Pugni', 'J veloce, K forte (o Z e X)'],
     ['Calci', 'N veloce, M forte (o C e V)'],
     ['Speciale', 'L, da solo o con una direzione'],
+    // the same ones without L (input/motions.js). The third word: only for who has that option on
+    ['Giù, avanti', 'pugno: come L da solo. Calcio: come L in su', 'arrows'],
+    ['Indietro, avanti', 'pugno: come L avanti', 'arrows'],
+    ['Giù, indietro', 'pugno o calcio: come L indietro', 'arrows'],
     ['Combo', 'J, K, poi L tenendo avanti'], // the same for all six (commands.test.js)
     ['Super', 'SPAZIO (o B), quando la barra blu è piena'],
     ['Fatality', 'J quando l’anello è giallo'],
     ['Pausa', 'ESC o P'],
-  ],
-  // the same specials without L: what is done with the directions, and what each button then gives (input/motions.js)
-  motions: [
-    ['Giù, avanti', 'pugno: come L da solo. Calcio: come L in su'],
-    ['Indietro, avanti', 'pugno: come L avanti'],
-    ['Giù, indietro', 'pugno o calcio: come L indietro'],
   ],
   arrows: 'MOSSE CON LE FRECCE',
   yes: 'SÌ',

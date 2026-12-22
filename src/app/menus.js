@@ -101,15 +101,17 @@ export function buildScreen(game, act, { fine, showIosHint = false, sheet = null
     main = go; s.className += ' feedback'; s.append(...parts);
   } else if (sheet === 'keys') {
     const list = el('dl', 'keys');
-    const row = ([what, how]) => { const pair = [el('dt', '', what), el('dd', '', how)]; list.append(...pair); return pair; }, ways = el('div', 'row');
-    (fine ? T.keys : T.touches).forEach(row);
+    const ways = el('div', 'row'), motions = [];
+    for (const [what, how, option] of [...(fine ? T.keys : T.touches), ...(pad ? [T.pad] : [])]) {
+      const pair = [el('dt', '', what), el('dd', '', how)];
+      list.append(...pair); if (option) motions.push(...pair);
+    }
     ways.append(button(T.back, () => open(null)));
-    if (fine && options) { // the motions, and whether they are wanted
-      const motions = T.motions.flatMap(row), arrows = button('', (e) => { e.stopPropagation(); options.toggle('arrows'); show(); });
+    if (motions.length) { // whether they are wanted
+      const arrows = button('', (e) => { e.stopPropagation(); options.toggle('arrows'); show(); });
       const show = () => { const on = options.get('arrows'); arrows.textContent = `${T.arrows}: ${on ? T.yes : T.no}`; for (const x of motions) x.hidden = !on; };
       show(); ways.append(arrows);
     }
-    if (pad) row(T.pad);
     s.addEventListener('click', () => open(null)); // a tap anywhere else
     s.append(el('h1', 'compact', T.commands), list, ways);
   } else if (sheet === 'credits') {
