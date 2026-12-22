@@ -16,7 +16,7 @@ test('what he takes adds up, and goes away by itself when the blows are over; wh
   while (o.action === 'hitstun') { assert.equal(o.shock, shock, 'not while the blow is on'); run(s, 1); }
   assert.equal(o.action, 'idle'); run(s, 9); assert.ok(o.shock >= shock - 11 && o.shock <= shock - 9, String(o.shock)); run(s, shock); assert.equal(o.shock, 0);
   o.status.poison = 60; run(s, 60); assert.ok(o.hp < HP(s, 1) - shock); assert.equal(o.shock, 0);
-  const g = near(), [, d] = g.fighters; run(g, 1, IN.HEAVY, IN.RIGHT); run(g, 30, 0, IN.RIGHT); assert.ok(d.hp < HP(g, 1) || g.fighters[0].meter > 0, 'he has guarded it'); assert.equal(d.shock, 0);
+  const g = near(), [, d] = g.fighters; const hits = [...run(g, 1, IN.HEAVY, IN.RIGHT).events, ...runCollect(g, 30, 0, IN.RIGHT)].filter((e) => e.type === 'hit'); assert.deepEqual(hits.map((e) => e.blocked), [true]); assert.equal(d.shock, 0);
 });
 test('too much of it: when the blow is over he is dizzy, says so once, and no direction and no button does anything', () => {
   const s = shaken(), [, o] = s.fighters, { x } = o; const said = []; while (o.action !== 'dizzy') { run(s, 1); said.push(...s.events); }
@@ -31,6 +31,13 @@ test('left alone it lasts as long as it is said; each button that is pressed tak
   const lasts = (inputs) => { const s = dizzy(), [a, o] = s.fighters; a.x = 200; let n = 0; while (o.action === 'dizzy') { run(s, 1, 0, inputs(n)); n += 1; } assert.ok(['idle', 'walkF'].includes(o.action), o.action); const { hp } = o; run(s, 10); assert.deepEqual([o.moveId, o.hp], [null, hp], 'nothing comes of it'); return n; };
   assert.equal(lasts(() => 0), RULES.DIZZY_TICKS); assert.equal(lasts(() => IN.LEFT), RULES.DIZZY_TICKS, 'a direction is no button');
   const every = 6, tapping = lasts((n) => (n % every ? 0 : IN.LIGHT)); assert.ok(tapping < 0.6 * RULES.DIZZY_TICKS, String(tapping)); assert.ok(lasts((n) => (n % every ? 0 : IN.LIGHT | IN.LOW_LIGHT)) < tapping, 'two at once are two');
+});
+test('what he presses wakes him also while everything stands still, in the flash of a super or in the stop of a blow', () => {
+  const left = (still) => { const s = dizzy(), [a, o] = s.fighters; a.x = 200; run(s, 5); const { stun } = o; s[still] = 40; for (let i = 0; i < 40; i++) run(s, 1, 0, i % 4 ? 0 : IN.LIGHT); assert.equal(s[still], 0); return stun - o.stun; };
+  for (const still of ['freeze', 'hitstop']) assert.equal(left(still), 10 * RULES.DIZZY_PRESS, still);
+});
+test('the time is up while he sees the stars, and he has won: he is himself again', () => {
+  const s = dizzy(), [a, o] = s.fighters; s.wins = [0, 1]; a.x = 200; a.hp = 1; s.timer = 1; run(s, 1); assert.equal(s.phase, 'timeup'); while (s.phase !== 'matchEnd') run(s, 1); assert.equal(s.result.winner, 1); assert.equal(o.action, 'idle');
 });
 test('any blow ends it, whatever he holds, and begins a new combo; there is no second time in this round, and there is in the next', () => {
   const s = dizzy(), [, o] = s.fighters; run(s, 10); const { hp } = o; run(s, 1, IN.HEAVY, IN.RIGHT); while (o.action === 'dizzy') run(s, 1, 0, IN.RIGHT);

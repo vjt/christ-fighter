@@ -44,8 +44,12 @@ test('the next blow that lands is worth half as much again, and only that one; o
   assert.equal(loses(near(s), IN.HEAVY), Math.floor((plain * STATUS.charged.deals) / 100)); assert.equal(f.status.charged, 0); run(s, 60); assert.equal(loses(near(s), IN.HEAVY), plain);
 });
 test('it does not go away with the time; a blow on him takes it, and so does the end of the round', () => {
-  const s = charged(), [f, o] = s.fighters; run(s, 600); assert.equal(f.status.charged, 1); place(s, 700, 780); tap(s, 0, IN.LIGHT); while (f.action !== 'hitstun') run(s, 1); assert.equal(f.status.charged, 0);
-  const t = charged(); t.fighters[1].hp = 0; while (t.round === 1) run(t, 1); assert.equal(t.fighters[0].status.charged, 0); assert.ok(o.hp <= HP(s, 1));
+  const s = charged(), [f] = s.fighters; run(s, 600); assert.equal(f.status.charged, 1); place(s, 700, 780); tap(s, 0, IN.LIGHT); while (f.action !== 'hitstun') run(s, 1); assert.equal(f.status.charged, 0);
+  const t = charged(); t.fighters[1].hp = 0; while (t.round === 1) run(t, 1); assert.equal(t.fighters[0].status.charged, 0);
+});
+test('the round is decided while he stands still: he has nothing of it, and it is not said', () => {
+  const s = far(), [f] = s.fighters; s.wins = [1, 0]; s.fighters[1].hp = 1; tap(s, BOTH); s.timer = GLORY.startup - 5; const all = []; while (s.phase !== 'matchEnd') { all.push(...runCollect(s, 1)); if (f.action === 'idle') assert.notEqual(s.phase, 'fight'); }
+  assert.equal(s.result.winner, 0); assert.equal(f.action, 'idle'); assert.equal(f.status.charged, 0); assert.ok(!all.some((e) => e.type === 'charged'));
 });
 test('the computer: the better it plays the more often it begins, only with room; it stays as long as nobody comes, and goes for who stands still', () => {
   const begins = (level) => { let n = 0; for (let seed = 1; seed <= 12; seed++) { const s = place(newFight({ cpu: [level, null], seed }), 100, 900); for (let i = 0; i < 400; i++) { step(s, [cpuInput(s, 0), 0]); s.fighters[1].x = Math.min(900, s.fighters[0].x + 600); n += still(s.fighters[0]) && s.fighters[0].actionTick === 1; } } return n; };
