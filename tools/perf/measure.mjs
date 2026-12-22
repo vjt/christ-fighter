@@ -24,11 +24,13 @@ function say(name, data) { results.push({ name, ...data }); console.log(`PERF ${
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const round = (v, n = 1) => Math.round(v * 10 ** n) / 10 ** n;
 
-async function open(browser, server, screen, { seen = true, counted = false, marked = false, cpu = 1 } = {}) {
+async function open(browser, server, screen, { seen = true, counted = false, marked = false, blind = false, cpu = 1 } = {}) {
   const context = await browser.newContext({ ...screen, ignoreHTTPSErrors: true });
   context.setDefaultTimeout(180_000);
   if (seen) await context.addInitScript(() => localStorage.setItem('sb-film', 'seen'));
   if (counted) await context.addInitScript(counters);
+  // The chip is asked for everything and draws no triangle: without one, drawing them takes the machine and the frames are few; so the script of a 3D frame is timed at 60 frames a second.
+  if (blind) await context.addInitScript(() => { const G = WebGL2RenderingContext.prototype; for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) G[name] = function nothing() {}; });
   if (marked) await context.addInitScript(marks);
   const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -165,13 +167,13 @@ async function start(browser, server) {
 // --- a frame of a fight ----------------------------------------------------------------------------------------------------------------------
 const perFrame = (parts, frames) => Object.fromEntries(Object.entries(parts).filter(([k]) => k !== 'idle').map(([k, v]) => [k, round(v / frames, 3)]));
 async function frame(browser, server, solid) {
-  const fights = solid ? [['babbo-babbo in 3D', `${COMPUTERS},p1=babbo,p2=babbo,figures=3d`, true], ['babbo-babbo painted, the same fight', `${COMPUTERS},p1=babbo,p2=babbo`, false]]
+  const fights = solid ? [['babbo-babbo in 3D', `${COMPUTERS},p1=babbo,p2=babbo,figures=3d`, true], ['babbo-babbo in 3D, no triangle drawn', `${COMPUTERS},p1=babbo,p2=babbo,figures=3d`, true, { blind: true }], ['babbo-babbo painted, the same fight', `${COMPUTERS},p1=babbo,p2=babbo`, false]]
     : [['babbo-gesu', `${COMPUTERS},p1=babbo,p2=gesu`, false], ['bue-madonna', `${COMPUTERS},p1=bue,p2=madonna`, false]];
   const phone = solid ? at(PHONE, 1) : PHONE, SECONDS = 12;
-  for (const [name, hash, three] of fights) {
+  for (const [name, hash, three, how = {}] of fights) {
     // the times, and who takes them: the profiler of the browser, 5000 samples a second
     for (const [where, screen, cpu] of [['phone', phone, 1], ['phone, 4x slower processor', phone, 4], ['1920x1080', TV, 1]]) {
-      const o = await open(browser, server, screen, { cpu });
+      const o = await open(browser, server, screen, { cpu, ...how });
       await o.go(hash); await o.fighting(three);
       const before = await o.page.evaluate(() => window.__sb.stats);
       await o.cdp.send('Profiler.enable'); await o.cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await o.cdp.send('Profiler.start');
@@ -187,7 +189,7 @@ async function frame(browser, server, solid) {
     }
     // what a frame leaves behind: every allocation sampled, the collected ones too, and the collections seen by the trace
     {
-      const o = await open(browser, server, phone);
+      const o = await open(browser, server, phone, how);
       await o.go(hash); await o.fighting(three);
       await o.cdp.send('HeapProfiler.enable'); await o.cdp.send('HeapProfiler.collectGarbage');
       const before = await o.page.evaluate(() => window.__sb.stats), heap0 = await o.cdp.send('Runtime.getHeapUsage');
@@ -206,6 +208,7 @@ async function frame(browser, server, solid) {
     }
     // what is asked of the canvases and of the chip, at each size of the screen
     // (in 3D without a chip, only the sizes that the machine can hold: the others follow from these, the game never has more than two pixels a point)
+    if (how.blind) continue; // the counts are those of the fight that is drawn
     for (const [where, screen] of [['phone, 1 pixel a point', at(PHONE, 1)], ['phone, 2', at(PHONE, 2)], ['1920x1080, 1', TV], ...(three ? [] : [['phone, 3', at(PHONE, 3)], ['1920x1080, 2', at(TV, 2)]])]) {
       const o = await open(browser, server, screen, { counted: true });
       await o.go(hash); await o.fighting(three);
