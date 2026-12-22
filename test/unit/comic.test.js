@@ -71,7 +71,7 @@ test('on the right it is the same, from the right', () => {
   assert.deepEqual(seen[ended].front.all('fillText').map(([t, x, y]) => [t, r2(x), r2(y)]), [[`3 ${T.hits}`, r2(-(40 + 14 * k)), 0], ['-100', 0, 0], [T.combo3, 0, r2(52 * k)]]);
 });
 
-test('the blow that closes a combo has a word of who gives it, over the head of who takes it; a body that comes down has one, on the side away from who threw it', () => {
+test('the blow that closes a combo has a word of who gives it, over the head of who takes it; a body that comes down has one, beside it, away from who threw it', () => {
   const seen = watch(CHAIN), [, , h3] = blows(seen), said = seen.filter((x) => x.over.said.length), land = seen.find((x) => x.events.some((e) => e.type === 'land' && e.thrown));
   assert.equal(seen[h3].down.action, 'knockdown'); assert.equal(said[0].i, h3); assert.deepEqual(texts(seen[h3].over), [WORDS.closers.babbo[seen[h3].tick % 3]]);
   assert.deepEqual(seen[h3].over.all('fillStyle'), [[getChar('babbo').skin.fx]], 'the colour of who strikes'); assert.equal(seen[h3].over.said.length, 13);
@@ -79,9 +79,9 @@ test('the blow that closes a combo has a word of who gives it, over the head of 
   assert.equal(r2(Math.hypot(a, b)), 2.2); assert.equal(Math.abs(r2(Math.atan2(b, a))), 0.1, 'it leans');
   assert.deepEqual(seen.slice(h3, h3 + 7).map((s) => r2(Math.hypot(...s.over.all('transform')[0].slice(0, 2)))), [2.2, 1.77, 1.43, 1.19, 1.05, 1, 1]);
   assert.deepEqual(seen.slice(h3 + 26, h3 + 34).map((s) => r2(s.over.all('globalAlpha')[0][0])), [1, 0.88, 0.75, 0.63, 0.5, 0.38, 0.25, 0.13], 'it goes in 8 ticks');
-  assert.deepEqual(texts(land.over), [texts(seen[h3].over)[0], WORDS.lands[land.tick % 3]]); const at = land.over.all('transform')[1], half = 5 * texts(land.over)[1].length; assert.equal(r2(at[4]), r2(view.offX + land.down.x * k + half), 'it begins over his middle'); assert.equal(r2(at[5]), r2(view.offY + (440 - 90) * k));
+  assert.deepEqual(texts(land.over), [texts(seen[h3].over)[0], WORDS.lands[land.tick % 3]]); const at = land.over.all('transform')[1], half = 5 * texts(land.over)[1].length; assert.equal(r2(at[4]), r2(view.offX + (land.down.x + getChar('gesu').stats.h / 2) * k + half), 'it begins where he ends'); assert.equal(r2(at[5]), r2(view.offY + (440 - 90) * k));
   const left = watch(CHAIN, { second: 1, chars: ['babbo', 'babbo'] }).find((x) => x.events.some((e) => e.type === 'land' && e.thrown));
-  assert.equal(r2(left.over.all('transform')[1][4]), r2(view.offX + left.down.x * k - 5 * texts(left.over)[1].length), 'and ends there when he is thrown to the left');
+  assert.equal(r2(left.over.all('transform')[1][4]), r2(view.offX + (left.down.x - getChar('babbo').stats.h / 2) * k - 5 * texts(left.over)[1].length), 'and ends there when he is thrown to the left');
   assert.equal(said.at(-1).i, land.i + 33); assert.equal(texts(seen[h3 + 34].over).length, 1, 'each lasts 34 ticks');
 });
 
