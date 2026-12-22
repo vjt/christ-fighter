@@ -53,7 +53,7 @@ export function separate(state) {
   const min = (getChar(a.charId).stats.w + getChar(b.charId).stats.w) / 2;
   const o = min - (b.x - a.x);
   if (o > 0) {
-    a.x -= Math.ceil(o / 2); b.x += Math.ceil(o / 2);
+    const half = -Math.floor(-o / 2); a.x -= half; b.x += half; // up to a whole unit
     clampToWalls(a); clampToWalls(b);
     if (b.x - a.x < min) { if (a.x === STAGE.WALL_L) b.x = a.x + min; else a.x = b.x - min; }
   }
