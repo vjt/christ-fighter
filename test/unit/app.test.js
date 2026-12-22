@@ -50,6 +50,10 @@ test('START opens a fight that runs; a button held while the phone turns is no n
   g.win.fire('resize'); g.frame(5); assert.equal(f.action, 'idle');
 });
 
+test('the whole screen is asked for once he plays, but not by a page that has it', async () => {
+  for (const full of [false, true]) { const e = await boot({ hash: 'seed=1', coarse: false, full }); e.key('Enter'); await e.settle(); assert.equal(e.wholes, full ? 0 : 1); }
+});
+
 test('Enter presses what has the focus, once however long it is held', async () => {
   const e = await boot({ hash: 'seed=1', coarse: false });
   e.key('Enter'); for (let i = 0; i < 5; i++) e.key('Enter', true);
