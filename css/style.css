@@ -108,6 +108,7 @@ html, body {
 .panel h2 { margin: 0; font-size: max(18px, 4vmin); }
 .panel .tiles, .panel .row { display: flex; gap: 8px; justify-content: center; align-items: center; }
 .panel .row { gap: 8px 16px; flex-wrap: wrap; }
+.panel .row[hidden] { display: none; }
 .panel .tile {
   width: clamp(60px, min(13vw, 24vh), 150px); aspect-ratio: 1;
   padding: 0; border: 3px solid #f2e6c0; border-radius: 14px; background: #3b3a6b; overflow: hidden;
