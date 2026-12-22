@@ -1,0 +1,14 @@
+test-results/
+.deploy.env
+tmp/
+node_modules/
+.claude/
+__pycache__/
+CLAUDE.md
+NOTES.md
+docs/plan.md
+docs/plan-phase3.md
+docs/plan-prerender-babbo.md
+docs/frames.md
+server/deploy.sh
+assets/intro.mp4

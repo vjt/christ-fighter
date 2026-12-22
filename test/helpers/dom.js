@@ -1,0 +1,123 @@
+// A small fake browser: enough DOM to run the real src/main.js in node, with a clock and frames driven by hand.
+let instance = 0;
+
+class Target {
+  constructor() { this.l = {}; }
+  addEventListener(t, fn, o) { (this.l[t] ??= []).push({ fn, once: !!(o && o.once) }); }
+  removeEventListener(t, fn) { this.l[t] = (this.l[t] || []).filter((e) => e.fn !== fn); }
+  fire(t, e = {}) {
+    e.type = t; e.preventDefault ??= function () { this.defaultPrevented = true; }; e.defaultPrevented = false;
+    for (const x of [...(this.l[t] || [])]) { if (x.once) this.removeEventListener(t, x.fn); x.fn(e); }
+    return e;
+  }
+}
+
+const PASS = new Set(['save', 'restore']);
+export function recorder(canvas, log) {
+  const grad = () => ({ addColorStop() {} });
+  const own = { canvas };
+  return new Proxy(own, {
+    get(t, k) {
+      if (k === 'createLinearGradient' || k === 'createRadialGradient') return (...a) => { log && log.push([k, ...a]); return grad(); };
+      if (k === 'measureText') return (s) => { log && log.push([k, s]); return { width: 10 * String(s).length }; };
+      if (k in t) return t[k];
+      return (...a) => { if (log) log.push([k, ...a]); };
+    },
+    set(t, k, v) { t[k] = v; if (log) log.push(['=' + String(k), v]); return true; },
+  });
+}
+
+export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
+  fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
+  local = new Map(), film = '', canonical = null } = {}) {
+  const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
+  const win = new Target(), doc = new Target();
+  env.win = win; env.doc = doc;
+  class El extends Target {
+    constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = {}; this.hidden = false; this.textContent = ''; }
+    append(...c) { this.children.push(...c.filter(Boolean)); }
+    replaceChildren(...c) { this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
+    all() { return this.children.flatMap((c) => [c, ...c.all()]); }
+    querySelectorAll(sel) { return this.all().filter((e) => (sel === '[data-main]' ? e.dataset.main : e.tagName === sel.toUpperCase())); }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    focus() { doc.activeElement = this; }
+    click() { this.fire('click'); }
+  }
+  class Canvas extends El {
+    constructor() { super('canvas'); this.width = 300; this.height = 150; env.canvases.push(this); }
+    get clientWidth() { return env.w; } get clientHeight() { return env.h; }
+    getContext() { return (this.ctx ??= context(this, this === env.game ? env.log : null)); }
+    getBoundingClientRect() { return { left: 0, top: 0, width: env.w, height: env.h }; }
+  }
+  // `film`: '' for a browser that cannot play it, 'plays', 'refuses' (no sound without a touch), 'breaks', 'no blob' (it
+  // plays only from an address), 'waits' (for data that never come)
+  class Video extends El {
+    constructor() { super('video'); this.plays = 0; this.readyState = 0; this.running = false; env.videos.push(this); }
+    canPlayType() { return film && 'probably'; }
+    async play() {
+      this.plays += 1;
+      if (film === 'refuses') throw Object.assign(new Error('no touch'), { name: 'NotAllowedError' });
+      if (film === 'waits') return new Promise(() => {});
+      if (film === 'breaks' || (film === 'no blob' && this.src.startsWith('blob:'))) { queueMicrotask(() => this.fire('error')); return; }
+      this.running = true; this.readyState = 4; this.fire('playing');
+    }
+    pause() { this.running = false; }
+  }
+  const make = (tag) => (tag === 'canvas' ? new Canvas() : tag === 'video' ? new Video() : new El(tag));
+  env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); env.rotate.hidden = true; const probe = make('div');
+  const ids = { game: env.game, ui: env.ui, rotate: env.rotate, 'safe-probe': probe };
+  doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null;
+  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html');
+  win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : false; } });
+  Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });
+  win.visualViewport = new Target();
+  const kept = new Map();
+  const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
+  class Img extends Target {
+    constructor() { super(); this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; env.images.push(this); }
+    set src(v) {
+      this._src = v;
+      queueMicrotask(() => {
+        const r = image(v, this);
+        if (r === 'load') { this.complete = true; this.naturalWidth = this.naturalHeight = 1000; this.onload?.(); this.fire('load'); }
+        else if (r === 'error') { this.complete = true; this.onerror?.(); this.fire('error'); }
+      });
+    }
+    get src() { return this._src; }
+  }
+  const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  set('window', win); set('document', doc); set('Image', Img); set('screen', {});
+  set('location', { hash: hash ? '#' + hash : '', href: 'http://x/', reload() { env.reloads += 1; } });
+  set('performance', { now: () => env.now });
+  set('navigator', { getGamepads: () => pads(), standalone: false });
+  set('matchMedia', win.matchMedia);
+  set('getComputedStyle', () => ({ paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));
+  set('requestAnimationFrame', (fn) => { env.frames.push(fn); return env.frames.length; });
+  set('cancelAnimationFrame', () => {});
+  set('fetch', fetcher || (async () => ({ ok: true, text: async () => '' })));
+  for (const o of [globalThis, win]) Object.defineProperty(o, 'sessionStorage', { configurable: true, get: storage || (() => store) });
+  const lasts = { getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)) };
+  for (const o of [globalThis, win]) Object.defineProperty(o, 'localStorage', { configurable: true, get: storage || (() => lasts) });
+  await import(`../../src/main.js?run=${++instance}`);
+  env.sb = win.__sb;
+  env.settle = () => new Promise((r) => setImmediate(r));
+  env.frame = (n = 1, ms = 1000 / 60) => {
+    for (let i = 0; i < n; i++) { env.now += ms; const f = env.frames.splice(0); for (const fn of f) fn(env.now); }
+  };
+  env.ticks = (n) => { const t = env.sb.state.tick; let guard = 0; while (env.sb.state.tick < t + n && guard++ < 10 * n + 60) env.frame(); };
+  env.until = (fn, max = 20000) => { let i = 0; while (!fn()) { if (i++ > max) throw new Error('never happened'); env.frame(); } };
+  // a finger: pointer events, target is the canvas unless a panel covers it
+  const pt = (id, x, y) => ({ pointerId: id, clientX: x, clientY: y, timeStamp: env.now });
+  env.down = (id, x, y) => { if (!env.ui.children.length && env.rotate.hidden) env.game.fire('pointerdown', pt(id, x, y)); };
+  env.move = (id, x, y) => win.fire('pointermove', pt(id, x, y));
+  env.up = (id, x = 0, y = 0) => win.fire('pointerup', pt(id, x, y));
+  env.key = (code, repeat = false) => win.fire('keydown', { code, repeat });
+  env.keyup = (code) => win.fire('keyup', { code });
+  env.film = () => env.ui.children.find((c) => c.className === 'film');
+  env.button = (t) => { const b = env.ui.querySelectorAll('button').find((e) => e.textContent === t || e.getAttribute('aria-label') === t); if (!b) throw new Error('no button ' + t); return b; };
+  env.buttons = () => env.ui.querySelectorAll('button').map((e) => e.textContent || e.getAttribute('aria-label'));
+  await env.settle();
+  return env;
+}

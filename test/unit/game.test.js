@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame } from '../../src/app/game.js';
+import { ladderOf, LADDER_ORDER, ROSTER_ORDER } from '../../src/data/roster.js';
+
+const d = (g, type, extra = {}) => g.dispatch({ type, ...extra });
+
+test('the whole flow', () => {
+  const g = createGame({});
+  assert.equal(g.screen, 'title');
+  d(g, 'start'); assert.equal(g.screen, 'select');
+  d(g, 'pick', { char: 'gesu' }); assert.deepEqual(g.config.chars, ['gesu', 'babbo']);
+  d(g, 'level', { level: 'inquisitore' }); assert.equal(g.config.cpu[1], 'inquisitore');
+  d(g, 'next'); assert.equal(g.screen, 'opponent');
+  d(g, 'fight'); assert.equal(g.screen, 'fight');
+  d(g, 'matchEnd', { result: { winner: 0, fatality: null, forgiven: false } });
+  assert.equal(g.screen, 'result'); assert.equal(g.result.winner, 0);
+  d(g, 'rematch'); assert.equal(g.screen, 'fight');
+  assert.deepEqual(g.config.chars, ['gesu', 'babbo']); assert.equal(g.config.cpu[1], 'inquisitore');
+  d(g, 'matchEnd', { result: { winner: 1 } });
+  d(g, 'change'); assert.equal(g.screen, 'select');
+  d(g, 'next'); d(g, 'fight'); d(g, 'pause', { reason: 'user' }); d(g, 'quit'); assert.equal(g.screen, 'select');
+  assert.equal(g.paused, false);
+});
+test('the opponent is chosen, and may be your double', () => {
+  const g = createGame({});
+  assert.equal(g.mode, 'duel');
+  d(g, 'start'); d(g, 'pick', { char: 'gesu' }); d(g, 'next'); d(g, 'pickOpponent', { char: 'gesu' }); d(g, 'fight');
+  assert.equal(g.screen, 'fight'); assert.deepEqual(g.config.chars, ['gesu', 'gesu']);
+});
+test('back from the opponent keeps both choices', () => {
+  const g = createGame({});
+  d(g, 'start'); d(g, 'pick', { char: 'gesu' }); d(g, 'next'); d(g, 'back');
+  assert.equal(g.screen, 'select'); assert.deepEqual(g.config.chars, ['gesu', 'babbo']);
+  d(g, 'next'); d(g, 'pickOpponent', { char: 'gesu' }); d(g, 'back'); d(g, 'pick', { char: 'babbo' });
+  assert.deepEqual(g.config.chars, ['babbo', 'gesu']);
+  d(g, 'pick', { char: 'gesu' }); assert.deepEqual(g.config.chars, ['gesu', 'gesu'], 'a chosen opponent stays');
+});
+test('defaults: Babbo against Parroco', () => {
+  const g = createGame({});
+  assert.deepEqual(g.config.chars, ['babbo', 'gesu']); assert.deepEqual(g.config.cpu, [null, 'parroco']);
+});
+test('autostart begins in the fight with the flags', () => {
+  const g = createGame({ autostart: true, cpu: 'off', p1: 'gesu', seed: '4' });
+  assert.equal(g.screen, 'fight'); assert.deepEqual(g.config.cpu, [null, null]);
+  assert.deepEqual(g.config.chars, ['gesu', 'babbo']); assert.equal(g.config.seed, 4);
+  assert.deepEqual(createGame({ autostart: true, p2: 'babbo' }).config.chars, ['babbo', 'babbo']);
+  assert.deepEqual(createGame({ autostart: true, p2: 'nobody' }).config.chars, ['babbo', 'gesu']);
+});
+test('actions out of order do nothing', () => {
+  const g = createGame({});
+  for (const type of ['next', 'back', 'fight', 'rematch', 'quit', 'matchEnd', 'ladder', 'climb', 'change']) d(g, type, { result: {} });
+  for (const type of ['pick', 'pickOpponent']) d(g, type, { char: 'gesu' });
+  assert.equal(g.screen, 'title'); assert.deepEqual(g.config.chars, ['babbo', 'gesu']);
+  d(g, 'start'); d(g, 'fight'); d(g, 'pickOpponent', { char: 'babbo' });
+  assert.equal(g.screen, 'select'); assert.deepEqual(g.config.chars, ['babbo', 'gesu']);
+});
+test('pause only in the fight; reasons are a set', () => {
+  const g = createGame({});
+  d(g, 'pause', { reason: 'user' }); assert.equal(g.paused, false);
+  d(g, 'start'); d(g, 'next'); d(g, 'fight');
+  d(g, 'pause', { reason: 'rotate' }); d(g, 'pause', { reason: 'hidden' });
+  d(g, 'resume', { reason: 'rotate' }); assert.equal(g.paused, true);
+  d(g, 'resume', { reason: 'hidden' }); assert.equal(g.paused, false);
+});
+test('the environment can pause any screen', () => {
+  const g = createGame({});
+  d(g, 'pause', { reason: 'rotate' }); assert.equal(g.paused, true);
+  d(g, 'resume', { reason: 'rotate' }); assert.equal(g.paused, false);
+});
+test('rematch keeps the setup', () => {
+  const g = createGame({ autostart: true, cpu: 'chierichetto' });
+  d(g, 'matchEnd', { result: {} }); d(g, 'rematch');
+  assert.equal(g.config.cpu[1], 'chierichetto');
+});
+
+test('the app switched away on a menu: the fight does not open paused', () => {
+  const g = createGame({ autostart: true });
+  d(g, 'matchEnd', { result: {} }); d(g, 'pause', { reason: 'hidden' }); d(g, 'rematch');
+  assert.equal(g.screen, 'fight'); assert.equal(g.paused, false);
+  d(g, 'matchEnd', { result: {} }); d(g, 'change'); d(g, 'pause', { reason: 'hidden' }); d(g, 'next'); d(g, 'fight');
+  assert.equal(g.screen, 'fight'); assert.equal(g.paused, false);
+});
+test('no change of screen ends the pause of an upright phone', () => {
+  const g = createGame({ autostart: true });
+  d(g, 'pause', { reason: 'rotate' });
+  for (const [type, screen] of [['matchEnd', 'result'], ['rematch', 'fight'], ['quit', 'select'], ['next', 'opponent'], ['fight', 'fight']]) {
+    d(g, type, { result: {} });
+    assert.equal(g.screen, screen); assert.equal(g.paused, true, `after ${type}`);
+  }
+  d(g, 'resume', { reason: 'rotate' }); assert.equal(g.paused, false);
+});
+
+const won = { winner: 0, fatality: null, forgiven: false }, lost = { ...won, winner: 1 }, drawn = { ...won, winner: null };
+test('Scala Santa: one rung after the other, to the top', () => {
+  const g = createGame({}), rungs = ladderOf('giuseppe');
+  d(g, 'start'); d(g, 'pick', { char: 'giuseppe' }); d(g, 'level', { level: 'inquisitore' }); d(g, 'ladder');
+  assert.equal(g.mode, 'ladder'); assert.equal(g.screen, 'fight');
+  assert.deepEqual(g.ladder, { rungs, at: 0 }); assert.deepEqual(rungs.slice(-2), ['babbo', 'gesu']);
+  for (let i = 0; i < rungs.length; i++) {
+    assert.deepEqual(g.config.chars, ['giuseppe', rungs[i]]); assert.equal(g.config.cpu[1], 'inquisitore');
+    d(g, 'matchEnd', { result: won });
+    assert.equal(g.ladder.at, i + 1); assert.equal(g.screen, i + 1 < rungs.length ? 'rung' : 'summit');
+    d(g, 'climb');
+  }
+  assert.equal(g.screen, 'summit');
+  d(g, 'change'); assert.deepEqual([g.screen, g.mode, g.ladder, g.result], ['select', 'duel', null, null]);
+});
+test('a rung that is lost, or drawn, is played again', () => {
+  const g = createGame({}), foe = ladderOf('babbo')[1];
+  d(g, 'start'); d(g, 'ladder'); d(g, 'matchEnd', { result: won }); d(g, 'climb');
+  for (const result of [lost, drawn]) {
+    d(g, 'matchEnd', { result }); assert.equal(g.screen, 'result'); assert.equal(g.ladder.at, 1);
+    d(g, 'climb'); assert.equal(g.screen, 'result', 'no way up from here');
+    d(g, 'rematch'); assert.equal(g.screen, 'fight'); assert.deepEqual(g.config.chars, ['babbo', foe]);
+  }
+});
+test('leaving the ladder drops it, and gives the duel its opponent back', () => {
+  const g = createGame({});
+  d(g, 'start'); d(g, 'next'); d(g, 'pickOpponent', { char: 'babbo' }); d(g, 'back'); d(g, 'ladder');
+  assert.notEqual(g.config.chars[1], 'babbo');
+  d(g, 'pause', { reason: 'user' }); d(g, 'quit');
+  assert.deepEqual([g.screen, g.mode, g.ladder, g.paused], ['select', 'duel', null, false]); assert.deepEqual(g.config.chars, ['babbo', 'babbo']);
+  d(g, 'ladder'); d(g, 'matchEnd', { result: lost }); d(g, 'change');
+  assert.deepEqual(g.config.chars, ['babbo', 'babbo']); assert.equal(g.ladder, null);
+});
+test('everybody has a ladder of all the others', () => {
+  for (const id of ROSTER_ORDER) {
+    const rungs = ladderOf(id);
+    assert.deepEqual([...rungs, id].sort(), [...ROSTER_ORDER].sort(), id);
+    assert.deepEqual(rungs, LADDER_ORDER.filter((c) => rungs.includes(c)), id);
+  }
+});

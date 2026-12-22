@@ -1,0 +1,191 @@
+import { followers, thickness, trunkOf } from './mesh.js';
+import { Group, Matrix4, Quaternion, Vector3 } from './vendor/three.js';
+import { HUMANOID } from '../src/data/rigs/humanoid.js';
+import { soleOf } from '../src/render/rig.js';
+
+// Moves the 3D model with the poses of the game (docs/model.md). The game gives the bones of a fighter as segments on a
+// plane, and how far the shoulders and the hips are turned to the camera: 1 chest to it, 0 side on, that is, the cosine of the angle.
+// Here x is the right of the screen, y up, z toward the camera.
+//
+// Who faces left is not a mirror image. The game draws a mirror; here it is the same man turned round, so the near arm of
+// the pose is his right one when he faces right and his left one when he faces left. A turn goes from one to the other in TURN ticks,
+// with the chest passing before the camera, and a blow cuts it.
+const HIPS = 100;     // how high the hips are in the game, in rig units
+const BEND = 0.4;     // how much of the lean of the back is in the hips
+const LOOK = 45;      // degrees: how far the face is turned from the camera to the opponent
+const STRAIGHT = 0.999; // of the length of a limb
+const TURN = 8;       // ticks
+const OUT = 0.6;      // how much an arm that is stretched comes to the plane where the two fight
+const AROUND = 1.9;   // radians: how far an elbow may go out of the plane of the pose, to get round the belly
+const CUFF = 0.8;     // of the forearm: from here on it is cuff
+const HANGS = 0.35;   // radians: how far out the elbows are in guard
+const STRIKE = 3;     // ticks from the guard to where the game says: less than the start-up of the quickest blow
+const ARM = HUMANOID.bones.filter((b) => /^armF/.test(b.id)).reduce((sum, b) => sum + b.len, 0); // how long an arm of the game is
+// How he holds his arms, a name in the `holds` of his file: in guard, when he blocks, when he is hit. null: a blow, the hands are where the game says.
+export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].includes(action) ? 'guard' : action === 'blockstun' ? 'cover' : action === 'hitstun' ? 'hurt' : null);
+const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
+const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
+
+const LIMBS = ['F', 'B'].flatMap((s) => [
+  { kind: 'arm', upper: `arm${s}_u`, lower: `arm${s}_l`, end: `hand${s}`, from: 'torso', fold: -1 },
+  { kind: 'leg', upper: `leg${s}_u`, lower: `leg${s}_l`, end: `foot${s}`, from: 'hips', fold: 1 },
+]);
+
+// The rotation that takes the way a bone points and its front from the rest pose to `way` and `front`.
+const basis = (way, front) => {
+  const f = front.clone().addScaledVector(way, -front.dot(way)).normalize();
+  return new Matrix4().makeBasis(new Vector3().crossVectors(way, f), way, f);
+};
+const rotation = (rest, way, front) => new Quaternion().setFromRotationMatrix(basis(way, front).multiply(rest.clone().transpose()));
+
+// `model`: the scene of the file, `look`: what is his own (models/). `stands`: the turn of the pose in which he stands: there the model is turned by `look.shown`, the poses
+// near that one go along, up to side on, and the others, where the arms need it all, are left as they are. `root` goes on the stage: its position is where the feet are, its scale the size.
+export function createPuppet(model, look, stands = 0.8) {
+  const usual = Math.acos(stands), SIDE = Math.PI / 2, SHOWN = (look.shown * Math.PI) / 180, WAIST = (look.waist * Math.PI) / 180, chains = Object.values(look.chains);
+  const root = new Group(); root.add(model); root.updateMatrixWorld(true);
+  const bones = {}; model.traverse((o) => { if (o.name && !(o.name in bones)) bones[o.name] = o; });
+  const at = {}, turned = {};
+  for (const [id, b] of Object.entries(bones)) { at[id] = new Vector3().setFromMatrixPosition(b.matrixWorld); turned[id] = b.getWorldQuaternion(new Quaternion()); }
+  const size = at.hips.y / HIPS; // units of the file for one of the game
+  const offset = (id, from) => at[id].clone().sub(at[from]);
+  const rest = {}, bone = (id, to) => { rest[id] = basis(offset(to, id).normalize(), Z); };
+  for (const id of ['hips', 'torso']) bone(id, 'head');
+  bone('head', 'head_top');
+  for (const { upper, lower, end } of LIMBS) { bone(upper, lower); bone(lower, end); }
+  // A foot is turned by its sole and not by its bone, which goes down to the ball more or less steeply: `down` and `long` are from the ankle to the ball,
+  // `tip` is how far the toes go past it (0: the file does not say).
+  const points = followers(model), feet = {};
+  for (const s of ['F', 'B']) {
+    const toBall = offset(`toe${s}`, `foot${s}`), sole = toBall.clone().setY(0).normalize(), turn = bones[`toe${s}`].matrixWorld.clone().setPosition(0, 0, 0);
+    rest[`foot${s}`] = rest[`toe${s}`] = basis(sole, Y);
+    feet[`foot${s}`] = { toe: `toe${s}`, down: -toBall.y, long: toBall.dot(sole), tip: (points[`toe${s}`] || []).reduce((m, [p]) => Math.max(m, p.clone().applyMatrix4(turn).dot(sole)), 0) };
+  }
+  const order = ['hips', 'torso', 'head', ...LIMBS.flatMap((l) => [l.upper, l.lower]), 'footF', 'footB', 'toeF', 'toeB'];
+  const outer = bones.hips.parent, outerTurn = outer.getWorldQuaternion(new Quaternion()), toOuter = outer.matrixWorld.clone().invert();
+
+  // Where every bone is for this pose: the place of the hips, and the turn of each in its parent.
+  function solve(segs, turn, face) {
+    const by = Object.fromEntries(segs.map((s) => [s.id, s])), k = size, world = {};
+    const flat = (x, y, z = 0) => new Vector3(face * x, y, z); // from the game's way of counting, x toward the opponent
+    const way = (s) => flat(s.x2 - s.x1, s.y2 - s.y1).normalize();
+    // the front of what stands up, turned from the camera by `yaw`; and of what hangs down, or points ahead: up from there
+    const chest = (d, yaw) => new Vector3(face * d.y, -face * d.x, 0).multiplyScalar(Math.sin(yaw)).addScaledVector(Z, Math.cos(yaw));
+    const ahead = (d) => new Vector3(-face * d.y, face * d.x, 0);
+    const turnOf = (c) => {
+      const yaw = Math.acos(Math.max(-1, Math.min(1, c)));
+      return yaw >= SIDE ? yaw : yaw <= usual ? (yaw * SHOWN) / usual : SHOWN + ((yaw - usual) * (SIDE - SHOWN)) / (SIDE - usual);
+    };
+
+    const spine = way(by.torso), hips = flat(by.torso.x1 * k, by.torso.y1 * k);
+    // the hips lean less than the back, but for who lies: he is all along the floor
+    const lean = Math.atan2(-spine.x, spine.y), low = lean * (BEND + (1 - BEND) * Math.min(1, (2 * Math.abs(lean)) / Math.PI) ** 2), pelvis = new Vector3(-Math.sin(low), Math.cos(low), 0);
+    // the hips go with the shoulders as far as the feet still get where they are in the pose
+    const shoulders = turnOf(turn.arms), still = turnOf(turn.legs), along = Math.max(shoulders - WAIST, Math.min(shoulders + WAIST, still)), turnHips = (x) => { world.hips = rotation(rest.hips, pelvis, chest(pelvis, along + (still - along) * x)); };
+    turnHips(least(1, (x) => { turnHips(x); return LIMBS.every((l) => l.kind === 'arm' || short(l) <= 0); }));
+    world.torso = rotation(rest.torso, spine, chest(spine, shoulders));
+    const face3 = way(by.head); world.head = rotation(rest.head, face3, chest(face3, (LOOK * Math.PI) / 180));
+    const place = { hips, torso: offset('torso', 'hips').applyQuaternion(world.hips).add(hips) };
+    // how much a leg is too short for its foot
+    function short({ upper, lower, end }) {
+      const [u, w, e] = [upper, lower, end].map((id) => (face > 0 ? id : TWIN(id))), s = offset(u, 'hips').applyQuaternion(world.hips).add(hips);
+      return Math.hypot(face * by[lower].x2 * k - s.x, by[lower].y2 * k - s.y) - STRAIGHT * (offset(w, u).length() + offset(e, w).length());
+    }
+    for (const l of LIMBS) {
+      const his = (id) => (face > 0 ? id : TWIN(id)), upper = his(l.upper), lower = his(l.lower), end = his(l.end);
+      const s = offset(upper, l.from).applyQuaternion(world[l.from]).add(place[l.from]);
+      const a = offset(lower, upper).length(), b = offset(end, lower).length(), goal = by[l.lower];
+      const e = flat(goal.x2 * k, goal.y2 * k, s.z);
+      const near = l.upper.endsWith('F_u') ? 1 : -1, free = (p, r) => !inside(p, world.torso, place.torso, r) && !bearded(p, r); // of the pose, not of the man
+      if (l.kind === 'arm') {
+        const g = by[l.upper], drawn = Math.hypot(goal.x2 - g.x1, goal.y2 - g.y1) / ARM, off = Math.hypot(e.x - s.x, e.y - s.y);
+        const back = guard.on * Math.max(0, 1 - (guard.bent * drawn * (a + b)) / off); // of the way to the shoulder
+        e.x += (s.x - e.x) * back; e.y += (s.y - e.y) * back - guard.on * guard.lower * k;
+        e.z *= 1 - OUT * Math.max(0, Math.min(1, (face * (e.x - s.x)) / (a + b)));
+        // as far as the arm still gets there: where the hand is on the screen comes first
+        const z = e.z, room = Math.sqrt(Math.max(0, (STRAIGHT * (a + b)) ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z);
+        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist); e.z = z; return ok; });
+      }
+      const line = e.clone().sub(s), far = Math.max(Math.abs(a - b) + 1e-4, Math.min(STRAIGHT * (a + b), line.length() || 1e-6)); line.normalize();
+      const side = ahead(line).multiplyScalar(l.fold); side.addScaledVector(line, -side.dot(line)).normalize();
+      const along = (a * a - b * b + far * far) / (2 * far), out = Math.sqrt(Math.max(0, a * a - along * along));
+      if (l.kind === 'arm') {
+        const away = new Vector3().crossVectors(line, side); if (away.z * near < 0) away.negate(); // out of the plane, on the side of this arm
+        const flatSide = side.clone(), swing = (x) => side.copy(flatSide).multiplyScalar(Math.cos(x)).addScaledVector(away, Math.sin(x));
+        const round = guard.on < 1 ? least(AROUND, (x) => { swing(x); return free(line.clone().multiplyScalar(along).addScaledVector(side, out).add(s), arm); }) : 0;
+        swing(round + (HANGS - round) * guard.on);
+      }
+      const first = line.clone().multiplyScalar(along).addScaledVector(side, out), second = line.clone().multiplyScalar(far).sub(first);
+      // where a knee points, and where a forearm folds to: square to the bone, round the hinge, or it would change side when the limb is bent so much that a bone goes back past the middle
+      const hinge = new Vector3().crossVectors(line, side).multiplyScalar(-l.fold), front = (d) => new Vector3().crossVectors(d, hinge);
+      world[upper] = rotation(rest[upper], first.normalize(), front(first)); world[lower] = rotation(rest[lower], second.normalize(), front(second));
+      if (l.kind === 'leg') {
+        const { under, ball } = soleOf(HUMANOID, by[l.end]), foot = tread(feet[end], Math.atan2(under.y - ball.y, ball.x - under.x), s.y + line.y * far);
+        for (const [id, dip] of [[end, foot.sole], [feet[end].toe, foot.toes]]) { const d = flat(Math.cos(dip), -Math.sin(dip)); world[id] = rotation(rest[id], d, ahead(d)); }
+      }
+    }
+    const parentOf = (id) => (id === 'hips' ? outerTurn : bones[id].parent.name in world ? world[bones[id].parent.name].clone().multiply(turned[bones[id].parent.name]) : null);
+    return { hips: hips.applyMatrix4(toOuter), turns: order.map((id) => parentOf(id).clone().invert().multiply(world[id]).multiply(turned[id])) };
+  }
+
+  // How a boot stands on the floor. `dip`: how much the sole points down in the pose, `ankle`: how high the ankle is. A boot is longer than the foot
+  // of the game: the floor pushes its ball up, and then the toes, that stay flat on it while the heel is up. In the air nothing changes.
+  function tread({ down, long, tip }, dip, ankle) {
+    const floor = -root.position.y / root.scale.y, all = Math.hypot(down, long), own = Math.atan2(down, long), high = (sole) => ankle - floor - all * Math.sin(sole + own);
+    const sole = high(dip) < 0 ? Math.asin(Math.max(-1, Math.min(1, (ankle - floor) / all))) - own : dip, over = Math.max(0, high(sole));
+    return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
+  }
+
+  // The arms go round the body and the beard, not through them: the near one before, the far one behind. `p`: a point, in the place of
+  // the model, `r`: how thick what is there. The beard, or whatever else they go round, is where the springs left it in the last tick.
+  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head);
+  const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
+  const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
+  const toModel = new Matrix4(), away = new Vector3(), line = new Vector3();
+  function lookAtBeard() {
+    toModel.copy(root.matrixWorld).invert();
+    const joint = (id, to) => to.setFromMatrixPosition(bones[id].matrixWorld).applyMatrix4(toModel);
+    for (const h of hair) { joint(h.id, h.a); if (h.next) joint(h.next, h.b); else h.b.copy(h.a); }
+  }
+  const bearded = (p, r) => hair.some((h) => {
+    line.subVectors(h.b, h.a); const t = Math.max(0, Math.min(1, away.subVectors(p, h.a).dot(line) / (line.lengthSq() || 1)));
+    return away.addScaledVector(line, -t).length() < h.r + r;
+  });
+  function inside(p, q, joint, r) {
+    const l = p.clone().sub(joint).applyQuaternion(q.clone().invert()), [side, front, back] = body(l.y), deep = l.z > 0 ? front : back;
+    return side > 0 && (l.x / (side + r)) ** 2 + (l.z / (deep + r)) ** 2 < 1;
+  }
+  // the smallest `x` up to `most` for which `ok(x)`, if it is not right at 0
+  function least(most, ok) {
+    if (ok(0)) return 0;
+    let a = 0, b = most;
+    for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (ok(m)) b = m; else a = m; }
+    return b;
+  }
+
+  // `guard.on`: 1 in guard, 0 where the game says; it goes from one to the other, and from one guard to the other, by degrees
+  const guard = { on: 1, ...look.holds.guard }; let from = { ...guard }, to = look.holds.guard, gone = TURN;
+  function raise(next) {
+    if (next !== to) { from = { ...guard }; to = next; gone = 0; }
+    gone += 1; const u = Math.min(1, gone / (next ? TURN : STRIKE)), t = u * u * (3 - 2 * u), end = { on: next ? 1 : 0, ...(next || { bent: from.bent, lower: from.lower }) };
+    for (const id of Object.keys(guard)) guard[id] = from[id] + (end[id] - from[id]) * t;
+  }
+
+  let was = 0, since = TURN;
+  return {
+    root, bones, size, look,
+    // One tick. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf).
+    pose(segs, pose, facing, cut = false, held = null) {
+      if (was && facing !== was) since = 0;
+      since = cut ? TURN : Math.min(TURN, since + 1); was = facing;
+      lookAtBeard(); raise(look.holds[held] ?? null);
+      const now = solve(segs, pose.turn, facing);
+      if (since < TURN) {
+        const old = solve(segs, pose.turn, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
+        now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(old.turns[i].slerp(q, t)));
+      }
+      bones.hips.position.copy(now.hips);
+      order.forEach((id, i) => bones[id].quaternion.copy(now.turns[i]));
+      root.updateMatrixWorld(true);
+    },
+  };
+}

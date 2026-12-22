@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""Writes src/data/rigs/poses.js: the shape of the skeleton and its key poses, authored as points and
+solved into bone angles; and src/data/rigs/serpent-poses.js, the same for the serpent.
+
+usage: tools/art/poses.py
+
+Fighter-local units for a height of 200: x forward, y up, the floor at 0. A pose is the hip point, the
+angles of torso and head (90 = up), then the points where the hands and the soles are. F is the limb near
+the camera, B the far one. Knees only bend forward and elbows only backward, so no joint can look broken.
+
+Shoulders and hips stand apart: F behind the spine, B before it, when the chest is open to the camera
+(turn 1). As the body turns to show its side they close in (turn 0), and then cross (below 0): this is how
+a punch gets its reach. A pose takes the most open turn from which hands and feet get where they must; a
+last item {'arms': t, 'legs': t} asks for less. {'flip': True}: he turns his back. The points are then those of a man who
+faces the other way: x forward is away from the opponent.
+
+The serpent has arms and no legs. Where a foot would be, a pose of hers says what the tail does: a number, she stands on
+her coil, and it is how much its column leans (-1 to 1); a point, the tail goes to it as a rod of her thickness would, with
+the least bending, thick parts less than thin ones, and none of it in the floor; two points, round who stands at the
+first one. {'air': True}: there is no floor. {'deep': d}: what the tail has too much of bows into the depth of the picture.
+{'up': True}: she stands on her hands. {'weight': w}: how heavy it is, if not WEIGHT: let go, it lies flat.
+
+A foot with y 0 is flat, and its heel comes up when the ankle cannot fold that much; in the air it hangs
+from the shin. A third number is its pitch (toes up > 0), around the heel or the ball that is on the floor.
+"""
+import math, os
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TORSO, HEAD, ARM, LEG = 70, 30, (30, 34), (50, 36)
+SHOULDER, HIP = (-8.5, 24), (0, 14)       # along and across the torso, chest open
+ANKLE, BALL, HEEL = 14, 17, 5             # the ankle over the sole, the ball and the heel from under it
+OPEN, CROSSED, STRETCH, FOLD = 0.8, -0.8, 0.995, 155
+FLEX, POINT, HANG = 30, 50, -20           # ankle, degrees from the right angle: up, down, at rest in the air
+STEP = 62
+
+#  name          hip        torso head  handF        handB        footF       footB
+POSES = {
+    'idle':        ((0, 91),   82, 86, (38, 148),   (56, 158),   (-30, 0),   (24, 0)),
+    'breath':      ((-1, 88),  80, 85, (37, 143),   (55, 152),   (-30, 0),   (24, 0)),
+    # a step: A lands on F, passA stands on F while B swings by, B lands on B, passB stands on B.
+    # The foot on the ground goes back from 31 to -31, STEP units of the rig, as the body goes forward.
+    'walkA':       ((2, 91),   78, 85, (34, 147),   (60, 160),   (31, 0),    (-31, 0, -35)),
+    'passA':       ((0, 96),   83, 87, (39, 152),   (55, 162),   (0, 0),     (2, 20)),
+    'walkB':       ((2, 91),   78, 85, (44, 151),   (52, 156),   (-31, 0, -35), (31, 0)),
+    'passB':       ((0, 96),   83, 87, (39, 152),   (55, 162),   (2, 20),    (0, 0)),
+    'crouch':      ((-12, 36), 52, 62, (62, 92),    (78, 100),   (-22, 0),   (28, 0)),
+    'jumpUp':      ((0, 100),  88, 90, (28, 168),   (50, 176),   (-16, 20),  (14, 38)),
+    'jumpDown':    ((0, 100),  84, 84, (-54, 142),  (66, 178),   (-18, 8),   (14, 6)),
+    # arms
+    'jab':         ((8, 90),   76, 82, (97, 150),   (48, 150),   (-30, 0),   (34, 0)),
+    'jab2':        ((12, 88),  72, 78, (42, 140),   (105, 142),  (-32, 0),   (38, 0), {'arms': 0.6}),
+    'cross':       ((16, 86),  66, 74, (115, 162),  (62, 136),   (-34, 0, -35), (42, 0)),
+    'heavy':       ((14, 82),  58, 68, (122, 128),  (20, 120),   (-38, 0),   (50, 0)),
+    'cjab':        ((-8, 36),  50, 60, (104, 68),   (66, 92),    (-20, 0),   (32, 0)),
+    'straight':    ((18, 86),  66, 74, (116, 140),  (58, 132),   (-34, 0, -35), (42, 0)),
+    'cuppercut':   ((6, 62),   72, 80, (81, 162),   (30, 100),   (-30, 0),   (34, 0)),
+    # legs
+    'kick':        ((6, 92),   98, 92, (18, 136),   (44, 152),   (94, 74, 55), (-8, 0)),
+    'kickH':       ((16, 92), 114, 104, (-34, 122), (24, 158),   (112, 104, 50), (-14, 0)),
+    'ckick':       ((8, 40),   84, 82, (20, 66),    (60, 108),   (95, 18, 50), (6, 0)),
+    'csweep':      ((24, 42), 114, 100, (-42, 50),  (32, 108),   (117, 18, 50), (22, 0)),
+    'jair':        ((0, 100), 100, 96, (-66, 140),  (36, 160),   (72, 58),   (-6, 30)),
+    'jairH':       ((0, 100),  78, 82, (-46, 142),  (50, 170),   (74, 38),   (6, 44)),
+    # specials
+    'cast':        ((14, 88),  72, 80, (87, 146),   (89, 158),   (-28, 0),   (40, 0), {'arms': 0}),
+    'dash':        ((20, 80),  48, 62, (96, 110),   (120, 130),  (-42, 6),   (50, 0), {'arms': 0.2}),
+    'glide':       ((6, 94),   82, 86, (-44, 150),  (84, 165),   (-18, 0),   (24, 0)),
+    'rise':        ((0, 100),  90, 94, (-20, 222),  (30, 222),   (-8, 4),    (6, 8)),
+    'uppercut':    ((4, 100),  86, 90, (34, 222),   (22, 120),   (-14, 6),   (14, 30)),
+    # the carpenter. A tool makes the arm longer: the hand stops short, and the hammer ends where a fist would
+    'tap':         ((12, 87),  72, 78, (88, 140),   (52, 134),   (-32, 0),   (38, 0)),
+    'bash':        ((14, 82),  62, 72, (101, 128),  (20, 120),   (-38, 0),   (50, 0)),
+    'hook':        ((4, 62),   76, 82, (62, 140),   (28, 100),   (-30, 0),   (34, 0)),
+    'sawUp':       ((4, 100),  86, 90, (34, 172),   (22, 120),   (-14, 6),   (14, 30)),
+    # behind the plane on the floor; one knee down, the hammer on the nail in front of him
+    'slide':       ((4, 47),   18, 40, (72, 20),    (78, 27),   (-66, 0, -76), (34, 0), {'arms': 0}),
+    'drop':        ((-14, 52), 34, 12, (14, 38),    (50, 30),    (-48, 0, -64), (24, 0)),
+    # In Croce, seen from the front: the near hand on the beam, both, then the feet off the floor. The hands do not move.
+    'nail1':       ((0, 94),   91, 72, (-22, 98),   (80, 155),   (-14, 0),   (12, 0)),
+    'nail2':       ((0, 94),   90, 66, (-80, 155),  (80, 155),   (-14, 0),   (12, 0)),
+    'onCross':     ((0, 96),   90, 50, (-80, 155),  (80, 155),   (-3, 9, -45), (3, 9, -45)),
+    # the donkey and the ox: the bray, head thrown back. The donkey: the ball he rolls in, up on one leg, both hooves behind him
+    'bray':        ((14, 84),  62, 124, (-10, 108), (-2, 98),   (-32, 0),   (44, 0)),
+    'roll':        ((-36, 34), 26, -62, (6, 24),    (14, 32),    (-12, 0),   (0, 0), {'arms': 0.2, 'legs': 0.2}),
+    'rear':        ((14, 99),  88, 98, (66, 194),  (42, 212),   (-2, 0),    (48, 62)),
+    'turnkick':    ((-28, 84), -16, 42, (26, 7),    (46, 7),     (-125, 94, -86), (-121, 74, -82), {'flip': True, 'legs': 0.3}),
+    # the ox: horns first; a knee up, then the hoof on the floor; both hands low in front, and up with who is in them; the breath he took in
+    # with his head back (the bray) comes out
+    'gore':        ((4, 78),   14, -8, (66, 58),    (92, 70),    (-52, 0, -40), (30, 0), {'arms': 0.2}),
+    'stomp':       ((10, 84),  70, 74, (-20, 96),   (62, 104),   (30, 0),    (-34, 0)),
+    'knee':        ((-2, 98),  92, 90, (-24, 118),  (44, 142),   (36, 50),   (-14, 0)),
+    'heave':       ((6, 92),   86, 116, (34, 202),  (58, 198),   (-36, 0),   (40, 0)),
+    'blow':        ((14, 84),  62, 60, (-10, 108), (-2, 98),    (-32, 0),   (44, 0)),
+    'toss':        ((8, 78),   60, 74, (70, 112),   (84, 124),   (-36, 0),   (40, 0), {'arms': 0.2}),
+    'super':       ((10, 88),  84, 88, (4, 208),    (50, 204),   (-30, 0),   (42, 0)),
+    # hurt
+    'hit':         ((-8, 90), 106, 118, (-2, 100),  (26, 120),   (-36, 0),   (16, 0)),
+    'block':       ((-4, 90),  88, 86, (26, 178),   (34, 186),   (-34, 0),   (20, 0)),
+    'crouchBlock': ((-12, 36), 55, 62, (58, 118),   (64, 126),   (-22, 0),   (28, 0)),
+    'fall':        ((-10, 110), 155, 165, (-45, 165), (-20, 190), (60, 100), (70, 125)),
+    'down':        ((-20, 24), 180, 180, (-20, 14), (-40, 40),   (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
+    # getting up: up on the near hand, the near leg gathered over the floor so that it can go back; then on that knee, almost
+    'propped':     ((-10, 38), 132, 114, (-42, 17), (10, 80),    (-4, 38, 0), (40, 0), {'legs': 0.6}),
+    'getup':       ((-4, 64),  72, 78, (30, 72),    (52, 102),   (-37, 0, -50), (36, 0)),
+    'dizzy':       ((0, 94),   94, 68, (-10, 97),   (22, 100),   (-20, 0),   (18, 0)),
+    'dead':        ((-20, 24), 180, 180, (-20, 14), (-40, 40),   (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
+    'win':         ((0, 96),   90, 92, (-36, 212),  (36, 212),   (-18, 0),   (18, 0)),
+}
+
+# The tail: bones of the same length, and how thick it is at the hip and at the end of each, as in her picture.
+BONE, THICK = 28, (54, 58, 44, 31, 27, 21, 17, 13, 7)
+WEIGHT = 0.0004                           # of a unit of tail a unit over the floor, against its bending
+TILT = 0.32                               # how much of the depth of the floor is seen as height
+# hands at the height of the humanoid's, weak: her reach is the tail. Boxes in rig units are those of madonna.js / 1.025.
+SERPENT = {
+    'idle':        ((0, 91),   82, 86, (38, 148),   (56, 158),   0),
+    'breath':      ((-1, 88),  80, 85, (37, 143),   (55, 152),   0),
+    # the column swings from side to side as she goes: she slithers
+    'walkA':       ((2, 90),   79, 85, (34, 147),   (58, 158),   1),
+    'passA':       ((0, 93),   83, 87, (38, 151),   (55, 161),   0),
+    'walkB':       ((-2, 90),  81, 86, (42, 150),   (54, 156),   -1),
+    'passB':       ((0, 93),   83, 87, (38, 151),   (55, 161),   0),
+    'crouch':      ((-10, 32), 52, 62, (56, 86),    (70, 96),    0),
+    'jumpUp':      ((0, 100),  88, 90, (28, 168),   (50, 176),   0),
+    'jumpDown':    ((0, 100),  84, 84, (-54, 142),  (62, 176),   0),
+    # hands and mouth
+    'slap':        ((8, 88),   76, 82, (88, 142),   (44, 150),   0),
+    'slap2':       ((12, 86),  72, 78, (38, 138),   (94, 136),   0.4),
+    'backhand':    ((16, 85),  66, 74, (103, 152),  (50, 130),   0.6),
+    'bite':        ((26, 80),  50, 12, (84, 112),   (98, 116),   0.8),
+    'cjab':        ((-2, 32),  52, 60, (84, 58),    (64, 84),    0.4),
+    'cuppercut':   ((6, 58),   74, 82, (74, 140),   (28, 96),    0.4),
+    'spit':        ((12, 86),  70, 22, (-8, 104),   (10, 98),    0.4),
+    # the tail
+    'tailJab':     ((0, 52),   108, 98, (-44, 104), (36, 118),   (157, 66), {'deep': 40}),
+    'tailWhip':    ((6, 48),  118, 104, (-54, 92),  (28, 116),   (194, 88), {'deep': 25}),
+    'ctail':       ((-10, 34), 74, 80, (22, 66),    (46, 92),    (156, 15), {'deep': 50}),
+    'csweep':      ((4, 34),  104, 96, (-52, 48),   (34, 90),    (194, 17), {'deep': 30}),
+    'tailUp':      ((-14, 48), 156, 112, (-92, 28),  (-72, 24),   (66, 200), {'up': True}),
+    'jair':        ((0, 100), 100, 96, (-58, 146),  (36, 160),   (92, 40), {'air': True, 'deep': 40}),
+    'jairH':       ((0, 100), 104, 98, (-54, 136),  (40, 158),   (112, 24), {'air': True, 'deep': 30}),
+    # specials
+    'slither':     ((-24, 27), 10, 26, (72, 15),    (88, 19),    (-200, 6), {'arms': 0.2, 'deep': 30, 'weight': 0.01}),
+    'squeeze':     ((-8, 62),   84, 74, (-52, 150),  (46, 176),   ((92, 72), (92, 110))),
+    'super':       ((16, 42),  100, 84, (-26, 148), (56, 154),   (204, 104), {'deep': 20}),
+    # hurt
+    'hit':         ((-8, 88), 106, 118, (-2, 98),   (26, 118),   -0.6),
+    'block':       ((-4, 88),  88, 86, (26, 176),   (34, 184),   0),
+    'crouchBlock': ((-10, 32), 52, 62, (54, 108),   (60, 116),   0),
+    'fall':        ((-10, 110), 155, 165, (-45, 165), (-20, 190), (150, 130), {'air': True, 'deep': 40}),
+    'down':        ((-20, 27), 180, 180, (-20, 14), (-40, 40),   (180, 5), {'arms': 0.25, 'deep': 30, 'weight': 0.01}),
+    'propped':     ((-14, 34), 132, 114, (-42, 21), (10, 76),    (180, 5), {'deep': 30, 'weight': 0.01}),
+    'getup':       ((-4, 52),  70, 78, (30, 60),    (52, 92),    0),
+    'dizzy':       ((0, 90),   94, 68, (-10, 95),   (22, 98),    0.6),
+    'dead':        ((-20, 27), 180, 180, (-20, 14), (-40, 40),   (180, 5), {'arms': 0.25, 'deep': 30, 'weight': 0.01}),
+    'win':         ((0, 97),   90, 92, (-36, 212),  (36, 212),   0),
+}
+
+
+def rod(hip, spine, tip, floor, deep, up, weight):
+    """The tail from the hip to the tip, going on from the spine: the least bending, see above. `deep`: what is too long of
+    it bows away from the camera, by about so many degrees, and not up. Returns the end of each bone, from the hip."""
+    n = len(THICK) - 1
+    stiff = np.sqrt(np.array(THICK[:-1]) / THICK[0])
+    stiff[0] = 0.5  # at the hip she bends as a woman does
+    lie = np.array(THICK[1:]) / 2
+    s = math.radians(spine - 180)
+
+    def ways(v):
+        a, b = v[:n], v[n:]
+        return np.stack([np.cos(a) * np.cos(b), np.sin(a) * np.cos(b), np.sin(b)])
+
+    def ends(v):
+        return np.array([[hip[0]], [hip[1]], [0]]) + BONE * np.cumsum(ways(v), 1)
+
+    def off(v, hard):
+        d, (x, y, z) = ways(v), ends(v)
+        bend = stiff * np.diff(np.concatenate([[[math.cos(s)], [math.sin(s)], [0]], d], 1), axis=1)
+        sunk = np.maximum(0, lie - y) if floor else 0 * y
+        down = weight * lie * (y - lie) if floor else 0 * y  # and it is heavy: what can lie on the floor does
+        return np.concatenate([bend.ravel(), down, hard * np.array([x[-1] - tip[0], y[-1] - tip[1], z[-1]]), hard * sunk])
+    to = math.atan2(tip[1] - hip[1], tip[0] - hip[0])
+    v = np.concatenate([np.linspace(s, to, n + 1)[1:], math.radians(deep) * np.cos(np.linspace(0, math.pi, n))])
+    free = np.arange(2 * n if deep else n)
+    for hard in (0.003, 0.01, 0.03, 0.1, 0.3, 1):
+        damp = 1e-3
+        for _ in range(200):
+            e = off(v, hard)
+            jac = np.stack([(off(v + 1e-6 * np.eye(2 * n)[k], hard) - e) / 1e-6 for k in free], 1)
+            step = np.zeros(2 * n)
+            step[free] = np.linalg.solve(jac.T @ jac + damp * np.eye(len(free)), -jac.T @ e)
+            if (off(v + step, hard) ** 2).sum() < (e ** 2).sum():
+                v, damp = v + step, max(damp / 3, 1e-9)
+                if abs(step).max() < 1e-7:
+                    break
+            else:
+                damp *= 4
+    x, y, z = ends(v)
+    if math.hypot(x[-1] - tip[0], y[-1] - tip[1]) > 1:
+        raise ValueError(f'the tail ends at {x[-1]:.0f}, {y[-1]:.0f}, not at {tip}')
+    if floor and not up and abs((y - lie).min()) > 2:
+        raise ValueError(f'the tail is {(y - lie).min():.1f} over the floor')
+    z = z * (1 if z.sum() > 0 else -1)  # it bends as much to one side as to the other
+    return [[round(float(q), 1) for q in p] for p in zip(x - hip[0], y - hip[1], z)]
+
+
+def ik(start, end, lens, bend):
+    """Angles of the two bones from start to end, or None. bend +1: the second bone turns counterclockwise."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    d, (a, b) = math.hypot(dx, dy), lens
+    if d > STRETCH * (a + b) or d <= abs(a - b):
+        return None
+    base = math.degrees(math.atan2(dy, dx))
+    first = math.degrees(math.acos((a * a + d * d - b * b) / (2 * a * d)))
+    flex = 180 - math.degrees(math.acos((a * a + b * b - d * d) / (2 * a * b)))
+    if flex > FOLD:
+        return None
+    u = base - bend * first
+    # one turn for all poses, cut up and behind the head (arms) or behind the back (legs): poses blend
+    # through the angles between them, so the cut is where no limb passes
+    lo = -225 if bend > 0 else -240
+    u = (u - lo) % 360 + lo
+    return u, u + bend * flex
+
+
+def leg(hip, foot):
+    """Angles of thigh, shin and foot (ankle to ball), or None."""
+    x, y, *asked = foot
+    low, high = -math.degrees(math.asin(min(1, y / BALL))), math.degrees(math.asin(min(1, y / HEEL)))
+    shin = -90
+    for _ in range(20):  # the foot moves the ankle, the ankle turns the shin, the shin turns the foot
+        square = (shin + 90 + 180) % 360 - 180
+        p = asked[0] if asked else min(max(square + (HANG if y else 0), low), high)
+        if not asked:
+            p = min(max(p, square - POINT), square + FLEX)
+        cos, sin = math.cos(math.radians(p)), math.sin(math.radians(p))
+        sx, sy = x, y
+        for limit, over, r in ((low, p < low, BALL), (high, p > high, -HEEL)):
+            if over:  # it turns around the point that is on the floor
+                sx += r * (math.cos(math.radians(limit)) - cos)
+                sy += r * (math.sin(math.radians(limit)) - sin)
+        two = ik(hip, (sx - ANKLE * sin, sy + ANKLE * cos), LEG, -1)
+        if not two:
+            return None
+        shin = two[1]
+    a = p - math.degrees(math.atan2(ANKLE, BALL))
+    return (*two, a + 360 * round((shin + 45 - a) / 360))
+
+
+def attach(center, torso, at, turn):
+    """The joint of a limb: `at` along and across the torso, across closed by the turn."""
+    ux, uy = math.cos(math.radians(torso)), math.sin(math.radians(torso))
+    return center[0] + at[0] * ux + at[1] * turn * uy, center[1] + at[0] * uy - at[1] * turn * ux
+
+
+def serpent(name, hip, torso, head, hf, hb, tail, asked={}):
+    """One pose of the serpent, as in src/data/rigs/serpent.js."""
+    p = solve(name, hip, torso, head, hf, hb, None, None, asked)
+    if not isinstance(tail, tuple):
+        lies = f"{{ mode: 'coil', sway: {tail:g} }}"
+    elif isinstance(tail[0], tuple):
+        lies = f"{{ mode: 'wrap', at: {list(tail[0])}, top: {tail[1][1]} }}"
+    else:
+        ends = rod(hip, torso, tail, not asked.get('air'), asked.get('deep', 0), asked.get('up'), asked.get('weight', WEIGHT))
+        lies = f"{{ mode: 'shape', ends: {ends} }}"
+    return f"p({hip[0]}, {hip[1] - 100}, {p['arms']:g}, [{', '.join(f'{x:g}' for x in p['angles'])}], {lies})"
+
+
+def solve(name, hip, torso, head, hf, hb, ff, fb, asked={}):
+    """One pose: { hip, arms, legs, angles }. Without feet, one of the serpent."""
+    t = math.radians(torso)
+    neck = (hip[0] + TORSO * math.cos(t), hip[1] + TORSO * math.sin(t))
+    sh = lambda side, turn: attach(neck, torso, (SHOULDER[0], side * SHOULDER[1]), turn)
+    hp = lambda side, turn: attach(hip, torso, (HIP[0], side * HIP[1]), turn)
+    pairs = {'arms': lambda c: (ik(sh(-1, c), hf, ARM, 1), ik(sh(1, c), hb, ARM, 1)),
+             'legs': lambda c: (leg(hp(-1, c), ff), leg(hp(1, c), fb))}
+    if ff is None:
+        del pairs['legs']
+    out = {'hip': hip}
+    angles = [torso, head]
+    for what, both in pairs.items():
+        turns = [asked[what]] if what in asked else [round(OPEN - i * 0.02, 2) for i in range(int((OPEN - CROSSED) / 0.02) + 1)]
+        good = next((c for c in turns if None not in both(c)), None)
+        if good is None:
+            f, b = (sum(r is not None for r in side) for side in zip(*map(both, turns)))
+            raise ValueError(f'{name}: no turn of the {what} lets both get there (F alone {f}, B alone {b} of {len(turns)})')
+        out[what] = good
+        for side in both(good):
+            angles += side
+    out['angles'] = [round(a, 1) for a in angles]
+    out['flip'] = asked.get('flip', False)
+    return out
+
+
+def main():
+    rows, bad = [], []
+    for name, spec in POSES.items():
+        try:
+            p = solve(name, *spec)
+        except ValueError as e:
+            bad.append(str(e))
+            continue
+        row = f"p({p['hip'][0]}, {p['hip'][1] - 100}, {p['arms']:g}, {p['legs']:g}, {', '.join(f'{x:g}' for x in p['angles'])})"
+        rows.append(f"  {name + ':':<13}" + (f'{{ ...{row}, flip: true }},' if p['flip'] else f'{row},'))
+    hers = []
+    for name, spec in SERPENT.items():
+        try:
+            hers.append(f"  {name + ':':<13}{serpent(name, *spec)},")
+        except ValueError as e:
+            bad.append(f'serpent {name}: {e}')
+    print('\n'.join(rows + hers))
+    if bad:
+        raise SystemExit('\n'.join(bad))
+    with open(f'{ROOT}/src/data/rigs/serpent-poses.js', 'w') as f:
+        f.write("// Generated by tools/art/poses.py. Do not edit: change the points there.\n"
+                f"export const TAIL = {{ bone: {BONE}, thick: {list(THICK)}, tilt: {TILT} }};\n"
+                "// Hip offset from (0, 100); the turn of the shoulders; the angles of torso, head, armF_u, armF_l, armB_u, armB_l;\n"
+                "// what the tail does (src/render/tail.js).\n"
+                "export const posesOf = (p) => ({\n" + '\n'.join(hers) + '\n});\n')
+    with open(f'{ROOT}/src/data/rigs/poses.js', 'w') as f:
+        f.write("// Generated by tools/art/poses.py. Do not edit: change the points there.\n"
+                "// The bones, in units for a height of 200. Shoulder and hip: along and across the torso.\n"
+                f"export const SHAPE = {{ torso: {TORSO}, head: {HEAD}, arm: {list(ARM)}, leg: {list(LEG)},\n"
+                f"  shoulder: {list(SHOULDER)}, hip: {list(HIP)}, foot: {{ len: {math.hypot(ANKLE, BALL):.4f}, ankle: {ANKLE}, ball: {BALL}, heel: {HEEL} }} }};\n"
+                "// STEP: how far the body travels in one step of the walk.\n"
+                f"export const STEP = {STEP};\n"
+                "// Hip offset from (0, 100); the turn of the shoulders and of the hips (1 open, 0 side on); then the\n"
+                "// angles of torso, head, armF_u, armF_l, armB_u, armB_l, legF_u, legF_l, footF, legB_u, legB_l, footB.\n"
+                "// `flip`: he turns his back.\n"
+                "export const posesOf = (p) => ({\n" + '\n'.join(rows) + '\n});\n')
+
+
+if __name__ == '__main__':
+    main()

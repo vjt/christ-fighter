@@ -1,0 +1,61 @@
+import { STAGE } from './constants.js';
+import { getChar } from '../data/roster.js';
+import { getMove, inActive, isFallen, movePhase } from './moves.js';
+
+// A box is {x, y, w, h} in fighter-local units: x is the offset of the box centre toward
+// the facing, y the height of the box bottom above the feet.
+export function worldBox(f, box) {
+  const c = f.x + f.facing * box.x;
+  const l = c - box.w / 2;
+  const b = f.y + box.y;
+  return { l, r: l + box.w, b, t: b + box.h };
+}
+
+// Where a fighter can be hit. A move may make him low, or thin, or lean out of his place: its own `hurtbox` counts
+// until its recovery, from the tick `from` if it has one.
+export function hurtbox(f, char) {
+  if (isFallen(f)) return null;
+  const m = f.action === 'attack' ? getMove(f) : null;
+  if (m && m.hurtbox && f.actionTick >= (m.hurtbox.from || 0) && movePhase(f, m) !== 'recovery') return worldBox(f, m.hurtbox);
+  const s = char.stats;
+  return worldBox(f, { x: 0, y: 0, w: s.w, h: f.crouching ? s.crouchH : s.h });
+}
+
+export function overlap(a, b) {
+  return a.l < b.r && b.l < a.r && a.b < b.t && b.b < a.t;
+}
+
+export function isGrounded(f) {
+  return f.y === 0;
+}
+
+export function clampToWalls(f) {
+  if (f.x < STAGE.WALL_L) f.x = STAGE.WALL_L;
+  if (f.x > STAGE.WALL_R) f.x = STAGE.WALL_R;
+}
+
+// Nobody goes farther than STAGE.APART from the other. `from`: where the two were when the step began. What is too much is taken back only from who
+// moved away, half each if both did; who comes closer or stands still is never dragged. It is no wall: it changes the place and nothing else.
+export function keepWithin(state, from) {
+  const l = state.fighters[1].x < state.fighters[0].x ? 1 : 0, r = 1 - l;
+  const a = state.fighters[l], b = state.fighters[r], extra = b.x - a.x - STAGE.APART;
+  if (extra <= 0) return;
+  const awayA = Math.max(0, from[l] - a.x), awayB = Math.max(0, b.x - from[r]), half = Math.floor((extra + 1) / 2);
+  a.x += Math.min(awayA, Math.max(half, extra - awayB));
+  b.x -= Math.min(awayB, Math.max(half, extra - awayA));
+}
+
+// Pushbox separation; acts only when both fighters are on the ground, and not while one goes through the other.
+export function separate(state) {
+  const [p, q] = state.fighters;
+  if (!isGrounded(p) || !isGrounded(q) || inActive(p, 'through') || inActive(q, 'through')) return;
+  let a = p, b = q;
+  if (q.x < p.x || (q.x === p.x && q.facing === 1 && p.facing !== 1)) { a = q; b = p; }
+  const min = (getChar(a.charId).stats.w + getChar(b.charId).stats.w) / 2;
+  const o = min - (b.x - a.x);
+  if (o > 0) {
+    a.x -= Math.floor(o / 2); b.x += o - Math.floor(o / 2);
+    clampToWalls(a); clampToWalls(b);
+    if (b.x - a.x < min) { if (a.x === STAGE.WALL_L) b.x = a.x + min; else a.x = b.x - min; }
+  }
+}

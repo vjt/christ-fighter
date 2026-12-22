@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// Steps 1 and 4 of the real script, cut out of the file, on a folder of this machine: nothing is remote.
+const part = (from, to) => { const t = fs.readFileSync('tools/deploy.sh', 'utf8'), i = t.indexOf(from); return t.slice(i, t.indexOf(to, i)); };
+const STEPS = `${part('# 1. ', '# 2. ')}\n${part('OLD=\n', 'echo "DEPLOYED')}`;
+
+const run = (dest, build, trial, cwd = '.') => execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } });
+
+test('an old build published again is a new one: it is not removed as old', () => {
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-')), left = () => fs.readdirSync(path.join(dest, 'b')).sort();
+  const publish = (build) => run(dest, build, '');
+  const age = (build, days) => { const t = Date.now() / 1000 - days * 86400; fs.utimesSync(path.join(dest, 'b', build), t, t); };
+  try {
+    publish('one'); age('one', 3);
+    publish('two'); age('two', 2);
+    publish('one'); // the way back
+    assert.deepEqual(left(), ['one', 'two']);
+    assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'b/one/assets/intro.mp4')), fs.readFileSync('test/browser/film.mp4')); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
+    age('one', 1.5); publish('three');
+    assert.deepEqual(left(), ['one', 'three']); // two was replaced more than a day ago
+  } finally { fs.rmSync(dest, { recursive: true }); }
+});
+
+test('the page of the two Babbos goes out only when asked for, and never with the mannequin or a draft', () => {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'trial-')), dest = path.join(at, 'out'), put = (f, text) => { fs.mkdirSync(path.dirname(path.join(at, f)), { recursive: true }); fs.writeFileSync(path.join(at, f), text); };
+  try {
+    for (const f of ['src/main.js', 'css/a.css', 'assets/a.webp', 'trial/index.html', 'trial/babbo.glb', 'trial/babbo-draft.glb', 'trial/mannequin.glb']) put(f, 'x');
+    for (const file of ['mannequin.glb', 'babbo-draft.glb']) {
+      put('trial/main.js', `const file = '${file}';`);
+      assert.throws(() => run(dest, 'one', '1', at), /not the real one/); assert.ok(!fs.existsSync(dest), 'nothing is out');
+    }
+    put('trial/main.js', 'x'); put('trial/models/babbo.js', "file: 'babbo-draft.glb'"); assert.throws(() => run(dest, 'one', '1', at), /not the real one/); put('trial/models/babbo.js', "file: 'babbo.glb'");
+    put('trial/main.js', "const file = 'babbo.glb';"); run(dest, 'one', '1', at);
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/trial')).sort(), ['babbo.glb', 'index.html', 'main.js', 'models']);
+    run(dest, 'two', '', at); assert.ok(!fs.existsSync(path.join(dest, 'b/two/trial')));
+  } finally { fs.rmSync(at, { recursive: true }); }
+});
+
+// { width, height } of a picture, from its own bytes: PNG, or JPEG (the first frame header).
+function sizeOf(b) {
+  if (b.readUInt32BE(0) === 0x89504e47) return { type: 'image/png', width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  assert.equal(b.readUInt16BE(0), 0xffd8, 'neither PNG nor JPEG');
+  let i = 2; while (![0xc0, 0xc1, 0xc2].includes(b[i + 1])) i += 2 + b.readUInt16BE(i + 2);
+  return { type: 'image/jpeg', width: b.readUInt16BE(i + 7), height: b.readUInt16BE(i + 5) };
+}
+
+test('a link to the game shows its picture: whole addresses, the public one, and what the tags say of the picture is true', () => {
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'page-'));
+  try {
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: 'one', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y' } });
+    const html = fs.readFileSync(path.join(dest, 'index.html'), 'utf8'), tag = (name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`))?.[1];
+    assert.match(html, /<link rel="canonical" href="https:\/\/x\.y\/">/); assert.equal(tag('og:url'), 'https://x.y/'); assert.equal(tag('og:image'), 'https://x.y/share.jpg');
+    const bytes = fs.readFileSync(path.join(dest, 'share.jpg')); assert.ok(bytes.length < 300_000, `share.jpg: ${bytes.length}`);
+    assert.deepEqual(sizeOf(bytes), { type: tag('og:image:type'), width: +tag('og:image:width'), height: +tag('og:image:height') }); assert.deepEqual([tag('og:image:width'), tag('og:image:height')], ['1200', '630']);
+    assert.deepEqual(sizeOf(fs.readFileSync(path.join(dest, 'icon.png'))), { type: 'image/png', width: 180, height: 180 }); assert.match(html, /<link rel="apple-touch-icon" href="icon\.png">/);
+    assert.equal(tag('robots'), undefined, 'search engines may show it'); assert.match(fs.readFileSync('trial/index.html', 'utf8'), /<meta name="robots" content="noindex, nofollow">/);
+    for (const name of ['description', 'og:title', 'og:description', 'og:type', 'og:image:alt', 'twitter:card', 'theme-color']) assert.ok(tag(name), name);
+    assert.equal(tag('description'), tag('og:description')); assert.ok(tag('description').length <= 160);
+  } finally { fs.rmSync(dest, { recursive: true }); }
+});
+
+test('the public address must give the build that went out, in a page that browsers ask for again', () => {
+  const step = part('PAGE=$(', '# 4. '), check = (page, answers = true, picture = 'content-type: image/jpeg') => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *share.jpg) printf %s "$PICTURE";; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', env: { ...process.env, BUILD: 'new', SB_PUBLIC_URL: 'https://x', ANSWER: page, PICTURE: picture } });
+  const page = (build, cache) => `HTTP/2 200 \r\ncontent-type: text/html\r\n${cache}\r\n\r\n<meta name="sb-build" content="${build}">`;
+  check(page('new', 'cache-control: no-cache')); check(page('new', 'Cache-Control: private, no-store'));
+  assert.throws(() => check(page('old', 'cache-control: no-cache')), /does not serve build new/);
+  assert.throws(() => check(page('new', 'cache-control: max-age=600')), /may be kept/); assert.throws(() => check(page('new', 'x: y')), /may be kept/);
+  assert.throws(() => check('', false), /does not answer/); assert.throws(() => check(page('new', 'cache-control: no-cache'), true, 'content-type: text/html'), /picture of the previews/);
+});

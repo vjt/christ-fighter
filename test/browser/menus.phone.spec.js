@@ -1,0 +1,132 @@
+import { test, expect } from '@playwright/test';
+import { boot, endMatch, sb, shot, touchDriver } from './helpers.js';
+import { gallery } from './menus.shared.js';
+
+const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
+  .map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, main: !!b.dataset.main, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(b).fontSize) }; })
+  .filter((b) => b.w > 0));
+
+async function noSmallButtons(page) {
+  const bs = await visibleButtons(page);
+  expect(bs.length).toBeGreaterThan(0);
+  for (const b of bs) {
+    expect(b.w, `${b.t} width`).toBeGreaterThanOrEqual(56);
+    expect(b.h, `${b.t} height`).toBeGreaterThanOrEqual(b.main ? 56 : 44);
+    expect(b.fs, `${b.t} font`).toBeGreaterThanOrEqual(18);
+  }
+}
+
+for (const [w, h] of [[568, 320], [932, 430]]) test(`the menus, one by one, ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  const { errors } = await boot(page, 'touch,seed=3');
+  await gallery(page, 'TOCCA PER INIZIARE', String(w));
+  expect(errors).toEqual([]);
+});
+
+test('title, select, fight, result, rematch, pause', async ({ page }) => {
+  const { errors } = await boot(page, 'touch,seed=3');
+  await noSmallButtons(page);
+  await page.getByRole('button', { name: 'RICONOSCIMENTI' }).click();
+  await expect(page.getByText('camms per il nome')).toBeVisible();
+  await noSmallButtons(page);
+  await shot(page, 'credits');
+  await page.getByRole('button', { name: 'INDIETRO' }).click();
+  await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
+  await page.waitForFunction(() => window.__sb.screen === 'select');
+  await page.getByRole('button', { name: /GESÙ/ }).click();
+  await page.getByRole('button', { name: 'INQUISITORE' }).click();
+  await noSmallButtons(page);
+  await shot(page, 'select');
+  await page.getByRole('button', { name: 'SFIDA' }).click();
+  await page.waitForFunction(() => window.__sb.screen === 'opponent');
+  await noSmallButtons(page);
+  await page.getByRole('button', { name: 'GESÙ' }).click();
+  await page.getByRole('button', { name: 'INDIETRO' }).click();
+  expect(await sb(page, () => window.__sb.game.config.chars)).toEqual(['gesu', 'gesu']);
+  await page.getByRole('button', { name: 'SFIDA' }).click();
+  await page.getByRole('button', { name: 'BABBO NATALE' }).click();
+  await page.getByRole('button', { name: 'BOTTE!' }).click();
+  await page.waitForFunction(() => window.__sb.screen === 'fight');
+  expect(await sb(page, () => window.__sb.state.config.chars)).toEqual(['gesu', 'babbo']);
+  expect(await sb(page, () => window.__sb.state.config.cpu[1])).toBe('inquisitore');
+
+  // the pause bars are on the screen, and a tap on them opens the pause screen
+  await page.waitForFunction(() => window.__sb.state.phase === 'fight');
+  const bars = await sb(page, () => {
+    const cv = document.getElementById('game'), q = window.__sb.layout.pause, k = cv.width / cv.clientWidth;
+    const { data, width, height } = cv.getContext('2d').getImageData(q.x * k, q.y * k, q.w * k, q.h * k);
+    for (let y = 0; y < height; y++) { // the first row with two white pieces
+      const at = [];
+      for (let x = 0; x < width; x++) { const i = 4 * (y * width + x); if (Math.min(data[i], data[i + 1], data[i + 2]) > 240) at.push(x / k); }
+      const pieces = at.filter((x, i) => i === 0 || x - at[i - 1] > 2);
+      if (pieces.length === 2) return pieces.map((x) => ({ x: q.x + x + 1, y: q.y + y / k + 4 }));
+    }
+    return null;
+  });
+  expect(bars).not.toBeNull();
+  await touchDriver(page).tap(bars[0].x, bars[0].y);
+  await page.waitForFunction(() => window.__sb.paused);
+  await expect(page.getByRole('button', { name: 'RIPRENDI' })).toBeVisible();
+  await noSmallButtons(page);
+  await shot(page, 'pause');
+  await page.getByRole('button', { name: 'RIPRENDI' }).click();
+  await page.waitForFunction(() => !window.__sb.paused);
+
+  // the end of the match, forced: the result screen, then a rematch
+  await endMatch(page, 0);
+  await page.waitForFunction(() => window.__sb.screen === 'result');
+  await expect(page.getByText('HAI VINTO')).toBeVisible();
+  await noSmallButtons(page);
+  await shot(page, 'result');
+  await page.getByRole('button', { name: 'RIVINCITA' }).click();
+  await page.waitForFunction(() => window.__sb.screen === 'fight');
+  expect(await sb(page, () => window.__sb.state.tick)).toBeLessThan(30);
+  expect(await sb(page, () => window.__sb.state.config.cpu[1])).toBe('inquisitore');
+  expect(errors).toEqual([]);
+});
+
+test('Scala Santa: from the first rung to the top, one lost on the way', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  const { errors } = await boot(page, 'touch,seed=3');
+  await page.waitForFunction(() => window.__sb.artReady);
+  await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
+  // the grid on the smallest screen, with the last saint chosen: everything is inside
+  await page.locator('.tile').last().click();
+  await noSmallButtons(page);
+  for (const b of await page.locator('#ui button').all()) {
+    const r = await b.boundingBox();
+    expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= 568 && r.y + r.height <= 320, JSON.stringify(r)).toBe(true);
+  }
+  await shot(page, 'select-568');
+  await page.getByRole('button', { name: 'GESÙ' }).click();
+  await page.getByRole('button', { name: 'SCALA SANTA' }).click();
+  await page.waitForFunction(() => window.__sb.screen === 'fight');
+  const rungs = await sb(page, () => window.__sb.game.ladder.rungs);
+  expect(rungs.length).toBeGreaterThanOrEqual(2);
+  for (const [i, id] of rungs.entries()) {
+    expect(await sb(page, () => window.__sb.state.config.chars)).toEqual(['gesu', id]);
+    if (i === 1) {
+      await endMatch(page, 1);
+      await expect(page.getByText('HAI PERSO')).toBeVisible();
+      await expect(page.getByText(`GRADINO 2 / ${rungs.length}`)).toBeVisible();
+      await noSmallButtons(page);
+      await shot(page, 'rung-lost');
+      await page.getByRole('button', { name: 'RIPROVA' }).click();
+      await page.waitForFunction(() => window.__sb.screen === 'fight');
+      expect(await sb(page, () => window.__sb.state.config.chars)).toEqual(['gesu', id]);
+    }
+    await endMatch(page, 0);
+    if (i + 1 === rungs.length) break;
+    await expect(page.getByText(`GRADINO ${i + 2} / ${rungs.length}`)).toBeVisible();
+    await noSmallButtons(page);
+    await shot(page, `rung-${i + 2}`);
+    await page.getByRole('button', { name: 'AVANTI' }).click();
+    await page.waitForFunction(() => window.__sb.screen === 'fight');
+  }
+  await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible();
+  await noSmallButtons(page);
+  await shot(page, 'summit');
+  await page.getByRole('button', { name: 'CAMBIA SANTO' }).click();
+  await page.waitForFunction(() => window.__sb.screen === 'select' && window.__sb.game.ladder === null);
+  expect(errors).toEqual([]);
+});

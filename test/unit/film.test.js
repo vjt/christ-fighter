@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { boot } from '../helpers/dom.js';
+
+// The film before the game: once on a device, never waited for, and what skips it presses nothing else.
+const page = (film, opts = {}) => {
+  const asked = [], local = opts.local || new Map();
+  const fetch = async (url) => {
+    if (!String(url).endsWith('.mp4')) return { ok: true, text: async () => '' };
+    asked.push(url); if (opts.answer) return opts.answer();
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  return boot({ hash: 'seed=1', film, local, fetch, ...opts.page }).then(async (e) => {
+    e.asked = asked; e.local = local;
+    e.sees = () => (e.sb.screen === 'film' ? e.film() && 'film' : e.sb.screen);
+    await e.settle(); e.frame(2); await e.settle();
+    return e;
+  });
+};
+const start = (e) => { e.button('TOCCA PER INIZIARE').click(); return e; };
+const last = (e) => e.videos[e.videos.length - 1];
+
+test('the first touch on the title shows it, the next one skips it, and that is all for this device', async () => {
+  const e = start(await page('plays'));
+  assert.equal(e.sees(), 'film'); assert.equal(e.asked.length, 1);
+  const video = last(e);
+  assert.equal(video.plays, 1); assert.match(video.src, /^blob:/); assert.equal(video.getAttribute('playsinline'), '');
+  assert.deepEqual(e.buttons(), []);
+  const touch = e.film().fire('touchend');
+  assert.equal(touch.defaultPrevented, true, 'or a click would follow, on the button that is under it now');
+  assert.equal(e.sees(), 'select'); assert.equal(video.running, false);
+
+  const again = start(await page('plays', { local: e.local }));
+  assert.equal(again.sees(), 'select'); assert.deepEqual(again.asked, []);
+});
+test('it goes on to the menu by itself at the end', async () => {
+  const e = start(await page('plays'));
+  last(e).fire('ended'); assert.equal(e.sees(), 'select');
+  last(e).fire('ended'); e.film(); assert.equal(e.sees(), 'select');
+});
+test('the game does not wait: not here yet, not found, broken or refused, it is the menu', async () => {
+  const late = start(await page('plays', { answer: () => new Promise(() => {}) }));
+  assert.equal(late.sees(), 'select'); assert.equal(late.asked.length, 1);
+  assert.equal(start(await page('plays', { answer: async () => ({ ok: false }) })).sees(), 'select');
+  assert.equal(start(await page('plays', { answer: async () => { throw new Error('no network'); } })).sees(), 'select');
+  for (const how of ['refuses', 'breaks']) {
+    const e = start(await page(how));
+    await e.settle(); assert.equal(e.sees(), 'select', how); assert.equal(e.local.size, 0, 'nobody has seen it');
+  }
+});
+test('a player that refuses it from memory has it from the server', async () => {
+  const e = start(await page('no blob')), video = last(e);
+  await e.settle(); assert.equal(e.sees(), 'film'); assert.match(video.src, /\/assets\/intro\.mp4$/); assert.equal(video.running, true);
+  video.fire('stalled'); assert.equal(e.sees(), 'film', 'the line is slow, but there is a picture: it goes on');
+});
+test('no data from memory: the server; there a slow line is waited for, until a touch or an error', async () => {
+  const e = start(await page('waits')), video = last(e);
+  assert.match(video.src, /^blob:/); video.fire('stalled'); assert.equal(e.sees(), 'film'); assert.match(video.src, /\/assets\/intro\.mp4$/);
+  const from = video.src;
+  for (let i = 0; i < 3; i++) video.fire('stalled');
+  assert.equal(e.sees(), 'film'); assert.equal(video.src, from, 'it does not begin again'); assert.equal(e.local.size, 0, 'nobody has seen it yet');
+  video.readyState = 4; video.fire('playing'); // the data come
+  assert.equal(e.sees(), 'film'); assert.equal(e.local.get('sb-film'), 'seen');
+  video.fire('ended'); assert.equal(e.sees(), 'select');
+
+  const touched = start(await page('waits'));
+  touched.film().fire('touchend'); assert.equal(touched.sees(), 'select');
+  const broken = start(await page('waits'));
+  last(broken).fire('stalled'); last(broken).fire('error'); assert.equal(broken.sees(), 'select');
+});
+test('its button, on a slow line: it waits, and the touch brings back the title', async () => {
+  const e = await page('waits', { local: new Map([['sb-film', 'seen']]) });
+  e.button('VIDEO').click(); last(e).fire('stalled'); assert.equal(e.sees(), 'film');
+  e.film().fire('touchend'); assert.equal(e.sees(), 'title');
+});
+test('a browser that cannot play it does not ask for it, and has no button for it', async () => {
+  const e = await page('');
+  assert.deepEqual(e.asked, []); assert.ok(!e.buttons().includes('VIDEO'));
+  assert.equal(start(e).sees(), 'select');
+});
+test('a browser that keeps nothing shows it once for each page', async () => {
+  const closed = () => { throw new Error('SecurityError'); };
+  const e = start(await page('plays', { page: { storage: closed } }));
+  assert.equal(e.sees(), 'film'); e.key('KeyA'); assert.equal(e.sees(), 'select');
+});
+test('any key skips it, but not the one that started it, and no button is pressed by it', async () => {
+  const e = await page('plays', { page: { coarse: false } });
+  e.key('Enter'); assert.equal(e.sees(), 'film');
+  e.key('Enter', true); e.key('Enter', true); assert.equal(e.sees(), 'film', 'held');
+  const enter = e.win.fire('keydown', { code: 'Enter', repeat: false });
+  assert.equal(enter.defaultPrevented, true); assert.equal(e.sees(), 'select');
+  for (const code of ['Escape', 'KeyP', 'ArrowLeft', 'Space']) {
+    const g = await page('plays', { page: { coarse: false } });
+    g.key('Enter'); g.key(code); assert.equal(g.sees(), 'select', code);
+  }
+});
+test('the pad skips it with any button', async () => {
+  const pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  const e = await page('plays', { page: { pads: () => [pad] } });
+  start(e); e.frame(3); assert.equal(e.sees(), 'film');
+  pad.buttons[0] = { pressed: true, value: 1 }; e.frame(3); assert.equal(e.sees(), 'select');
+});
+test('its button on the title shows it again, and comes back to the title', async () => {
+  const e = await page('plays', { local: new Map([['sb-film', 'seen']]) });
+  assert.deepEqual(e.asked, []);
+  e.button('VIDEO').click();
+  assert.equal(e.sees(), 'film'); assert.match(last(e).src, /\/assets\/intro\.mp4$/); assert.equal(last(e).plays, 1);
+  e.film().click(); assert.equal(e.sees(), 'title');
+  e.button('VIDEO').click(); last(e).fire('ended'); assert.equal(e.sees(), 'title');
+});
+test('with the phone upright, or the page away, it waits', async () => {
+  const e = start(await page('plays')), video = last(e);
+  Object.assign(e, { w: 390, h: 844 }); e.win.fire('resize'); assert.equal(video.running, false);
+  Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize'); assert.equal(video.running, true);
+  e.doc.visibilityState = 'hidden'; e.doc.fire('visibilitychange'); assert.equal(video.running, false);
+  e.doc.visibilityState = 'visible'; e.doc.fire('visibilitychange'); assert.equal(video.running, true);
+  assert.equal(e.sees(), 'film');
+});
+test('it is asked for after the pictures, not among them', async () => {
+  const e = await page('plays', { page: { image: () => 'never' } });
+  e.frame(30); await e.settle(); assert.deepEqual(e.asked, []);
+});

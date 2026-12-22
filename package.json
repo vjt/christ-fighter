@@ -1,0 +1,1 @@
+{"name":"sante-botte","private":true,"type":"module","scripts":{"test":"node --test test/unit/"}}

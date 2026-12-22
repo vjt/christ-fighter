@@ -1,0 +1,19 @@
+import { getChar } from '../../data/roster.js';
+import resurrezione from './resurrezione.js';
+import pacco from './pacco.js';
+import testardo from './testardo.js';
+
+const CARISMI = { resurrezione, pacco, testardo };
+
+// Calls a Carisma hook of the fighter's character; undefined if it has no such hook.
+export function callCarisma(state, f, hook, ...args) {
+  const c = CARISMI[getChar(f.charId).carisma.id];
+  const fn = c && c[hook];
+  return fn ? fn(state, f, ...args) : undefined;
+}
+
+// `init` takes only the fighter, it runs before there is a state.
+export function initCarisma(f) {
+  const c = CARISMI[getChar(f.charId).carisma.id];
+  if (c && c.init) c.init(f);
+}

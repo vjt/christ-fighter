@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IN } from '../../src/sim/constants.js';
+import { boot } from '../helpers/dom.js';
+
+// The real main.js on a fake browser: nothing is drawn, every canvas call is written down in `log`.
+const newPad = () => ({ axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+const push = (pad, i, on) => { pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; };
+const inFight = async (hash, opts) => { const e = await boot({ hash: `seed=1,cpu=off,autostart${hash}`, ...opts }); await e.settle(); e.until(() => e.sb.state.phase === 'fight'); return e; };
+const calls = (e, frames, ms) => { e.log.length = 0; e.frame(frames, ms); return e.log.length; };
+const focus = (e) => e.doc.activeElement?.textContent;
+
+test('a browser that keeps nothing still plays, and does not reload for ever for a new build', async () => {
+  const page = { build: 'aaa', fetch: async () => ({ ok: true, text: async () => '<meta name="sb-build" content="bbb">' }) };
+  const closed = () => { throw new Error('SecurityError'); };
+  const full = () => ({ getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } });
+  for (const storage of [closed, full]) {
+    const e = await boot({ ...page, storage });
+    await e.settle(); e.frame(2);
+    assert.equal(e.reloads, 0); assert.equal(e.sb.screen, 'title');
+    e.key('Enter'); assert.equal(e.sb.screen, 'select');
+  }
+  const e = await boot(page);
+  await e.settle(); assert.equal(e.reloads, 1); // and the others do get it
+});
+
+test('a thumb left on the stick through the result screen walks in the rematch', async () => {
+  const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
+  e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2);
+  Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 0 } });
+  e.until(() => e.sb.screen === 'result');
+  e.button('RIVINCITA').click();
+  e.until(() => e.sb.state.phase === 'fight');
+  const [f] = e.sb.state.fighters, x = f.x;
+  e.ticks(5);
+  assert.equal(e.sb.held, IN.RIGHT); assert.ok(f.x > x);
+});
+
+test('START opens a fight that runs; a button held while the phone turns is no new blow', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] });
+  const start = () => { push(pad, 9, true); e.frame(3); push(pad, 9, false); e.frame(2); };
+  e.frame(); start(); assert.equal(e.sb.screen, 'select');
+  e.button('SFIDA').click(); assert.equal(e.sb.screen, 'opponent');
+  start(); assert.equal(e.sb.screen, 'fight'); assert.equal(e.sb.paused, false);
+  start(); assert.equal(e.sb.paused, true); start(); assert.equal(e.sb.paused, false);
+
+  const other = newPad(), g = await inFight('', { coarse: false, pads: () => [other] }), [f] = g.sb.state.fighters;
+  push(other, 2, true); g.frame(3); assert.equal(f.moveId, 'L1');
+  g.until(() => f.action === 'idle');
+  g.win.fire('resize'); g.frame(5); assert.equal(f.action, 'idle');
+});
+
+test('Enter presses what has the focus, once however long it is held', async () => {
+  const e = await boot({ hash: 'seed=1', coarse: false });
+  e.key('Enter'); for (let i = 0; i < 5; i++) e.key('Enter', true);
+  assert.equal(e.sb.screen, 'select');
+  while (focus(e) !== 'INQUISITORE') e.key('ArrowLeft');
+  e.key('Enter');
+  assert.equal(e.sb.screen, 'select'); assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
+  assert.equal(focus(e), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); // the main button again
+});
+
+test('the pad chooses too: one step each time it is pushed', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] });
+  e.frame(2); e.key('Enter'); e.frame(2); assert.equal(focus(e), 'SFIDA');
+  push(pad, 14, true); e.frame(5); assert.equal(focus(e), 'SCALA SANTA'); push(pad, 14, false); e.frame();
+  pad.axes[0] = -1; e.frame(5); assert.equal(focus(e), 'INQUISITORE'); pad.axes[0] = 1; e.frame(5); assert.equal(focus(e), 'SCALA SANTA');
+  pad.axes[0] = -1; e.frame(); pad.axes[0] = 0; e.frame();
+  push(pad, 0, true); e.frame(2);
+  assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
+});
+
+test('a screen that stands still is drawn once, and again when something changes', async () => {
+  const e = await boot({ hash: 'seed=1,touch' });
+  await e.settle(); e.frame(3); assert.equal(calls(e, 60), 0, 'title');
+  e.w = 800; e.h = 360; e.win.fire('resize'); assert.ok(calls(e, 1) > 0, 'another size'); assert.equal(calls(e, 60), 0);
+  e.doc.fire('visibilitychange'); assert.ok(calls(e, 1) > 0, 'back from the background'); assert.equal(calls(e, 60), 0);
+  e.game.fire('contextrestored'); assert.ok(calls(e, 1) > 0, 'the canvas was lost'); assert.equal(calls(e, 60), 0);
+
+  const g = await inFight(',touch');
+  for (let i = 0; i < 5; i++) assert.ok(calls(g, 1) > 0, 'a fight is drawn on every frame');
+  g.key('KeyP'); g.frame(2); assert.equal(calls(g, 60), 0, 'pause');
+  g.key('KeyP'); g.frame(1); assert.ok(calls(g, 1) > 0);
+});
+
+// What P9 cannot say, because it depends on the machine: how much the game asks of the canvas. The fight of P9, a
+// frame every 5 ticks, calls and settings together. It goes up only in a commit that says why. Another fight (new
+// numbers, another computer) moves it a little either way: look at the same fight before and after the drawing.
+const CALLS = 585.3; // 595.2 until the code review changed how the two fight, 589.0 until the computer went on with a string at once
+test('the drawing of a fight does not grow', async () => {
+  const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
+  await e.settle();
+  let n = 0, frames = 0;
+  while (e.sb.stats.ticks < 960) { n += calls(e, 1, 1000 / 12); frames += 1; }
+  const each = Math.round((10 * n) / frames) / 10;
+  assert.equal(each, CALLS, `${each} calls a frame`);
+});

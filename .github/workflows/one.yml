@@ -1,0 +1,34 @@
+# By hand: one browser test, by a piece of its name, with its pictures. About a minute, against the five of ci.yml.
+#   gh workflow run one.yml -f test='the card'        then tools/ci-shots.sh <run-id>
+name: one
+on:
+  workflow_dispatch:
+    inputs:
+      test: { description: a piece of the name of the test, required: true }
+
+jobs:
+  browser: # tools/ci-shots.sh looks for jobs with this name
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host --init
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw
+          npm install --no-audit --no-fund @playwright/test@1.66.0
+          ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - env:
+          TEST: ${{ inputs.test }}
+        run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 -g "$TEST"
+      - if: always()
+        run: |
+          for f in test-results/screens/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            echo "===PNG $n BEGIN==="
+            base64 -w 76 "$f"
+            echo "===PNG $n END==="
+          done

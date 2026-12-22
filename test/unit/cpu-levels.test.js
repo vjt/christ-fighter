@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IN } from '../../src/sim/constants.js';
+import { createMatch } from '../../src/sim/match.js';
+import { step } from '../../src/sim/step.js';
+import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
+import { hashState } from '../../src/sim/hash.js';
+import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
+
+const ORDERS = [['babbo', 'gesu'], ['gesu', 'babbo']];
+
+test('every match ends', () => {
+  let n = 0;
+  for (const seed of [1, 2, 3]) {
+    for (const chars of ORDERS) {
+      for (const cpu of [['parroco', 'parroco'], ['inquisitore', 'chierichetto']]) {
+        const r = simulateMatch({ chars, cpu, seed });
+        assert.ok(r.ticks > 0); n += 1;
+      }
+    }
+  }
+  assert.equal(n, 12);
+});
+
+test('the levels are ordered', () => {
+  let strong = 0, total = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    for (const chars of [ORDERS[0]]) {
+      for (const strongSide of [0, 1]) {
+        const cpu = strongSide === 0 ? ['inquisitore', 'chierichetto'] : ['chierichetto', 'inquisitore'];
+        const r = simulateMatch({ chars, cpu, seed });
+        total += 1;
+        if (r.winner === strongSide) strong += 1;
+      }
+    }
+  }
+  assert.ok(strong >= 16, `inquisitore won ${strong} of ${total}`);
+});
+
+// The defender is a cpu level; the attacker presses COLPO every 30 ticks from 100 units, at the first
+// tick on which the defender is free to react (an attack it can see coming).
+function blocks(level) {
+  const s = createMatch({ chars: ['babbo', 'gesu'], cpu: [null, level], seed: 7 });
+  while (s.phase !== 'fight') step(s, [0, 0]);
+  const [f0, f1] = s.fighters;
+  const free = (f) => f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
+  let blocked = 0, presses = 0, next = 0;
+  for (let t = 0; presses < 40 && t < 20000; t++) {
+    let a = 0;
+    if (t >= next && free(f1)) {
+      f0.x = 400; f1.x = 500; f0.hp = HP(s, 0); f1.hp = HP(s, 1); f1.carisma.used = true;
+      f0.action = 'idle'; f0.actionTick = 0; f0.stun = 0; f0.moveId = null; f0.vx = 0; f0.comboHits = 0;
+      a = IN.LIGHT; presses += 1; next = t + 30;
+    }
+    step(s, [a, cpuInput(s, 1)]);
+    for (const e of s.events) if (e.type === 'hit' && e.attacker === 0 && e.blocked) blocked += 1;
+  }
+  assert.equal(presses, 40);
+  return blocked;
+}
+test('it blocks', () => {
+  const hi = blocks('inquisitore'), lo = blocks('chierichetto');
+  assert.ok(hi >= 20, `inquisitore blocked ${hi} of 40`);
+  assert.ok(lo <= 13, `chierichetto blocked ${lo} of 40`);
+});
+
+test('same seed, same final hash', () => {
+  const a = simulateMatch({ seed: 5 }), b = simulateMatch({ seed: 5 });
+  assert.equal(hashState(a.state), hashState(b.state));
+  assert.equal(a.ticks, b.ticks);
+});
+
+// How many times out of 100 a computer that only guards has guarded, against what `attack(state, tick)` presses.
+function guarded(level, x, attack, setUp = () => {}) {
+  let n = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = place(newFight({ cpu: [null, level], seed }), 400, x), [a, b] = s.fighters;
+    b.carisma.used = true; setUp(a);
+    cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; // nothing but the guard
+    let hit = null;
+    for (let t = 0; t < 120 && !hit; t++) { tap(s, attack(a, b, t), cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); }
+    assert.ok(hit, `seed ${seed}: it never landed`);
+    if (hit.blocked) n += 1;
+  }
+  return n / 2;
+}
+const near = (got, want) => assert.ok(Math.abs(got - want) <= 8, `${got}%, the level says ${want}`);
+test('one attack, one roll: a super is guarded as often as the level says, whatever it freezes', () => {
+  for (const level of ['parroco', 'inquisitore']) {
+    near(guarded(level, 560, (a, b, t) => (t === 0 ? IN.SUPER : 0), (a) => { a.meter = 1000; }), CPU_LEVELS[level].blockPct);
+  }
+});
+test('an attack from the air is guarded too, as often as one from the ground', () => {
+  const jumpIn = (a, b, t) => (t === 0 ? IN.UP | IN.RIGHT
+    : a.action === 'jump' && a.vy < -4 && Math.abs(a.x - b.x) < 130 && !a.airAttackUsed ? IN.HEAVY : 0);
+  for (const level of ['parroco', 'inquisitore']) near(guarded(level, 660, jumpIn), CPU_LEVELS[level].blockPct);
+});
+test('a blow that landed is followed at once, as often as the level says', () => {
+  // L'Asinello: his blows are so short that no level but the hardest would decide again before the end of one
+  const goesOn = (level) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = place(newFight({ chars: ['asinello', 'babbo'], cpu: [level, null], seed }), 400, 480), [a] = s.fighters;
+      tap(s, IN.LIGHT); assert.equal(a.moveId, 'L1');
+      while (a.moveId === 'L1') tap(s, cpuInput(s, 0));
+      if (a.moveId === 'L2') n += 1;
+    }
+    return n / 2;
+  };
+  for (const level of ['chierichetto', 'parroco']) near(goesOn(level), CPU_LEVELS[level].chainPct);
+});
+test('no super on somebody it cannot touch', () => {
+  const supers = (action) => {
+    let n = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = place(newFight({ cpu: ['inquisitore', null], seed }), 400, 500), [a, o] = s.fighters;
+      a.meter = 1000; o.action = action;
+      if (cpuInput(s, 0) & IN.SUPER) n += 1;
+    }
+    return n;
+  };
+  assert.ok(supers('idle') > 40); assert.ok(supers('getup') > 40); // it lands when he is up
+  for (const action of ['knockdown', 'down', 'risorge']) assert.equal(supers(action), 0, action);
+});

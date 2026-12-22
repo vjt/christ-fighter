@@ -1,0 +1,178 @@
+import { getChar } from '../data/roster.js';
+import { IN, IN_SWIPES, RULES, SWIPE_TICKS } from './constants.js';
+
+export function getMove(f) {
+  return f.moveId ? getChar(f.charId).moves[f.moveId] || null : null;
+}
+
+// What a move hits with: itself, what it throws, or what it leaves on the floor. Damage, hitstop and the rest are there.
+export const strikeOf = (move) => move.projectile || move.hazard || move;
+
+export function movePhase(f, move) {
+  const active = move.active || 0;
+  if (f.actionTick < move.startup) return 'startup';
+  if (f.actionTick < move.startup + active) return 'active';
+  return 'recovery';
+}
+
+// Thrown, on the ground or getting up: nothing touches him.
+export function isFallen(f) {
+  return f.action === 'knockdown' || f.action === 'down' || f.action === 'getup';
+}
+
+// A super on him would pass over him: he falls, he lies there, or he is dead and rising. Not in `getup`: by the time the
+// super lands he is on his feet.
+export const isOutOfReach = (f) => f.action === 'knockdown' || f.action === 'down' || f.action === 'risorge';
+
+// Cannot be hit: during a move's `invuln: [from, to]` action ticks, or while `f.invuln` runs.
+export function isInvulnerable(f) {
+  if (f.invuln > 0) return true;
+  const m = f.action === 'attack' ? getMove(f) : null;
+  return !!(m && m.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
+}
+
+// In the active ticks of a move that has `flag`.
+export function inActive(f, flag) {
+  const m = f.action === 'attack' ? getMove(f) : null;
+  return !!(m && m[flag] && movePhase(f, m) === 'active');
+}
+
+// Projectiles pass through a fighter during the active ticks of a `projInvuln` move.
+export const ignoresProjectiles = (f) => inActive(f, 'projInvuln');
+
+export function hasLiveProjectile(state, idx) {
+  return state.projectiles.some((p) => p.owner === idx);
+}
+
+// Direction of a special as it is pressed: 'n' 'l' 'r' 'u' 'd'. What is forward is known when the move
+// starts: a press may wait in the buffer while the fighters change sides.
+// A swipe bit wins over the held direction; a held diagonal gives the vertical.
+export function specialDir(bits) {
+  let up, down, left, right;
+  if (bits & IN_SWIPES) {
+    up = bits & IN.SW_UP; down = bits & IN.SW_DOWN; left = bits & IN.SW_LEFT; right = bits & IN.SW_RIGHT;
+  } else {
+    up = bits & IN.UP; down = bits & IN.DOWN; left = bits & IN.LEFT; right = bits & IN.RIGHT;
+  }
+  if (up) return 'u';
+  if (down) return 'd';
+  return right ? 'r' : left ? 'l' : 'n';
+}
+
+// stance: 'stand' | 'crouch' | 'air'
+export function startMove(state, f, moveId, stance = 'stand') {
+  f.action = 'attack';
+  f.actionTick = 0;
+  f.moveId = moveId;
+  f.moveConnect = null;
+  f.armorUsed = 0;
+  f.crouching = stance === 'crouch';
+  if (stance === 'air') f.airAttackUsed = true; // one air attack per jump
+}
+
+// The special the pending press selects: back selects the up special for who has none of his own there, a
+// direction with no move falls back to neutral. null if it cannot start now.
+function specialMoveId(state, f) {
+  const sp = getChar(f.charId).commands.special;
+  const side = { [f.facing === 1 ? 'r' : 'l']: 'f', [f.facing === 1 ? 'l' : 'r']: 'b' }[f.buf.sdir] || f.buf.sdir;
+  const dir = side === 'b' && !sp.b ? 'u' : side;
+  const id = sp[dir] || sp.n;
+  const m = getChar(f.charId).moves[id];
+  if (m.projectile && hasLiveProjectile(state, f.idx)) return null; // one projectile at a time
+  return id;
+}
+
+// Spends a full FEDE bar: the screen freezes for 40 ticks and the super plays. Not on who is out of reach: then the
+// press is spent and the FEDE is not, from neutral as in a cancel.
+export function trySuper(state, f) {
+  if (f.buf.super <= 0 || f.meter < RULES.METER_MAX) return false;
+  f.buf.super = 0;
+  if (isOutOfReach(state.fighters[1 - f.idx])) return false;
+  f.meter = 0;
+  startMove(state, f, getChar(f.charId).commands.super, 'stand');
+  state.freeze = RULES.FLASH_TICKS;
+  state.events.push({ type: 'superflash', idx: f.idx });
+  return true;
+}
+
+// From the ground (free, or abandoning a jump squat).
+export function trySpecial(state, f) {
+  if (f.buf.special <= 0) return false;
+  const id = specialMoveId(state, f);
+  if (!id) return false;
+  f.buf.special = 0;
+  startMove(state, f, id, 'stand');
+  return true;
+}
+
+// Pending presses, in priority order. Only the commands that exist are wired; an unwired
+// press just waits in the buffer. The stance picks the command table.
+export function tryCommands(state, f) {
+  const cmds = getChar(f.charId).commands;
+  let stance;
+  if (f.action === 'jump') {
+    if (f.airAttackUsed) return false;
+    stance = 'air';
+  } else {
+    if (trySuper(state, f) || trySpecial(state, f)) return true;
+    stance = (f.held & IN.DOWN) ? 'crouch' : 'stand';
+  }
+  // The high buttons are the arms, the low buttons the legs; DOWN (the stance) is what crouches.
+  // In the air either pair gives the air move.
+  const air = stance === 'air';
+  const c = cmds[stance];
+  for (const [key, id] of [
+    ['heavy', c.heavy], ['lowHeavy', air ? c.heavy : c.kickHeavy],
+    ['light', c.light], ['lowLight', air ? c.light : c.kickLight],
+  ]) {
+    if (f.buf[key] > 0 && id) {
+      f.buf[key] = 0;
+      startMove(state, f, id, stance);
+      return true;
+    }
+  }
+  return false;
+}
+
+// A normal on the ground that may still connect: a special pressed now waits for the outcome.
+export function outcomeOpen(f) {
+  const m = f.action === 'attack' ? getMove(f) : null;
+  return !!m && m.kind === 'normal' && !m.air && f.moveConnect === null && movePhase(f, m) !== 'recovery';
+}
+
+// A ground normal that has missed gives way to a special for as long as a swipe that began on its button
+// can still be recognised.
+export function trySwipeCancel(state, f, move) {
+  if (move.kind !== 'normal' || move.air) return false;
+  const missedAt = move.startup + move.active;
+  if (f.actionTick < missedAt || f.actionTick > Math.max(missedAt, SWIPE_TICKS)) return false;
+  return trySpecial(state, f);
+}
+
+// A move that has connected (hit or block) can be interrupted by a buffered press its data
+// allows: SPECIALE -> a special, BOTTA -> the heavy of the same
+// stance, COLPO -> `chain`.
+export function tryCancel(state, f, move) {
+  const cmds = getChar(f.charId).commands;
+  const stance = (f.held & IN.DOWN) ? 'crouch' : 'stand'; // the live stick, as in tryCommands
+  if (move.cancel.includes('super') && trySuper(state, f)) return true;
+  if (f.buf.special > 0 && move.cancel.includes('special') && trySpecial(state, f)) return true;
+  if (move.cancel.includes('heavy')) {
+    for (const [key, slot] of [['heavy', 'heavy'], ['lowHeavy', 'kickHeavy']]) {
+      const id = cmds[stance][slot];
+      if (f.buf[key] > 0 && id) {
+        f.buf[key] = 0;
+        startMove(state, f, id, stance);
+        return true;
+      }
+    }
+  }
+  // a chain is pressed with the light button of the move's own limb (arms or legs)
+  const chainKey = move.height === 'low' ? 'lowLight' : 'light';
+  if (f.buf[chainKey] > 0 && move.chain) {
+    f.buf[chainKey] = 0;
+    startMove(state, f, move.chain, f.crouching ? 'crouch' : 'stand'); // of the same limb, and in the same stance
+    return true;
+  }
+  return false;
+}

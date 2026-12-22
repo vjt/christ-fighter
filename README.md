@@ -1,0 +1,12 @@
+# Christ Fighter
+
+*Rissa nel presepe*: a browser fighting game set in the nativity scene, built to be played
+on a phone held in landscape. Vanilla JS, Canvas 2D, a deterministic 60 Hz simulation.
+
+```
+node tools/serve.mjs 8137      # static server on http://127.0.0.1:8137/
+node --test test/unit/         # unit tests
+tools/test-browser.sh          # browser tests (Playwright, docker only)
+```
+
+The fighters in 3D, a trial: [docs/model.md](docs/model.md).

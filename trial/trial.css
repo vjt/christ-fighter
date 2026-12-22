@@ -1,0 +1,17 @@
+/* The page that compares the two Babbos (docs/model.md). Three pictures one over the other: the ground and the drawn one, the
+   model, the controls. */
+#base, #model { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; pointer-events: none; }
+#model[hidden] { display: none; }
+#game { background: none; }
+/* the numbers: one line over the two figures */
+#bar {
+  position: fixed; left: env(safe-area-inset-left, 0px); top: env(safe-area-inset-top, 0px); z-index: 10; box-sizing: border-box; padding: 0 10px;
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; pointer-events: none;
+  color: #f2e6c0; background: rgba(5, 6, 15, 0.6); font: 600 15px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+#bar span { white-space: nowrap; }
+#bar b { font-size: 24px; font-weight: 900; }
+/* two by two, in the column of the buttons of the game, above them */
+#buttons { position: fixed; right: calc(env(safe-area-inset-right, 0px) + 4px); top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#buttons button { min-width: 0; height: 50px; padding: 0 2px; border: 2px solid rgba(242, 230, 192, 0.6); border-radius: 8px; background: rgba(11, 16, 38, 0.85); color: #f2e6c0; font: 800 14px/1.1 system-ui, sans-serif; touch-action: manipulation; }
+#buttons button:active { background: #f2e6c0; color: #0b1026; }

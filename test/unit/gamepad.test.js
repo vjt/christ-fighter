@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IN } from '../../src/sim/constants.js';
+import { padToInput, createGamepad } from '../../src/input/gamepad.js';
+
+const pad = (buttons = {}, axes = [0, 0]) => ({
+  axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!buttons[i], value: buttons[i] ? 1 : 0 })),
+});
+
+test('axes and the D-pad give the directions', () => {
+  assert.equal(padToInput(pad({}, [-0.5, 0])).held, IN.LEFT);
+  assert.equal(padToInput(pad({}, [0.5, 0])).held, IN.RIGHT);
+  assert.equal(padToInput(pad({}, [0, -0.6])).held, IN.UP);
+  assert.equal(padToInput(pad({}, [0, 0.6])).held, IN.DOWN);
+  assert.equal(padToInput(pad({ 14: 1 })).held, IN.LEFT);
+  assert.equal(padToInput(pad({ 15: 1 })).held, IN.RIGHT);
+  assert.equal(padToInput(pad({ 12: 1 })).held, IN.UP);
+  assert.equal(padToInput(pad({ 13: 1, 15: 1 })).held, IN.DOWN | IN.RIGHT);
+});
+test('the dead zone', () => {
+  assert.equal(padToInput(pad({}, [0.3, 0.4])).held, 0);
+  assert.equal(padToInput(pad({}, [-0.34, -0.49])).held, 0);
+});
+test('the four face buttons are the four attacks', () => {
+  assert.equal(padToInput(pad({ 2: 1 })).pulses, IN.LIGHT);
+  assert.equal(padToInput(pad({ 3: 1 })).pulses, IN.HEAVY);
+  assert.equal(padToInput(pad({ 1: 1 })).pulses, IN.LOW_LIGHT);
+  assert.equal(padToInput(pad({ 0: 1 })).pulses, IN.LOW_HEAVY);
+  assert.equal(padToInput(pad({ 4: 1 })).pulses, IN.SPECIAL);
+  assert.equal(padToInput(pad({ 6: 1 })).pulses, IN.SPECIAL);
+  assert.equal(padToInput(pad({ 5: 1 })).pulses, IN.SUPER);
+  assert.equal(padToInput(pad({ 7: 1 })).pulses, IN.SUPER);
+});
+test('a button held over three polls pulses once', () => {
+  const g = createGamepad(() => [pad({ 2: 1 })]);
+  assert.equal(g.poll().pulses, IN.LIGHT);
+  assert.equal(g.poll().pulses, 0);
+  assert.equal(g.poll().pulses, 0);
+});
+test('no pad, null entries, an empty list give zeros', () => {
+  for (const list of [[], [null, null], null]) {
+    const g = createGamepad(() => list);
+    assert.deepEqual(g.poll(), { held: 0, pulses: 0 });
+  }
+});
+test('the first pad that exists is used', () => {
+  const g = createGamepad(() => [null, pad({}, [1, 0])]);
+  assert.equal(g.poll().held, IN.RIGHT);
+});
+test('a button still down after a release is not a new press', () => {
+  const g = createGamepad(() => [pad({ 2: 1, 9: 1 })]);
+  assert.equal(g.poll().pulses, IN.LIGHT);
+  g.releaseAll(); // the phone was turned, the page was hidden
+  assert.equal(g.poll().pulses, 0); assert.equal(g.takePause(), false);
+});
+test('Start pauses once', () => {
+  const g = createGamepad(() => [pad({ 9: 1 })]);
+  g.poll(); assert.equal(g.takePause(), true);
+  g.poll(); assert.equal(g.takePause(), false);
+});

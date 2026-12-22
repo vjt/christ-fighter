@@ -1,0 +1,172 @@
+import { getChar, ROSTER } from '../data/roster.js';
+import { IN, RULES } from '../sim/constants.js';
+import { chance, randInt } from '../sim/rng.js';
+import { getMove, hasLiveProjectile, isOutOfReach } from '../sim/moves.js';
+import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
+
+// The nine parameters of each level.
+export const CPU_LEVELS = {
+  chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60 },
+  parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80 },
+  inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97 },
+};
+
+const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90;
+
+// How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
+// `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `far` and `nearSpecial`:
+// specials, one of the list; `near`: normals and how often, out of 100; `vsProjectile` (nobody has it by default):
+// the answer to a projectile, in place of the guard.
+export const AI_DEFAULT = {
+  melee: 130, antiAir: 'u', route: ['L', 'H', 'f'], far: ['n'], near: [['L', 70], ['H', 20], ['KH', 10]], nearSpecial: ['f'],
+};
+const PLANS = Object.fromEntries(Object.values(ROSTER).map((c) => [c.id, { ...AI_DEFAULT, ...c.ai }]));
+
+// L, H: COLPO and BOTTA; K, KH: the low ones; cU: the rising blow; n, f, u, b: the four specials.
+export function press(state, f, token) {
+  switch (token) {
+    case 'L': return IN.LIGHT;
+    case 'H': return IN.HEAVY;
+    case 'K': return IN.LOW_LIGHT;
+    case 'KH': return IN.LOW_HEAVY;
+    case 'cU': return IN.DOWN | IN.HEAVY;
+    case 'n': return IN.SPECIAL;
+    case 'f': return IN.SPECIAL | forwardBit(f);
+    case 'u': return IN.SPECIAL | IN.UP;
+    case 'b': return IN.SPECIAL | backBit(state, f);
+    default: throw new Error(`unknown token: ${token}`);
+  }
+}
+
+// One of a list. A list of one is no choice, so it takes no roll.
+export const pick = (state, list) => (list.length === 1 ? list[0] : list[randInt(state, list.length)]);
+
+// A special that would throw a second projectile, or lay a trap while the last one is still there.
+function isOut(state, f, token) {
+  const { commands: { special }, moves } = getChar(f.charId), id = special[token] || special.n;
+  return (!!moves[id].projectile && hasLiveProjectile(state, f.idx))
+    || (!!moves[id].hazard && state.hazards.some((h) => h.owner === f.idx && h.move === id));
+}
+
+// The numbers of the first trap of the other fighter just ahead of `f`, or null.
+function trapAhead(state, f) {
+  const trap = state.hazards.find((h) => { const d = (h.x - f.x) * f.facing; return h.owner !== f.idx && d > 0 && d <= TRAP_RANGE; });
+  return trap ? getChar(state.fighters[trap.owner].charId).moves[trap.move].hazard : null;
+}
+
+// What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
+// coming toward us. Returns { key, at, low, grab, proj } or null. It is the same threat as long as `key` is the same
+// and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
+function threatOf(state, f, o) {
+  const dist = Math.abs(o.x - f.x);
+  if (o.action === 'attack' && dist <= THREAT_RANGE) {
+    const m = getMove(o);
+    if (m && (m.hitbox || m.projectile)) {
+      return { key: o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
+    }
+  }
+  for (const p of state.projectiles) {
+    const toward = Math.sign(f.x - p.x);
+    if (p.owner !== f.idx && Math.abs(p.x - f.x) <= PROJ_RANGE && Math.sign(p.vx) === toward) {
+      const { guard } = getChar(state.fighters[p.owner].charId).moves[p.move];
+      return { key: `proj@${p.move}`, at: 0, low: guard === 'low', grab: false, proj: true };
+    }
+  }
+  return null;
+}
+
+// Pure function of the state; the dice come from the generator inside it, so call it
+// exactly once per tick. It decides every thinkEvery ticks and holds the choice between;
+// a block is the exception: it reacts to an attack as it begins, after a reaction delay.
+export function cpuInput(state, idx) {
+  if (state.phase === 'finish') {
+    // the winner taps exactly on each beat with probability finishPct, else lets it pass
+    const fin = state.finish;
+    const lvl = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
+    if (fin.winner === idx && state.phaseTicks + 1 === RULES.FINISH_BEATS[fin.beat]) { // the step increments it first
+      return chance(state, lvl.finishPct) ? IN.LIGHT : 0;
+    }
+    return 0;
+  }
+  if (state.phase !== 'fight') return 0;
+  const f = state.fighters[idx];
+  const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false };
+  const ai = f.ai, plan = PLANS[f.charId];
+  const o = opponentOf(state, f);
+  const dist = Math.abs(o.x - f.x);
+
+  // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
+  // the threat is over plus 4 ticks. No guard stops a grab: jump away from it. Some have an answer of their own
+  // to a projectile: they press it once, when the guard would begin
+  const th = threatOf(state, f, o);
+  if (th) {
+    const isNew = ai.seen !== th.key || th.at < ai.seenAt;
+    ai.seenAt = th.at;
+    if (isNew) {
+      ai.seen = th.key;
+      if (chance(state, level.blockPct)) {
+        const from = state.tick + Math.floor(level.thinkEvery / 4);
+        if (th.proj && plan.vsProjectile) ai.answerAt = from;
+        else {
+          ai.blockFrom = from;
+          ai.blockHold = backBit(state, f) | (th.grab ? IN.UP : th.low ? IN.DOWN : 0);
+          ai.blockUntil = ai.blockFrom + 4;
+        }
+      }
+    }
+    if (ai.blockUntil > 0) ai.blockUntil = Math.max(ai.blockUntil, state.tick + 5);
+  } else if (ai.seen !== null && state.tick >= ai.blockUntil) {
+    ai.seen = null;
+  }
+  if (ai.answerAt > 0 && state.tick >= ai.answerAt) { ai.answerAt = 0; return press(state, f, plan.vsProjectile); }
+  if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
+  if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
+
+  // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
+  // are short would lose his at the next decision
+  const landed = f.action === 'attack' && f.moveConnect === 'hit' && o.comboHits >= 1;
+  if (landed && !ai.landed) ai.until = state.tick;
+  ai.landed = landed;
+
+  if (state.tick < ai.until) return ai.hold;
+  ai.until = state.tick + level.thinkEvery;
+  ai.hold = 0;
+  const fwd = forwardBit(f);
+
+  // 2. anti-air: the opponent is in the air, coming toward us, close
+  if (o.y > 0 && dist <= 180 && Math.sign(o.vx) === Math.sign(f.x - o.x) && chance(state, level.antiAirPct)) {
+    return press(state, f, plan.antiAir);
+  }
+  // 3. a full FEDE bar in range
+  if (f.meter >= RULES.METER_MAX && dist < 200 && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
+  // 4. our attack connected: the next press of the route
+  if (landed && chance(state, level.chainPct)) {
+    return press(state, f, plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
+  }
+  if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  // 5. far: close the distance; a trap in the way is jumped, or waited out if a guard is enough against it
+  if (dist > plan.melee) {
+    const trap = trapAhead(state, f);
+    if (trap && !trap.unblockable) return 0;
+    if (trap) { ai.hold = fwd; return IN.UP | fwd; }
+    if (chance(state, level.jumpPct)) { ai.hold = fwd; return IN.UP | fwd; }
+    if (chance(state, level.specialPct)) {
+      const special = pick(state, plan.far);
+      if (!isOut(state, f, special)) return press(state, f, special);
+    }
+    ai.hold = fwd;
+    return fwd;
+  }
+  // 6. near: attack, or step back
+  if (chance(state, level.attackPct)) {
+    if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));
+    let r = randInt(state, 100);
+    return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
+  }
+  ai.hold = backBit(state, f);
+  return ai.hold;
+}

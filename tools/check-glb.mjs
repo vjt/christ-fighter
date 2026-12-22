@@ -1,0 +1,94 @@
+// Is this file what docs/model.md asks for? Says what is wrong with it; no packages, only node.
+//   node tools/check-glb.mjs <file.glb> [character]     without it, by how the name of the file begins
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { modelOf, MODELS } from '../trial/models/index.js';
+import { lossless, readGlb, sizeOf } from './glb.mjs';
+
+const LIMIT = { triangles: 20000, side: 1024, meshes: 2 }, EXTENSIONS = ['KHR_mesh_quantization', 'EXT_texture_webp', 'KHR_texture_transform'];
+const side = (s) => ({ [`arm${s}_u`]: 'torso', [`arm${s}_l`]: `arm${s}_u`, [`hand${s}`]: `arm${s}_l`, [`leg${s}_u`]: 'hips', [`leg${s}_l`]: `leg${s}_u`, [`foot${s}`]: `leg${s}_l`, [`toe${s}`]: `foot${s}` });
+// Every bone of a character and what it hangs from: trunk and limbs, and the chains of his file.
+export const parentsOf = ({ chains }) => ({
+  hips: null, torso: 'hips', head: 'torso', head_top: 'head', ...side('F'), ...side('B'),
+  ...Object.fromEntries(Object.values(chains).flatMap(({ bones, from, ring, end }) => [...bones.map((id, i) => [id, ring || !i ? from : bones[i - 1]]), ...(end ? [[end, bones.at(-1)]] : [])])),
+});
+const EMPTY = ['head_top', 'toeF', 'toeB', 'handF', 'handB']; // the others must carry something
+const ARM = 0.64, LEG = 0.86, SOLE = 0.02; // of the height of the hips: a limb that is shorter ends a blow before its hitbox; how far from the floor the ball of the foot may be
+
+const times = (a, b) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[k * 4 + (i % 4)] * b[4 * Math.floor(i / 4) + k], 0));
+function local({ matrix, translation: [x, y, z] = [0, 0, 0], rotation: [a, b, c, d] = [0, 0, 0, 1], scale: [i, j, k] = [1, 1, 1] }) {
+  return matrix || [(1 - 2 * (b * b + c * c)) * i, 2 * (a * b + c * d) * i, 2 * (a * c - b * d) * i, 0, 2 * (a * b - c * d) * j, (1 - 2 * (a * a + c * c)) * j, 2 * (b * c + a * d) * j, 0,
+    2 * (a * c + b * d) * k, 2 * (b * c - a * d) * k, (1 - 2 * (a * a + b * b)) * k, 0, x, y, z, 1];
+}
+
+// `look`: the file of the character in trial/models/. His chains are all there, whole, and no other bone is.
+export function checkGlb(bytes, look) {
+  const wrong = [], parents = parentsOf(look), { json, rows, image } = readGlb(bytes), { nodes } = json, say = (ok, text) => { if (!ok) wrong.push(text); };
+  const parent = new Map(nodes.flatMap((n, i) => (n.children || []).map((c) => [c, i]))), world = (i) => (parent.has(i) ? times(world(parent.get(i)), local(nodes[i])) : local(nodes[i]));
+  const byName = new Map(nodes.map((n, i) => [n.name, i])), at = {};
+  for (const [id, up] of Object.entries(parents)) {
+    if (!byName.has(id)) { wrong.push(`no bone ${id}`); continue; }
+    at[id] = world(byName.get(id)).slice(12, 15);
+    if (up && byName.has(up)) say(parent.get(byName.get(id)) === byName.get(up), `${id} is not a child of ${up}`);
+  }
+  for (const x of json.extensionsRequired || []) say(EXTENSIONS.includes(x), `needs the extension ${x}`);
+  for (const [what, list] of [['animations', json.animations], ['cameras', json.cameras]]) say(!list?.length, `has ${what}`);
+
+  for (const id of new Set((json.skins || []).flatMap((s) => s.joints.map((j) => nodes[j].name)))) say(id in parents, `a bone he does not have: ${id}`);
+
+  const skinned = nodes.filter((n) => n.mesh !== undefined), carried = new Map();
+  say(skinned.length > 0 && skinned.length <= LIMIT.meshes, `${skinned.length} meshes`);
+  let triangles = 0;
+  for (const n of skinned) {
+    say(n.skin !== undefined, `the mesh ${n.name} has no skin`);
+    for (const p of json.meshes[n.mesh].primitives) {
+      say((p.mode ?? 4) === 4, 'not made of triangles'); say(!p.targets, 'has morph targets'); say(p.attributes.JOINTS_1 === undefined, 'more than four weights a point');
+      for (const a of ['NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']) say(p.attributes[a] !== undefined, `no ${a}`);
+      triangles += (p.indices === undefined ? json.accessors[p.attributes.POSITION].count : json.accessors[p.indices].count) / 3;
+      const { count } = json.accessors[p.attributes.POSITION];
+      if (p.indices !== undefined) say(rows(p.indices).every(([i]) => i < count), `a triangle with a point over the ${count} there are`);
+      if (n.skin === undefined || p.attributes.WEIGHTS_0 === undefined) continue;
+      const joints = rows(p.attributes.JOINTS_0), { joints: bones } = json.skins[n.skin]; let bad = 0;
+      rows(p.attributes.WEIGHTS_0).forEach((w, i) => {
+        if (Math.abs(w.reduce((s, x) => s + x, 0) - 1) > 0.02) bad += 1;
+        w.forEach((x, k) => { const id = nodes[bones[joints[i][k]]].name; if (x) carried.set(id, (carried.get(id) || 0) + x); });
+      });
+      say(!bad, `the weights of ${bad} points do not add up to 1`);
+    }
+  }
+  say(triangles <= LIMIT.triangles, `${triangles} triangles, at most ${LIMIT.triangles}`);
+  for (const id of Object.keys(parents)) if (at[id] && !EMPTY.includes(id)) say(carried.get(id) > 0, `no point follows ${id}`);
+  const sizes = (json.images || []).map((_, i) => sizeOf(image(i)));
+  sizes.forEach((s, i) => say(s && Math.max(...s) <= LIMIT.side, `picture ${i}: ${s ? s.join(' x ') : 'not a PNG, a JPEG or a WebP'}`));
+
+  // the mask of the cloth is in the red of the roughness: no other use of it, and no loss, or the edge of the cloth would be dyed in blocks. What is in it is seen on the page.
+  for (const { name, occlusionTexture, pbrMetallicRoughness: { metallicRoughnessTexture: rough } = {} } of json.materials || []) {
+    say(!occlusionTexture, `${name}: a picture of the occlusion, which is where the mask of the cloth is`);
+    if (!rough) { wrong.push(`${name}: no picture of the roughness, with the mask of the cloth in its red`); continue; }
+    const { source, extensions } = json.textures[rough.index]; say(lossless(image(extensions?.EXT_texture_webp?.source ?? source)), `${name}: the picture with the mask of the cloth is not saved without loss`);
+  }
+
+  // the rest pose
+  const way = (a, b) => { if (!at[a] || !at[b]) return null; const d = at[b].map((x, i) => x - at[a][i]), n = Math.hypot(...d) || 1; return d.map((x) => x / n); };
+  const points = (a, b, want, what) => { const d = way(a, b); if (d) say(d.reduce((s, x, i) => s + x * want[i], 0) > Math.cos((25 * Math.PI) / 180), `${what} (${d.map((x) => x.toFixed(2)).join(', ')})`); };
+  points('torso', 'head', [0, 1, 0], 'he does not stand up along y');
+  for (const [s, x] of [['F', -1], ['B', 1]]) {
+    points(`arm${s}_u`, `hand${s}`, [x * Math.SQRT1_2, -Math.SQRT1_2, 0], `arm${s} is not 45 degrees down on his ${x < 0 ? 'right, -x' : 'left, +x'}`);
+    points(`leg${s}_u`, `foot${s}`, [0, -1, 0], `leg${s} is not straight down`);
+    const d = way(`foot${s}`, `toe${s}`); if (d) say(d[2] > 0.5, `foot${s} does not point to +z`);
+    if (!at.hips) continue;
+    const high = at.hips[1], long = (...ids) => (ids.every((id) => at[id]) ? ids.slice(1).reduce((sum, id, i) => sum + Math.hypot(...at[id].map((x, k) => x - at[ids[i]][k])), 0) / high : null);
+    const arm = long(`arm${s}_u`, `arm${s}_l`, `hand${s}`), leg = long(`leg${s}_u`, `leg${s}_l`, `foot${s}`), drop = at[`leg${s}_u`] ? 1 - at[`leg${s}_u`][1] / high : 0;
+    if (arm !== null) say(arm > ARM - 1e-3, `arm${s} is ${arm.toFixed(3)} of the height of the hips, at least ${ARM}`);
+    if (leg !== null) say(leg + drop > LEG - 1e-3, `leg${s} gets ${(leg + drop).toFixed(3)} under the hips, at least ${LEG}`);
+    if (at[`toe${s}`]) say(Math.abs(at[`toe${s}`][1]) < SOLE * high, `toe${s} is not on the floor, y = 0`);
+  }
+  return { wrong, says: `${triangles} triangles, ${sizes.map((s) => s?.join('x')).join(', ') || 'no pictures'}, ${(bytes.length / 1e6).toFixed(2)} MB` };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const [, , file, who = modelOf(file)] = process.argv; if (!Object.hasOwn(MODELS, who)) { console.error(`nobody is called ${who}: ${Object.keys(MODELS).join(', ')}`); process.exit(2); }
+  const { wrong, says } = checkGlb(fs.readFileSync(file), MODELS[who]);
+  console.log(`${who}: ${says}`); for (const w of wrong) console.log(`WRONG: ${w}`);
+  console.log(wrong.length ? `${wrong.length} to fix` : 'OK'); process.exitCode = wrong.length ? 1 : 0;
+}

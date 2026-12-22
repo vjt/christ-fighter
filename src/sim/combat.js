@@ -1,0 +1,169 @@
+import { getChar } from '../data/roster.js';
+import { RULES } from './constants.js';
+import { worldBox, hurtbox, overlap } from './boxes.js';
+import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles } from './moves.js';
+import { projectileBox } from './projectiles.js';
+import { hazardBox } from './hazards.js';
+import { setStatus } from './status.js';
+import { backBit, isActionable } from './fighter.js';
+import { callCarisma } from './carismi/index.js';
+
+const gainMeter = (f, n) => { f.meter = Math.min(RULES.METER_MAX, f.meter + n); };
+
+// Damage scaling by the number of hits already in the combo.
+export function scaledDamage(damage, hitsBefore) {
+  const sc = RULES.SCALING;
+  return Math.floor(damage * sc[Math.min(hitsBefore, sc.length - 1)] / 100);
+}
+
+// mid is blocked standing or crouching, high only standing, low only crouching.
+export function guardHolds(guard, crouching) {
+  if (guard === 'high') return !crouching;
+  if (guard === 'low') return crouching;
+  return true;
+}
+
+// On the ground, free to act or already in blockstun, holding away from the opponent.
+export function isGuarding(state, f) {
+  if (f.y !== 0) return false;
+  if (!isActionable(f) && f.action !== 'blockstun') return false;
+  return (f.held & backBit(state, f)) !== 0;
+}
+
+// A grab takes who guards, not who is in the air or already reeling: it never goes on from another blow.
+const slipsGrab = (f) => f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
+
+// The contact point: the middle of the overlap (for the sparks).
+function contact(a, b) {
+  return {
+    x: Math.floor((Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2),
+    y: Math.floor((Math.max(a.b, b.b) + Math.min(a.t, b.t)) / 2),
+  };
+}
+
+// The active ticks of an `erase` move take the opponent's projectiles out of the air, before they can hit.
+function eraseProjectiles(state) {
+  for (const f of state.fighters) {
+    if (!inActive(f, 'erase')) continue;
+    const box = worldBox(f, getMove(f).hitbox);
+    state.projectiles = state.projectiles.filter((p) => p.owner === f.idx || !overlap(box, projectileBox(p)));
+  }
+}
+
+// Everything that connects on this tick, collected before any is applied, so two fighters
+// that hit each other on the same tick both get hit. Strikes first,
+// then projectiles, then what lies on the floor (both are removed on contact).
+function collectHits(state) {
+  eraseProjectiles(state);
+  const hits = [];
+  for (const att of state.fighters) {
+    if (att.action !== 'attack' || att.moveConnect !== null) continue;
+    const move = getMove(att);
+    if (!move || !move.hitbox || movePhase(att, move) !== 'active') continue;
+    const def = state.fighters[1 - att.idx];
+    if (isInvulnerable(def) || (move.grab && slipsGrab(def))) continue;
+    const hb = hurtbox(def, getChar(def.charId));
+    const box = worldBox(att, move.hitbox);
+    if (hb && overlap(box, hb)) {
+      hits.push({ att, def, data: move, moveId: att.moveId, ...contact(box, hb) });
+    }
+  }
+  // the ones of `list` that touch the opponent of their owner; `kind` is where their numbers are in the move
+  const touching = (list, kind, boxOf, passes) => list.filter((p) => {
+    const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
+    const hb = isInvulnerable(def) || passes(def) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
+    if (!hb || !overlap(box, hb)) return false;
+    const owning = getChar(att.charId).moves[p.move];
+    hits.push({ att, def, data: { ...owning[kind], guard: owning.guard }, moveId: p.move, ...contact(box, hb) });
+    return true;
+  });
+  const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
+  if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
+  const sprung = touching(state.hazards, 'hazard', hazardBox, () => false);
+  if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
+  for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
+  return hits;
+}
+
+// A move with `armor: n` goes on through its first n hits, up to the end of its active ticks. A grab and a super
+// break it, and so does the hit that would take the last health.
+function armorHolds(def, data) {
+  const own = def.action === 'attack' ? getMove(def) : null;
+  return !!own && !!own.armor && def.armorUsed < own.armor && movePhase(def, own) !== 'recovery'
+    && !data.grab && data.kind !== 'super' && def.hp > scaledDamage(data.damage, 0);
+}
+
+// The hit costs health, and poisons if it does: who takes it does not flinch.
+function absorb(state, att, def, data, x, y, moveId) {
+  const damage = scaledDamage(data.damage, 0);
+  def.armorUsed += 1;
+  def.hp -= damage;
+  gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
+  if (data.status) setStatus(def, data.status);
+  if (att.moveId === moveId) att.moveConnect = 'hit';
+  state.hitstop = Math.max(state.hitstop, data.hitstop);
+  state.events.push({
+    type: 'hit', attacker: att.idx, defender: def.idx, move: moveId, damage, blocked: false, combo: 0, armored: true, x, y,
+  });
+}
+
+// `data` is a move, or the own numbers of a projectile or a hazard: damage, chip, hitstun / knockdown,
+// blockstun, hitstop, push.
+export function applyHit(state, att, def, data, blocked, x, y, moveId) {
+  if (!blocked && armorHolds(def, data)) return absorb(state, att, def, data, x, y, moveId);
+  const dir = Math.sign(def.x - att.x) || att.facing;
+  let damage;
+  def.moveId = null;
+  def.actionTick = 0;
+  def.vx = dir * data.push;
+  def.struck = data.hitbox !== undefined;
+  if (blocked) {
+    const cost = { chip: data.chip, push: data.push };
+    callCarisma(state, def, 'onBlock', cost); // a Carisma may change what a guard costs
+    damage = cost.chip;
+    def.vx = dir * cost.push;
+    def.hp = Math.max(1, def.hp - damage); // chip damage is never lethal
+    def.action = 'blockstun';
+    def.stun = data.blockstun;
+    gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
+    if (att.moveId === moveId) att.moveConnect = 'block';
+  } else {
+    damage = scaledDamage(data.damage, def.comboHits);
+    // a move id that already hit in this combo knocks down, so no combo can loop
+    const repeat = def.comboMoves.includes(moveId);
+    def.comboMoves.push(moveId);
+    def.hp = Math.max(0, def.hp - damage);
+    def.moveConnect = null;
+    def.crouching = false;
+    // for the combo breaker: how and where this hit came, and no press carried over from before it
+    def.hitHeight = data.height || 'high'; def.hitKind = data.kind || null;
+    def.buf.heavy = 0; def.buf.lowHeavy = 0;
+    if (data.knockdown || repeat || def.y > 0 || def.hp === 0) {
+      // a knockdown move, the last blow, or any hit on an airborne fighter: thrown in a short arc
+      def.action = 'knockdown';
+      def.stun = 0;
+      const { vx, vy } = (data.knockdown && data.launch) || { vx: RULES.KD_VX, vy: RULES.KD_VY };
+      def.vy = vy;
+      def.vx = dir * vx;
+    } else {
+      def.action = 'hitstun';
+      def.stun = data.hitstun;
+    }
+    def.comboHits += 1;
+    if (data.status) setStatus(def, data.status);
+    gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
+    if (att.moveId === moveId) att.moveConnect = 'hit';
+  }
+  state.hitstop = Math.max(state.hitstop, data.hitstop);
+  state.events.push({
+    type: 'hit', attacker: att.idx, defender: def.idx, move: moveId,
+    damage, blocked, combo: def.comboHits, x, y,
+  });
+}
+
+export function resolveCombat(state) {
+  for (const h of collectHits(state)) {
+    // whoever a blow of this very tick has thrown is out of reach of the others
+    if (!isFallen(h.def)) applyHit(state, h.att, h.def, h.data, h.blocked, h.x, h.y, h.moveId);
+  }
+}

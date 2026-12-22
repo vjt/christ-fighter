@@ -1,0 +1,19 @@
+# By hand: the computer against itself, more matches than the unit test has (tools/balance.mjs). 200 seeds are 400 matches a pair.
+#   gh workflow run balance.yml -f args='200'        or  -f args='200 --why babbo gesu'
+name: balance
+on:
+  workflow_dispatch:
+    inputs:
+      args: { description: what tools/balance.mjs takes, required: true, default: '200' }
+
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - env:
+          ARGS: ${{ inputs.args }}
+        run: node tools/balance.mjs $ARGS

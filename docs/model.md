@@ -1,0 +1,125 @@
+# The model of Babbo in 3D: what the file must be, and the page that tries it
+
+A test page with the two Babbos side by side, the drawn one and the one in 3D, the same commands for both, and a beard that moves. Beautiful and
+realistic; the oldest phone that counts is five or six years old.
+
+## The file
+
+One binary glTF 2.0 (`.glb`), textures inside. `node tools/check-glb.mjs <file> [character]` says what is wrong with it: no
+packages, only node. Without the character it goes by how the name of the file begins (`gesu-draft.glb` is Gesù's).
+
+- Metres, y up, the feet on y = 0, **he faces +z**, chest to the camera. About 2.00 m from the soles to the top of the head
+  without the hat, 2.14 m with it: that is how high the drawn one goes. The page goes by the height of the hips, so another unit of measure does no harm.
+- Rest pose: arms straight, 45 degrees down from the shoulders, palms toward the body; legs straight, feet forward. The legs may be
+  apart, up to 25 degrees: hips, knees and ankles are where the shape has them, the numbers below are those of the mannequin.
+- One skinned mesh, or two; one material each. At most 20 thousand triangles in all. At most four weights a vertex (`JOINTS_0`,
+  no `JOINTS_1`). Normals and tangents, or normals alone.
+- Textures: base colour, normal, roughness (metal in the same picture), 1024 at most, WebP, JPEG or PNG. **No light in the base colour**:
+  no lantern, no shadow; the page lights him.
+- **The mask of the cloth**, for the second colour of who fights his double: in the **red** of the picture of the roughness (green roughness, blue metal, as glTF wants), 255 where the
+  cloth is dyed, 0 where it is not, in between on the edges. So no `occlusionTexture`, and that picture is saved without loss (PNG, or lossless WebP); 512 is enough. The page dyes it in the material
+  (`dyed` in `scene.js`): the colour `dye.other` of his data, as light or as dark as the cloth is in that point against `dye.own`, its mean colour. The checker sees that the picture is there and
+  how it is saved; what is in it is looked at on the page.
+- Compression: `KHR_mesh_quantization` is fine. Draco, meshopt and KTX2 are not: each needs a decoder on the phone.
+- No animations, no morph targets, no cameras, no lights.
+
+### Bones
+
+Names exactly so. `F` is **his right** side, the one near the camera when he faces right in the game; `B` his left. Where the
+joints should be, for the proportions of the game (metres; his right is -x). If the body of the model wants other proportions,
+the joints follow the body: the page puts hands and feet where the game says, with the lengths it finds.
+
+| bone | parent | joint at |
+|---|---|---|
+| `hips` | none | 0, 1.00, 0 |
+| `torso` | `hips` | 0, 1.00, 0 |
+| `head` | `torso` | 0, 1.70, 0 (the base of the neck) |
+| `head_top` | `head` | 0, 2.00, 0 (the top of the skull) |
+| `armF_u`, `armB_u` | `torso` | ∓0.34, 1.615, 0 (the shoulder) |
+| `armF_l`, `armB_l` | `armF_u`, `armB_u` | ∓0.55, 1.40, 0 (the elbow) |
+| `handF`, `handB` | `armF_l`, `armB_l` | ∓0.79, 1.16, 0 (the middle of the fist) |
+| `legF_u`, `legB_u` | `hips` | ∓0.20, 1.00, 0 (the hip) |
+| `legF_l`, `legB_l` | `legF_u`, `legB_u` | ∓0.30, 0.50, 0 (the knee) |
+| `footF`, `footB` | `legF_l`, `legB_l` | ∓0.37, 0.14, 0 (the ankle) |
+| `toeF`, `toeB` | `footF`, `footB` | ∓0.37, 0, 0.17 (the ball of the foot, on the floor) |
+| `belly` | `torso` | on the spine, at the height of the navel |
+| `beard_1`, `_2`, `_3` | `head`, then a chain | from the chin down |
+| `hat_1`, `_2`, `_3`, `pompom` | `head`, then a chain | from where the hat bends to the middle of the ball |
+| `hem_1` … `hem_8` | `hips`, each | around the belt, one every 45 degrees; the skirt of the coat hangs from them |
+
+`head_top` only says where a bone ends. `toeF` and `toeB` should have the weights of what is in front of the ball: the page bends the boot there, so that the toes stay flat on the floor while
+the heel is up; without weights the boot is stiff, and its tip goes a little into the floor. `handF` and `handB` may have the weights of the
+fist, or none. `belly`, beard, hat and hem are moved by springs and not by the poses: for these the weights matter, because
+a bone swings around its joint with the middle of what it carries.
+
+### The others
+
+Live 3D for every fighter. The file is the same for all: units, rest pose, limits and the bones of the trunk and of the limbs, as above.
+What changes from one to another is what hangs, and that is data: a new `.glb` is a file in `trial/`, one in `trial/models/` and its line in `trial/models/index.js`.
+
+`trial/models/<id>.js` has all that is his own in the 3D, and `parts.js` there says what each field is: how far he is turned when he stands, how much his waist
+turns, how he holds his arms, and his **chains**, one line each: bones, what they hang from, a spring for each bone, what they cannot go through. A chain may
+be a ring (a skirt), and a ring may be cut: no cloth joins the two bones of a cut. A new ear or a veil is a line there and no code.
+
+**A chain is whole or it is not there.** The checker takes the list from the same file: it refuses a model without one of his bones (a Babbo without a beard is an error) and one with a bone
+that is not his. If a lock of hair comes out fused with the head, its bones go away from the model and its line from the list, together.
+
+- **Trunk and limbs, always, with these names:** `hips`, `torso`, `head`, `head_top`, `arm`, `hand`, `leg`, `foot`, `toe`. The hips at 1.00 m, whoever he is: the page scales him by that, and
+  the game says how tall he is (`stats.h`).
+- **How long a limb must be**, measured on every pose of all six: at least 0.64 m from the shoulder to the middle of the fist, and the ankle must get 0.86 under the hips. Shorter,
+  and a blow ends before its hitbox. The checker measures both, against the height of the hips.
+- **Where the joints are** otherwise follows the body. For a man of plain build, in the proportions of the game: shoulder ∓0.24, 1.615; elbow ∓0.45, 1.40; fist ∓0.69, 1.16;
+  hip ∓0.14, 1.00; knee ∓0.24, 0.51; ankle ∓0.31, 0.15; neck 1.70; top of the skull 2.00.
+- **What hangs:** chains, `<what>_1`, `_2` ... from the root to the tip, each the child of the one before. More than one of a kind: `F` his right, `B` his left, `N` the nape, as in
+  `hairF_1`. A bone carries only what must swing; what does not swing goes with `head`, `torso` or `hips`. `hem_1` is in front, `hem_2` to `hem_8` go round toward his left, one every 45 degrees.
+- **Nothing that shows the state of the match is in the model:** halos, the glow of a power, the tools that come and go in a hand. The page draws them.
+
+| | besides trunk and limbs | not there |
+|---|---|---|
+| **Gesù** | `hem_1` to `_8` from the rope belt (the tunic, with a slit on each side: `hem_7`, `_8`, `_1`, `_2`, `_3` carry the front panel, `_4`, `_5`, `_6` the back one; the slits are between `_3` and `_4` and between `_6` and `_7`, and no cloth joins those); `hairF_1`, `_2`, `hairB_1`, `_2` (the locks at the sides of the face), `hairN_1`, `_2` (the nape), from `head` | `belly`, `beard`, `hat`, `pompom`: the short beard goes with `head`; the halo is drawn |
+| **San Giuseppe** | `hem_1` to `_8` (the leather apron, longer in front), `beard_1`, `_2` | `belly`, `hat`; the tools in his hands |
+| **Il Bue** | `belly`; `hem_1` to `_8` (the fur); `earF_1`, `earB_1` | `hat`, `beard`; horns and ring go with `head` |
+| **L'Asinello** | `earF_1`, `_2`, `earB_1`, `_2`; `tail_1` to `_3` from `hips`; `hem_1` to `_8` (the end of the waistcoat, from `torso`) only if it is loose | `belly`, `hat`, `beard`. He stands on his hooves: `foot` is the ankle, `toe` the front of the hoof on the floor |
+| **La Madonna** | no legs, feet or toes. `tail_1` to `tail_16` from `hips`, one every 0.14 m, straight down in the rest pose: the hips stay at 1.00, so the tip is at -1.24. The tail is 0.54 wide at the hips, 0.58 at 0.28 m from there, then 0.44, 0.31, 0.27, 0.21, 0.17, 0.13 and 0.07 every 0.28. `veilF_1`, `_2`, `veilB_1`, `_2`, `veilN_1` to `_3` from `head` | `belly`, `hem`; the halo is drawn |
+
+The skirt of a tunic and the coils of a tail bend a lot: rings of points close together there (0.03 m) and few on what never bends.
+
+## The page
+
+`trial/index.html`, out of the game: nothing in `src` imports it, and only `tools/deploy.sh --trial` publishes it, at
+`b/<build>/trial/`; it refuses while the page loads the mannequin or a draft (`babbo-draft.glb`).
+
+- **One fight, drawn twice.** The simulation, the poses (`createMotion`, `bonesOf`) and the commands are those of the game. On the left the Babbo
+  of today; on the right the model (`puppet.js`).
+- **Nothing covers the two:** they stand between the ring of the thumb and the buttons, at full size; the numbers are one line above them.
+- **From the flat poses to the model.** The game knows where hands, feet and joints are on the plane, and how far shoulders and
+  hips are turned to the camera: that is an angle. Hands and feet of the model go where the game's are, with the lengths of the model; elbows and hands go
+  round the belly, whose size is read from the mesh, and the hands round the beard. Who faces left is the same man turned round, not a mirror image.
+- **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
+  all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
+  the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
+  quickest start-up: the reach is the one of the game.
+- **Who is hit** holds his belly: the arms bent 0.6 of what the game's are. Where the game has the near hand, on the buckle, no arm of his gets but through the belly.
+- **The waist** turns by 50 degrees at most (`waist`): the poses turn the shoulders of a cross by 112 over still hips, and the back was wrung like a rag. Past that the hips go with the
+  shoulders, only as far as both feet still reach their place.
+- **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes.
+- **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
+  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
+  slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. The skirt is a ring: when the hips turn round their axis all of it goes round.
+  **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
+  How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
+- **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.
+- **What is measured** (`meter.js`), over the last five seconds and for each way of showing: frames a second, the 95th slowest frame
+  of a hundred, our own milliseconds, triangles, MB to download on each side. COPIA puts all of it in the clipboard, with the size of
+  the screen and the memory (counted from the sizes, not measured). The first button shows both, only the drawing or only the model; the second one Babbo or two,
+  the other played by the computer; the third the shadow, and the numbers with and without it are two rows.
+- **The camera that moves away** (`camera.js`): with one kind of drawing and two Babbos, the stage is 1600 wide and the
+  picture gets smaller as they part, down to 0.75. `#zoom=0.85` (0.6 to 1) chooses another size to compare; on a screen no wider than 16:9 it does not hold the two at
+  the farthest, and there the camera goes as far as it must. Who asked the phone for less movement gets one size and only the pan. The camera of the model
+  really goes back, it does not only shrink the picture: at the sides he is seen under the same angle as today. Side by side everything is as before.
+- The model is `trial/babbo.glb` (18,698 triangles, 1.21 MB). `#char=gesu` puts another character on both sides, `#model=<file>.glb` another file of `trial/` for him, `#two`, `#view=both|drawn|model`, `#noshadow`. With commas between them.
+- **When he stands or walks he is turned 27 degrees from the camera** (`shown` in `trial/models/babbo.js`), where the pose says 37: more of the face and the belly is seen. Blows do not change: there the hands need all of the turn.
+
+`trial/mannequin.glb` stands in for the model: made by `node tools/mannequin.mjs`, as many triangles and pictures as the real one may have, so that
+the page weighs on a phone about as much. Three.js is `trial/vendor/three.js`, version 0.187.0, only what `tools/vendor/three-entry.js` names: `tools/vendor/three.sh`
+makes it again, in docker, byte for byte.

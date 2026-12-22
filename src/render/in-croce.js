@@ -1,0 +1,97 @@
+import { getChar } from '../data/roster.js';
+import { CROSS, drawCross, drawNail } from './props.js';
+import { castShadow, drawSpot } from './lighting.js';
+import { worldToScreen } from './view.js';
+
+// In Croce, the finisher of San Giuseppe on Gesù, as a crib theatre would play it:
+// painted wood, a figurine, nails that are sparks. The simulation knows the taps and nothing of the scene:
+// who stands where, who swings and what flies is decided here, and only drawn.
+const APART = 228; // from this far the hammer of his BOTTA ends on the near hand
+const WALK = 40; // ticks to get to their places; the first tap counts from the 50th
+const SWUNG = 8; // the tick of the BOTTA the swing begins at, so that it lands HIT ticks after the tap
+const HIT = 6, FLIGHT = 10;
+const LIFT = 28, LIFT_FROM = 26, LIFT_TICKS = 34; // the cross goes up when the last nail is in
+const NAILED = ['dizzy', 'nail1', 'nail2'];
+const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
+
+const isOn = (state) => !!state.finish && state.finish.fatality === 'in_croce' && ACTS.has(state.phase);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const smooth = (t) => t * t * (3 - 2 * t);
+
+// Where the two end up: `side` is the side of the cross he stands on. The cross is where Gesù is, or as near as
+// leaves room for its beam and for him.
+export function places(state) {
+  const w = state.fighters[state.finish.winner], l = state.fighters[1 - state.finish.winner];
+  const side = w.x < l.x || (w.x === l.x && w.facing > 0) ? -1 : 1;
+  const room = CROSS.half + 12, x = side < 0 ? clamp(l.x, 60 + APART, 960 - room) : clamp(l.x, room, 900 - APART);
+  return { side, cross: x, winner: x + side * APART };
+}
+const lift = (state) => {
+  if (state.phase === 'fatality') return LIFT * smooth(clamp((state.phaseTicks - LIFT_FROM) / LIFT_TICKS, 0, 1));
+  return state.phase === 'matchEnd' && state.result.fatality ? LIFT : 0;
+};
+
+export function createInCroce() {
+  let seen = null, taps = []; // the match tick of each good tap
+  const since = (state, i) => (taps[i] === undefined ? Infinity : state.tick - taps[i]);
+  const lands = (i) => (i ? HIT + FLIGHT : HIT); // ticks from the tap to the nail in its place
+
+  // Where the nails go: the near hand, the far one, the feet.
+  const targets = ({ side, cross }) => [[cross + side * CROSS.reach, CROSS.beam], [cross - side * CROSS.reach, CROSS.beam], [cross, CROSS.feet]];
+
+  return {
+    isOn,
+    note(e, state, effects) {
+      if (seen !== state) { seen = state; taps = []; }
+      if (!isOn(state) || e.type !== 'finishBeat' || !e.ok) return;
+      taps[e.beat] = state.tick;
+      const p = places(state), [x, y] = targets(p)[e.beat];
+      effects.glint(state, { x, y, dir: e.beat ? -p.side : p.side }, lands(e.beat));
+    },
+
+    // The fighters as the scene wants them: copies, the state is not touched.
+    cast(state) {
+      if (!isOn(state)) return state.fighters;
+      const { side, cross, winner } = places(state), { finish, phase, phaseTicks } = state;
+      const t = phase === 'finish' ? Math.min(1, phaseTicks / WALK) : 1, good = finish.results.filter(Boolean).length;
+      return state.fighters.map((f) => {
+        const mine = f.idx === finish.winner, to = mine ? winner : cross, facing = mine ? -side : side;
+        const shown = { ...f, facing, x: f.x + (to - f.x) * t };
+        if (t < 1 && Math.abs(to - f.x) > 2) shown.action = (to - f.x) * facing > 0 ? 'walkF' : 'walkB';
+        else if (!mine && phase === 'finish') shown.action = NAILED[good];
+        if (!mine) return { ...shown, y: f.action === 'crucified' ? lift(state) : f.y };
+        const { startup, active, recovery } = getChar(f.charId).moves.H, tick = SWUNG + since(state, good - 1);
+        if (good && tick < startup + active + recovery) Object.assign(shown, { action: 'attack', moveId: 'H', actionTick: tick });
+        return { ...shown, holds: 'hammer', waits: phase === 'finish' };
+      });
+    },
+
+    behind(ctx, scene, state, lamp) {
+      if (!isOn(state)) return;
+      const { cross: x } = places(state), up = lift(state);
+      castShadow(ctx, scene, lamp, x, (g) => { g.rect(x - CROSS.post / 2, 0, CROSS.post, CROSS.top + up); g.rect(x - CROSS.half, CROSS.beam + up - 9, 2 * CROSS.half, 18); });
+      drawSpot(ctx, scene, { l: x - 16, r: x + 16, up: 0 });
+      drawCross(ctx, scene, x, up);
+    },
+
+    // `segs`: the bones of the one on the cross, `f`: he as cast() gave him
+    front(ctx, scene, state, f, segs) {
+      if (!isOn(state) || f.action === 'ko') return;
+      const end = (id, which) => { const s = segs.find((b) => b.id === id); return [f.x + f.facing * s[`x${which}`], f.y + s[`y${which}`]]; };
+      const p = places(state), at = targets(p), from = at[0], k = scene.scale;
+      state.finish.results.forEach((ok, i) => {
+        const d = since(state, i);
+        if (!ok || d < HIT) return;
+        if (d >= lands(i)) { // in: only its head shows
+          const [x, y] = [end('armB_l', 2), end('armF_l', 2), end('footF', 1)][i];
+          drawNail(ctx, worldToScreen(scene, x, y), k, null);
+          return;
+        }
+        const t = (d - HIT) / FLIGHT, [x, y] = at[i], bow = i === 1 ? 90 : 20; // over his head, or down to his feet
+        const point = (u) => worldToScreen(scene, from[0] + (x - from[0]) * u, from[1] + (y - from[1]) * u + bow * 4 * u * (1 - u));
+        const a = point(t), b = point(t + 0.02);
+        drawNail(ctx, a, k, Math.atan2(b.sy - a.sy, b.sx - a.sx));
+      });
+    },
+  };
+}

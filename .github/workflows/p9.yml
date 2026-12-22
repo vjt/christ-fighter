@@ -1,0 +1,25 @@
+# By hand: P9 alone, the same commit on eight machines at once, to see how much its times owe to the machine.
+#   gh workflow run p9.yml
+name: p9
+on: workflow_dispatch
+
+jobs:
+  p9:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8]
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host --init
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@v4
+      - run: grep -m1 'model name' /proc/cpuinfo
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw
+          npm install --no-audit --no-fund @playwright/test@1.66.0
+          ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 --project=phone -g 'P9 ' --repeat-each=2

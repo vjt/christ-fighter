@@ -1,0 +1,49 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test test/unit/
+      - run: python3 -m unittest discover -s server
+
+  browser: # three parts side by side, each on a machine of its own
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host --init
+    env:
+      HOME: /tmp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Playwright test runner (outside the repo)
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw
+          npm install --no-audit --no-fund @playwright/test@1.66.0
+          ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      - name: The processor, for the times that P9 prints
+        run: grep -m1 'model name' /proc/cpuinfo
+      - name: Browser suite
+        run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 --shard=${{ matrix.shard }}/3
+      - name: Screenshots (base64 in the log, extracted by tools/ci-shots.sh)
+        if: always()
+        run: |
+          for f in test-results/screens/*.png; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .png)
+            echo "===PNG $n BEGIN==="
+            base64 -w 76 "$f"
+            echo "===PNG $n END==="
+          done

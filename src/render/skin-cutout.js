@@ -1,0 +1,131 @@
+import { ATLAS } from '../data/atlas/index.js';
+import { rigOf } from '../data/rigs/index.js';
+import { hinge } from './loose.js';
+import { loadPicture } from './picture.js';
+
+// Draws a fighter from painted pieces, one per bone.
+// In the atlas every piece lies with its bone along +x, from (ax, ay) to (ax + len, ay).
+
+const isBack = (bone) => bone.includes('B');
+const BACK_TINT = ['#05060f', 0.38];
+const FLASH_ALPHA = 0.4;
+
+// Canvas matrix [a, b, c, d, e, f] that puts a piece on its segment. `frame` is { P, k, facing }:
+// P maps fighter-local units (y up) to the screen, k is screen pixels per local unit.
+// Along the bone the piece is stretched to the segment; across it, it has the scale `across`. A piece of a tail that
+// runs away from the camera (its segment has a depth) is short between its joints only: its round ends stay round.
+export function pieceMatrix(piece, seg, frame, across) {
+  const s = frame.P(seg.x1, seg.y1);
+  const dx = seg.x2 - seg.x1, dy = -(seg.y2 - seg.y1); // y down, as on the screen
+  const n = Math.hypot(dx, dy) || 1, cos = dx / n, sin = dy / n, side = across * frame.k;
+  const round = seg.z !== undefined, along = round ? ((piece.w - piece.len) * side + n * frame.k) / piece.w : (n / piece.len) * frame.k;
+  const a = frame.facing * along * cos, b = along * sin;
+  const c = -frame.facing * side * sin, d = side * cos, start = piece.ax * (round ? side / along : 1);
+  return [a, b, c, d, s.sx - a * start - c * piece.ay, s.sy - b * start - d * piece.ay];
+}
+
+// The torso is painted with the chest open. Turned, it is as wide as an oval seen from that side:
+// `depth` is its width side on against its width from the front.
+export const turnedWidth = (turn, depth) => Math.sqrt(turn * turn + depth * depth * (1 - turn * turn));
+
+// The light of the lantern on one piece. It is painted beforehand (tools/art/cut.py) for a lantern on each of
+// the four sides of the piece: at the end of the bone, at its start, on the lower side, on the upper one.
+// `m` is the matrix of the piece, (lx, ly) the way to the lantern on the screen, `far` how long it is in units.
+// Returns the two sides that see it, and how much of each to lay over the piece.
+const REACH = 380; // the light is half as strong this far from the lantern
+export function lightOn(m, lx, ly, far) {
+  const n = Math.hypot(lx, ly) || 1, strong = 1 / (1 + (far / REACH) ** 2);
+  const along = (lx * m[0] + ly * m[1]) / (n * Math.hypot(m[0], m[1]));
+  const across = (lx * m[2] + ly * m[3]) / (n * Math.hypot(m[2], m[3]));
+  return [{ side: along > 0 ? 0 : 1, alpha: Math.abs(along) * strong }, { side: across > 0 ? 2 : 3, alpha: Math.abs(across) * strong }];
+}
+
+const loaded = new Map(); // character id -> { coats: [his own, the second colour], light, ready }
+
+// A coat is a sheet with all the pieces, and its tinted copies.
+function tinted(coat, color, alpha) {
+  const key = color + alpha;
+  let cv = coat.tints.get(key);
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.width = coat.img.naturalWidth; cv.height = coat.img.naturalHeight;
+    const g = cv.getContext('2d');
+    g.drawImage(coat.img, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = alpha; g.fillStyle = color;
+    g.fillRect(0, 0, cv.width, cv.height);
+    coat.tints.set(key, cv);
+  }
+  return cv;
+}
+
+// Starts loading the pictures of the characters in `flashes`, which gives the colour of the hits of each. The copies are
+// made on load, not on the first hit of a match. The second colour is worn against one's double, so only his hits land on it.
+export function loadArt(flashes) {
+  for (const id of Object.keys(flashes)) {
+    const atlas = ATLAS[id], files = [atlas.image, atlas.alt.image, atlas.light.image], images = files.map(loadPicture);
+    const [own, alt] = images.map((img) => ({ img, tints: new Map() }));
+    const art = { coats: [own, alt], light: images[2], ready: false };
+    loaded.set(id, art);
+    let left = files.length;
+    images.forEach((img) => {
+      img.onload = () => {
+        left -= 1;
+        if (left) return;
+        for (const coat of art.coats) tinted(coat, ...BACK_TINT);
+        for (const c of Object.values(flashes)) tinted(own, c, FLASH_ALPHA);
+        tinted(alt, flashes[id], FLASH_ALPHA);
+        art.ready = true;
+      };
+    });
+  }
+}
+export const hasArt = (id) => !!loaded.get(id)?.ready;
+export function headTop(id) { // rig units from the end of the head's bone to the top of the picture
+  const { unit, pieces: { head } } = ATLAS[id];
+  return (head.w - head.ax - head.len) / unit;
+}
+export const artCount = () => [...loaded.values()].filter((a) => a.ready).length;
+export const artReady = () => [...loaded.values()].every((a) => a.ready);
+
+// `scale` is the fighter's size against the rig (stats.h / 200), `turn` that of the shoulders in the pose,
+// `swing` how far each loose piece is from its rest, `flash` a colour or null, `lamp` where the lantern is on the
+// screen, or null for no light, `alt`: in his second colour, `held`: draws what is in the near hand, behind the fist,
+// `shows`: which of the bones to draw, if not all.
+export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, held = null, shows = () => true }) {
+  const atlas = ATLAS[char.id], art = loaded.get(char.id), coat = art.coats[alt ? 1 : 0];
+  const byId = Object.fromEntries(segs.map((s) => [s.id, s]));
+  const loose = Object.entries(atlas.loose);
+  const draw = (pc, seg, bone, across) => {
+    const src = flash ? tinted(coat, flash, FLASH_ALPHA)
+      : isBack(bone) ? tinted(coat, ...BACK_TINT) : coat.img;
+    ctx.save();
+    const m = pieceMatrix(pc, seg, frame, (across * scale) / atlas.unit);
+    ctx.transform(...m);
+    ctx.drawImage(src, pc.x, pc.y, pc.w, pc.h, 0, 0, pc.w, pc.h);
+    if (lamp) {
+      const { sx, sy } = frame.P((seg.x1 + seg.x2) / 2, (seg.y1 + seg.y2) / 2), lx = lamp.sx - sx, ly = lamp.sy - sy;
+      const { step, scale: q } = atlas.light;
+      for (const { side, alpha } of lightOn(m, lx, ly, Math.hypot(lx, ly) / frame.k)) {
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(art.light, pc.x * q, (side * step + pc.y) * q, pc.w * q, pc.h * q, 0, 0, pc.w, pc.h);
+      }
+    }
+    ctx.restore();
+  };
+  const hang = (bone, under) => {
+    for (const [name, pc] of loose) {
+      if ((pc.before || pc.on) !== bone || pc.under !== under) continue;
+      const h = hinge(pc, byId[pc.on], scale), a = ((h.angle + (swing[name] || 0)) * Math.PI) / 180;
+      const n = (pc.len / atlas.unit) * scale;
+      draw(pc, { x1: h.x, y1: h.y, x2: h.x + n * Math.cos(a), y2: h.y + n * Math.sin(a) }, bone, 1);
+    }
+  };
+  for (const bone of rigOf(char).order.cutout) {
+    if (!shows(byId[bone])) continue;
+    if (held && bone === 'armF_l') held();
+    hang(bone, true);
+    draw(atlas.pieces[bone], byId[bone], bone, bone === 'torso' ? turnedWidth(turn, atlas.depth) : 1);
+    hang(bone, false);
+  }
+}

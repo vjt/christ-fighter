@@ -1,0 +1,27 @@
+import babbo from './characters/babbo.js';
+import gesu from './characters/gesu.js';
+import giuseppe from './characters/giuseppe.js';
+import asinello from './characters/asinello.js';
+import bue from './characters/bue.js';
+import madonna from './characters/madonna.js';
+
+function deepFreeze(o) {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const k of Object.keys(o)) deepFreeze(o[k]);
+  }
+  return o;
+}
+
+// Every fighter; ROSTER_ORDER is who the player can meet.
+export const ROSTER = deepFreeze({ babbo, gesu, giuseppe, asinello, bue, madonna });
+export const ROSTER_ORDER = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna'];
+// Scala Santa: the animals, the family, then the two stars. Who is not in ROSTER_ORDER yet is not on it.
+export const LADDER_ORDER = ['asinello', 'bue', 'giuseppe', 'madonna', 'babbo', 'gesu'];
+export const ladderOf = (id) => LADDER_ORDER.filter((c) => c !== id && ROSTER_ORDER.includes(c));
+
+export function getChar(id) {
+  const c = ROSTER[id];
+  if (!c) throw new Error(`unknown character: ${id}`);
+  return c;
+}

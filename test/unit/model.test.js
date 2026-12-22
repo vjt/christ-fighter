@@ -1,0 +1,253 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createMeter } from '../../trial/meter.js';
+import { createPuppet, guardOf } from '../../trial/puppet.js';
+import { followers, surfaceOf, thickness, trunkOf } from '../../trial/mesh.js';
+import { createSprings } from '../../trial/springs.js';
+import { Quaternion, Vector3 } from '../../trial/vendor/three.js';
+import { modelOf, MODELS } from '../../trial/models/index.js';
+import { checkGlb } from '../../tools/check-glb.mjs';
+import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
+import { getChar } from '../../src/data/roster.js';
+import { bonesOf } from '../../src/render/body.js';
+import { createMotion } from '../../src/render/motion.js';
+import { loadBare, recast } from '../helpers/model.js';
+import { IN } from '../../src/sim/constants.js';
+import { newFight, place, run } from '../helpers/sim.js';
+
+// The models in 3D and what moves them (docs/model.md), without a screen.
+const FILES = fs.readdirSync('trial').filter((f) => f.endsWith('.glb')).map((f) => `trial/${f}`), M = 100;
+// What the tests of one character need. `look`: his file in trial/models/.
+function stageOf(who, look) {
+  const c = getChar(who), size = c.stats.h / 200;
+  async function actor(file, recast = (m) => m) {
+    const puppet = createPuppet(recast(await loadBare(file)), look), springs = createSprings(puppet);
+    puppet.root.scale.setScalar(size / M / puppet.size);
+    const at = (id) => new Vector3().setFromMatrixPosition(puppet.bones[id].matrixWorld);
+    return { puppet, springs, at };
+  }
+  // He in a fight, one tick after the other: `show` moves the model as the page does.
+  function scene({ puppet, springs }, facing = 1) {
+    const s = place(newFight({ chars: [who, who] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion();
+    springs.reset();
+    const show = () => {
+      const pose = motion.pose(s, f, c), way = pose.flip ? -f.facing : f.facing, bones = bonesOf(c, pose, 1, f.y / size);
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, f.action !== 'idle', guardOf(f.action)); springs.tick();
+      return { way, by: Object.fromEntries(bones.map((b) => [b.id, b])) };
+    };
+    run(s, 1);
+    return { s, f, show, next: (n = 1) => { let last; for (let i = 0; i < n; i++) { run(s, 1); last = show(); } return last; } };
+  }
+  return { c, size, look, actor, scene };
+}
+// In every move, both ways, and when he is thrown down: nothing that hangs is lost, and what touches the floor lies on it.
+function hangsRight(a, scene, c) {
+  for (const facing of [1, -1]) for (const id of [...Object.keys(c.moves), 'down']) {
+    const { f, next } = scene(a, facing), m = c.moves[id]; next(5);
+    Object.assign(f, m ? { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+    for (let i = 0; i < 60; i++) { // not the rods only: the cloth and the fur round them
+      next(); for (const b of Object.values(a.puppet.bones)) assert.ok(b.matrixWorld.elements.every(Number.isFinite), `${id}, tick ${i}: ${b.name}`);
+      for (const r of a.springs.rods) { const low = r.skin.reduce((l, p) => Math.min(l, p.clone().applyMatrix4(r.b.matrixWorld).y), 1) * M; assert.ok(low > -1, `${id}, tick ${i}: ${r.id} at ${low.toFixed(1)}`); }
+    }
+  }
+}
+const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
+
+test('there is a model', () => { assert.ok(FILES.length); });
+for (const file of FILES) {
+  const who = modelOf(file), { c, size, look, actor, scene } = stageOf(who, MODELS[who]);
+  test(`${file}: it is what docs/model.md asks for`, () => { assert.deepEqual(checkGlb(fs.readFileSync(file), look).wrong, []); });
+
+  // at the end of a kick the leg is all stretched, and the hip it hangs from is turned back: a few units are missing there. So it is with the shoulders,
+  // which are 6 units further back than those of the drawing. The first two ticks go from the guard to the blow.
+  test(`${file}: in every move hands and feet are where the game says, both ways`, async () => {
+    const a = await actor(file);
+    for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves)) {
+      const { f, next } = scene(a, facing); next(1);
+      Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+      for (let i = 0; i < 60; i++) {
+        const { way, by } = next(); if (f.action === 'idle') break;
+        for (const s of ['F', 'B']) for (const [bone, seg, most] of [['hand', `arm${s}_l`, 9], ['foot', `leg${s}_l`, 5]]) {
+          if (bone === 'hand' && f.actionTick < 3) continue;
+          const his = way > 0 ? s : s === 'F' ? 'B' : 'F', p = a.at(bone + his), off = Math.hypot((p.x * M - f.x) * way - by[seg].x2 * size, p.y * M - f.y - by[seg].y2 * size);
+          assert.ok(off <= most, `${id}, facing ${facing}, tick ${f.actionTick}: ${bone}${s} is ${off.toFixed(1)} off`);
+        }
+      }
+    }
+  });
+
+  test(`${file}: in guard the elbows hang and the face is free; a fist goes round the beard, not through it`, async () => {
+    const a = await actor(file), pts = followers(a.puppet.root), HAIR = bonesWith(look, 'arms').flatMap((ids) => ids.map((id, i) => [id, ids[i + 1]])), U = M / size, down = { crouch: IN.DOWN };
+    const thick = HAIR.map(([id, next]) => thickness(pts[id], a.puppet.bones[next]?.position) / a.puppet.size);
+    const out = (hand) => Math.min(...HAIR.map(([id, next], i) => { // units from the middle of the fist to the beard
+      const p = a.at(hand), from = a.at(id), l = (next ? a.at(next) : from.clone()).sub(from), t = Math.max(0, Math.min(1, p.clone().sub(from).dot(l) / (l.lengthSq() || 1)));
+      return p.distanceTo(from.addScaledVector(l, t)) * U - thick[i];
+    }));
+    for (const facing of [1, -1]) {
+      const near = facing > 0 ? 'F' : 'B', high = {};
+      for (const what of ['idle', 'crouch', 'blockstun']) {
+        const { s, f, show } = scene(a, facing); for (let i = 0; i < 40; i++) { if (what === 'blockstun') Object.assign(f, { action: what, stun: 60 }); run(s, 1, down[what] || 0); show(); }
+        assert.equal(f.action, what); const y = (id) => a.at(id).y * U; high[what] = y(`hand${near}`);
+        assert.ok(y(`arm${near}_l`) < y(`arm${near}_u`) - (what === 'blockstun' ? 3 : 15), `${what}, facing ${facing}: elbow at ${y(`arm${near}_l`).toFixed(1)}, shoulder at ${y(`arm${near}_u`).toFixed(1)}`);
+        const before = (a.at(`hand${near}`).z - a.at('head').z) * U; assert.ok(before > 25, `${what}, facing ${facing}: the near fist is ${before.toFixed(1)} before the middle of the head`);
+        for (const h of ['handF', 'handB']) assert.ok(out(h) > -1, `${what}, facing ${facing}: ${h} is ${out(h).toFixed(1)} from the beard`);
+      }
+      assert.ok(high.blockstun > high.idle + 5, 'who blocks has his fists higher');
+      for (const [id, m] of Object.entries(c.moves)) {
+        if (m.air) continue;
+        const { f, next } = scene(a, facing); next(40); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0 });
+        for (let i = 0; i < 4; i++) { next(); for (const h of ['handF', 'handB']) assert.ok(out(h) > -1, `${id}, facing ${facing}, tick ${f.actionTick}: ${h} is ${out(h).toFixed(1)} from the beard`); }
+      }
+    }
+  });
+
+  test(`${file}: the boots stand on the floor, not in it`, async () => {
+    const a = await actor(file), pts = followers(a.puppet.root), U = M / size;
+    // with weights on the toes the whole boot; without, it is stiff, and only its ball can be right
+    const low = (s) => (pts[`toe${s}`] ? [`foot${s}`, `toe${s}`] : []).flatMap((id) => pts[id].filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(a.puppet.bones[id].matrixWorld).y)).concat(a.at(`toe${s}`).y).reduce((x, y) => Math.min(x, y)) * U;
+    for (const what of ['idle', 'walk', 'crouch', ...Object.keys(c.moves)]) {
+      const { s, f, show } = scene(a), m = c.moves[what];
+      for (let i = 0; i < 60; i++) {
+        if (m && i === 15) Object.assign(f, { action: 'attack', moveId: what, actionTick: 0, y: m.air ? 90 : 0 });
+        run(s, 1, what === 'crouch' ? IN.DOWN : what === 'walk' ? IN.RIGHT : 0); show();
+        for (const x of ['F', 'B']) assert.ok(low(x) > (pts[`toe${x}`] ? -4 : -1), `${what}, tick ${i}: boot ${x} at ${low(x).toFixed(1)}`);
+      }
+    }
+  });
+
+  test(`${file}: a forearm folds to the front of the arm and a shin to the back of the thigh, however bent they are`, async () => {
+    const a = await actor(file), { bones } = a.puppet, turn = (id) => bones[id].getWorldQuaternion(new Quaternion()), LIMBS = ['F', 'B'].flatMap((s) => [[`arm${s}_u`, `arm${s}_l`, `hand${s}`, 1], [`leg${s}_u`, `leg${s}_l`, `foot${s}`, -1]]);
+    const way = (id, to) => a.at(to).sub(a.at(id)).normalize(), rest = {}; // the front of a bone, in itself: what looks at us in the rest pose
+    for (const [u, l, end] of LIMBS) for (const [id, to] of [[u, l], [l, end]]) { const d = way(id, to); rest[id] = new Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize().applyQuaternion(turn(id).invert()); }
+    const front = (id) => rest[id].clone().applyQuaternion(turn(id));
+    for (const facing of [1, -1]) for (const what of ['crouch', 'jump', 'down', ...Object.keys(c.moves)]) {
+      const { s, f, show } = scene(a, facing), m = c.moves[what];
+      for (let i = 0; i < 90; i++) {
+        if (m && i === 15) Object.assign(f, { action: 'attack', moveId: what, actionTick: 0, y: m.air ? 90 : 0 });
+        if (what === 'down' && i === 15) Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+        run(s, 1, what === 'crouch' && i < 50 ? IN.DOWN : what === 'jump' && i === 15 ? IN.UP : 0); show();
+        for (const [u, l, end, side] of LIMBS) {
+          const first = way(u, l), second = way(l, end), where = `${what}, facing ${facing}, ${f.action} tick ${f.actionTick}`;
+          assert.ok(side * front(u).dot(second) > -1e-3, `${where}: ${u} shows its back`); assert.ok(side * front(l).dot(first) < 1e-3, `${where}: ${l} shows its back`);
+        }
+      }
+    }
+  });
+
+  test(`${file}: he turns round, he is not turned into his mirror image`, async () => {
+    const a = await actor(file), chest = () => { const l = a.at('armB_u'), r = a.at('armF_u'), n = a.at('hips'); return l.sub(n).cross(r.sub(n)); }; // toward his front
+    const { s, f, next } = scene(a); next(20);
+    const way = (v) => [Math.sign(v.x), Math.sign(v.z)];
+    assert.deepEqual(way(chest()), [1, 1], 'to the right and to the camera'); assert.ok(a.at('handF').z > a.at('handB').z, 'his right hand is the near one');
+    s.fighters[1].x = 100; const seen = [];
+    for (let i = 0; i < 12; i++) { next(); seen.push(chest()); }
+    assert.equal(f.facing, -1); assert.deepEqual(way(chest()), [-1, 1]); assert.ok(a.at('handF').z < a.at('handB').z, 'his left hand is the near one');
+    assert.ok(seen.every((v) => v.z > 0), 'the chest passes before the camera'); assert.ok(seen.some((v, i) => i && Math.abs(v.x) < 0.5 * Math.abs(seen[0].x)), 'by degrees');
+  });
+
+  test(`${file}: what hangs swings, comes to rest, and is the same every time`, async () => {
+    const runs = [];
+    for (let i = 0; i < 2; i++) {
+      const a = await actor(file), sc = scene(a), tips = () => a.springs.rods.map((r) => r.at.clone());
+      sc.next(150); const { f } = sc, from = tips(), x = f.x, still = [];
+      for (let k = 0; k < 20; k++) { f.x += 8; sc.next(); } // pushed along
+      const moved = tips().map((p, k) => p.x - from[k].x - (f.x - x) / M);
+      assert.ok(moved.filter((d) => d < -0.005).length > moved.length / 2, `they lag behind: ${moved.map((d) => d.toFixed(3))}`);
+      sc.next(150); for (let k = 0; k < 10; k++) { const was = tips(), hip = a.at('hips'); sc.next(); const step = a.at('hips').sub(hip); still.push(...tips().map((p, j) => p.sub(was[j]).sub(step).length())); }
+      assert.ok(Math.max(...still) < 0.01, `at rest: ${Math.max(...still)}`);
+      runs.push(tips().flatMap((p) => p.toArray()));
+      assert.ok(runs[i].every(Number.isFinite));
+    }
+    assert.deepEqual(runs[0], runs[1]);
+  });
+
+  // The surface of the thigh is the one of the mesh. Where each flap hangs from the belt must be out of it in every kick; of the cloth halfway between two flaps
+  // this can be asked only of the blows: in K1 and K2 it still goes through a thigh that is raised to the belt.
+  test(`${file}: the hem goes over a raised thigh, it does not hang from inside it`, async () => {
+    const a = await actor(file), { bones, size: unit } = a.puppet, pts = followers(a.puppet.root), hem = a.springs.rods.filter((r) => r.id.startsWith('hem')); a.puppet.root.updateMatrixWorld(true);
+    const legs = ['F', 'B'].map((s) => ({ leg: bones[`leg${s}_u`], knee: bones[`leg${s}_l`].position, skin: surfaceOf(pts[`leg${s}_u`], bones[`leg${s}_l`].position) }));
+    const top = (r) => new Vector3().setFromMatrixPosition(r.b.matrixWorld), end = (r) => r.b.localToWorld(r.axis.clone().multiplyScalar(r.reach * r.long));
+    const spots = (i) => ({ root: top(hem[i]), between: end(hem[i]).add(end(hem[(i + 1) % hem.length])).multiplyScalar(0.5) });
+    const off = ({ leg, knee }, p) => { const q = leg.worldToLocal(p.clone()); return q.distanceTo(knee.clone().multiplyScalar(Math.max(0, Math.min(1, q.dot(knee) / knee.lengthSq())))); };
+    const rest = hem.map((_, i) => legs.map((l) => Object.fromEntries(Object.entries(spots(i)).map(([k, p]) => [k, off(l, p)])))); // what lies in it when nothing moves is not counted
+    for (const [move, tick, ...what] of [['H', 15, 'root', 'between'], ['cU', 9, 'root', 'between'], ['L3', 9, 'root', 'between'], ['K1', 8, 'root'], ['K2', 10, 'root'], ['K2', 13, 'root'], ['cH', 9, 'root']]) for (const facing of [1, -1]) {
+      const { f, next } = scene(a, facing); next(20); Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null }); next(tick);
+      hem.forEach((r, i) => legs.forEach((l, j) => { for (const k of what) {
+        const p = spots(i)[k], deep = (Math.min(rest[i][j][k], l.skin(l.leg.worldToLocal(p.clone()))) - off(l, p)) / unit; assert.ok(deep < 3, `${move} at ${tick}, facing ${facing}: ${r.id}, ${k}: ${deep.toFixed(1)} in the thigh`);
+      } }));
+    }
+  });
+
+  test(`${file}: when the hips turn fast the skirt goes round with the belt`, async () => {
+    const a = await actor(file), { root } = a.puppet, { next } = scene(a); next(30);
+    const hem = a.springs.rods.filter((r) => r.id.startsWith('hem')), was = hem.map((r) => r.b.quaternion.clone());
+    for (let i = 0; i < 3; i++) { root.rotation.y += (26 * Math.PI) / 180; root.updateMatrixWorld(true); a.springs.tick(); } // as in K2
+    hem.forEach((r, i) => { const by = (r.b.quaternion.angleTo(was[i]) * 180) / Math.PI; assert.ok(by < 20, `${r.id} is left behind: ${by.toFixed(0)} degrees`); });
+  });
+
+  test(`${file}: the back is not wrung: the hips follow the shoulders in the widest blows`, async () => {
+    const a = await actor(file), { bones } = a.puppet; a.puppet.root.updateMatrixWorld(true);
+    const front = Object.fromEntries(['hips', 'torso'].map((id) => [id, new Vector3(0, 0, 1).applyQuaternion(bones[id].getWorldQuaternion(new Quaternion()).invert())]));
+    for (const facing of [1, -1]) for (const [move, tick] of [['L3', 9], ['H', 11]]) {
+      const { f, next } = scene(a, facing); next(20); Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null }); next(tick);
+      const [h, t] = ['hips', 'torso'].map((id) => { const v = front[id].clone().applyQuaternion(bones[id].getWorldQuaternion(new Quaternion())); return Math.atan2(v.x, v.z); });
+      const by = (Math.abs(Math.atan2(Math.sin(h - t), Math.cos(h - t))) * 180) / Math.PI; assert.ok(by < 60, `${move}, facing ${facing}: ${by.toFixed(0)} degrees`);
+    }
+  });
+
+  test(`${file}: who is hit has his arm before the belly, not through it`, async () => {
+    const a = await actor(file), { bones, root } = a.puppet; root.updateMatrixWorld(true);
+    const stands = bones.torso.matrixWorld.clone(), belt = a.at('hips'), trunk = trunkOf(followers(root), bones, ['hips', 'torso', ...bonesWith(look, 'body').flat()], belt, a.at('head'));
+    for (const facing of [1, -1]) {
+      const { f, next } = scene(a, facing), s = facing > 0 ? 'F' : 'B'; next(20); Object.assign(f, { action: 'hitstun', stun: 60, actionTick: 0 }); next(8);
+      const middle = bones[`arm${s}_l`].localToWorld(bones[`hand${s}`].position.clone().multiplyScalar(0.5)), p = bones.torso.worldToLocal(middle).applyMatrix4(stands).sub(belt), [side, before, behind] = trunk(p.y);
+      const out = Math.hypot(p.x / side, p.z / (p.z > 0 ? before : behind)); assert.ok(out > 1, `facing ${facing}: ${out.toFixed(2)}, 1 is the skin`);
+    }
+  });
+
+  test(`${file}: in every move and thrown on the floor, nothing goes under it`, async () => { hangsRight(await actor(file), scene, c); });
+}
+
+test('the check says what is wrong', () => {
+  let look = MODELS.babbo;
+  const whole = () => { const { json } = readGlb(fs.readFileSync('trial/mannequin.glb')); return json; }, bytes = fs.readFileSync('trial/mannequin.glb');
+  const bin = bytes.subarray(20 + bytes.readUInt32LE(12) + 8), wrong = (change) => {
+    const json = whole(); change(json); const { bufferViews, accessors } = json, g = createGlb(json); json.bufferViews = bufferViews; json.accessors = accessors;
+    const keep = json.bufferViews.slice(); g.put(new Uint8Array(bin)); json.bufferViews = keep; return checkGlb(g.bytes(), look).wrong;
+  };
+  assert.deepEqual(wrong(() => {}), []);
+  assert.deepEqual(wrong((j) => { j.nodes.find((n) => n.name === 'beard_2').name = 'Beard2'; }).slice(0, 1), ['no bone beard_2']);
+  assert.deepEqual(wrong((j) => { j.animations = [{}]; }), ['has animations']);
+  assert.deepEqual(wrong((j) => { j.extensionsRequired = ['KHR_draco_mesh_compression']; }), ['needs the extension KHR_draco_mesh_compression']);
+  assert.match(wrong((j) => { j.nodes[0].rotation = [0, 1, 0, 0]; }).join(), /armF is not 45 degrees down on his right/); // he shows his back
+  assert.match(wrong((j) => { const n = j.nodes.find((x) => x.name === 'armF_l'); n.translation = n.translation.map((x) => x / 2); }).join(), /armF is 0\.49\d of the height of the hips, at least 0\.64/);
+  assert.match(wrong((j) => { j.nodes[0].translation = [0, 1.1, 0]; }).join(), /toeF is not on the floor/);
+  assert.deepEqual(wrong((j) => { j.materials[0].occlusionTexture = { index: 2 }; }), ['babbo: a picture of the occlusion, which is where the mask of the cloth is']);
+  assert.deepEqual(wrong((j) => { delete j.materials[0].pbrMetallicRoughness.metallicRoughnessTexture; }), ['babbo: no picture of the roughness, with the mask of the cloth in its red']);
+  const real = readGlb(fs.readFileSync('trial/babbo.glb')), named = (what) => real.image(real.json.images.findIndex((x) => x.name === what));
+  assert.ok(lossless(named('rough'))); assert.ok(!lossless(named('color')));
+  look = MODELS.gesu; const his = wrong(() => {}); // chains are whole or not there: those he misses, and those he should not have
+  for (const x of ['no bone hairN_1', 'a bone he does not have: beard_1', 'a bone he does not have: pompom']) assert.ok(his.includes(x), x);
+});
+
+// Gesù before his file is there: the body of Babbo, in the poses of Babbo, which are those of a man as large as that, without belly, beard and hat, his cloth cut at the
+// sides, and two locks of hair.
+test('a character without a belly, a beard and a hat, with hair and a cut in his skirt', async () => {
+  const { hem, hairF, hairN } = MODELS.gesu.chains, { c, look, actor, scene } = stageOf('babbo', { ...MODELS.gesu, chains: { hairF, hairN, hem } });
+  const a = await actor('trial/babbo.glb', (m) => recast(m, { drop: ['belly', 'beard_3', 'hat_3', 'pompom'], rename: { beard_1: 'hairF_1', beard_2: 'hairF_2', hat_1: 'hairN_1', hat_2: 'hairN_2' } }));
+  assert.deepEqual(a.springs.rods.map((r) => r.id), Object.values(look.chains).flatMap((x) => x.bones));
+  const tries = Object.fromEntries(a.springs.rods.map((r) => [r.id, r.tries.length])); // where the cloth is cut nothing is tried halfway
+  for (const id of ['hem_3', 'hem_4', 'hem_6', 'hem_7']) assert.equal(tries[id], (tries.hem_1 * 2) / 3, id);
+  for (const id of ['hem_2', 'hem_5', 'hem_8']) assert.equal(tries[id], tries.hem_1, id);
+  hangsRight(a, scene, c);
+});
+
+test('the numbers of the page: frames a second, and the slow ones', () => {
+  const m = createMeter(); let t = 0;
+  for (let i = 0; i < 400; i++) { t += i % 10 ? 16 : 32; m.frame('a', t, 3); }
+  assert.equal(Math.round(m.now.fps), 57); assert.equal(m.now.p95, 32); assert.equal(m.now.work, 3); assert.ok(m.now.seconds < 5.1);
+  m.pause(); t += 60000; m.frame('a', t, 3); assert.equal(m.now.p95, 32, 'the time away is not a frame');
+  for (let i = 0; i < 100; i++) { t += 8; m.frame('b', t, 1); }
+  assert.equal(Math.round(m.now.fps), 125); assert.deepEqual(m.all.map(([k]) => k), ['a', 'b']);
+});
