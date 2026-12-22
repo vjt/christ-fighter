@@ -97,11 +97,12 @@ test('the phone takes the graphics chip away: the fight stands still, and with i
     const png = (await page.screenshot({ clip: { x: 300, y: 150, width: 140, height: 180 } })).toString('base64');
     return page.evaluate(async (b) => { const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob()), g = new OffscreenCanvas(im.width, im.height).getContext('2d'); g.drawImage(im, 0, 0); const { data } = g.getImageData(0, 0, im.width, im.height); let n = 0; for (let i = 0; i < data.length; i += 4) if (data[i] > 90 && data[i] > 3 * data[i + 2] && data[i] > 3 * data[i + 1]) n += 1; return n; }, png);
   };
-  const before = await red(); expect(before).toBeGreaterThan(1500);
+  const see = (on) => page.evaluate((v) => { document.querySelectorAll('body > .sheet')[1].style.visibility = v ? '' : 'hidden'; }, on);
+  const before = await red(); await see(false); const none = await red(); await see(true); expect(none, 'the red is his').toBeLessThan(before / 10);
   await of('loseContext'); await page.waitForFunction(() => window.__sb.paused); const { tick } = await now(); await page.waitForTimeout(400); expect(await now()).toEqual({ on: true, paused: true, tick }); await shot(page, 'solid-chip-gone');
   await of('restoreContext'); await page.waitForFunction((t) => !window.__sb.paused && window.__sb.state.tick > t + 20, tick, { timeout: 30_000 }); expect((await now()).on).toBe(true);
   await hold(page, [400, 560]); await shot(page, 'solid-chip-back'); expect(Math.abs((await red()) / before - 1)).toBeLessThan(0.1);
   await page.evaluate(() => clearInterval(window.held)); await of('loseContext'); await page.waitForTimeout(1500); expect((await now()).paused, 'it has three seconds').toBe(true);
-  await page.waitForFunction(() => !window.__sb.solid.on && !window.__sb.paused, null, { timeout: 10_000 }); await hold(page, [400, 560]); await shot(page, 'solid-chip-painted'); expect(await red()).toBeGreaterThan(1000);
+  await page.waitForFunction(() => !window.__sb.solid.on && !window.__sb.paused, null, { timeout: 10_000 }); await hold(page, [400, 560]); await shot(page, 'solid-chip-painted'); expect(none).toBeLessThan((await red()) / 10);
   expect(errors.filter((e) => !/context/i.test(e))).toEqual([]);
 });
