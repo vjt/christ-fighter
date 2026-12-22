@@ -64,4 +64,11 @@ test('the computer takes a double for him, the better it plays the less often; i
   const strike = (x0, x1, dx, fooled) => { let n = 0; for (let seed = 1; seed <= 40; seed++) { const s = with3(x0, x1, [dx], ['gesu', 'babbo'], { cpu: [null, 'parroco'], seed }), o = s.fighters[1]; cpuInput(s, 1); o.ai.fooled = fooled; let blow = false; for (let t = 0; t < 30; t++) { step(s, [0, cpuInput(s, 1)]); blow ||= o.action === 'attack' && getMove(o).kind === 'normal'; } n += blow; } return n; };
   assert.equal(strike(200, 600, 300, 0), 0); assert.ok(strike(200, 600, 300, 300) > 3); assert.equal(strike(600, 700, -300, -300), 0); assert.ok(strike(600, 700, -300, 0) > 8);
 });
+test('the computer that has taken a double for him knows him when he strikes it, guarded or not, and until he calls them again', () => {
+  for (const guard of [0, IN.RIGHT]) {
+    const s = with3(600, 700, [-250], ['gesu', 'babbo'], { cpu: [null, 'chierichetto'] }), [, o] = s.fighters; cpuInput(s, 1); o.ai.fooled = -250; let blow = null;
+    for (let t = 0; t < 20 && !blow; t++) { step(s, [t ? 0 : IN.LIGHT, guard]); cpuInput(s, 1); blow = s.events.find((e) => e.type === 'hit'); assert.equal(o.ai.fooled, blow ? 0 : -250, `tick ${t}`); }
+    assert.equal(blow.blocked, !!guard); assert.equal(s.doubles.length, 1); run(s, 30); cpuInput(s, 1); assert.equal(o.ai.fooled, 0);
+  }
+});
 test('nobody else has any', () => { for (const id of ROSTER_ORDER) for (const [name, m] of Object.entries(getChar(id).moves)) assert.equal(!!m.doubles, id === 'gesu' && name === 'moltiplica'); });

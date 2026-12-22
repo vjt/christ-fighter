@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keepWithin } from '../../src/sim/boxes.js';
+import { getChar } from '../../src/data/roster.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { newFight, place, run } from '../helpers/sim.js';
 
@@ -51,6 +52,10 @@ test('who is hit and flies stops at the limit, who hit him stays where he is, an
   Object.assign(u.one, { action: 'hitstun', actionTick: 0, stun: 20, struck: true, vx: 9 * u.side });
   u.go(3, 0, 0); assert.deepEqual(u.out().map((x) => x + 0), [0, 0]); assert.equal(u.one.vx, 6 * u.side); assert.equal(u.one.struck, true);
 }));
+test('nor do they get farther apart when the round is over, not even who was running away by himself', () => {
+  const { rotolata } = getChar('asinello').moves, s = place(newFight({ chars: ['asinello', 'gesu'] }), 400, 400 + STAGE.APART - 20), [f, o] = s.fighters; Object.assign(f, { action: 'attack', moveId: 'rotolata', actionTick: rotolata.startup, facing: -1 }); s.timer = 1; let most = 0;
+  run(s, 1); assert.equal(s.phase, 'timeup'); while (s.phase === 'timeup') { most = Math.max(most, o.x - f.x); run(s, 1); } assert.equal(most, STAGE.APART);
+});
 test('what is thrown flies as far as the stage goes', () => {
   STAGE.APART = GAME;
   try {
