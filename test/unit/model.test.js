@@ -5,12 +5,16 @@ import { createMeter } from '../../trial/meter.js';
 import { createPuppet, guardOf } from '../../src/render/figures/solid/puppet.js';
 import { followers, surfaceOf, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings } from '../../src/render/figures/solid/springs.js';
-import { Quaternion, Vector3 } from '../../src/vendor/three.js';
+import { Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
 import { modelOf, MODELS } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
 import { getChar } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
+import { CROSS, HELD, tipOfTool } from '../../src/render/props.js';
+import { castOf } from '../../src/render/figures/cast.js';
+import { createThings } from '../../src/render/figures/solid/things.js';
+import { rigOf } from '../../src/data/rigs/index.js';
 import { createMotion } from '../../src/render/motion.js';
 import { loadBare, recast } from '../helpers/model.js';
 import { IN } from '../../src/sim/constants.js';
@@ -254,6 +258,38 @@ test('a character without a belly, a beard and a hat, with hair and a cut in his
   for (const id of ['hem_3', 'hem_4', 'hem_6', 'hem_7']) assert.equal(tries[id], (tries.hem_1 * 2) / 3, id);
   for (const id of ['hem_2', 'hem_5', 'hem_8']) assert.equal(tries[id], tries.hem_1, id);
   hangsRight(a, scene, c);
+});
+
+// San Giuseppe, before his file is there: his poses and his tools with the body of Babbo.
+test('a tool is in the fist, and it goes as far from the hand as the drawn one, both ways', async () => {
+  const c = getChar('giuseppe'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
+  puppet.root.scale.setScalar(size / M / puppet.size); stage.add(puppet.root);
+  for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves).filter(([, x]) => x.prop)) {
+    const s = place(newFight({ chars: ['giuseppe', 'babbo'] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion(); run(s, 1);
+    Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+    for (let i = 0; i < m.startup + 1; i++) {
+      run(s, 1); const [one] = castOf(s, [f], [motion.pose(s, f, c)]), segs = bonesOf(c, one.pose, 1, f.y / size), way = one.body.facing;
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(segs, one.pose, way, { cut: true }); things.put(one, segs, way, size / M); if (i < 3) continue;
+      const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => t.visible === (k === m.prop)), `${id}: one tool at a time`);
+      let front = -Infinity; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) front = Math.max(front, way * new Vector3().fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld).x); });
+      const wrist = new Vector3().setFromMatrixPosition(puppet.bones[way > 0 ? 'handF' : 'handB'].matrixWorld), drawn = tipOfTool(one.bones, one.tool, size).x - one.bones.find((b) => b.id === 'armF_l').x2, off = (front - way * wrist.x) * M - drawn;
+      assert.ok(Math.abs(off) < 10, `${id}, facing ${facing}, tick ${f.actionTick}: the front of the ${m.prop} is ${off.toFixed(1)} off`); // the drawn one is held at the wrist, this one in the fist
+    }
+  }
+  assert.deepEqual([...used].sort(), [...HELD].sort()); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
+  puppet.root.rotation.z = 1; puppet.root.updateMatrixWorld(true); things.put({ halo: true, tool: null }, null, 1, 1 / M); const top = new Vector3().setFromMatrixPosition(puppet.bones.head_top.matrixWorld), { halo } = things.made;
+  assert.ok(halo.visible && Math.abs(halo.position.x - top.x) < 1e-6 && halo.position.y > top.y + 0.05, 'over his head, whichever way it leans');
+  things.leave(); assert.deepEqual(stage.children, [puppet.root]);
+});
+// So with Gesù: the poses are his, the body is not yet.
+test('In Croce: the hands are on the beam, both ways', async () => {
+  const c = getChar('gesu'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms); puppet.root.scale.setScalar(size / M / puppet.size);
+  for (const facing of [1, -1]) {
+    const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 700), f = s.fighters[1], motion = createMotion(); Object.assign(f, { action: 'crucified', facing });
+    const pose = motion.pose(s, f, c); puppet.root.position.set(f.x / M, 0, 0); puppet.pose(bonesOf(c, pose, 1, 0), pose, facing, { cut: true });
+    const hands = ['handF', 'handB'].map((id) => new Vector3().setFromMatrixPosition(puppet.bones[id].matrixWorld).multiplyScalar(M));
+    assert.ok((hands[0].x - f.x) * (hands[1].x - f.x) < 0, 'one on each side'); for (const p of hands) { const off = Math.hypot(Math.abs(p.x - f.x) - CROSS.reach, p.y - CROSS.beam); assert.ok(off < 6, `facing ${facing}: ${off.toFixed(1)} off`); }
+  }
 });
 
 test('the numbers of the page: frames a second, and the slow ones', () => {

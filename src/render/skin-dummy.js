@@ -3,7 +3,6 @@ import { rigOf } from '../data/rigs/index.js';
 import { hurtbox, worldBox } from '../sim/boxes.js';
 import { getMove, movePhase } from '../sim/moves.js';
 import { bonesOf } from './body.js';
-import { colorOf, inAlt } from './palette.js';
 import { solve } from './rig.js';
 import { drawHeld, drawParcel } from './props.js';
 import { worldToScreen } from './view.js';
@@ -66,7 +65,7 @@ export function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
 
 // One fighter in a pose: the painted pieces when they are loaded, else the mannequin.
 // `sc` is the size against the rig, `flash` the colour of a fresh hit or null, `alt`: in his second colour, `move`:
-// the one he is in, or null: a move with a `prop` is done with a tool in the hand. A pose that turns its back (`flip`)
+// null, or what is in his hand (`prop`) and the pose that says how it is held (`pose`). A pose that turns its back (`flip`)
 // is that of a man who faces the other way. `part`: see PARTS.
 function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, move = null, part = 'whole' }) {
   if (pose.flip) { const { P } = frame; frame = { ...frame, facing: -frame.facing, P: (x, y) => P(-x, y) }; }
@@ -81,31 +80,19 @@ function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, fl
 // farther from the camera than he is.
 const PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0) };
 
-const PARCEL = 70; // the side of the parcel of the finisher
-
-// What a fighter covers of the floor, for his shadow: the body and the feet, not the arms.
-export function footprint(f, segs) {
-  if (f.action === 'boxed') return { l: f.x - PARCEL / 2, r: f.x + PARCEL / 2, up: f.y };
-  const xs = segs.filter((s) => !s.id.startsWith('arm')).flatMap((s) => [f.x + f.facing * s.x1, f.x + f.facing * s.x2]);
+// What one of the cast covers of the floor, for his shadow: the body and the feet, not the arms.
+export function footprint({ f, body, bones, box }) {
+  if (box) return { l: f.x - box.side / 2, r: f.x + box.side / 2, up: f.y };
+  const xs = bones.filter((s) => !s.id.startsWith('arm')).flatMap((s) => [body.x + body.facing * s.x1, body.x + body.facing * s.x2]);
   return { l: Math.min(...xs), r: Math.max(...xs), up: f.y };
 }
 
-const FLASH_TICKS = 4;
-
-// The fighter in `opts.pose`: flash on a fresh hit (in the colour of the one who hit it; `opts.armored`: he took it
-// and did not flinch, in his own), `f.holds`: a tool he keeps in his hand out of a move, and, for a mannequin, the active hitbox in the owner's colour: painted limbs show it themselves.
-export function drawFighter(ctx, view, f, state, opts = {}) {
-  const c = getChar(f.charId);
-  const o = state.fighters[1 - f.idx];
-  const ocol = getChar(o.charId).skin.fx;
-  if (f.action === 'boxed') return drawBoxed(ctx, view, f, colorOf(state, o.idx), state.phaseTicks);
-  const flash = (f.action === 'hitstun' || f.action === 'knockdown') && f.actionTick < FLASH_TICKS ? ocol : opts.armored ? c.skin.fx : null;
+// One of the cast (figures/cast.js). For a mannequin, the active hitbox in his colour too: painted limbs show it themselves.
+export function drawFighter(ctx, view, { f, char: c, pose, size, other, flash, halo, tool, box }, opts = {}) {
+  if (box) { drawParcel(ctx, view, { x: f.x, y: f.y, ...box }); return; }
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
-  drawFigure(ctx, frame, opts.pose, c, {
-    sc: c.stats.h / 200, up: f.y, swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: m || (f.holds ? { prop: f.holds, pose: 'idle' } : null), alt: inAlt(state, f.idx),
-    halo: c.skin.halo || (c.skin.hat === 'halo' && f.carisma && f.carisma.used === false),
-  });
+  drawFigure(ctx, frame, pose, c, { sc: size, up: f.y, swing: opts.swing, lamp: opts.lamp, part: opts.part, flash, move: tool, alt: other, halo });
   if (m && m.hitbox && movePhase(f, m) === 'active' && !hasArt(c.id)) {
     const hb = worldBox(f, m.hitbox);
     ctx.globalAlpha = 0.35; ctx.fillStyle = c.skin.fx;
@@ -119,13 +106,6 @@ export function drawFighter(ctx, view, f, state, opts = {}) {
     if (body) { ctx.beginPath(); rect(ctx, view, body); ctx.stroke(); }
     if (m && m.hitbox) { ctx.strokeStyle = '#ff3355'; ctx.beginPath(); rect(ctx, view, worldBox(f, m.hitbox)); ctx.stroke(); }
   }
-}
-
-// The Pacco Regalo: the loser shrinks into a parcel in the winner's paper.
-function drawBoxed(ctx, view, f, color, phaseTicks) {
-  const s = getChar(f.charId).stats;
-  const t = Math.min(1, phaseTicks / 60), lerp = (a, b) => a + (b - a) * t;
-  drawParcel(ctx, view, { x: f.x, y: f.y, w: lerp(s.w, PARCEL), h: lerp(s.h, PARCEL), color });
 }
 
 // The poses to look at for a fighter: all, but those that only the moves of somebody else use.

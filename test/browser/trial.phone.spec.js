@@ -25,7 +25,7 @@ const hold = async (page, what) => {
 const move = (moveId, actionTick, more = {}) => ({ action: 'attack', moveId, actionTick, ...more });
 // How far each of the two goes on the screen: { drawn, model }, each { top, low } in units of the game over the floor, { left, right } in px.
 const reach = (page) => page.evaluate(async () => {
-  const { drawFighter } = await import(new URL('../src/render/skin-dummy.js', location.href).href), t = window.__trial, h = innerHeight;
+  const from = (p) => import(new URL(`../src/render/${p}`, location.href).href), { drawFighter } = await from('skin-dummy.js'), { castOf } = await from('figures/cast.js'), t = window.__trial, h = innerHeight;
   const box = (name, paint) => {
     const view = t.view[name], { x, y: floor } = t.onPage(name, t.middle, 0), from = x - (t.middle * view.scale + view.offX); // `from`: where this side begins
     const c = new OffscreenCanvas(view.w, h), g = c.getContext('2d'); paint(g, view);
@@ -34,7 +34,7 @@ const reach = (page) => page.evaluate(async () => {
     return { top: Math.round((floor - top) / view.scale), low: Math.round((floor - low) / view.scale), left: Math.round(from + left), right: Math.round(from + right) };
   };
   return {
-    drawn: box('drawn', (g, view) => drawFighter(g, view, t.state.fighters[0], t.state, { pose: t.poses[0] })),
+    drawn: box('drawn', (g, view) => drawFighter(g, view, castOf(t.state, [t.state.fighters[0]], [t.poses[0]])[0])),
     model: box('model', (g, view) => { t.draw(); g.drawImage(document.getElementById('model'), 0, 0, view.w, h); }),
   };
 });

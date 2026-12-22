@@ -131,7 +131,7 @@ function ground(part, view) {
   g.globalCompositeOperation = 'lighter'; g.fillStyle = light; g.fillRect(0, 0, part.w, H); g.globalCompositeOperation = 'source-over';
 }
 // The painted bodies, as the game draws them. `lamps`: as the stage says them, y down; without the stage it is the one under the finger.
-const troupe = () => castOf(cast().map((i) => state.fighters[i]), poses, (i) => effects.armored(i, state.tick));
+const troupe = () => castOf(state, cast().map((i) => state.fighters[i]), poses, { armored: (i) => effects.armored(i, state.tick) });
 const finger = () => [{ x: middle + lamp.x, y: STAGE.FLOOR_Y - lamp.y }];
 const shades = (view, lamps = finger()) => painted.floor(base, view, troupe(), lamps);
 function drawn(view, lamps = finger()) { shades(view, lamps); painted.draw(base, view, troupe(), lamps, state); }

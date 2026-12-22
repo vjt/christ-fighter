@@ -11,24 +11,26 @@ function nearest(lamps, cast) {
   return lamps.reduce((a, b) => (Math.abs(b.x - middle) < Math.abs(a.x - middle) ? b : a));
 }
 
+// The shadows of `some` of the cast, flat on the floor, and the dark spot under them.
+export function flatShadows(ctx, view, cast, lamps, some = () => true) {
+  const lamp = nearest(lamps, cast);
+  for (const one of cast.filter(some)) {
+    const { f, char, pose, size, bones, body, box } = one, on = footprint(one);
+    castShadow(ctx, view, lamp, f.x, box ? (g) => g.rect(on.l, on.up, on.r - on.l, on.r - on.l) : (g) => traceBody(g, body, bones, girthOf(char, pose, size)));
+    drawSpot(ctx, view, on);
+  }
+}
+
 export function createPainted({ calm = () => false } = {}) {
   const loose = createLoose({ calm });
   return {
     load(ids) { loadArt(Object.fromEntries(ids.map((id) => [id, getChar(id).skin.fx]))); },
     count: artCount, ready: artReady,
-    floor(ctx, view, cast, lamps) {
-      const lamp = nearest(lamps, cast);
-      for (const { f, char, pose, size, bones, body } of cast) {
-        const on = footprint(body, bones);
-        castShadow(ctx, view, lamp, f.x, f.action === 'boxed' ? (g) => g.rect(on.l, on.up, on.r - on.l, on.r - on.l)
-          : (g) => traceBody(g, body, bones, girthOf(char, pose, size)));
-        drawSpot(ctx, view, on);
-      }
-    },
+    floor: flatShadows,
     draw(ctx, view, cast, lamps, state, { debug = false } = {}) {
       const { x, y } = nearest(lamps, cast), lamp = { sx: view.offX + x * view.scale, sy: view.offY + y * view.scale };
       const swings = cast.map(({ body, bones, size }) => loose.swing(state, body, bones, size));
-      const show = (i, part) => drawFighter(ctx, view, cast[i].f, state, { debug, pose: cast[i].pose, swing: swings[i], lamp, armored: cast[i].armored, part });
+      const show = (i, part) => drawFighter(ctx, view, cast[i], { debug, swing: swings[i], lamp, part });
       if (cast.length === 1) { show(0); return; }
       // who strikes is in front: a fist or a tool is not behind the one it lands on
       const strikes = (i) => cast[i].f.action === 'attack', [back, front] = strikes(0) && !strikes(1) ? [1, 0] : [0, 1];

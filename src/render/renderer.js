@@ -77,7 +77,7 @@ export function createRenderer(canvas, { solid: wanted = false } = {}) {
       ? (state.finish ? state.finish.winner : (state.result ? state.result.winner : null)) : null;
     const actors = inHands(state, inCroce.cast(state)); // who is drawn: the fighters, but for one who is held and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
-    const cast = castOf(actors, poses, (i) => effects.armored(i, state.tick), wins), lamps = stage.lamps();
+    const cast = castOf(state, actors, poses, { armored: (i) => effects.armored(i, state.tick), wins }), lamps = stage.lamps();
     figures.floor(back, scene, cast, lamps);
     effects.drawFloor(back, scene, state.tick);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };

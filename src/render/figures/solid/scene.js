@@ -3,6 +3,7 @@ import { WALL } from '../../stage.js';
 import { bonesOf } from '../../body.js';
 import { createPuppet, FREE, guardOf } from './puppet.js';
 import { createSprings } from './springs.js';
+import { createThings } from './things.js';
 import {
   cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   SpotLight, Vector3, WebGLRenderer,
@@ -27,14 +28,19 @@ const LAMPS = 2, GLOW = 7.5, OPEN = 1.55, SHADOW = 1.3, BODY = 1.2; // radians, 
 // How far from the plane a point of the floor is that is seen at `y` metres on it.
 const depth = (y) => FAR - FAR / (1 - y / EYE);
 
-// The cloth in his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads:
-// there he takes the colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay.
-function dyed(material, { own, other }) {
-  const m = material.clone(), usual = new Color(own), dye = { value: new Color(other).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b)) };
+// The material of one of them: his own, and two things that the file does not know.
+// `worn`: his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads: there he takes the
+// colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay.
+// `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.
+const FLASH = 0.4;
+function skinOf(material, { own, other }, worn, flash) {
+  const m = material.clone(), usual = new Color(own), dye = new Color(other).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b));
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.dye = dye;
-    shader.fragmentShader = `uniform vec3 dye;\n${shader.fragmentShader.replace('#include <roughnessmap_fragment>', `$&
-      diffuseColor.rgb = mix(diffuseColor.rgb, dye * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), texelRoughness.r);`)}`;
+    Object.assign(shader.uniforms, { dye: { value: dye }, worn: { value: worn ? 1 : 0 }, flash: { value: flash.color }, flashes: flash.on });
+    shader.fragmentShader = `uniform vec3 dye, flash;\nuniform float worn, flashes;\n${shader.fragmentShader.replace('#include <roughnessmap_fragment>', `$&
+      #ifdef USE_ROUGHNESSMAP
+        diffuseColor.rgb = mix(diffuseColor.rgb, dye * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), texelRoughness.r * worn);
+      #endif`).replace('#include <colorspace_fragment>', '$&\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, flash, flashes);')}`;
   };
   return m;
 }
@@ -80,18 +86,27 @@ export function createScene(canvas) {
   // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `stands`: the turn of his pose when he stands (rig.poses.idle.turn),
   // `other`: in his second colour.
   function actor({ model, look, stands, other }) {
-    const m = cloneSkinned(model), own = []; // `own`: what goes away with him; mesh and pictures are of the model
+    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
-      if (other) own.push(o.material = dyed(o.material, look.dye));
+      own.push(o.material = skinOf(o.material, look.dye, other, flash));
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
       if (o.skeleton) own.push(o.skeleton);
     });
     const puppet = createPuppet(m, look, stands), springs = createSprings(puppet);
-    scene.add(puppet.root);
-    return { puppet, springs, leave() { scene.remove(puppet.root); for (const x of own) x.dispose(); } };
+    scene.add(puppet.root); const things = createThings(scene, puppet);
+    return {
+      puppet, springs, things, away: false,
+      // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is in a parcel has none of it, and is not there.
+      dress(one, segs, way) {
+        this.away = !!one.box; if (this.away) { things.hide(); return; }
+        flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
+        things.put(one, segs, way, one.size / M);
+      },
+      leave() { scene.remove(puppet.root); things.leave(); for (const x of own) x.dispose(); },
+    };
   }
   // What is on the stage: all the triangles, and what the models take, mesh and pictures, once each.
   function weigh(models) {
@@ -124,12 +139,13 @@ export function createScene(canvas) {
     // Who is on the stage: for each { model, look, stands, other }, see actor().
     stand(who) { for (const a of cast) a.leave(); cast = who.map(actor); weigh(who.map((x) => x.model)); },
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
-    act(i, { f, char, pose, size, wins }, ticks = 1) {
+    act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { puppet, springs } = cast[i];
+      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, f.y / size), way = pose.flip ? -f.facing : f.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.root.scale.setScalar(size / M / puppet.size);
-      puppet.pose(bonesOf(char, pose, 1, f.y / size), pose, pose.flip ? -f.facing : f.facing, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), ticks });
+      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
+      cast[i].dress(one, segs, way);
     },
     // the pictures, the mesh, the shadow and the surface it draws on, four samples a pixel: counted, not measured
     get memory() { return bytes + (shades ? lit * MAP * MAP * 4 : 0) + wide * high * (4 + 4 * 8); },
@@ -148,7 +164,7 @@ export function createScene(canvas) {
       spots.forEach((s, i) => { s.visible = i < lit; s.castShadow = s.visible && shades; if (s.visible) { aim(s, lamps[i], shown); hang[i].copy(s.position); } });
       ground.position.x = middle / M;
       ground.scale.y = away; ground.position.z = ((front + back) / 2) * away; // seen from farther, the same strip of the screen is deeper
-      cast.forEach(({ puppet }, i) => { puppet.root.visible = i < shown; });
+      cast.forEach(({ puppet, things, away }, i) => { puppet.root.visible = i < shown && !away; if (i >= shown) things.hide(); });
       gl.info.reset(); gl.render(scene, camera);
     },
     M,
