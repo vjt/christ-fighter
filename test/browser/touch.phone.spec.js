@@ -104,34 +104,18 @@ test('lifting the second finger leaves the stick held', async ({ page }) => {
 });
 
 test('holding the stick back blocks by itself (no guard button)', async ({ page }) => {
-  await boot(page, 'autostart,cpu=parroco,seed=2,touch');
-  const full = await sb(page, () => {
-    const [a, b] = window.__sb.state.fighters;
-    a.x = 400; b.x = 480; // face to face
-    window.__blocks = 0; window.__hits = 0;
-    let was = false;
-    const watch = () => {
-      const f = window.__sb.state.fighters[0];
-      const bs = f.action === 'blockstun';
-      if (bs && !was) window.__blocks += 1;
-      was = bs;
-      if (f.action === 'hitstun' || f.action === 'knockdown') window.__hits += 1;
-      requestAnimationFrame(watch);
-    };
-    watch();
-    return a.hp;
-  });
-  const td = touchDriver(page);
-  const { stick: { center: c, radius: R } } = await layout(page);
+  await boot(page, 'autostart,cpu=off,seed=2,touch'); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
+  const td = touchDriver(page), { stick: { center: c, radius: R } } = await layout(page), LEFT = 1;
   await td.down(1, c.cx, c.cy);
   await td.move(1, c.cx - 0.6 * R, c.cy); // left = away from the opponent
-  await page.waitForFunction(() => window.__blocks >= 1, null, { timeout: 30_000 });
-  expect(await sb(page, () => window.__hits)).toBe(0);
-  // every hit it took was blocked (a blocked special may still chip a little health away)
-  const mine = await sb(page, () => window.__sb.log.filter((e) => e.type === 'hit' && e.defender === 0).map((e) => e.blocked));
-  expect(mine.length).toBeGreaterThan(0);
-  expect(mine.every(Boolean)).toBe(true);
-  expect(await sb(page, () => window.__sb.state.fighters[0].hp)).toBeGreaterThan(full - 30);
+  await page.waitForFunction((left) => window.__sb.held === left, LEFT);
+  await sb(page, () => { // the other one gives him a strong blow, from as near as he can be: a computer would choose by itself, and a low one is not for who stands
+    const [a, b] = window.__sb.state.fighters; a.x = 400; b.x = 480;
+    Object.assign(b, { action: 'attack', moveId: 'H', actionTick: 0, moveConnect: null });
+  });
+  await page.waitForFunction(() => window.__sb.state.fighters[0].action === 'blockstun');
+  const mine = await sb(page, () => window.__sb.log.filter((e) => e.type === 'hit' && e.defender === 0).map((e) => [e.move, e.blocked]));
+  expect(mine).toEqual([['H', true]]);
   await shot(page, 'block');
 });
 

@@ -47,7 +47,7 @@ test('the card has every move of a fighter that is no plain blow, by its name, a
     assert.equal(rows.some(([name]) => name === T.combo), true); assert.deepEqual(rows.map((r) => r[0]).filter((n) => /!$/.test(n) && n !== T.moves.ihoh), FATALITIES.filter((f) => f.performer === id).map((f) => T.fatalities[f.id].name));
   }
   const words = (id, w, m) => rowsOf(id, createHands(w), true).find((r) => r[2] === m)[1].map((p) => p.cap ?? p).join(' ');
-  assert.equal(words('giuseppe', 'keys', 'chiodo'), 'L + indietro o giù, indietro, colpo'); assert.equal(words('giuseppe', 'touch', 'chiodo'), 'striscia indietro'); assert.equal(words('babbo', 'touch', 'regalo'), 'striscia giù'); assert.equal(words('babbo', 'pad', 'throw'), 'LT prende chi para');
+  assert.equal(words('giuseppe', 'keys', 'chiodo'), 'L + indietro o giù, indietro, colpo'); assert.equal(words('giuseppe', 'touch', 'chiodo'), 'striscia indietro'); assert.equal(words('babbo', 'touch', 'regalo'), 'striscia giù'); assert.equal(words('babbo', 'pad', 'throw'), 'LT e prendi chi para');
 });
 test('the combo of each card is one, on everybody, as long as it is said to be', () => {
   for (const a of ROSTER_ORDER) for (const b of ROSTER_ORDER) for (const every of [8, 14]) {

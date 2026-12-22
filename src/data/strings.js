@@ -126,7 +126,7 @@ export const T = {
   combo: 'COMBO',
   then: 'poi',
   or: 'o',
-  about: { throw: 'prende chi para' }, // the moves that everybody has, by kind
+  about: { throw: 'e prendi chi para' }, // the moves that everybody has, by kind
   ring: 'tre volte, ad anello giallo',
   only: 'solo contro',
   arrows: 'MOSSE CON LE FRECCE',
