@@ -4,15 +4,10 @@ import { test, expect } from '@playwright/test';
 import { boot } from './helpers.js';
 
 // The stable as a place (src/render/arenas/) against the stable of src/render/stage.js: both drawn in the same page, on canvases of their own, and compared value by value.
-// Two things are not as they were, and both are rounding:
-// - the lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing: its edges are laid on the plane after both
-//   are made as small as the screen, not before;
-// - of a plane, and of the pool of a lamp, only what the screen shows is asked of the canvas, and a browser does not read a part of a canvas with the same arithmetic as all
-//   of it: where a colour changes slowly (the sky) a value is 1 of 255 off, and at a hard edge a few are off by more.
-// Measured in CI on these four screens: on the lanterns 9 at most; elsewhere up to 1.8% of the values by 1, 2 in 10000 by more, 9 at most. No line anywhere: when two parts of
-// a plane touched, there were lines.
+// One thing is not as it was: the lanterns were painted into the plane of the stable, and now each is a small picture drawn after it, so that it can swing. Its edges are laid
+// on the plane after both are made as small as the screen, not before: there, and nowhere else, a value may differ.
 // When stage.js is gone this test goes with it.
-const EDGES = 12, MORE_THAN_ONE = 1 / 1000; // of 255, the most a value may be off; and how many of the values may be off by more than 1
+const EDGES = 12; // of 255: measured 9 at most, on a few hundred values at the edges of a lantern
 const SCREENS = [[1280, 720, 1, false], [844, 390, 2, true], [1920, 1080, 2, false], [1024, 768, 2, true]];
 
 test('the stable as a place is the stable of today, pixel by pixel', async ({ page }) => {
@@ -47,7 +42,7 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
           if (w === 1280) { pictures.was = sheets[0].canvas.toDataURL(); pictures.is = sheets[1].canvas.toDataURL(); }
           sheets[0].setTransform(1, 0, 0, 1, 0, 0); sheets[0].putImageData(marks, 0, 0); pictures[`differs-${name}`] = sheets[0].canvas.toDataURL();
         }
-        out.push({ values: was.length, screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: a.lamps().every((was, i) => Math.abs(was.x - b.lamps()[i].x) < 1e-9 && was.y === b.lamps()[i].y) });
+        out.push({ values: was.length, screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
       }
     }
     return { seen: out, pictures };
@@ -56,6 +51,6 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
   for (const [name, url] of Object.entries(pictures)) fs.writeFileSync(path.join(dir, `desktop-stable-${name}.png`), Buffer.from(url.split(',')[1], 'base64'));
   console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere, by ${s.worst} at most, in ${s.where}, by size ${JSON.stringify(s.sizes)}`).join('\n'));
   expect(seen.length).toBe(SCREENS.length * 8);
-  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(Math.max(s.most, s.worst), JSON.stringify(s)).toBeLessThanOrEqual(EDGES); expect((s.outside - (s.sizes[1] ?? 0)) / s.values, JSON.stringify(s)).toBeLessThanOrEqual(MORE_THAN_ONE); }
+  for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(EDGES); }
   expect(errors).toEqual([]);
 });

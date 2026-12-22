@@ -13,7 +13,8 @@ import { newFight, place as put } from '../helpers/sim.js';
 
 // What every place of the fights must be (src/render/arenas/stage.js says what its data mean), without a screen: canvases that paint nothing and count.
 const KB = 400;   // what a place may ask of the line, pictures and all
-const SCREENS_A_FRAME = 4;   // what it may lay on the canvas in a frame, the two of them near each other: so many times all its pixels
+// Counted: for every picture and rectangle drawn in a frame, the pixels of it that fall on the canvas, hidden by a later one or not; as so many canvases.
+const SCREENS_A_FRAME = 4;   // with the two of them near each other
 const NEAR = [[715, 885], [50, 190], [1410, 1550]];   // in the middle and at both ends
 // each: wide, high, pixels to a point, and the phone whose thumbs are on it (or none)
 const SCREENS = [...VIEWPORTS.flatMap((v) => [[v.w, v.h, 2, v], [v.w, v.h, 1, null]]), [1920, 1080, 1, null], [1920, 1080, 2, null], [2560, 1080, 1, null]];
@@ -31,16 +32,28 @@ function sizeOf(file) {
 const fileOf = (id, name) => `assets/arenas/${id}/${name}.webp`;
 const picturesOf = (p) => [...p.planes, p.lamp].filter((x) => x.picture).map((x) => x.picture);
 
-// A stage on canvases that paint nothing. The one it is drawn on counts: `log` is what is asked of it, `pixels()` how many are laid on it, as the measures of the game count
-// them: every picture and rectangle as wide and high as it is asked, whether it falls on the canvas or not, and no more than the whole canvas for one. `made` are the others.
+// A stage on canvases that paint nothing. The one it is drawn on counts: `log` is what is asked of it, and `frame()` says how many pixels were laid on it. `made` are the others.
 function onPaper(place, [w, h, dpr, thumbs], { calm = false, get = (file) => ({ ...sizeOf(file), get naturalWidth() { return this.w; }, complete: true, decode: async () => {} }) } = {}) {
   const made = [], log = [], nothing = () => {};
-  let m = [1, 0, 0, 1, 0, 0], laid = 0; const kept = [];
+  let m = [1, 0, 0, 1, 0, 0], laid = 0; const kept = [], W = w * dpr, H = h * dpr;
   const by = ([a, b, c, d, e, f]) => { const [A, B, C, D, E, F] = m; m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F]; };
-  const lays = (dw, dh) => { laid += Math.min(Math.abs(dw * dh * (m[0] * m[3] - m[1] * m[2])), w * dpr * h * dpr); };
+  // the rectangle as it is asked, turned and sheared as the canvas is: of its four corners, what the four edges of the canvas leave
+  const lays = (x, y, dw, dh) => {
+    let at = [[x, y], [x + dw, y], [x + dw, y + dh], [x, y + dh]].map(([px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]]);
+    for (const [axis, edge, side] of [[0, 0, 1], [0, W, -1], [1, 0, 1], [1, H, -1]]) {
+      const left = [];
+      at.forEach((p, i) => {
+        const q = at[(i + 1) % at.length], a = (p[axis] - edge) * side, b = (q[axis] - edge) * side;
+        if (a >= 0) left.push(p);
+        if ((a >= 0) !== (b >= 0)) left.push([p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)]);
+      });
+      at = left;
+    }
+    laid += Math.abs(at.reduce((sum, p, i) => sum + p[0] * at[(i + 1) % at.length][1] - at[(i + 1) % at.length][0] * p[1], 0)) / 2;
+  };
   const moves = {
     save: () => kept.push(m), restore: () => { m = kept.pop() ?? m; }, setTransform: (...t) => { m = t; }, transform: (...t) => by(t), translate: (x, y) => by([1, 0, 0, 1, x, y]), scale: (x, y) => by([x, 0, 0, y, 0, 0]),
-    rotate: (a) => by([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), drawImage: (...a) => (a.length > 8 ? lays(a[7], a[8]) : lays(a[3], a[4])), fillRect: (x, y, dw, dh) => lays(dw, dh),
+    rotate: (a) => by([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), drawImage: (...a) => lays(...(a.length > 8 ? a.slice(5) : a.length > 4 ? a.slice(1) : [a[1], a[2], a[0].width, a[0].height])), fillRect: lays,
   };
   const sheet = (into) => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { if (into) { into.push([k, ...a]); moves[k]?.(...a); } }), set: (_, k) => { into?.push([`=${String(k)}`]); return true; } });
   globalThis.document = { createElement: () => { const cv = { width: 300, height: 150, getContext: () => sheet(null) }; made.push(cv); return cv; } };
@@ -54,7 +67,7 @@ function onPaper(place, [w, h, dpr, thumbs], { calm = false, get = (file) => ({ 
     camera.cut(); camera.tick(state);
     const view = camera.view(); log.length = 0; laid = 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(ctx, view, state); stage.front(ctx, view);
-    return { calls: log.length - 1, screens: laid / (w * dpr * h * dpr), zoom: view.zoom };
+    return { calls: log.length - 1, screens: laid / (W * H), zoom: view.zoom };
   };
   return { stage, camera, made, log, ctx, frame, fit: () => stage.resize(w, h, dpr, computeView(w, h)) };
 }
@@ -63,7 +76,7 @@ const settle = () => new Promise((r) => { setTimeout(r, 0); });
 
 for (const [id, p] of Object.entries(places)) {
   test(`${id}: what it is called, its piece, its two lamps, the light of its night`, () => {
-    assert.equal(p.id, id); assert.ok(p.music === null || MUSIC[p.music], 'its piece is in data/music.js, or it is silent');
+    assert.equal(p.id, id); assert.ok(p.music === null || MUSIC[p.music], 'its piece is in data/music.js, or it has none yet');
     assert.equal(p.lamps.length, 2, 'two lamps: the bodies are lit by two, everywhere');
     for (const lamp of p.lamps) {
       const [x, y] = lamp.hook ? [lamp.hook[0], lamp.hook[1] + lamp.cord] : [lamp.x, lamp.y];

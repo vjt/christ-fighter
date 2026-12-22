@@ -8,7 +8,7 @@ import { glow } from './brushes.js';
 // units with y down; the picture is 960x540 of them at its full size, more at the sides or above and below.
 //
 // A place:
-//   id, music   its name in assets/arenas/ and in the data; the piece of data/music.js, or null for silence
+//   id, music   its name in assets/arenas/ and in the data; its piece of data/music.js, or null: then the piece of the stable plays
 //   planes      from the farthest to the nearest, each painted once and then moved by its distance:
 //     far       how much of the camera's way it goes: 1 is as far as the sky, BACK is what stands where the floor begins, 0 is where they fight, less than 0 is nearer
 //               than they are; null is the floor, which lies from BACK to under our feet
@@ -19,7 +19,7 @@ import { glow } from './brushes.js';
 //     parts     [[l, t, r, b], ...]: where in it there is something: the rest is empty, and is neither kept nor drawn. Without it, all of it. No two of them touch: the edge
 //               of a part is not made of the same pixels as its middle, and where two met on a thing a line could show
 //     through   [from, to]: it is seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there.
-//     sealed    and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows
+//     sealed    and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows now
 //     front     it is before the bodies, not behind them
 //     alive(ctx, t)      what moves on it, drawn over it every frame, with it: a few calls
 //   lamps       the two that light the bodies, at BACK. One that stands is in the picture of its plane, and is here only for its light: `x`, `y`. One that hangs: `hook` [x, y] and
@@ -31,7 +31,7 @@ export const FAR = 396;                    // where the floor begins; the fighte
 export const BACK = floorShift(1, FAR);    // what stands there goes this much of the camera's way
 const MARGIN = 12;    // units painted beyond the screen, for the shake
 const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is all behind the fighters, soft and dark, and a large sharp screen would ask for four, 154 MB of them
-const EDGE = 4;       // units drawn beyond the edge of the screen: a pixel at the edge of what is drawn is made of less than its neighbours
+const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
 
 // The corners go dark, so the eye stays on the fight.
 function paintDark(g, b) {
@@ -61,30 +61,22 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
   const angle = (i) => (calm() ? 0 : swing(i));
   // Where the light of a lamp is now, on its plane: one that hangs is at the end of its cord.
   const lightOf = (lamp, i) => { if (!lamp.hook) return lamp; const a = angle(i), [x, y] = lamp.hook; return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
-  // What the screen shows, in view units.
-  const sight = ({ offX, offY, scale }) => ({ l: -offX / scale - EDGE, t: -offY / scale - EDGE, r: (screen[0] - offX) / scale + EDGE, b: (screen[1] - offY) / scale + EDGE });
-  // Of a canvas that begins at (x, y), with pixels (px, py) large: the whole pixels that fall in `see`, if any. `before()` is called first, if something is drawn.
-  function lay(ctx, cv, x, y, px, py, see, before) {
-    const c0 = Math.max(0, Math.floor((see.l - x) / px)), c1 = Math.min(cv.width, Math.ceil((see.r - x) / px)), r0 = Math.max(0, Math.floor((see.t - y) / py)), r1 = Math.min(cv.height, Math.ceil((see.b - y) / py));
-    if (!(c1 > c0 && r1 > r0)) return;
-    before?.();
-    ctx.drawImage(cv, c0, r0, c1 - c0, r1 - r0, x + c0 * px, y + r0 * py, (c1 - c0) * px, (r1 - r0) * py);
-  }
-  // The planes on one side of the bodies, each moved by its distance: of each, what is on the screen now. From here on, view units.
-  function show(ctx, scene, t, front, see) {
+  // The planes on one side of the bodies, each moved by its distance. From here on, view units.
+  function show(ctx, scene, t, front) {
     const k = scene.scale;
     ctx.save();
     ctx.translate(scene.offX, scene.offY); ctx.scale(k, k);
     for (const p of planes) {
       if (!p.cut || !!p.front !== front) continue;
-      const floor = p.far === null, { px, py } = p;
-      let { l, r } = see;
-      if (floor) { const far = floorShift(at, Math.max(see.t, p.cut.t)), near = floorShift(at, Math.min(see.b, p.cut.b)); l -= Math.max(far, near); r -= Math.min(far, near); } else { l -= at * p.far; r -= at * p.far; }
-      if (p.sealed) { l = Math.max(l, p.through[0] + at * (BACK - p.far) - EDGE); r = Math.min(r, p.through[1] + at * (BACK - p.far) + EDGE); }
       ctx.save();
-      if (floor) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
+      if (p.far === null) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
       else ctx.translate(at * p.far, 0);
-      for (const { cv, col, row } of p.bits) lay(ctx, cv, p.cut.l + col * px, p.cut.t + row * py, px, py, { l, r, t: see.t, b: see.b });
+      for (const { cv, x, y, w, h } of p.bits) {
+        if (!p.sealed) { ctx.drawImage(cv, x, y, w, h); continue; }
+        // behind a sealed opening: the whole columns of it that the opening shows now
+        const px = w / cv.width, from = at * (BACK - p.far) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
+        if (c1 > c0) ctx.drawImage(cv, c0, 0, c1 - c0, cv.height, x + c0 * px, y, (c1 - c0) * px, h);
+      }
       p.alive?.(ctx, t);
       ctx.restore();
     }
@@ -129,15 +121,15 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
         if (!(b.r > b.l && b.b > b.t)) continue; // none of it is ever seen on this screen
         const k = p.k = sharp(img, R - L), W = Math.ceil((b.r - b.l) * k), H = Math.ceil((b.b - b.t) * k);
         p.cut = b; p.px = (b.r - b.l) / W; p.py = (b.b - b.t) / H; // a pixel of it on the screen: a little smaller than it was painted
-        // one canvas of `w` x `h` pixels, which begins `col` and `row` pixels into the plane, and all of the plane painted on it
+        // one canvas of `w` x `h` pixels, which begins `col` and `row` pixels into the plane, and all of the plane painted on it; and where it is drawn
         const sheet = (col, row, w, h) => {
           const cv = canvas(); cv.width = w; cv.height = h;
           const g = cv.getContext('2d', { alpha: p.clear });
           g.setTransform(k, 0, 0, k, -b.l * k - col, -b.t * k - row);
           if (img) g.drawImage(img, L, T, R - L, B - T); else p.paint(g, b, dice(p.seed));
-          return { cv, col, row };
+          return { cv, x: b.l + col * p.px, y: b.t + row * p.py, w: w * p.px, h: h * p.py };
         };
-        if (!p.parts) { p.bits = [sheet(0, 0, W, H)]; continue; }
+        if (!p.parts) { p.bits = [{ ...sheet(0, 0, W, H), x: b.l, y: b.t, w: b.r - b.l, h: b.b - b.t }]; continue; }
         const whole = img ? null : sheet(0, 0, W, H).cv; // what is painted is painted once, and its parts taken from it
         for (const [l0, t0, r0, b0] of p.parts) {
           const col = Math.max(0, Math.floor(((l0 ?? b.l) - b.l) * k)), row = Math.max(0, Math.floor(((t0 ?? b.t) - b.t) * k));
@@ -146,7 +138,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
           if (img) { p.bits.push(sheet(col, row, w, h)); continue; }
           const cv = canvas(); cv.width = w; cv.height = h;
           cv.getContext('2d', { alpha: p.clear }).drawImage(whole, -col, -row);
-          p.bits.push({ cv, col, row });
+          p.bits.push({ cv, x: b.l + col * p.px, y: b.t + row * p.py, w: w * p.px, h: h * p.py });
         }
         if (whole) whole.width = whole.height = 0;
       }
@@ -170,17 +162,17 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       paintDark(g, all);
     },
     // where the lamps hang now, in view units, and how strong each is against its usual
-    lamps: () => place.lamps.map((lamp, i) => { const { x, y } = lightOf(lamp, i); return { x: x + at * BACK, y, power: strength(place.lamp, tick - (lamp.late ?? 0)) / place.lamp.steady }; }),
+    lamps: () => place.lamps.map((lamp, i) => { const { x, y } = lightOf(lamp, i); return { x: x + floorShift(at, FAR), y, power: strength(place.lamp, tick - (lamp.late ?? 0)) / place.lamp.steady }; }),
     // What is behind the bodies. `scene` is the view with the shake in it.
     draw(ctx, scene, state) {
       if (!key) return;
       at = camera.look(); tick = calm() ? 0 : state.tick;
-      const k = scene.scale, see = sight(scene), shift = at * BACK;
-      show(ctx, scene, tick, false, see);
+      const k = scene.scale, l = -scene.offX / k, r = (screen[0] - scene.offX) / k, shift = at * BACK; // the screen from side to side; where the plane at BACK is
+      show(ctx, scene, tick, false);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
         const { cv, x, y, w, h, far } = hung[i], a = angle(i);
-        if (hook[0] + shift + far < see.l || hook[0] + shift - far > see.r) return;
+        if (hook[0] + shift + far < l || hook[0] + shift - far > r) return;
         ctx.save();
         ctx.translate(hook[0] + shift, hook[1]); if (a) ctx.rotate(-a);
         ctx.drawImage(cv, x, y, w, h);
@@ -188,20 +180,22 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       });
       const of = still.scale / k; // the dark is of the screen: it neither pans nor gets smaller
       ctx.drawImage(dark, (still.offX - scene.offX) / k + all.l * of, (still.offY - scene.offY) / k + all.t * of, (all.r - all.l) * of, (all.b - all.t) * of);
-      // The pool of each lamp, added: as much of it as is on the screen.
-      const r = place.lamp.reach, dot = (2 * r) / light.width;
+      // The pool of each lamp, added, if any of it is on the screen.
+      const reach = place.lamp.reach;
       ctx.globalCompositeOperation = 'lighter';
       let lit = null;
       place.lamps.forEach((lamp, i) => {
-        const spot = lightOf(lamp, i), now = strength(place.lamp, tick - (lamp.late ?? 0));
-        lay(ctx, light, spot.x + shift - r, spot.y - r, dot, dot, see, () => { if (now !== lit) ctx.globalAlpha = lit = now; });
+        const spot = lightOf(lamp, i), x = spot.x + floorShift(at, FAR), now = strength(place.lamp, tick - (lamp.late ?? 0));
+        if (x + reach < l || x - reach > r) return;
+        if (now !== lit) ctx.globalAlpha = lit = now;
+        ctx.drawImage(light, x - reach, spot.y - reach, 2 * reach, 2 * reach);
       });
       ctx.restore();
     },
     // What is before them: after the bodies and all that flies, under the bars.
     front(ctx, scene) {
       if (!key || !nearer) return;
-      show(ctx, scene, tick, true, sight(scene)); ctx.restore();
+      show(ctx, scene, tick, true); ctx.restore();
     },
   };
 }
