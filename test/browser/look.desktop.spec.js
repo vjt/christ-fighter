@@ -21,13 +21,13 @@ for (const [name, size] of [['game', GAME], ['large', LARGE]]) for (const facing
   for (const id of Object.keys(LOOKS)) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${WHO}-${name}-${id}-${side(facing)}`, name === 'large' ? await around(page, facing, BODY) : undefined); }
   expect(errors).toEqual([]);
 });
-// The head, large: the view is brought near until he fills the height of a tall page, and only his head and shoulders are kept.
+// The head, large: on a large page that lies (one that stands shows the poster that says to turn the phone), the view is brought near until he fills its height, and only his head and shoulders are kept.
 test.describe('near', () => {
-  test.use({ viewport: { width: 900, height: 1300 }, deviceScaleFactor: 2 });
+  test.use({ viewport: { width: 2000, height: 1400 }, deviceScaleFactor: 2 });
   for (const facing of [1, -1]) test(`josephlook head ${facing}`, async ({ page }) => {
     test.setTimeout(300_000); const errors = await open(page, WHO); await hold(page, { ...LOOKS.idle, facing });
-    await shot(page, `look-${WHO}-tall-${side(facing)}`, await around(page, facing, [100, 110, 25, 240]));
-    await page.evaluate(() => { const t = window.__trial; t.zoom((0.96 * window.innerHeight) / (265 * t.view.model.scale)); }); await page.waitForTimeout(2500);
+    await shot(page, `look-${WHO}-tall-${side(facing)}`, await around(page, facing, [62, 62, -128, 222]));
+    await page.evaluate(() => { const t = window.__trial; t.zoom((0.96 * window.innerHeight) / (265 * t.view.model.scale)); }); await page.waitForTimeout(4000);
     await shot(page, `look-${WHO}-head-${side(facing)}`, await around(page, facing, [62, 62, -128, 222])); await shot(page, `look-${WHO}-apron-${side(facing)}`, await around(page, facing, [70, 70, -55, 150]));
     expect(errors).toEqual([]);
   });
