@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { boot } from './helpers.js';
 
@@ -11,11 +13,11 @@ const SCREENS = [[1280, 720, 1, false], [844, 390, 2, true], [1920, 1080, 2, fal
 test('the stable as a place is the stable of today, pixel by pixel', async ({ page }) => {
   test.setTimeout(120_000);
   const { errors } = await boot(page, 'seed=1');
-  const seen = await page.evaluate(async (SCREENS) => {
+  const { seen, pictures } = await page.evaluate(async (SCREENS) => {
     const at = (p) => import(new URL(p, document.baseURI).href);
     const [{ createStage: old }, { createStage, BACK }, { default: stable }, { createCamera }, { computeView }, { computeLayout, coveredBy }] = await Promise.all(
       ['src/render/stage.js', 'src/render/arenas/stage.js', 'src/render/arenas/stable.js', 'src/render/camera.js', 'src/render/view.js', 'src/input/touch-layout.js'].map(at));
-    const out = [];
+    const out = [], pictures = {};
     for (const [w, h, dpr, thumbs] of SCREENS) {
       const camera = createCamera(), a = old({ camera }), b = createStage({ camera }); b.enter(stable);
       camera.resize(w, h, thumbs ? coveredBy(computeLayout({ w, h })) : undefined);
@@ -33,11 +35,20 @@ test('the stable as a place is the stable of today, pixel by pixel', async ({ pa
           const x = (i >> 2) % (w * dpr), y = Math.floor((i >> 2) / (w * dpr));
           if (boxes.some(([l, t, r, bottom]) => x >= l && x <= r && y >= t && y <= bottom)) { inside += 1; most = Math.max(most, d); } else { outside += 1; worst = Math.max(worst, d); sizes[d > 8 ? 9 : d] = (sizes[d > 8 ? 9 : d] ?? 0) + 1; where[0] = Math.min(where[0], x); where[1] = Math.min(where[1], y); where[2] = Math.max(where[2], x); where[3] = Math.max(where[3], y); }
         }
+        // the first screen at the left end, to look at: as it was, as it is, and where they differ (white)
+        if (w === 1280 && x0 === 50 && !tick) {
+          const marks = new ImageData(w * dpr, h * dpr);
+          for (let i = 0; i < was.length; i += 4) { const d = Math.max(Math.abs(was[i] - is[i]), Math.abs(was[i + 1] - is[i + 1]), Math.abs(was[i + 2] - is[i + 2])); marks.data[i] = marks.data[i + 1] = marks.data[i + 2] = d ? 255 : 0; marks.data[i + 3] = 255; }
+          pictures.was = sheets[0].canvas.toDataURL(); pictures.is = sheets[1].canvas.toDataURL();
+          sheets[0].setTransform(1, 0, 0, 1, 0, 0); sheets[0].putImageData(marks, 0, 0); pictures.differs = sheets[0].canvas.toDataURL();
+        }
         out.push({ screen: `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`, at: [x0, x1], tick, zoom: view.zoom, outside, inside, most, worst, where, sizes, lit: was.some((v, i) => i % 4 < 3 && v > 200), same: JSON.stringify(a.lamps()) === JSON.stringify(b.lamps().map(({ x, y }) => ({ x, y }))) });
       }
     }
-    return out;
+    return { seen: out, pictures };
   }, SCREENS);
+  const dir = path.resolve('test-results/screens'); fs.mkdirSync(dir, { recursive: true });
+  for (const [name, url] of Object.entries(pictures)) fs.writeFileSync(path.join(dir, `desktop-stable-${name}.png`), Buffer.from(url.split(',')[1], 'base64'));
   console.log(seen.map((s) => `LANTERNS ${s.screen} at ${s.at} tick ${s.tick} zoom ${s.zoom.toFixed(2)}: ${s.inside} values differ on the lanterns, by ${s.most} at most; ${s.outside} elsewhere, by ${s.worst} at most, in ${s.where}, by size ${JSON.stringify(s.sizes)}`).join('\n'));
   expect(seen.length).toBe(SCREENS.length * 8);
   for (const s of seen) { expect(s.lit, JSON.stringify(s)).toBe(true); expect(s.same, JSON.stringify(s)).toBe(true); expect(s.outside, JSON.stringify(s)).toBe(0); expect(s.most, JSON.stringify(s)).toBeLessThanOrEqual(EDGES); }
