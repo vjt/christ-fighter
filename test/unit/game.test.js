@@ -142,3 +142,13 @@ test('a match that waits for its models stands before the fight, and begins when
   d(g, 'matchEnd', { result: lost }); d(g, 'rematch'); d(g, 'wait'); d(g, 'quit'); assert.equal(g.screen, 'select');
   d(g, 'ladder'); d(g, 'wait'); assert.ok(g.ladder); d(g, 'quit'); assert.deepEqual([g.screen, g.ladder], ['select', null], 'the way back');
 });
+test('a new match is asked for by who fights, climbs or tries again, and by nothing else', () => {
+  const g = createGame({}), bouts = (...types) => types.map((t) => { d(g, t, { result: won }); return g.bout; });
+  assert.deepEqual(bouts('start', 'next', 'fight', 'guide', 'guided', 'wait', 'ready', 'matchEnd', 'rematch', 'quit'), [0, 0, 1, 1, 1, 1, 1, 1, 2, 2]);
+  assert.deepEqual(bouts('ladder', 'matchEnd', 'climb'), [3, 3, 4]);
+});
+test('the page is the screen, but for the pause that the player can end; that one ends without a reason, the others do not', () => {
+  const g = createGame({ autostart: true }); assert.equal(g.page, 'fight');
+  d(g, 'pause', { reason: 'rotate' }); assert.equal(g.page, 'fight'); d(g, 'pause', { reason: 'user' }); d(g, 'pause', { reason: 'hidden' }); assert.equal(g.page, 'pause');
+  d(g, 'resume'); assert.equal(g.page, 'fight'); assert.equal(g.paused, true); d(g, 'resume', { reason: 'rotate' }); assert.equal(g.paused, false);
+});

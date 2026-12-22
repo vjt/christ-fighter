@@ -25,7 +25,7 @@ import { createOptions } from './app/options.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
-import { AFTER_FIGHT, buildScreen } from './app/menus.js';
+import { buildPage, pageOf, SCREENS } from './app/screens.js';
 import { watchContext } from './app/context.js';
 import { createSound } from './audio/player.js';
 
@@ -59,8 +59,8 @@ let hands = createHands(fine() ? 'keys' : 'touch');
 function holds(way, id = '') {
   if (hands.way === way) return false;
   hands = createHands(way, id);
-  if (!tellsHow()) return false;
-  uiKey = null; syncUi(); return true;
+  if (!here().hands) return false;
+  anew(); return true;
 }
 const guide = createGuide(kept), gamepad = createGamepad(pads, (id) => { turned = holds('pad', id); });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
@@ -101,12 +101,12 @@ let wasRunning = false;
 let sheet = null; // open over another page: 'credits', 'keys', 'card' or 'feedback'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
-
-const tellsHow = () => sheet === 'keys' || sheet === 'card' || game.screen === 'guide';
-function screenKey() {
-  if (game.screen === 'fight') return (game.reasons.has('user') || game.reasons.has('hidden')) ? 'pause' : 'fight';
-  return game.screen;
-}
+const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
+// What the pages may need (screens.js).
+const app = () => ({
+  game, act, open, send, film, guide, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
+});
 let store = null;
 try { store = window.sessionStorage; } catch { /* the browser keeps nothing: this build stays until the page is opened again */ }
 // A newer build is loaded from the title or the select screen, never out of a match.
@@ -115,7 +115,7 @@ const fresh = createFresh({
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
 function renew() {
-  if (!fresh.next || feedback.text || !['title', 'select'].includes(game.screen)) return; // what somebody is writing is not thrown away
+  if (!fresh.next || feedback.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
   if (fresh.asked()) location.reload();
 }
 const lookForNew = () => fresh.check().then(renew);
@@ -125,7 +125,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const home = document.querySelector('link[rel="canonical"]')?.href, feedback = createFeedback({ can: home === location.href.split(/[?#]/)[0] });
 // All that goes with it: T.feedbackWhat says so to who writes.
 function about() {
-  const screen = screenKey(), f = fps.fight, size = `${window.innerWidth}x${window.innerHeight}`;
+  const screen = game.page, f = fps.fight, size = `${window.innerWidth}x${window.innerHeight}`;
   if (screen === 'title') return { build: version, screen, size };
   return { build: version, screen, chars: game.config.chars.join('-'), level: game.config.cpu[1] ?? undefined, fps: f ? `${f.mean}/${f.worst}` : undefined, size };
 }
@@ -140,7 +140,7 @@ const holdFilm = () => film.hold(game.reasons.has('rotate') || document.visibili
 document.addEventListener('visibilitychange', holdFilm);
 
 function syncUi() {
-  const key = screenKey() + (sheet ? `:${sheet}` : '') + (flags.fps && AFTER_FIGHT.includes(screenKey()) ? ':fps' : '');
+  const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
   const running = game.screen === 'fight' && !game.paused;
   // what was pressed while the ticks stood still is not a command; directions still held are
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
@@ -151,37 +151,26 @@ function syncUi() {
   uiKey = key;
   renew();
   ui.replaceChildren();
-  const name = screenKey();
-  if (name === 'fight') return;
-  if (name === 'film') { ui.append(film.show({ fine: fine(), mute: !options.get('sound'), end: () => act('filmEnd') })); return; }
-  const sec = buildScreen({ ...game, screen: name }, act, {
-    fine: fine(), film: film.can, fps: flags.fps ? fps.fight : null, showIosHint: navigator.standalone === false, sheet, open,
-    hands, layout, feedback, send, note, options, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
-  });
+  const sec = buildPage(here(), app());
+  if (!sec) return;
   note = '';
   ui.append(sec);
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
-  ((sheet === 'feedback' && fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
+  ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
+let bout = game.bout;
+// What the player asks for on a page.
 function act(type, extra = {}) {
-  if (type === 'resumeUser') { game.dispatch({ type: 'resume', reason: 'user' }); game.dispatch({ type: 'resume', reason: 'hidden' }); }
-  else game.dispatch({ type, ...extra, ...(type === 'start' && { film: film.due }) });
-  const { chars } = game.config;
-  if (['fight', 'ladder', 'climb', 'rematch'].includes(type)) { // a thumb still on the stick goes on; a press is dropped by syncUi
-    state = newMatch(); renderer.load(chars);
+  const from = game.screen;
+  game.dispatch({ type, ...extra });
+  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars); } // a thumb still on the stick goes on; a press is dropped by syncUi
+  if (game.screen === 'fight' && from !== 'fight') { // before it: the commands, if he has not seen them, and then the models that are not here, until they are or he goes on without
     if (guide.due(hands.way)) game.dispatch({ type: 'guide' });
-    else if (renderer.waits(chars)) game.dispatch({ type: 'wait' });
+    else if (from !== 'loading' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' });
   }
-  if (type === 'guided') {
-    guide.done(hands.way);
-    if (renderer.waits(chars)) game.dispatch({ type: 'wait' });
-  }
-  if (type === 'next') renderer.load([chars[0]]);
-  if (game.screen === 'rung') renderer.load([chars[0], game.ladder.rungs[game.ladder.at]]);
+  const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
-  uiKey = null; // the screen may have changed, or only a selection
-  syncUi();
-  if (type === 'start' || type === 'film') shell.requestImmersive();
+  anew(); // the screen may have changed, or only a selection
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); holdFilm(); }
 function onResume(r) { game.dispatch({ type: 'resume', reason: r }); syncUi(); holdFilm(); }
@@ -190,7 +179,7 @@ shell = createShell({
   onPause, onResume,
   onResize() {
     again(); measure();
-    if (tellsHow()) { uiKey = null; syncUi(); } // the controls have moved
+    if (here().hands) anew(); // the controls have moved
   },
   releaseAll: () => manager.releaseAll(),
   isCoarse: () => window.matchMedia('(pointer: coarse)').matches || !!flags.touch,
@@ -210,26 +199,14 @@ function moveFocus(d) {
 window.addEventListener('keydown', (e) => {
   const button = ['Enter', 'Space'].includes(e.code); // of the page: these press the one that has the focus, which may have changed by then
   if (holds('keys')) { if (button) e.preventDefault(); return; }
-  const name = screenKey();
-  if (name === 'film') { // any key; Enter and the space bar would also press the button that comes out
-    if (button) e.preventDefault();
-    if (!e.repeat) film.skip();
+  const page = here();
+  if (page.any) {
+    if (button) e.preventDefault(); // they would also press the button that comes out
+    if (!e.repeat) page.any(app());
     return;
   }
-  if (name === 'guide' && !sheet) { // any key
-    if (button) e.preventDefault();
-    if (!e.repeat) act('guided');
-    return;
-  }
-  if (e.code === 'Escape' || e.code === 'KeyP') {
-    if (sheet) open(null);
-    else if (name === 'fight') onPause('user');
-    else if (name === 'pause') act('resumeUser');
-    else if (name === 'opponent') act('back');
-    else if (name === 'loading') act('quit');
-    return;
-  }
-  if (name === 'fight') return;
+  if (e.code === 'Escape' || e.code === 'KeyP') { page.back?.(app()); return; }
+  if (page.plays) return;
   if (e.code === 'Enter') {
     e.preventDefault();
     if (!e.repeat) pressFocused();
@@ -286,30 +263,28 @@ window.addEventListener('hashchange', () => {
 const BACK = IN.LEFT | IN.UP;
 let padHeld = -1; // the directions of the last look; all of them during a fight, so that a menu waits for a new one
 
+const stands = () => game.screen !== 'fight' || game.paused; // the ticks are not running
 function onFrame() {
   const t0 = performance.now();
-  const still = game.screen !== 'fight' || game.paused;
+  const still = stands();
   if (!still) padHeld = -1;
   else {
-    // the ticks are not running: the pad drives the menus (any button = Enter, Start also resumes)
+    // the pad drives the menus (any button = Enter, Start also resumes)
     turned = false; const r = gamepad.poll(), dirs = r.held & ~padHeld;
     padHeld = r.held;
-    if (dirs && !turned && screenKey() !== 'fight') moveFocus(dirs & BACK ? -1 : 1);
-    const start = gamepad.takePause();
-    const name = screenKey();
-    if (turned) { /* the page is another one now */ }
-    else if (name === 'pause' && start && !sheet) act('resumeUser');
-    else if (name === 'film') { if (r.pulses || start) film.skip(); }
-    else if (name !== 'fight' && (r.pulses || start)) pressFocused();
+    const start = gamepad.takePause(), page = here();
+    if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1);
+    if (turned || !(start || r.pulses)) { /* the page is another one now, or nothing is pressed */ }
+    else if (page.any) page.any(app());
+    else if (start && page.start) page.start(app());
+    else if (!page.plays) pressFocused();
   }
-  if (renderer.artReady()) { sound.load(); if (game.screen === 'title') film.load(); } // after the pictures, not among them
-  if (game.screen === 'loading') {
-    const bar = ui.querySelector('progress'); if (bar) bar.value = renderer.part(game.config.chars);
-    if (!renderer.waits(game.config.chars)) act('ready');
-  } else if (still && matches > 1) renderer.more(); // the models of the others, once he has begun to play
+  if (renderer.artReady()) sound.load(); // after the pictures, not among them
+  if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
+  if (stands() && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
-  const menu = screenKey() !== 'fight';
+  const menu = game.page !== 'fight';
   const now = still ? JSON.stringify([menu, matches, state.tick, state.phase, renderer.artCount(), layout, gv]) : null;
   if (still && now === drawn) return;
   drawn = now;
@@ -333,7 +308,7 @@ window.__sb = {
   version,
   get state() { return state; },
   get screen() { return game.screen; },
-  get paused() { return game.screen !== 'fight' || game.paused; },
+  get paused() { return stands(); },
   get game() { return game; },
   get layout() { return layout; },
   get log() { return eventLog; },

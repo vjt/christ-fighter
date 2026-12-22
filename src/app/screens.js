@@ -1,0 +1,230 @@
+import { T } from '../data/strings.js';
+import { ROSTER_ORDER } from '../data/roster.js';
+import { CPU_LEVELS } from '../ai/cpu.js';
+import { cardPage } from './card.js';
+import { button, choice, el, face } from './elements.js';
+import { LIMITS } from './feedback.js';
+import { guidePage } from './guide.js';
+
+// A button with a short line under its name that says what it does.
+function explained(label, line, onClick) {
+  const b = button(label, onClick);
+  b.append(el('span', 'line', line));
+  return b;
+}
+
+function strip(id) {
+  const { name, carisma, line } = T.chars[id], s = el('div', 'strip');
+  s.append(el('strong', '', name), el('span', '', `${carisma} — ${line}`));
+  return s;
+}
+// The name plate of the chosen one: who he is, and the button of his card.
+function plate(id, open) {
+  const { name, nick } = T.chars[id], p = el('div', 'plate'), who = el('div', 'strip');
+  who.append(el('strong', '', name), el('span', '', `«${nick}»`)); p.append(who, button(T.card, () => open('card')));
+  return p;
+}
+
+// One tile per saint with his face, and under them who the chosen one is.
+function grid(chosen, onPick, open) {
+  const tiles = el('div', 'tiles');
+  for (const id of ROSTER_ORDER) {
+    const b = button('', () => onPick(id), 'tile');
+    b.setAttribute('aria-label', T.chars[id].name);
+    b.setAttribute('aria-pressed', String(id === chosen));
+    b.append(face(id)); tiles.append(b);
+  }
+  return [tiles, plate(chosen, open)];
+}
+
+// The ladder as a flight of steps, one saint on each: who is beaten, who is next, who waits.
+function stairs({ rungs, at }) {
+  const s = el('div', 'stairs');
+  rungs.forEach((id, i) => {
+    const step = el('div', `step ${i < at ? 'beaten' : i === at ? 'next' : 'waiting'}`), riser = el('i');
+    riser.style.height = `${(i + 1) * 9}px`;
+    step.append(face(id), riser); s.append(step);
+  });
+  return s;
+}
+const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
+
+// The page to write to us. `send()` sends it, and says how it went. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
+function letter({ feedback, send, open }) {
+  const text = el('textarea'), nick = el('input'), said = el('p', 'said'), write = el('div', 'write'), side = el('div', 'side');
+  for (const [field, key, ask] of [[text, 'text', T.feedbackAsk], [nick, 'nick', T.feedbackNick]]) {
+    field.value = feedback[key]; field.maxLength = LIMITS[key]; field.placeholder = ask;
+    field.setAttribute('aria-label', ask); field.setAttribute('autocomplete', 'off');
+    field.addEventListener('input', () => { feedback[key] = field.value; });
+    // what is typed is no command; a key that comes up is let through, it may have gone down in the fight
+    field.addEventListener('keydown', (e) => { e.stopPropagation(); if (field === nick && e.key === 'Enter' && !e.isComposing) go.click(); });
+  }
+  const go = button(T.send, async () => {
+    if (!feedback.ready) { text.focus(); return; }
+    go.focus(); go.textContent = T.sending; said.textContent = ''; // the focus leaves the field, and the keyboard the screen
+    const how = await send();
+    if (!how || how === 'sent') return;
+    go.textContent = T.send; said.textContent = how === 'many' ? T.tooMany : T.notSent;
+  });
+  said.setAttribute('role', 'status');
+  side.append(go, button(T.back, () => open(null)));
+  write.append(text, side, nick);
+  return { go, parts: [el('h1', 'compact', T.feedback), write, said, el('p', 'hint', T.feedbackWhat)] };
+}
+
+const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
+// The buttons that more than one screen has.
+const write = ({ feedback, open }) => (feedback?.can ? button(T.feedback, () => open('feedback')) : '');
+const noise = ({ options }) => choice(T.sound, 'sound', options, T.sounds);
+const detail = ({ solid, options }) => (solid ? choice(T.detail, 'detail', options, [T.high, T.low]) : '');
+// The line with the last two, where there is one of them.
+const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.solid && !app.feedback?.can; return r; };
+// The commands (guide.js): a tap anywhere is the same as the button.
+function commands(s, { hands, layout }, label, onward) {
+  const out = button(label, (e) => { e.stopPropagation(); onward(); });
+  s.className += ` guide ${hands.way}`; s.addEventListener('click', onward);
+  s.append(...guidePage({ hands, layout, out })); return out;
+}
+const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
+const skipGuide = ({ guide, hands, act }) => { guide.done(hands.way); act('guided'); };
+
+// The screens, one entry each: main.js asks here, and does not know them by name. Each of these is given what the page may need, `app` of main.js.
+//   page(s, app)   puts on `s` what is to be seen, and returns the button that is the way on: it looks like no other, and it is what Enter presses
+//   whole(app)     instead of `page`: all of it is made elsewhere
+//   back(app)      Esc and P
+//   any(app)       every key and every button, where they all do the same
+//   start(app)     Start on the pad, where it does not press the button that has the focus
+//   frame(app, s)  once a frame, while it is there, also under a sheet
+//   wants(game)    the fighters whose models will be needed next
+//   card(game)     whose card MOSSE opens, and which page of it first
+//   hands          it speaks of what the player has in his hands: it is made again when that changes
+//   fps            it ends a fight or stops it: with the flag, it says how smooth that was
+//   renews         a newer build may be loaded from here
+//   plays          the ticks run, and the commands go to the fight
+export const SCREENS = {
+  title: {
+    renews: true,
+    frame({ film, renderer }) { if (renderer.artReady()) film.load(); }, // after the pictures, not among them
+    page(s, app) {
+      const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressEnter : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
+      s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
+      if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
+      return main;
+    },
+  },
+  film: { any: ({ film }) => film.skip(), whole: ({ film, fine, options, act }) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') }) },
+  select: {
+    renews: true,
+    card: ({ config: { chars } }) => [chars[0], 'who'],
+    page(s, { game, act, open }) {
+      const level = el('div', 'level'), pills = el('div', 'pills');
+      pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', T.difficulty);
+      for (const lv of Object.keys(CPU_LEVELS)) {
+        const b = button(T.levels[lv], () => act('level', { level: lv }), 'pill');
+        b.setAttribute('aria-pressed', String(game.config.cpu[1] === lv));
+        pills.append(b);
+      }
+      level.append(el('span', 'label', T.difficulty), pills);
+      const main = explained(T.duel, T.duelLine, () => act('next'));
+      s.append(el('h1', 'compact', T.chooseSaint), ...grid(game.config.chars[0], (char) => act('pick', { char }), open), level, row(explained(T.ladder, T.ladderLine, () => act('ladder')), main));
+      return main;
+    },
+  },
+  opponent: {
+    back: ({ act }) => act('back'),
+    wants: ({ config: { chars } }) => [chars[0]],
+    card: ({ config: { chars } }) => [chars[1], 'who'],
+    page(s, { game, act, open }) {
+      const main = button(T.go, () => act('fight'));
+      s.append(el('h1', 'compact', T.chooseOpponent), ...grid(game.config.chars[1], (char) => act('pickOpponent', { char }), open), row(button(T.back, () => act('back')), main));
+      return main;
+    },
+  },
+  guide: { hands: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
+  loading: {
+    back: ({ act }) => act('quit'),
+    frame({ game, act, renderer }, s) {
+      s.querySelector('progress').value = renderer.part(game.config.chars);
+      if (!renderer.waits(game.config.chars)) act('ready');
+    },
+    page(s, { act }) {
+      const main = button(T.playNow, () => act('ready')), bar = Object.assign(document.createElement('progress'), { max: 1, value: 0 }); bar.setAttribute('aria-label', T.loading);
+      s.append(el('h1', 'compact', T.loading), bar, el('p', 'hint', T.loadingLine), main);
+      return main;
+    },
+  },
+  fight: { plays: true, back: ({ pause }) => pause() },
+  pause: {
+    fps: true,
+    back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
+    card: ({ config: { chars } }) => [chars[0], 'moves'],
+    page(s, app) {
+      const { act, open } = app, main = button(T.resume, () => act('resume'));
+      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), button(T.quit, () => act('quit'))); // two lines: the smallest phone has no room for a sixth
+      return main;
+    },
+  },
+  result: {
+    fps: true,
+    page(s, app) {
+      const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options } = app, main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
+      s.append(el('h1', '', winner === 0 ? T.youWin : winner === 1 ? T.youLose : T.draw));
+      if (fatality) s.append(el('p', '', T.fatalities[fatality].name));
+      if (forgiven) s.append(el('p', '', T.forgive));
+      if (ladder) s.append(el('p', '', rungLine(ladder)));
+      if (solid && slow && options.get('detail')) s.append(el('p', '', T.slow));
+      s.append(main, button(T.changeSaint, () => act('change')), extras(app));
+      return main;
+    },
+  },
+  rung: {
+    fps: true,
+    wants: ({ config: { chars }, ladder: { rungs, at } }) => [chars[0], rungs[at]],
+    page(s, { game: { ladder }, act }) {
+      const main = button(T.next, () => act('climb'));
+      s.append(el('h1', 'compact', rungLine(ladder)), stairs(ladder), strip(ladder.rungs[ladder.at]), main);
+      return main;
+    },
+  },
+  summit: {
+    fps: true,
+    page(s, { game, act }) {
+      const main = button(T.changeSaint, () => act('change')), winner = el('div', 'summit');
+      winner.append(face(game.config.chars[0]));
+      s.append(el('h1', 'compact', T.summit), winner, el('p', '', T.summitLine), main);
+      return main;
+    },
+  },
+};
+
+// The pages that open over a screen, and go back to it. They have no way on, but for the one to write to us.
+const close = ({ open }) => open(null);
+export const SHEETS = {
+  keys: { hands: true, back: close, page(s, app) { commands(s, app, T.back, () => close(app)).dataset.back = '1'; } },
+  card: { hands: true, back: close, page(s, app) { card(s, app, ...SCREENS[app.game.page].card(app.game)); } },
+  credits: {
+    back: close,
+    page(s, app) {
+      const ul = el('ul', 'credits');
+      for (const line of T.credits) ul.append(el('li', '', line));
+      s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, button(T.back, () => close(app)));
+    },
+  },
+  feedback: { back: close, page(s, app) { const { go, parts } = letter(app); s.className += ' feedback'; s.append(...parts); return go; } },
+};
+// What is on the page now.
+export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page]);
+
+// Its DOM: one <section class="panel">, with real buttons; null during the fight. `app.note`: a line to say once, at the top; `app.fps`: how smooth the fight was, null without the flag.
+export function buildPage(one, app) {
+  if (one.whole) return one.whole(app);
+  if (!one.page) return null;
+  const s = el('section', 'panel'), { note, fps } = app;
+  s.dataset.screen = app.game.page;
+  const main = one.page(s, app);
+  if (main) main.dataset.main = '1';
+  if (fps && one.fps) s.append(el('p', 'fps', `${fps.mean} ${T.fpsMean}, ${fps.worst} ${T.fpsWorst}`));
+  if (note) { const p = el('p', 'note', note); p.setAttribute('role', 'status'); s.append(p); }
+  return s;
+}
