@@ -16,7 +16,7 @@ const COUNT = { x: [60, 900], top: 146, px: 48, most: 64, jump: 0.3, lands: 6, s
 const WHITE = '#ffffff', CREAM = '#fff3b0', GOLD = '#e8c547';
 const GRADES = [14, 12, 9, 7, 5, 3]; // blows: `combo14` ... `combo3` of the strings, those that are there
 // A word at a point of the stage. Units; times its size when it comes, and ticks to be its size; ticks it lasts, and those it goes in; radians it leans, one way or the other;
-// `head`: over the head of who is hit; `floor`: over a body that comes down; `edge`: from the sides of the picture, at least.
+// `head`: over the head of who is hit; `floor`: over a body that comes down, from its middle away from who threw it; `edge`: from the sides of the picture, at least.
 const POP = { px: 40, from: 2.2, lands: 5, lasts: 34, goes: 8, tilt: 0.1, head: 34, floor: 90, edge: 12 };
 const NEVER = -1e9;
 
@@ -32,7 +32,7 @@ export function createComic({ calm = () => false, words = T } = {}) {
   const gradeOf = (n) => { for (const [from, word] of grades) if (n >= from) return word; return null; };
   const blank = () => ({ n: 0, sum: 0, hit: NEVER, at: NEVER, said: false });
   const runs = [blank(), blank()], ends = [blank(), blank()]; // by who gives it: the combo that runs, and the last one that ended (`at`)
-  const pops = Array.from({ length: 4 }, () => ({ text: '', born: NEVER, x: 0, y: 0, color: WHITE, tilt: 0 }));
+  const pops = Array.from({ length: 4 }, () => ({ text: '', born: NEVER, x: 0, y: 0, color: WHITE, tilt: 0, side: 0 }));
   const cut = createCut();
   let now = 0, next = 0, match = null, round = 0, stop = 0; // the stop of the blow of the last K.O., and the round it ended: the state does not tell how long it was, once it is over
 
@@ -46,10 +46,10 @@ export function createComic({ calm = () => false, words = T } = {}) {
     if (cut(state)) { for (const r of runs) r.n = 0; for (const e of ends) e.at = NEVER; for (const p of pops) p.born = NEVER; } // what a round says is not said in the next
     for (const f of state.fighters) if (runs[1 - f.idx].n > 0 && f.comboHits === 0) end(1 - f.idx); // he is on his feet again
   }
-  function pop(text, x, y, color) {
+  function pop(text, x, y, color, side = 0) { // `side`: the word is all on that side of x, -1 or 1; 0: its middle is at x
     if (!text) return;
     const p = pops[next]; next = (next + 1) % pops.length;
-    p.text = text; p.born = now; p.x = x; p.y = y; p.color = color; p.tilt = now % 2 ? POP.tilt : -POP.tilt;
+    p.text = text; p.born = now; p.x = x; p.y = y; p.color = color; p.side = side; p.tilt = now % 2 ? POP.tilt : -POP.tilt;
   }
 
   function note(ev, state) {
@@ -65,7 +65,8 @@ export function createComic({ calm = () => false, words = T } = {}) {
       match = state; round = state.round; stop = state.hitstop + 1;
       if (runs[1 - ev.loser].n > 0) end(1 - ev.loser); // he does not get up: it ends here
     } else if (ev.type === 'land' && ev.thrown) {
-      const f = state.fighters[ev.idx]; pop(pick(words.lands, now), f.x, POP.floor, getChar(state.fighters[1 - ev.idx].charId).skin.fx);
+      const f = state.fighters[ev.idx], by = state.fighters[1 - ev.idx]; // not over who stands by him, or on him
+      pop(pick(words.lands, now), f.x, POP.floor, getChar(by.charId).skin.fx, Math.sign(f.x - by.x) || by.facing);
     }
   }
 
@@ -98,8 +99,8 @@ export function createComic({ calm = () => false, words = T } = {}) {
     for (const p of pops) {
       const t = now - p.born;
       if (t < 0 || t >= POP.lasts) continue;
-      const k = view.scale, zoom = scene.scale / k, font = fontOf(Math.round(POP.px * k)), half = (widthOf(ctx, font, p.text) * zoom) / 2 + POP.edge * k;
-      const low = view.offX + half, high = view.offX + FRAME.W * k - half, x = low > high ? (low + high) / 2 : Math.max(low, Math.min(high, scene.offX + p.x * scene.scale));
+      const k = view.scale, zoom = scene.scale / k, font = fontOf(Math.round(POP.px * k)), wide = widthOf(ctx, font, p.text) * zoom, half = wide / 2 + POP.edge * k;
+      const low = view.offX + half, high = view.offX + FRAME.W * k - half, x = low > high ? (low + high) / 2 : Math.max(low, Math.min(high, scene.offX + p.x * scene.scale + (p.side * wide) / 2));
       const y = Math.max(view.offY + (BARS_END + POP.px) * k, scene.offY + (STAGE.FLOOR_Y - p.y) * scene.scale);
       const big = zoom * (calm() || t >= POP.lands ? 1 : 1 + (POP.from - 1) * (1 - t / POP.lands) ** 2);
       drawWord(ctx, p.text, x, y, font, Math.max(2, POP.px * 0.14 * k), p.color, big, calm() ? 0 : p.tilt, Math.min(1, (POP.lasts - t) / POP.goes));
