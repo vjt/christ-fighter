@@ -107,7 +107,7 @@ export function createPuppet(model, look, stands = 0.8) {
       const s = offset(upper, l.from).applyQuaternion(world[l.from]).add(place[l.from]);
       const a = offset(lower, upper).length(), b = offset(end, lower).length(), goal = by[l.lower];
       const e = flat(goal.x2 * k, goal.y2 * k, s.z);
-      const near = l.upper.endsWith('F_u') ? 1 : -1, free = (p, r) => !inside(p, world.torso, place.torso, r) && !headed(p, r) && !bearded(p, r); // of the pose, not of the man
+      const near = l.upper.endsWith('F_u') ? 1 : -1, free = (p, r) => !inside(p, world.torso, place.torso, r) && !bearded(p, r); // of the pose, not of the man
       if (l.kind === 'arm') {
         const g = by[l.upper], drawn = Math.hypot(goal.x2 - g.x1, goal.y2 - g.y1) / ARM, off = Math.hypot(e.x - s.x, e.y - s.y);
         const back = guard.on * Math.max(0, 1 - (guard.bent * drawn * (a + b)) / off); // of the way to the shoulder
@@ -115,7 +115,7 @@ export function createPuppet(model, look, stands = 0.8) {
         e.z *= 1 - OUT * Math.max(0, Math.min(1, (face * (e.x - s.x)) / (a + b)));
         // as far as the arm still gets there: where the hand is on the screen comes first
         const z = e.z, room = Math.sqrt(Math.max(0, (STRAIGHT * (a + b)) ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z);
-        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist); e.z = z; return ok; });
+        e.z += near * least(Math.max(0, room), (x) => { e.z = z + near * x; const ok = free(e, fist) && !headed(e, fist); e.z = z; return ok; });
         sockets[l.end] = { at: s, long: a + b };
         if (nails[l.end]) e.lerp(flat((l.end === 'handB' ? reach.near : -reach.far) * k, reach.high * k, s.z), nails[l.end]);
       }
@@ -151,11 +151,9 @@ export function createPuppet(model, look, stands = 0.8) {
     return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
   }
 
-  // The arms go round the body, the head and the beard, not through them: the near one before, the far one behind. `p`: a point, in the place of
+  // The arms go round the body and the beard, not through them, and the hands round the head too: the near one before, the far one behind. `p`: a point, in the place of
   // the model, `r`: how thick what is there. The beard, or whatever else they go round, is where the springs left it in the last tick.
-  // The trunk goes up as far as its own flesh does: over the shoulders of an ox that is higher than the joint of his neck.
-  const top = Math.max(...points.torso.filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones.torso.matrixWorld).y));
-  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head.clone().setY(top));
+  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head);
   const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
   const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
   const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin: surfaceOf(points.head, bones.head_top.position) };
