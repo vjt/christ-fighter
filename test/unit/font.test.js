@@ -6,7 +6,7 @@ import { FAMILY, FONT, WEIGHTS } from '../../src/data/font.js';
 import { T } from '../../src/data/strings.js';
 import { boot } from '../helpers/dom.js';
 
-const css = fs.readFileSync('css/style.css', 'utf8'), faces = [...css.matchAll(/@font-face \{ font-family: (\w+); font-weight: (\d+) (\d+); font-display: (\w+); src: url\(\.\.\/([^)]+)\)/g)].map(([, family, from, to, display, file]) => ({ family, from: +from, to: +to, display, file }));
+const css = fs.readFileSync('css/style.css', 'utf8'), near = [...css.matchAll(/@font-face \{ font-family: (Near\w*); font-weight: (\d+ \d+); src: local\([^;]+; size-adjust: (\d+)%; ascent-override: (\d+)%; descent-override: (\d+)%; line-gap-override: 0%; \}/g)], faces = [...css.matchAll(/@font-face \{ font-family: (\w+); font-weight: (\d+) (\d+); font-display: (\w+); src: url\(\.\.\/([^)]+)\)/g)].map(([, family, from, to, display, file]) => ({ family, from: +from, to: +to, display, file }));
 
 // The letters that a woff2 file has: its tables come one after the other, packed together.
 function lettersOf(file) {
@@ -30,6 +30,7 @@ test('every letter that the game writes is in our files, but for the arrows', ()
 test('the pages and the canvas have the same letters, for every weight, and nobody waits for them', () => {
   for (const [i, w] of WEIGHTS.entries()) { const { family, from, to, display } = faces[i]; assert.equal(family, FAMILY); assert.ok(from <= w && w <= to); assert.equal(display, 'swap'); }
   assert.equal(faces[0].to + 1, faces[1].from); assert.equal(css.match(/--font: ([^;]+);/)[1], FONT); assert.ok(!css.replace(/--font: [^;]+;/, '').includes('sans-serif'));
+  assert.deepEqual(near.map(([, name]) => name), FONT.match(/Near\w*/g).flatMap((name) => [name, name])); for (const [, name, , size, up, down] of near) assert.ok(Math.abs((size * up) / 100 - 100) < 1 && Math.abs((size * down) / 100 - 20) < 1, `${name}: as high as ours`);
   const html = fs.readFileSync('index.html', 'utf8'); for (const { file } of faces) assert.ok(html.includes(`<link rel="preload" as="font" type="font/woff2" href="${file}" crossorigin>`), file); assert.match(fs.readFileSync('assets/fonts/OFL.txt', 'utf8'), /SIL OPEN FONT LICENSE/);
 });
 test('when they come the words on the canvas are written again; if they never do, the game goes on', async () => {

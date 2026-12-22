@@ -7,6 +7,7 @@ import { test } from '@playwright/test';
 // `film`: as on a device that has not seen the film before the game yet.
 export async function boot(page, hash, { film = false } = {}) {
   const errors = [];
+  await ownLetters(page);
   if (!film) await page.addInitScript(() => localStorage.setItem('sb-film', 'seen'));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -16,6 +17,12 @@ export async function boot(page, hash, { film = false } = {}) {
     await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   }
   return { errors };
+}
+
+// With WIDE our letters never come to the pages: what is seen are those of the device, in their stead.
+export const NO_OURS = [/--font: Game, /, '--font: '];
+export async function ownLetters(page) {
+  if (process.env.WIDE) await page.route('**/css/style.css', async (route) => { const r = await route.fetch(), css = await r.text(); await route.fulfill({ response: r, body: css.replace(...NO_OURS) }); });
 }
 
 export const sb = (page, fn, arg) => page.evaluate(fn, arg);

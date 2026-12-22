@@ -55,7 +55,7 @@ jobs:
             echo "===PNG $n END==="
           done
 
-  fonts: # the pages again on a machine whose font is a wide one, as on many a Linux: nothing may go off the screen
+  fonts: # the pages again without our letters, on a machine whose font is a wide one, as on many a Linux: nothing may go off the screen
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -68,11 +68,13 @@ jobs:
       - name: The wide font, and the test runner (outside the repo)
         run: |
           apt-get update -qq && apt-get install -y -qq fonts-dejavu-core
+          fc-list -f '%{file}\n' : family | grep -iE 'liberation|arimo|roboto' | xargs -r rm -v
+          fc-cache -f
           test "$(fc-match -f '%{family}' system-ui)" = 'DejaVu Sans'
           mkdir -p /tmp/pw && cd /tmp/pw
           npm install --no-audit --no-fund @playwright/test@1.66.0
           ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
-      - run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 menus commands feedback tv poster
+      - run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 menus commands feedback tv poster letters
       - name: Screenshots (base64 in the log, extracted by tools/ci-shots.sh)
         if: always()
         run: |
