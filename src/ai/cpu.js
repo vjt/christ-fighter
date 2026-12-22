@@ -60,11 +60,12 @@ function trapAhead(state, f) {
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
 // coming toward us. Returns { key, at, low, grab, proj } or null. It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
+// The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 function threatOf(state, f, o) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && dist <= THREAT_RANGE) {
     const m = getMove(o);
-    if (m && (m.hitbox || m.projectile)) {
+    if (m && m.kind !== 'throw' && (m.hitbox || m.projectile)) {
       return { key: o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
     }
   }

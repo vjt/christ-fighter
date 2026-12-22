@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { IN, IN_DIRS, IN_ACTIONS } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { hashState } from '../../src/sim/hash.js';
-import { getChar } from '../../src/data/roster.js';
-import { AI_DEFAULT, cpuInput, pick, press } from '../../src/ai/cpu.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { AI_DEFAULT, CPU_LEVELS, cpuInput, pick, press } from '../../src/ai/cpu.js';
 import { newFight, place, simulateMatch } from '../helpers/sim.js';
 
 function play(seed, n, onEvents) {
@@ -62,6 +62,16 @@ test('Giuseppe plays with his tools, and his matches end', () => {
     }
   }
   for (const move of ['martello', 'chiodo', 'pialla', 'sega', 'bottega']) assert.ok(started[move] >= 1, `${move}: ${JSON.stringify(started)}`);
+});
+test('nobody jumps out of a throw that has begun: he is taken, and gets free as often as his level does', () => {
+  for (const chars of ROSTER_ORDER.map((id) => ['babbo', id])) {
+    let taken = 0, free = 0; const half = (getChar(chars[0]).stats.w + getChar(chars[1]).stats.w) / 2;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = place(newFight({ chars, cpu: [null, 'inquisitore'], seed }), 780, 780 + half + 10), [, o] = s.fighters; cpuInput(s, 1); Object.assign(o.ai, { until: s.tick + 8, hold: 0 }); // he has just decided to stand
+      for (let t = 0; t < 20; t++) { step(s, [t === 0 ? IN.LIGHT | IN.LOW_LIGHT : 0, cpuInput(s, 1)]); taken += s.events.filter((e) => e.type === 'held').length; free += s.events.filter((e) => e.type === 'letGo').length; }
+    }
+    assert.equal(taken, 60, chars[1]); assert.ok(free >= 24 && free <= 48, `${chars[1]}: free ${free} of 60, and techPct is ${CPU_LEVELS.inquisitore.techPct}`);
+  }
 });
 test('a nail in the way is jumped', () => {
   const s = place(newFight({ chars: ['giuseppe', 'babbo'] }), 300, 700), [, b] = s.fighters;
