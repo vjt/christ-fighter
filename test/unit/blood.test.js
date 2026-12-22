@@ -22,7 +22,7 @@ test('every drop flies, falls on the floor near the feet, and dries there', () =
     blood.tidy(t); const { floor, air } = paint(blood, t);
     assert.equal(floor.length + air.length, blood.count, 'in the air or on the floor');
     for (const [, x, y] of air) assert.ok(x >= view.offX + 400 * view.scale && y <= view.offY + (STAGE.FLOOR_Y + 15) * view.scale, `${x} ${y}`);
-    for (const [, , x, y, w, h] of floor) { const at = (y + h / 2 - view.offY) / view.scale - STAGE.FLOOR_Y; assert.ok(at >= -0.01 && at <= 14 && w > 0, `${at}`); assert.ok((x + w / 2 - view.offX) / view.scale < 620); }
+    for (const [, , x, y, w, h] of floor) { const at = (y + h / 2 - view.offY) / view.scale - STAGE.FLOOR_Y; assert.ok(at >= -0.01 && at <= 14 && w > 0, `${at}`); assert.ok((x + w / 2 - view.offX) / view.scale < 640); }
     if (air.length) last = t; assert.ok(t < 1400);
   }
   assert.ok(last - 1000 < 60, `the last one is down after ${last - 1000} ticks`);

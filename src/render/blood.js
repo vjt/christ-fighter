@@ -3,8 +3,8 @@ import { worldToScreen } from './view.js';
 
 // Blood as a crib theatre has it, a little and painted: dark drops fly off a blow, fall, and dry on the floor. Nothing stays on a body. A thin
 // light edge, or they are lost on a red coat.
-const PAINT = '#64060b', EDGE = '#ffa18c';
-const FALL = 0.42; // units a tick, every tick
+const PAINT = '#64060b', EDGE = '#dd7a66';
+const FALL = 0.62; // units a tick, every tick
 const DRY = 210; // ticks a stain lasts; it fades in the last two thirds
 const CAP = 60; // drops and stains together, the oldest go first
 const SHAPES = 3;
@@ -34,9 +34,9 @@ export function createBlood({ calm = () => false } = {}) {
     spray(tick, { x, y, dir }, { count, force, wait = 0 }) {
       const r = dice(tick * 97 + Math.round(x)), k = force / 10;
       for (let i = 0; i < count; i++) {
-        const vx = dir * (0.5 + 3.8 * r()) * k, vy = (0.5 + 5 * r()) * k, lane = 14 * r(); // how much nearer to us than their feet it falls
+        const vx = dir * (0.8 + 5 * r()) * k, vy = (8 * r() - 0.5) * k, lane = 14 * r(); // how much nearer to us than their feet it falls
         const lands = (vy + Math.sqrt(vy * vy + 2 * FALL * (y + lane))) / FALL;
-        drops.push({ born: tick + wait, x, y, vx, vy, lane, lands, size: 2.4 + 3 * r(), shape: Math.floor(SHAPES * r()) });
+        drops.push({ born: tick + wait, x, y, vx, vy, lane, lands, size: 1.4 + 2.8 * r() * r(), shape: Math.floor(SHAPES * r()) }); // most are small
       }
       drops = drops.slice(-CAP);
     },
@@ -47,7 +47,7 @@ export function createBlood({ calm = () => false } = {}) {
       ctx.save();
       for (const d of lying) {
         const t = age(d, tick) - d.lands, { sx, sy } = worldToScreen(view, d.x + d.vx * d.lands, -d.lane);
-        const w = d.size * (1.6 + 1.2 * Math.min(1, t / 5)) * view.scale;
+        const w = d.size * (2 + 1.6 * Math.min(1, t / 5)) * view.scale;
         ctx.globalAlpha = Math.min(1, 1.5 * (1 - t / DRY));
         ctx.drawImage(shapes()[d.shape], sx - w, sy - w * 0.375, 2 * w, w * 0.75);
       }
@@ -60,11 +60,11 @@ export function createBlood({ calm = () => false } = {}) {
       ctx.save(); ctx.beginPath();
       for (const d of flying) {
         const t = age(d, tick), vy = d.vy - FALL * t, { sx, sy } = worldToScreen(view, d.x + d.vx * t, d.y + d.vy * t - (FALL * t * t) / 2);
-        const way = Math.atan2(-vy, d.vx), r = d.size * view.scale, tail = r * (1.4 + 0.35 * Math.hypot(d.vx, vy));
+        const way = Math.atan2(-vy, d.vx), r = d.size * view.scale, tail = r * (1.4 + 0.3 * Math.hypot(d.vx, vy));
         ctx.moveTo(sx - tail * Math.cos(way), sy - tail * Math.sin(way));
         ctx.arc(sx, sy, r, way - 1.9, way + 1.9); ctx.closePath();
       }
-      ctx.lineJoin = 'round'; ctx.lineWidth = 2.2 * view.scale; ctx.strokeStyle = EDGE; ctx.stroke();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 1.6 * view.scale; ctx.strokeStyle = EDGE; ctx.stroke();
       ctx.fillStyle = PAINT; ctx.fill();
       ctx.restore();
     },
