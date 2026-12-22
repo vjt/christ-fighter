@@ -78,14 +78,14 @@ export async function theFight(page, name, { tap }) {
 // The voices that the game has, each pair of fighters: on the page before the fight they come, this browser reads every one of them, and none is longer than its file says.
 export async function theVoices(page, name) {
   const ids = Object.keys(VOICES), many = (id) => { const { moves, ...rest } = VOICES[id]; return new Set([...Object.values(rest), ...Object.values(moves)].flatMap(Object.keys)).size; };
-  await boot(page, 'seed=1'); const all = await page.evaluate(async (files) => {
+  const { errors } = await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`), key = () => page.keyboard.press('Enter'), all = await page.evaluate(async (files) => {
     const from = location.href.split('#')[0], ctx = new OfflineAudioContext(1, 1, 48000), out = {};
     for (const [path, frames] of files) { try { const b = await ctx.decodeAudioData(await (await fetch(new URL(`assets/voices/${path}.m4a`, from))).arrayBuffer()); out[path] = [+(b.duration * 48000 / 1024).toFixed(2), frames]; } catch (e) { out[path] = String(e); } }
     return out;
   }, [...ids.flatMap((id) => { const { moves, ...rest } = VOICES[id]; return [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries).map(([f, n]) => [`${id}/${f}`, n]); }), ...Object.entries(HERALD).map(([f, n]) => [`prete/${f}`, n])]);
   const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'), reads = bad.length < Object.keys(all).length; console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
   if (reads) { expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 && has <= frames - 1) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); } // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
-  const { errors } = await boot(page, `seed=1,cpu=off,p1=${ids[0]},p2=${ids[1]}`), key = () => page.keyboard.press('Enter'); await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
+  await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
   if (reads) await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.keyboard.press('KeyL'); if (reads) await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
 }
