@@ -10,3 +10,7 @@ tools/test-browser.sh          # browser tests (Playwright, docker only)
 ```
 
 The fighters in 3D, a trial: [docs/model.md](docs/model.md).
+
+## License
+
+MIT
