@@ -11,7 +11,7 @@ export default {
     special: { n: 'martello', f: 'pialla', u: 'sega', b: 'chiodo' },
     super:   'bottega',
   },
-  ai: { melee: 140, antiAir: 'u', far: ['n', 'n', 'b'], route: ['L', 'H', 'f'],
+  ai: { melee: 147, antiAir: 'u', far: ['n', 'n', 'b'], route: ['L', 'H', 'f'],
         near: [['L', 50], ['H', 30], ['KH', 20]], nearSpecial: ['f'] },
   moves: {
     L1: { kind: 'normal', startup: 7, active: 3, recovery: 9, damage: 35, chip: 0,
