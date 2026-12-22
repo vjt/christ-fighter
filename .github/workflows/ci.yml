@@ -62,6 +62,7 @@ jobs:
       options: --ipc=host --init
     env:
       HOME: /tmp
+      WIDE: 1
     steps:
       - uses: actions/checkout@v4
       - name: The wide font, and the test runner (outside the repo)
