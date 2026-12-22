@@ -2,7 +2,7 @@
 //   node tools/check-glb.mjs <file.glb> [character]     without it, by how the name of the file begins
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { modelOf, MODELS } from '../trial/models/index.js';
+import { modelOf, MODELS } from '../src/render/figures/solid/models/index.js';
 import { lossless, readGlb, sizeOf } from './glb.mjs';
 
 const LIMIT = { triangles: 20000, side: 1024, meshes: 2 }, EXTENSIONS = ['KHR_mesh_quantization', 'EXT_texture_webp', 'KHR_texture_transform'];
@@ -21,7 +21,7 @@ function local({ matrix, translation: [x, y, z] = [0, 0, 0], rotation: [a, b, c,
     2 * (a * c + b * d) * k, 2 * (b * c - a * d) * k, (1 - 2 * (a * a + b * b)) * k, 0, x, y, z, 1];
 }
 
-// `look`: the file of the character in trial/models/. His chains are all there, whole, and no other bone is.
+// `look`: the file of the character in src/render/figures/solid/models/. His chains are all there, whole, and no other bone is.
 export function checkGlb(bytes, look) {
   const wrong = [], parents = parentsOf(look), { json, rows, image } = readGlb(bytes), { nodes } = json, say = (ok, text) => { if (!ok) wrong.push(text); };
   const parent = new Map(nodes.flatMap((n, i) => (n.children || []).map((c) => [c, i]))), world = (i) => (parent.has(i) ? times(world(parent.get(i)), local(nodes[i])) : local(nodes[i]));

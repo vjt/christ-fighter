@@ -23,14 +23,12 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
 }
 
 # 1. The assets, in a directory of their own that no earlier build ever used.
-# The mannequin that stands in for the model never goes out, nor a draft of it, nor a page that would load one of them.
-if [ -n "$TRIAL" ]; then
-  ! grep -rqE --include='*.js' 'mannequin|draft' trial || { echo "trial/ still loads a model that is not the real one" >&2; exit 2; }
-fi
+# The mannequin that stands in for a model never goes out, nor a draft of one, nor anything that would load them.
+! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
 mkdir -p "$DEST/b/$BUILD"
 cp -R src css assets ${TRIAL:+trial} "$DEST/b/$BUILD/"
 cp "$FILM" "$DEST/b/$BUILD/assets/intro.mp4"
-rm -f "$DEST/b/$BUILD/trial/"{mannequin,babbo-draft}.glb
+rm -f "$DEST/b/$BUILD/trial/"*.glb
 touch "$DEST/b/$BUILD" # published now, also when it was published before: step 4 goes by this date
 chmod -R u=rwX,go=rX "$DEST"
 N=$(find "$DEST/b/$BUILD" -type f | wc -l)

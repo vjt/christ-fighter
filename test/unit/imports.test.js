@@ -10,7 +10,7 @@ function files(dir) {
   });
 }
 
-for (const f of [...files('src'), ...files('trial').filter((p) => !p.includes('vendor'))]) {
+for (const f of [...files('src').filter((p) => !p.includes('vendor')), ...files('trial')]) {
   test(`imports resolve: ${f}`, () => {
     const src = fs.readFileSync(f, 'utf8');
     const re = /(?:from\s+|import\s*\(\s*)'([^']+)'/g;

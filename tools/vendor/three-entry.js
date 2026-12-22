@@ -1,4 +1,4 @@
-// What the trial page uses of Three.js. `tools/vendor/three.sh` makes trial/vendor/three.js of it.
+// What the bodies in 3D use of Three.js (src/render/figures/solid/). `tools/vendor/three.sh` makes src/vendor/three.js of it.
 export {
   Bone, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Matrix4, Mesh, NoToneMapping,
   Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Quaternion, REVISION, Scene, ShadowMaterial, Skeleton, SkinnedMesh,

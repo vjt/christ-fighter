@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { GLTFLoader } from '../../trial/vendor/three.js';
+import { GLTFLoader } from '../../src/vendor/three.js';
 
 // The model of a file as the page loads it, but for its pictures: node has nothing to open them with.
 export async function loadBare(file) {

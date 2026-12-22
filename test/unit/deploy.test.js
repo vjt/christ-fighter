@@ -29,14 +29,16 @@ test('an old build published again is a new one: it is not removed as old', () =
 test('the page of the two Babbos goes out only when asked for, and never with the mannequin or a draft', () => {
   const at = fs.mkdtempSync(path.join(os.tmpdir(), 'trial-')), dest = path.join(at, 'out'), put = (f, text) => { fs.mkdirSync(path.dirname(path.join(at, f)), { recursive: true }); fs.writeFileSync(path.join(at, f), text); };
   try {
-    for (const f of ['src/main.js', 'css/a.css', 'assets/a.webp', 'trial/index.html', 'trial/babbo.glb', 'trial/babbo-draft.glb', 'trial/mannequin.glb']) put(f, 'x');
+    for (const f of ['src/main.js', 'css/a.css', 'assets/a.webp', 'src/render/figures/solid/scene.js', 'assets/models/babbo.glb', 'trial/index.html', 'trial/babbo-draft.glb', 'trial/mannequin.glb']) put(f, 'x');
     for (const file of ['mannequin.glb', 'babbo-draft.glb']) {
       put('trial/main.js', `const file = '${file}';`);
       assert.throws(() => run(dest, 'one', '1', at), /not the real one/); assert.ok(!fs.existsSync(dest), 'nothing is out');
     }
-    put('trial/main.js', 'x'); put('trial/models/babbo.js', "file: 'babbo-draft.glb'"); assert.throws(() => run(dest, 'one', '1', at), /not the real one/); put('trial/models/babbo.js', "file: 'babbo.glb'");
+    put('trial/main.js', 'x'); put('src/render/figures/solid/models/babbo.js', "file: 'babbo-draft.glb'");
+    for (const trial of ['1', '']) { assert.throws(() => run(dest, 'one', trial, at), /not the real one/); assert.ok(!fs.existsSync(dest), 'nor by the game'); }
+    put('src/render/figures/solid/models/babbo.js', "file: 'babbo.glb'");
     put('trial/main.js', "const file = 'babbo.glb';"); run(dest, 'one', '1', at);
-    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/trial')).sort(), ['babbo.glb', 'index.html', 'main.js', 'models']);
+    assert.deepEqual(fs.readdirSync(path.join(dest, 'b/one/trial')).sort(), ['index.html', 'main.js']); assert.ok(fs.existsSync(path.join(dest, 'b/one/assets/models/babbo.glb')));
     run(dest, 'two', '', at); assert.ok(!fs.existsSync(path.join(dest, 'b/two/trial')));
   } finally { fs.rmSync(at, { recursive: true }); }
 });

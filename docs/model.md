@@ -55,9 +55,9 @@ a bone swings around its joint with the middle of what it carries.
 ### The others
 
 Live 3D for every fighter. The file is the same for all: units, rest pose, limits and the bones of the trunk and of the limbs, as above.
-What changes from one to another is what hangs, and that is data: a new `.glb` is a file in `trial/`, one in `trial/models/` and its line in `trial/models/index.js`.
+What changes from one to another is what hangs, and that is data: a new `.glb` is a file in `assets/models/`, one in `src/render/figures/solid/models/` and its line in `index.js` there.
 
-`trial/models/<id>.js` has all that is his own in the 3D, and `parts.js` there says what each field is: how far he is turned when he stands, how much his waist
+`src/render/figures/solid/models/<id>.js` has all that is his own in the 3D, and `parts.js` there says what each field is: how far he is turned when he stands, how much his waist
 turns, how he holds his arms, and his **chains**, one line each: bones, what they hang from, a spring for each bone, what they cannot go through. A chain may
 be a ring (a skirt), and a ring may be cut: no cloth joins the two bones of a cut. A new ear or a veil is a line there and no code.
 
@@ -87,7 +87,7 @@ The skirt of a tunic and the coils of a tail bend a lot: rings of points close t
 ## The page
 
 `trial/index.html`, out of the game: nothing in `src` imports it, and only `tools/deploy.sh --trial` publishes it, at
-`b/<build>/trial/`; it refuses while the page loads the mannequin or a draft (`babbo-draft.glb`).
+`b/<build>/trial/`; it refuses while the page, or the game, asks for the mannequin or a draft (`babbo-draft.glb`: they stay in `trial/`).
 
 - **One fight, drawn twice.** The simulation, the poses (`createMotion`, `bonesOf`) and the commands are those of the game. On the left the Babbo
   of today; on the right the model (`puppet.js`).
@@ -121,9 +121,9 @@ The skirt of a tunic and the coils of a tail bend a lot: rings of points close t
   Behind, the painted stable, 1600 wide, with a lantern in each of its two openings, and the stains on the floor; then the bodies, lit by
   both lanterns with a shadow from each; in front projectiles, sparks, blood, bars and buttons. The painted bodies know one lantern, the one
   nearer to the middle of the two. The drops of blood are longer the faster they go; `#blood=painted` has those of the game of today.
-- The model is `trial/babbo.glb` (18,698 triangles, 1.21 MB). `#char=gesu` puts another character on both sides, `#model=<file>.glb` another file of `trial/` for him, `#two`, `#view=both|drawn|model`, `#full`, `#noshadow`. With commas between them.
-- **When he stands or walks he is turned 27 degrees from the camera** (`shown` in `trial/models/babbo.js`), where the pose says 37: more of the face and the belly is seen. Blows do not change: there the hands need all of the turn.
+- The model is `assets/models/babbo.glb` (18,698 triangles, 1.21 MB). `#char=gesu` puts another character on both sides, `#model=<file>.glb` another file of `trial/` for him, `#two`, `#view=both|drawn|model`, `#full`, `#noshadow`. With commas between them.
+- **When he stands or walks he is turned 27 degrees from the camera** (`shown` in `src/render/figures/solid/models/babbo.js`), where the pose says 37: more of the face and the belly is seen. Blows do not change: there the hands need all of the turn.
 
 `trial/mannequin.glb` stands in for the model: made by `node tools/mannequin.mjs`, as many triangles and pictures as the real one may have, so that
-the page weighs on a phone about as much. Three.js is `trial/vendor/three.js`, version 0.187.0, only what `tools/vendor/three-entry.js` names: `tools/vendor/three.sh`
+the page weighs on a phone about as much. Three.js is `src/vendor/three.js`, version 0.187.0, only what `tools/vendor/three-entry.js` names: `tools/vendor/three.sh`
 makes it again, in docker, byte for byte.

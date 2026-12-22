@@ -1,7 +1,7 @@
 import { followers, thickness, trunkOf } from './mesh.js';
-import { Group, Matrix4, Quaternion, Vector3 } from './vendor/three.js';
-import { HUMANOID } from '../src/data/rigs/humanoid.js';
-import { soleOf } from '../src/render/rig.js';
+import { Group, Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
+import { HUMANOID } from '../../../data/rigs/humanoid.js';
+import { soleOf } from '../../rig.js';
 
 // Moves the 3D model with the poses of the game (docs/model.md). The game gives the bones of a fighter as segments on a
 // plane, and how far the shoulders and the hips are turned to the camera: 1 chest to it, 0 side on, that is, the cosine of the angle.

@@ -1,4 +1,4 @@
-// What the files of trial/models/ are made of. One file for each character: what is his own in the 3D, and nothing else (docs/model.md).
+// What the files of models/ are made of. One file for each character: what is his own in the 3D, and nothing else (docs/model.md).
 //   file      the model
 //   dye       the cloth: its `own` colour, the mean one in the picture under the mask, and the `other` that he wears against his double (docs/model.md)
 //   shown     degrees he is turned from the camera when he stands

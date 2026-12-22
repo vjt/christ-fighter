@@ -7,14 +7,14 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 
 const R = new URL('..', import.meta.url).pathname.replace(/\/$/, ''), imp = (p) => import(R + p);
-const { loadBare } = await imp('/test/helpers/model.js'); const { readGlb } = await imp('/tools/glb.mjs'); const { createPuppet, guardOf } = await imp('/trial/puppet.js'); const { createSprings } = await imp('/trial/springs.js');
-const { Vector3 } = await imp('/trial/vendor/three.js'); const { newFight, place, run, tap } = await imp('/test/helpers/sim.js'); const { createMotion } = await imp('/src/render/motion.js'); const { bonesOf } = await imp('/src/render/body.js'); const { getChar } = await imp('/src/data/roster.js'); const { IN } = await imp('/src/sim/constants.js');
+const { loadBare } = await imp('/test/helpers/model.js'); const { readGlb } = await imp('/tools/glb.mjs'); const { createPuppet, guardOf } = await imp('/src/render/figures/solid/puppet.js'); const { createSprings } = await imp('/src/render/figures/solid/springs.js');
+const { Vector3 } = await imp('/src/vendor/three.js'); const { newFight, place, run, tap } = await imp('/test/helpers/sim.js'); const { createMotion } = await imp('/src/render/motion.js'); const { bonesOf } = await imp('/src/render/body.js'); const { getChar } = await imp('/src/data/roster.js'); const { IN } = await imp('/src/sim/constants.js');
 const [out, scale, ...views] = process.argv.slice(2), K = Number(scale), W = 420, H = 400, file = process.env.GLB || R + '/trial/mannequin.glb';
 const glb = readGlb(fs.readFileSync(file)), { materials: [skin], textures } = glb.json, tex = textures[skin.pbrMetallicRoughness.baseColorTexture.index], SKIN = 512;
 const paint = execFileSync('convert', ['-', '-resize', `${SKIN}x${SKIN}!`, '-depth', '8', 'rgb:-'], { input: glb.image(tex.source ?? tex.extensions.EXT_texture_webp.source), maxBuffer: 1e8 });
 const texel = (u, v) => 3 * (Math.min(SKIN - 1, Math.floor((v - Math.floor(v)) * SKIN)) * SKIN + Math.min(SKIN - 1, Math.floor((u - Math.floor(u)) * SKIN)));
 const w = Math.round(W * K), h = Math.round(H * K), cols = Math.min(views.length, 4), rowsN = Math.ceil(views.length / 4), img = new Uint8Array(w * cols * h * rowsN * 3).fill(28);
-const { modelOf, MODELS } = await imp('/trial/models/index.js'), who = modelOf(file), c = getChar(who), sc = c.stats.h / 200;
+const { modelOf, MODELS } = await imp('/src/render/figures/solid/models/index.js'), who = modelOf(file), c = getChar(who), sc = c.stats.h / 200;
 for (const [n, name] of views.entries()) {
   const model = await loadBare(file), puppet = createPuppet(model, MODELS[who]), springs = createSprings(puppet), [what, tickS, faceS] = name.split(':'), tick = Number(tickS || 0), facing = Number(faceS || 1);
   const s = place(newFight({ chars: [who, who] }), facing > 0 ? 400 : 700, facing > 0 ? 700 : 400), [f] = s.fighters, motion = createMotion(); run(s, 1);

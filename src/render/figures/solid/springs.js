@@ -1,5 +1,5 @@
 import { followers, mean, surfaceOf, thickness } from './mesh.js';
-import { Quaternion, Vector3 } from './vendor/three.js';
+import { Quaternion, Vector3 } from '../../../vendor/three.js';
 
 // What hangs from the 3D model and is not in the poses: beard, hair, tail of the hat, hem of the coat, belly. What there is, and how it swings, says the file
 // of the character (models/, `chains`). Each bone is a rod with a weight at its end, on a spring that brings it back to where it rests. It runs once a

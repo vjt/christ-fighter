@@ -1,4 +1,4 @@
-import { Matrix4, Vector3 } from './vendor/three.js';
+import { Matrix4, Vector3 } from '../../../vendor/three.js';
 
 // What the bones of a model carry, read from its mesh: nothing of its size is written in the code.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes trial/vendor/three.js: the parts of Three.js that the trial page uses, in one file. The versions are fixed here, with
+# Makes src/vendor/three.js: the parts of Three.js that the bodies in 3D use, in one file. The versions are fixed here, with
 # the checksum of Three.js. It runs in a container that sees the entry file, read only, and an empty folder: nothing of npm on this host.
 #   tools/vendor/three.sh [--source <folder>]    --source also leaves the sources there, to read them
 set -euo pipefail
@@ -17,7 +17,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_update_not
     grep -qF '$SUM' package-lock.json || { echo 'three@$THREE is not the file it was' >&2; exit 1; }
     cp node_modules/three/LICENSE /out/LICENSE
     mkdir /out/source && cp -r node_modules/three/src node_modules/three/examples/jsm/loaders/GLTFLoader.js node_modules/three/examples/jsm/utils/SkeletonUtils.js /out/source/"
-mkdir -p trial/vendor
-cp "$OUT/three.js" trial/vendor/three.js; cp "$OUT/LICENSE" trial/vendor/three.LICENSE
+mkdir -p src/vendor
+cp "$OUT/three.js" src/vendor/three.js; cp "$OUT/LICENSE" src/vendor/three.LICENSE
 if [ "${1:-}" = --source ]; then rm -rf "$2"; cp -r "$OUT/source" "$2"; fi
-ls -l trial/vendor | awk 'NR > 1 { print $5, $9 }'; echo "gzip: $(gzip -9c trial/vendor/three.js | wc -c)"
+ls -l src/vendor | awk 'NR > 1 { print $5, $9 }'; echo "gzip: $(gzip -9c src/vendor/three.js | wc -c)"

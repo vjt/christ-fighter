@@ -5,10 +5,10 @@
 // `full`: the whole picture of the game round them, on three sheets one over the other: the painted stable, wide, with its two lanterns, behind; the bodies; and
 // in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D. `far`: there, the two are held as far apart as they can be, whatever they do.
 import { createCamera, WIDE } from './camera.js';
-import { guardOf } from './puppet.js';
-import { createScene } from './scene.js';
+import { guardOf } from '../src/render/figures/solid/puppet.js';
+import { createScene } from '../src/render/figures/solid/scene.js';
 import { createMeter } from './meter.js';
-import { MODELS } from './models/index.js';
+import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
 import { parseFlags } from '../src/app/flags.js';
 import { createAccumulator, startLoop } from '../src/app/loop.js';
@@ -213,7 +213,7 @@ attachTouch(canvas, gestures, { getLayout: () => layout });
 // --- the numbers ------------------------------------------------------------------------------------------------------------
 const meter = createMeter(), it = (x, n = 0) => x.toLocaleString('it-IT', { minimumFractionDigits: n, maximumFractionDigits: n });
 const MB = 1e6, weigh = (files) => performance.getEntriesByType('resource').filter((e) => files.some((f) => new URL(e.name).pathname.endsWith(f))).reduce((s, e) => s + (e.encodedBodySize || 0), 0) / MB;
-const file = /^[\w-]+\.glb$/.test(flags.model || '') ? flags.model : MODELS[who].file;
+const other = /^[\w-]+\.glb$/.test(flags.model || '') ? flags.model : null, file = other ?? MODELS[who].file; // `other`: one of trial/, in place of his
 const weights = () => ({ drawn: weigh([`/${who}.webp`, `/${who}-light.webp`, `/atlas/${who}.js`]), model: weigh([`/${file}`, '/three.js']) });
 const keyOf = () => `${NAMES[mode.view]}, ${whole() ? `due, tutta la scena${mode.apart ? ', lontani' : ''}` : mode.two ? 'due' : 'uno'}${mode.view === 'drawn' ? '' : mode.shadow ? ', con ombra' : ', senza ombra'}`;
 let trouble = '';
@@ -263,7 +263,7 @@ loop = startLoop({
   onFrame: () => { const t = performance.now(); draw(); const now = performance.now(); if (!stopped.size) meter.frame(keyOf(), t, spent + now - t); spent = 0; },
 });
 setInterval(write, 500);
-createScene(modelCanvas, new URL(file, import.meta.url).href, { look: MODELS[who], stands: rigOf(char).poses.idle.turn.arms }).then((s) => { scene = s; scene.shadow = mode.shadow; place(); look(); write(); }, (e) => { trouble = `niente 3D: ${e.message}`; write(); });
+createScene(modelCanvas, other ? new URL(other, import.meta.url).href : urlOf(who), { look: MODELS[who], stands: rigOf(char).poses.idle.turn.arms }).then((s) => { scene = s; scene.shadow = mode.shadow; place(); look(); write(); }, (e) => { trouble = `niente 3D: ${e.message}`; write(); });
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };

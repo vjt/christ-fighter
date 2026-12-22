@@ -1,11 +1,11 @@
-import { EYE as HIGH } from '../src/render/camera.js';
-import { WALL } from '../src/render/stage.js';
+import { EYE as HIGH } from '../../camera.js';
+import { WALL } from '../../stage.js';
 import { createPuppet } from './puppet.js';
 import { createSprings } from './springs.js';
 import {
   cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   SpotLight, Vector3, WebGLRenderer,
-} from './vendor/three.js';
+} from '../../../vendor/three.js';
 
 // The side in 3D: two copies of the model on a transparent picture, lit by the lantern. One unit is a metre, a hundred of the game; the
 // two fight on the plane z = 0, and there the camera shows exactly what the game's flat view shows, so hands and feet are where the

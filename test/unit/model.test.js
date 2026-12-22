@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createMeter } from '../../trial/meter.js';
-import { createPuppet, guardOf } from '../../trial/puppet.js';
-import { followers, surfaceOf, thickness, trunkOf } from '../../trial/mesh.js';
-import { createSprings } from '../../trial/springs.js';
-import { Quaternion, Vector3 } from '../../trial/vendor/three.js';
-import { modelOf, MODELS } from '../../trial/models/index.js';
+import { createPuppet, guardOf } from '../../src/render/figures/solid/puppet.js';
+import { followers, surfaceOf, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
+import { createSprings } from '../../src/render/figures/solid/springs.js';
+import { Quaternion, Vector3 } from '../../src/vendor/three.js';
+import { modelOf, MODELS } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
 import { getChar } from '../../src/data/roster.js';
@@ -17,8 +17,8 @@ import { IN } from '../../src/sim/constants.js';
 import { newFight, place, run } from '../helpers/sim.js';
 
 // The models in 3D and what moves them (docs/model.md), without a screen.
-const FILES = fs.readdirSync('trial').filter((f) => f.endsWith('.glb')).map((f) => `trial/${f}`), M = 100;
-// What the tests of one character need. `look`: his file in trial/models/.
+const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).map((f) => `${dir}/${f}`)), M = 100;
+// What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
   const c = getChar(who), size = c.stats.h / 200;
   async function actor(file, recast = (m) => m) {
@@ -225,7 +225,7 @@ test('the check says what is wrong', () => {
   assert.match(wrong((j) => { j.nodes[0].translation = [0, 1.1, 0]; }).join(), /toeF is not on the floor/);
   assert.deepEqual(wrong((j) => { j.materials[0].occlusionTexture = { index: 2 }; }), ['babbo: a picture of the occlusion, which is where the mask of the cloth is']);
   assert.deepEqual(wrong((j) => { delete j.materials[0].pbrMetallicRoughness.metallicRoughnessTexture; }), ['babbo: no picture of the roughness, with the mask of the cloth in its red']);
-  const real = readGlb(fs.readFileSync('trial/babbo.glb')), named = (what) => real.image(real.json.images.findIndex((x) => x.name === what));
+  const real = readGlb(fs.readFileSync('assets/models/babbo.glb')), named = (what) => real.image(real.json.images.findIndex((x) => x.name === what));
   assert.ok(lossless(named('rough'))); assert.ok(!lossless(named('color')));
   look = MODELS.gesu; const his = wrong(() => {}); // chains are whole or not there: those he misses, and those he should not have
   for (const x of ['no bone hairN_3', 'no bone mantle_1', 'a bone he does not have: beard_1', 'a bone he does not have: pompom']) assert.ok(his.includes(x), x);
@@ -235,7 +235,7 @@ test('the check says what is wrong', () => {
 // sides, and two locks of hair.
 test('a character without a belly, a beard and a hat, with hair and a cut in his skirt', async () => {
   const { hem, hairF, hairN } = MODELS.gesu.chains, { c, look, actor, scene } = stageOf('babbo', { ...MODELS.gesu, chains: { hairF, hairN, hem } });
-  const a = await actor('trial/babbo.glb', (m) => recast(m, { drop: ['belly', 'pompom'], rename: { beard_1: 'hairF_1', beard_2: 'hairF_2', beard_3: 'hairF_3', hat_1: 'hairN_1', hat_2: 'hairN_2', hat_3: 'hairN_3' } }));
+  const a = await actor('assets/models/babbo.glb', (m) => recast(m, { drop: ['belly', 'pompom'], rename: { beard_1: 'hairF_1', beard_2: 'hairF_2', beard_3: 'hairF_3', hat_1: 'hairN_1', hat_2: 'hairN_2', hat_3: 'hairN_3' } }));
   assert.deepEqual(a.springs.rods.map((r) => r.id), Object.values(look.chains).flatMap((x) => x.bones));
   const tries = Object.fromEntries(a.springs.rods.map((r) => [r.id, r.tries.length])); // where the cloth is cut nothing is tried halfway
   for (const id of ['hem_3', 'hem_4', 'hem_6', 'hem_7']) assert.equal(tries[id], (tries.hem_1 * 2) / 3, id);
