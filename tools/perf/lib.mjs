@@ -16,6 +16,17 @@ function partOf({ url = '', functionName }) {
   for (const [re, part] of PARTS) if (re.test(url)) return part;
   return null; // goes with the caller
 }
+// The calls on the canvases and the pixels they cover, by part, for a frame: `from` is what the counters in the page kept (who asked -> [calls, pixels]).
+export function callsByPart(from, frames) {
+  const parts = {};
+  for (const [who, [calls, pixels]] of Object.entries(from)) {
+    const part = who.split(' ').map((file) => partOf({ url: `/${file}` })).find(Boolean) || 'other';
+    const p = parts[part] || (parts[part] = { calls: 0, pixels: 0 });
+    p.calls += calls; p.pixels += pixels;
+  }
+  for (const p of Object.values(parts)) { p.calls = Math.round((10 * p.calls) / frames) / 10; p.pixels = Math.round(p.pixels / frames); }
+  return parts;
+}
 const NATIVE = { '(garbage collector)': 'garbage collector', '(idle)': 'idle', '(program)': 'browser, not in a function', '(root)': 'browser, not in a function' };
 
 // A CPU profile of the DevTools protocol, by part: ms of each, and the functions that cost most by themselves.
@@ -116,7 +127,7 @@ export function traceSummary(events, { from = -Infinity, to = Infinity } = {}) {
 // It slows the page down: the times are measured without it.
 export function counters() {
   const P = {
-    raf: 0, timers: 0, calls: 0, sets: 0, area: 0, clear: 0, by: {}, areaBy: {}, frames: [],
+    raf: 0, timers: 0, calls: 0, sets: 0, area: 0, clear: 0, by: {}, areaBy: {}, from: {}, frames: [],
     gl: { draws: 0, tris: 0, uniforms: 0, programs: 0, passes: 0, uploads: 0, uploadBytes: 0, clears: 0, links: 0, shaders: 0, textures: [], renderbuffers: [], bufferBytes: 0, contexts: [] },
     canvases: [], audio: [], pictures: [],
   };
@@ -124,6 +135,9 @@ export function counters() {
   const where = (cv) => (cv.isConnected ? (cv.id || cv.className || 'canvas') : 'off-screen');
   const C = CanvasRenderingContext2D.prototype, transformOf = C.getTransform;
   const SIZED = { drawImage: 1, fillRect: 1, clearRect: 1 };
+  // Who asked: the files of the game in the stack, the nearest first. The part is found from them afterwards (callsByPart).
+  const FILE = /\/((?:src|trial)\/[^\s:)]+\.js)/g;
+  const asker = () => [...new Set(new Error().stack.match(FILE) || ['/other'])].slice(0, 4).join(' ');
   for (const name of Object.getOwnPropertyNames(C)) {
     const d = Object.getOwnPropertyDescriptor(C, name);
     if (d.set) {
@@ -138,11 +152,13 @@ export function counters() {
       P.by[key] = (P.by[key] || 0) + 1;
       if (on) {
         P.calls += 1;
+        const who = asker(), f = P.from[who] || (P.from[who] = [0, 0]);
+        f[0] += 1;
         if (SIZED[name]) {
           let w, h;
           if (name === 'drawImage') { if (a.length >= 9) { w = a[7]; h = a[8]; } else if (a.length >= 5) { w = a[3]; h = a[4]; } else { w = a[0].naturalWidth || a[0].width; h = a[0].naturalHeight || a[0].height; } } else { w = a[2]; h = a[3]; }
           const m = transformOf.call(this), px = Math.min(Math.abs(w * h * (m.a * m.d - m.b * m.c)), cv.width * cv.height) || 0;
-          if (name === 'clearRect') P.clear += px; else { P.area += px; const k = where(cv); P.areaBy[k] = (P.areaBy[k] || 0) + px; }
+          if (name === 'clearRect') P.clear += px; else { P.area += px; f[1] += px; const k = where(cv); P.areaBy[k] = (P.areaBy[k] || 0) + px; }
         }
       }
       return real.apply(this, a);
@@ -189,7 +205,7 @@ export function counters() {
   });
   for (const name of ['setTimeout', 'setInterval']) { const real = window[name].bind(window); window[name] = (f, ...a) => real(typeof f === 'function' ? (...x) => { P.timers += 1; return f(...x); } : f, ...a); }
   // What has been counted since the last reset, and what there is now.
-  P.reset = () => { Object.assign(P, { raf: 0, timers: 0, calls: 0, sets: 0, area: 0, clear: 0, by: {}, areaBy: {}, frames: [] }); Object.assign(g, { draws: 0, tris: 0, uniforms: 0, programs: 0, passes: 0, uploads: 0, uploadBytes: 0, clears: 0 }); };
+  P.reset = () => { Object.assign(P, { raf: 0, timers: 0, calls: 0, sets: 0, area: 0, clear: 0, by: {}, areaBy: {}, from: {}, frames: [] }); Object.assign(g, { draws: 0, tris: 0, uniforms: 0, programs: 0, passes: 0, uploads: 0, uploadBytes: 0, clears: 0 }); };
   P.report = () => {
     const col = (i) => P.frames.map((f) => f[i]), mean = (v) => (v.length ? Math.round((10 * v.reduce((x, y) => x + y, 0)) / v.length) / 10 : 0), most = (v) => (v.length ? Math.max(...v) : 0);
     const cvs = P.canvases.map((r) => r.deref()).filter(Boolean).map((c) => ({ id: where(c), w: c.width, h: c.height }));
@@ -201,7 +217,7 @@ export function counters() {
     return {
       screen, raf: P.raf, timers: P.timers, drawn: P.frames.length,
       canvas: { calls: mean(col(0)), mostCalls: most(col(0)), settings: mean(col(1)), pixels: mean(col(2)), screens: Math.round((100 * mean(col(2))) / (cvs.find((c) => c.id === 'game')?.w * cvs.find((c) => c.id === 'game')?.h || 1)) / 100,
-        by: Object.fromEntries(Object.entries(P.by).sort((a, b) => b[1] - a[1]).slice(0, 40)), areaBy: P.areaBy },
+        by: Object.fromEntries(Object.entries(P.by).sort((a, b) => b[1] - a[1]).slice(0, 40)), areaBy: P.areaBy, from: P.from },
       webgl: { draws: mean(col(3)), triangles: mean(col(4)), mostTriangles: most(col(4)), uniforms: mean(col(5)), uploadBytes: mean(col(6)), programs: g.programs, passes: g.passes, links: g.links, shaders: g.shaders,
         textures: g.textures, renderbuffers: g.renderbuffers, bufferBytes: g.bufferBytes, contexts: ctx },
       canvases: cvs, audio: P.audio,

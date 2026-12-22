@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { allocatedByPart, byPart, counters, profilesOf, traceSummary } from './lib.mjs';
+import { allocatedByPart, byPart, callsByPart, counters, profilesOf, traceSummary } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const [part = 'net', root = '.'] = process.argv.slice(2);
@@ -214,7 +214,12 @@ async function frame(browser, server, solid) {
       await sleep(8000);
       const after = await o.page.evaluate(() => window.__sb.stats), counted = await o.page.evaluate(() => window.__count.report());
       await o.cdp.send('HeapProfiler.enable'); await o.cdp.send('HeapProfiler.collectGarbage'); const heap = await o.cdp.send('Runtime.getHeapUsage');
-      say(`frame | ${name} | ${where} | counts`, { frames: after.frames - before.frames, ticks: after.ticks - before.ticks, ...counted, heapMB: round(heap.usedSize / 2 ** 20, 2), solid: await o.page.evaluate(() => window.__sb.solid), errors: o.errors });
+      const { from, ...canvas } = counted.canvas, MB = (list) => round(list.reduce((sum, c) => sum + c.w * c.h * 4, 0) / 2 ** 20, 1);
+      say(`frame | ${name} | ${where} | counts`, {
+        frames: after.frames - before.frames, ticks: after.ticks - before.ticks, ...counted, canvas, byPart: callsByPart(from, counted.drawn || 1),
+        memoryMB: { canvasesOnThePage: MB(counted.canvases.filter((c) => c.id !== 'off-screen')), canvasesKept: MB(counted.canvases.filter((c) => c.id === 'off-screen')), soundDecoded: round(counted.audio.reduce((sum, a) => sum + a[3], 0) / 2 ** 20, 1), heap: round(heap.usedSize / 2 ** 20, 2) },
+        solid: await o.page.evaluate(() => window.__sb.solid), errors: o.errors,
+      });
       await o.close();
     }
   }
