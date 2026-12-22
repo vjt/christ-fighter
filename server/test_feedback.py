@@ -1,9 +1,13 @@
+import contextlib
+import errno
 import http.client
+import io
 import json
 import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +90,63 @@ class FeedbackTest(unittest.TestCase):
             self.post({"text": "bello"})
         self.start(per_day=3)
         self.assertEqual(self.post({"text": "bello"}), 429)
+
+
+    def test_it_starts_again_after_lines_that_cannot_be_read(self):
+        for _ in range(2):
+            self.post({"text": "bello"})
+        with open(self.file, "ab") as f:  # blank, no message, too deep, and half a line that ends in the middle of a letter
+            f.write(b'\n[]\n{"t": 5}\n{}\n' + b"[" * 100000 + b'\n{"t": "2026-12-22T13:00:00Z", "text": "perch\xc3')
+        self.start(per_day=3)
+        self.assertEqual([self.post({"text": "dopo"}) for _ in range(2)], [204, 429])
+        with open(self.file, "rb") as f:
+            lines = f.read().split(b"\n")
+        self.assertEqual((json.loads(lines[-2])["text"], lines[-1]), ("dopo", b""))
+
+    def test_a_full_disk_is_said_and_forgotten_when_there_is_room(self):
+        self.post({"text": "bello"})
+        real, errors = open, io.StringIO()
+
+        class Full(io.BytesIO):
+            def __init__(self, path, *_):
+                self.path = path
+                super().__init__()
+
+            def write(self, line):
+                with real(self.path, "ab") as f:
+                    f.write(line[:20])
+                raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+
+        with contextlib.redirect_stderr(errors):
+            feedback.open = Full
+            try:
+                self.assertEqual(self.post({"text": "perduto"}), 503)
+            finally:
+                del feedback.open
+        self.assertIn("not written", errors.getvalue())
+        self.assertNotIn("127.0.0.1", errors.getvalue())
+        self.assertEqual([self.post({"text": "dopo"}) for _ in range(3)], [204, 204, 429])
+        self.start(per_day=4)
+        self.assertEqual([self.post({"text": "ancora"}) for _ in range(2)], [204, 429])
+
+    def test_what_is_too_deep_is_bad_input(self):
+        self.assertEqual(self.post(b"[" * 2048), 400)
+
+    def test_a_failure_of_ours_is_logged_without_the_address_of_who_wrote(self):
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            feedback.parse, real = lambda body: 1 / 0, feedback.parse
+            try:
+                with self.assertRaises((http.client.HTTPException, ConnectionError)):
+                    self.post({"text": "bello"})
+            finally:
+                feedback.parse = real
+            for _ in range(100):
+                if "ZeroDivisionError" in errors.getvalue():
+                    break
+                time.sleep(0.01)
+        self.assertIn("ZeroDivisionError", errors.getvalue())
+        self.assertNotIn("127.0.0.1", errors.getvalue())
 
 
 if __name__ == "__main__":
