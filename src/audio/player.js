@@ -12,7 +12,7 @@ const OVER = -3, HELD = 20; // dB, and to one: what goes over there is held down
 const OWN = 10 ** ((0.6 * -OVER * (1 - 1 / HELD)) / 20); // the gain that the compressor of a browser adds by itself, for these numbers (Web Audio, "makeup gain")
 export const TOP = 0.92;     // after the limiter: it lets the first instant of three strong sounds together through, 0.64 dB over full scale (measured in CI)
 const LOOSE = 0.05;   // how much faster or slower a sound that is heard often may go
-const PLACE = 'stable'; // where one fights: the only place, until there are others
+const LATER = { priority: 'low' }; // how a file is asked for that nothing waits for yet: after what a fight needs
 const FADE = 2, LEAVE = 0.3, CUT = 0.03; // seconds: the end of the music with the match, as long as its banner, and when one goes elsewhere; what is interrupted
 export const DUCK = { effects: 10 ** (-10 / 20), music: 10 ** (-6 / 20) }; // how much is left of them while somebody speaks
 const HELD_BACK = 1 / 3, HALF = 1 / 2; // what is left of the music and the voices for the moment of a K.O., and of the music while somebody is dizzy
@@ -36,22 +36,26 @@ export function begin(ctx, into, buffer, { loop: [from, to], gain }) {
   return { node, volume };
 }
 
-// `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address.
-export function createSound({ level, get = (url) => fetch(url), roll = dice(7), music = MUSIC, voices, herald }) {
+// `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address, asked for as `how` says.
+// `home(chars)`: where these two fight, a name of the table of the music: the stable, until the game says where.
+export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable' }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
   let veil = null, ear = createEar(), rest = 1, until = 0, muffled = false; // what everything goes through but the stars; what is left of the music when nobody speaks; until when somebody does
   let out = null, more = null, effects = null, tune = null; // the switch of all, that of the music and the voices; what is turned down while somebody speaks
-  let match = null; // { chars, over }
+  let match = null; // { chars, place, over }
   let speech = null, learning = null, waiting = null; // who speaks (speech.js), when he is here, and the promise of it; the two of whom the announcer will say who they are, when he can
   let moved = null; // the last sound of a move on a page: { nodes, volume }
-  const song = { id: null, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one; `on`: while it is heard; `silent`: when the last one has ended
+  const song = { id: null, piece: null, turn: 0, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `on`: while it is heard; `silent`: when the last one has ended
+  const files = new Map(); // the files of the music, as they came: by name
 
   // What a file holds, as soon as it is here and the browser lets us read it: null if it is missing, or if it cannot.
   let open; const opened = new Promise((r) => { open = r; });
-  const read = async (path, first = opened) => {
-    try { const r = await get(urlOf(`assets/${path}.m4a`)), data = r.ok ? await r.arrayBuffer() : null; await first; return data && await ctx.decodeAudioData(data); } catch { return null; }
-  };
+  const fetched = async (path, how) => { try { const r = await get(urlOf(`assets/${path}.m4a`), how); return r.ok ? await r.arrayBuffer() : null; } catch { return null; } };
+  const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
+  const read = async (path) => decoded(await fetched(path));
+  // The file of a piece stays, a megabyte: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
+  const fileOf = ({ file }, how) => { if (!files.has(file)) files.set(file, fetched(`music/${file}`, how).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
   // The encoder puts a frame of silence before the sound, and the file says to skip it. Who obeys gives back at least a frame less than the file has; who does not, all of them, and we skip it.
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);
   const keep = async (into, dir, name, frames) => { const buffer = await read(`${dir}/${name}`); if (buffer) into.set(name, { buffer, from: startOf(buffer, frames) }); };
@@ -92,13 +96,17 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
   const gather = async (chars) => { await learn(); await speech?.gather(chars); };
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over.
-  const place = () => (where === 'menu' ? 'menu' : match && !match.over ? PLACE : null);
-  // Only one piece is here at a time: another is read when this one has ended, and has been let go.
+  const place = () => (where === 'menu' ? 'menu' : match && !match.over ? match.place : null);
+  // Only one piece is here at a time: another is read when this one has ended, and has been let go; and only the last that was wanted is read at all. The browser takes
+  // what it reads away from us, so it gets a copy of the file.
   async function tuneIn() {
     const id = place(), piece = music[id]; if (!piece || song.on || level() !== 'yes') return;
-    if (song.id !== id) { const gone = song.coming?.then(() => {}); Object.assign(song, { id, coming: read(`music/${piece.file}`, Promise.all([opened, gone, song.silent])) }); }
-    const buffer = await song.coming; if (song.id !== id) return;
-    if (!buffer) { song.id = null; return; } // it is asked for again the next time
+    if (song.piece !== piece) {
+      const turn = song.turn += 1, first = Promise.all([song.coming?.then(() => {}), song.silent]); // not what the last one read: that would keep it
+      Object.assign(song, { piece, coming: fileOf(piece).then((data) => first.then(() => (song.turn === turn ? decoded(data?.slice(0)) : null))) });
+    }
+    song.id = id; const mine = song.coming, buffer = await mine; if (song.coming !== mine) return; // two places may have one piece: then it is here. Another was wanted meanwhile: that one goes on
+    if (!buffer) { song.id = song.piece = null; return; } // it is asked for again the next time
     if (place() === id && !song.on && level() === 'yes') song.on = { ...begin(ctx, tune, buffer, piece), since: ctx.currentTime };
   }
   // What is heard, and what of it was still to come, ends here: all but the music.
@@ -148,7 +156,7 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
       const away = name === 'menu' || name === 'quiet', left = where === 'pause' && away; where = name;
       if (left) silence(); // he has gone away: what was cut in two by the pause does not end now
       if (away && match) { match = null; speech?.leave(); if (ctx) mood(false, false); }
-      if (song.id !== place()) endMusic(left ? 0 : LEAVE);
+      if (song.piece !== music[place()]) endMusic(left ? 0 : LEAVE);
       if (ctx && level() !== 'no') settle();
       if (name === 'menu' && asked) bring();
     },
@@ -164,7 +172,8 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
     async meet(chars) {
       const two = chars && [...chars]; waiting = two; if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
-      gather(two); await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
+      gather(two).then(() => { const piece = music[home(two)]; if (waiting === two && piece) fileOf(piece, LATER); }); // the file of the place, while he reads this page: after their voices, and read only when they fight
+      await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
     // The page that says how the match went is left: who was still speaking of it stops.
     farewell() { speech?.hush(cut); },
@@ -172,7 +181,7 @@ export function createSound({ level, get = (url) => fetch(url), roll = dice(7), 
     follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
     hear(state) {
-      if (state.tick === 1) { waiting = null; ear = createEar(); speech?.begin(); match = { chars: state.fighters.map((f) => f.charId), over: false }; bring(); }
+      if (state.tick === 1) { const chars = state.fighters.map((f) => f.charId); waiting = null; ear = createEar(); speech?.begin(); match = { chars, place: home(chars), over: false }; bring(); }
       if (match && state.events.some((e) => e.type === 'matchEnd')) { match.over = true; endMusic(FADE); }
       const { falls, breath, dizzy, star } = ear(state), now = falls.length ? { ...state, events: [...state.events, ...falls] } : state;
       if (ctx?.state !== 'running' || level() === 'no') return;

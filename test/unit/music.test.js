@@ -28,7 +28,7 @@ const FRAMES = { ...Object.fromEntries(Object.values(SOUNDS).flatMap(Object.entr
 for (const c of Object.values(CAST)) for (const g of [...Object.entries(c).filter(([k]) => k !== 'moves').map(([, v]) => v), ...Object.values(c.moves)]) Object.assign(FRAMES, g);
 
 const browser = (more) => fake({ frames: FRAMES, ...more });
-function make(env, { level = () => 'yes', music = { stable: PIECE }, voices = CAST, herald = {}, roll } = {}) { globalThis.AudioContext = env.Audio; return createSound({ level, get: env.get, music, voices, herald, ...(roll && { roll }) }); }
+function make(env, { level = () => 'yes', music = { stable: PIECE }, voices = CAST, herald = {}, roll, home } = {}) { globalThis.AudioContext = env.Audio; return createSound({ level, get: (...a) => env.get(...a), music, voices, herald, ...(roll && { roll }), ...(home && { home }) }); }
 // A match that begins: its first tick. `more(...events)`: a later one.
 const first = (chars = ['babbo', 'gesu']) => { const s = createMatch({ chars }); step(s, [0, 0]); return s; };
 const more = (s, ...events) => ({ ...s, tick: s.tick + 1, events });
@@ -81,11 +81,32 @@ test('the piece of the pages: from the first touch on, through all of them; that
   sound.hear({ ...more(first(), { type: 'matchEnd' }), result: { winner: 1 } }); env.now = 8; sound.scene('quiet'); await calm(); assert.equal(sound.now.music, null, 'silence with the result'); assert.equal(pages(env).length, 1);
   sound.scene('fight'); sound.hear(first()); await calm(); assert.deepEqual([tunes(env).length, times(env, 'tune')], [2, 1], 'another match: it is here'); sound.hear({ ...more(first(), { type: 'matchEnd' }), result: { winner: 1 } }); env.now = 12;
   sound.scene('quiet'); sound.scene('menu'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.deepEqual([pages(env).length, pages(env)[1].from], [2, 0]);
+  assert.deepEqual([times(env, 'pages'), times(env, 'tune')], [1, 1], 'the files have stayed: nothing of it is asked of the net twice'); assert.deepEqual(env.read.filter((n) => n === 'pages' || n === 'tune'), ['pages', 'tune', 'pages'], 'and never two are read at a time');
 });
 test('the piece of the pages is not asked for by who wants the effects only, and does not start in a fight if it comes late', async () => {
   let level = 'effects', let_go; const env = browser(), sound = make(env, { music: BOTH, level: () => level }); sound.load(); sound.touch(); await calm(); assert.equal(times(env, 'pages'), 0); level = 'yes'; sound.follow(); await calm(); assert.equal(pages(env).length, 1);
   const gate = new Promise((r) => { let_go = r; }), late = browser(); late.slow = (n) => (n === 'pages' ? gate : null); const other = make(late, { music: BOTH }); other.load(); other.touch(); other.scene('fight'); other.hear(first()); await calm(); assert.equal(tunes(late).length, 0, 'one at a time');
-  let_go(); await calm(); assert.deepEqual([pages(late).length, tunes(late).length], [0, 1]);
+  let_go(); await calm(); assert.deepEqual([pages(late).length, tunes(late).length], [0, 1]); assert.ok(!late.read.includes('pages'), 'and what nobody is going to hear is not read');
+  // from the pages to a fight and back before the piece of the pages has come: it is read once, and heard
+  let free; const door = new Promise((r) => { free = r; }), back = browser(); back.slow = (n) => (n === 'pages' ? door : null); const third = make(back, { music: BOTH }); third.load(); third.touch(); third.scene('fight'); third.hear(first()); await calm();
+  third.scene('pause'); third.scene('menu'); await calm(); free(); await calm(); assert.deepEqual([pages(back).length, tunes(back).length, times(back, 'pages'), back.read.filter((n) => n === 'pages' || n === 'tune')], [1, 0, 1, ['pages']]);
+});
+test('the file of the place is asked for while the page before the fight is read: after the voices, as what nothing waits for, and it is read only when they fight; a place has the piece that the table gives it', async () => {
+  const OTHER = { file: 'cave', loop: [1, 3], gain: 0.3 }; FRAMES.cave = Math.round(3.2 * SECOND);
+  const env = browser(), how = {}, get = env.get; env.get = (url, way) => { how[url.match(/([\w-]+)\.m4a$/)[1]] = way; return get(url, way); };
+  const sound = make(env, { music: { ...BOTH, grotto: OTHER, pole: PIECE }, home: ([, he]) => ({ gesu: 'grotto', bue: 'pole' })[he] ?? 'stable' }), caves = () => env.played.filter((p) => p.name === 'cave');
+  sound.load(); sound.touch(); await calm(); const [{ node }] = pages(env), two = ['babbo', 'gesu'];
+  sound.meet(two); await calm(); assert.equal(env.asked.at(-1), 'cave', 'after their voices'); assert.deepEqual([how.cave, how.pages, how.babbo_ko_1], [{ priority: 'low' }, undefined, undefined]);
+  assert.ok(!env.read.includes('cave'), 'not read yet'); assert.equal(node.stopped, undefined, 'the piece of the pages goes on');
+  sound.meet(null); env.now = 2; sound.scene('fight'); sound.hear(first(two)); await calm(); env.now = 2.4; await calm();
+  assert.deepEqual([caves().length, times(env, 'cave'), sound.now.music.piece, caves()[0].node.loopEnd, caves()[0].node.to.gain.value], [1, 1, 'grotto', 3, 0.3]); assert.equal(node.buffer, null);
+  // from one place to another that has the same piece: it is here; and to one that has another
+  const next = async (chars) => { sound.hear({ ...more(first(), { type: 'matchEnd' }), result: { winner: 0 } }); env.now += 3; sound.scene('quiet'); sound.scene('fight'); sound.hear(first(chars)); await calm(); env.now += 1; await calm(); };
+  await next(['gesu', 'babbo']); assert.deepEqual([tunes(env).length, sound.now.music.piece], [1, 'stable']); await next(['babbo', 'bue']); assert.deepEqual([tunes(env).length, sound.now.music.piece, times(env, 'tune')], [2, 'pole', 1]);
+  assert.deepEqual(env.read.filter((n) => ['pages', 'cave', 'tune'].includes(n)), ['pages', 'cave', 'tune'], 'the piece of two places is read once for both');
+  // who has gone on before the voices were here: the file is asked for when they fight, as before
+  let let_go; const gate = new Promise((r) => { let_go = r; }), slow = browser(); slow.slow = (n) => (n.startsWith('gesu') ? gate : null); const other = make(slow, { music: { stable: PIECE } }); other.load(); other.touch();
+  other.meet(two); await calm(); other.meet(null); let_go(); await calm(); assert.equal(times(slow, 'tune'), 0, 'that page is closed'); other.scene('fight'); other.hear(first(two)); await calm(); assert.deepEqual([times(slow, 'tune'), tunes(slow).length], [1, 1]);
 });
 test('a touch while nobody sees the page, on the poster of a phone held upright, is what lets it start by itself when he does', async () => {
   const env = browser({ state: 'suspended' }), sound = make(env, { music: BOTH }); sound.hold(true); sound.load(); sound.touch(); assert.deepEqual([env.resumed, env.state], [1, 'suspended'], 'asked from the touch, and then it waits');
@@ -205,7 +226,8 @@ test('on the page before the fight the voices of the two are asked for, and he s
   const env = browser(), sound = make(env, { herald: PRIEST }); sound.load(); sound.touch(); await settle(); assert.ok(!env.asked.some((n) => n.startsWith('prete')), 'nothing of it before'); env.now = 5; sound.meet(['bue', 'gesu']); await settle(); await settle();
   assert.deepEqual([...env.dirs].filter((d) => d.startsWith('voices')).sort(), ['voices/bue', 'voices/gesu', 'voices/prete']); const step1 = LINE + 0.12;
   assert.deepEqual(lines(env).map(([n]) => n), ['brothers', 'name_bue', 'versus', 'name_gesu']); lines(env).forEach(([, t], i) => assert.ok(Math.abs(t - 5 - i * step1) < 2e-3, `${i}: ${t}`)); const n = env.asked.length, four = env.played.slice(-4);
-  sound.meet(null); env.now = 6; sound.scene('fight'); sound.hear(first(['bue', 'gesu'])); await settle(); await settle(); assert.deepEqual(env.asked.slice(n), ['tune'], 'they are here already'); assert.deepEqual(lines(env).at(-1), ['round_1', 6]); for (const { node } of four) assert.ok(node.stopped <= 6.031, 'his new line cuts the one before, and what of it was still to come');
+  sound.meet(null); env.now = 6; sound.scene('fight'); sound.hear(first(['bue', 'gesu'])); await settle(); await settle(); assert.deepEqual(env.asked.slice(n).filter((x) => x !== 'tune'), [], 'they are here already');
+  assert.equal(times(env, 'tune'), 1); assert.ok(env.asked.indexOf('tune') > Math.max(...['bue', 'gesu'].map((id) => env.asked.findLastIndex((x) => x.startsWith(`${id}_`)))), 'the file of the music of where they fight, once, after their voices'); assert.deepEqual(lines(env).at(-1), ['round_1', 6]); for (const { node } of four) assert.ok(node.stopped <= 6.031, 'his new line cuts the one before, and what of it was still to come');
   for (const late of [(x) => x.meet(null), (x) => { x.scene('fight'); x.hear({ ...first(), events: [] }); }]) {
     let let_go; const gate = new Promise((r) => { let_go = r; }), slow = browser(); slow.slow = (x) => (x.startsWith('prete') ? gate : null); const other = make(slow, { herald: PRIEST }); other.touch(); other.meet(['bue', 'gesu']); await settle(); late(other); let_go(); await settle(); await settle(); assert.deepEqual(lines(slow), []);
   }

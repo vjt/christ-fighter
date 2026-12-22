@@ -27,7 +27,7 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
   let now = 0; const ending = new Set();
   // Who has been stopped has ended, once time has gone that far: it does not go on while the context is not running.
   const pass = () => { if (env.state === 'running') for (const n of ending) if (n.stopped <= now) { ending.delete(n); queueMicrotask(() => n.onended?.()); } };
-  const env = { made: 0, played: [], state, asked: [], out: [], suspended: 0, resumed: 0, get now() { return now; }, set now(t) { if (env.state !== 'suspended') now = t; pass(); } };
+  const env = { made: 0, played: [], state, asked: [], read: [], out: [], suspended: 0, resumed: 0, get now() { return now; }, set now(t) { if (env.state !== 'suspended') now = t; pass(); } };
   const param = (v) => Object.assign(new Param(v), { clock: () => env.now });
   const node = () => ({ gain: param(1), threshold: {}, knee: {}, ratio: {}, attack: {}, release: {}, playbackRate: { value: 1 }, connect(to) { this.to = to; } });
   env.Audio = class {
@@ -46,11 +46,12 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
       n.stop = (when = 0) => { n.stopped = when; ending.add(n); pass(); };
       return n;
     }
-    async decodeAudioData({ name, frames: many }) { const n = reads(many, name); if (n instanceof Error) throw n; return { name, duration: (n * 1024) / 48000 }; }
+    // What it reads it takes away, as a browser does: the same bytes cannot be read twice. `env.read`: the names, in the order in which they were read.
+    async decodeAudioData(data) { if (data.taken) throw new TypeError(`${data.name}: read already`); data.taken = true; const { name, frames: many } = data, n = reads(many, name); if (n instanceof Error) throw n; env.read.push(name); return { name, duration: (n * 1024) / 48000 }; }
   };
   env.get = async (url) => {
     const [, dir, name] = url.match(/assets\/(.+)\/([\w-]+)\.m4a$/); env.asked.push(name); (env.dirs ??= new Set()).add(dir); await env.slow?.(name);
-    return env.missing?.includes(name) ? { ok: false } : { ok: true, arrayBuffer: async () => ({ name, frames: frames[name] ?? 48 }) };
+    return env.missing?.includes(name) ? { ok: false } : { ok: true, arrayBuffer: async () => ({ name, frames: frames[name] ?? 48, slice() { return { ...this, taken: false }; } }) };
   };
   env.names = () => env.played.map((p) => p.name);
   return env;
