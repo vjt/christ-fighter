@@ -23,6 +23,8 @@ async function hold(page, x, poses = [{}, {}], more = {}) {
   }, [x, poses, more]);
   await page.waitForFunction((t) => window.__sb.state.tick > t + 60, tick, { timeout: 30_000 }); await page.waitForTimeout(400);
 }
+// A match that has ended with this finisher, and stays there: its clock is put back with the rest.
+const end = (fatality) => ({ phase: 'matchEnd', phaseTicks: 60, finish: { winner: 0, fatality, results: [true, true, true] }, result: { winner: 0, fatality, forgiven: false } });
 const OVER = { // what a scene may ask: one in the air and turned over, and one before the other, whichever
   over: [[380, 560], [{}, { y: 60, turn: -2 }]], first: [[430, 480], [{ front: true }, { front: false }]], second: [[430, 480], [{ front: false }, { front: true }]],
 };
@@ -40,7 +42,7 @@ for (const [name, size] of Object.entries(SIZES)) test(`two Babbos in 3D in the 
 // What is not in the file of the model: the flash of a hit, a halo, a tool, the cross. Babbo has them all here, because he is the one who is in 3D.
 test('a halo, a hit, a hammer and the cross', async ({ page }) => {
   await page.route('**/characters/babbo.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace("hat: 'santa'", "hat: 'santa', halo: true") }); });
-  await page.setViewportSize(SIZES.phone); const errors = await enter(page, `${BABBOS},figures=3d`), end = (fatality) => ({ phase: 'matchEnd', phaseTicks: 60, finish: { winner: 0, fatality, results: [true, true, true] }, result: { winner: 0, fatality, forgiven: false } });
+  await page.setViewportSize(SIZES.phone); const errors = await enter(page, `${BABBOS},figures=3d`);
   await hold(page, [400, 540], [{ holds: 'hammer' }, { action: 'hitstun', actionTick: 1 }]); await shot(page, 'solid-hammer-flash');
   await hold(page, [300, 560], [{}, { action: 'crucified' }], end('in_croce')); await shot(page, 'solid-cross');
   await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], end('seminatore')); await shot(page, 'solid-buried');
@@ -51,8 +53,8 @@ test('the same two, painted: to put beside them', async ({ page }) => {
   await page.setViewportSize(SIZES.phone); const errors = await enter(page, BABBOS);
   expect(await page.locator('canvas').count()).toBe(1);
   for (const look of ['near', 'blow', 'jump']) { await hold(page, ...LOOKS[look]); await shot(page, `solid-painted-${look}`); }
-  await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], { phase: 'matchEnd', phaseTicks: 60, finish: { winner: 0, fatality: 'seminatore', results: [true, true, true] }, result: { winner: 0, fatality: 'seminatore', forgiven: false } }); await shot(page, 'solid-painted-buried');
-  for (const [name, look] of Object.entries(OVER)) { await hold(page, ...look); await shot(page, `solid-painted-${name}`); }
+  await hold(page, [400, 560], [{}, { action: 'finished', y: -150 }], end('seminatore')); await shot(page, 'solid-painted-buried');
+  for (const [name, look] of Object.entries(OVER)) { await hold(page, ...look, end('fuga_egitto')); await shot(page, `solid-painted-${name}`); }
   expect(errors).toEqual([]);
 });
 test('GRAFICA, in the pause of a match in 3D: LEGGERA has flat shadows, and it is kept', async ({ page }) => {
