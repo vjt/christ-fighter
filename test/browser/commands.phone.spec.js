@@ -13,7 +13,7 @@ for (const [w, h] of [[932, 430], [568, 320]]) {
     await td.tap(12, 12); await expect(page.getByRole('button', TITLE)).toBeVisible();
     await page.getByRole('button', TITLE).tap(); await page.getByRole('button', { name: 'SCALA SANTA' }).tap();
     await expect(open).toBeVisible(); await page.waitForTimeout(300); await readable(page, `guide-touch-${w}`); expect(await sb(page, () => window.__sb.state.tick)).toBe(0);
-    const { both } = await sb(page, () => window.__sb.layout.buttons); await td.tap(both.cx, both.cy); await page.waitForFunction(() => window.__sb.state.phase === 'fight'); // where the throw is: he tries it, and it goes on
+    const { quick } = await sb(page, () => window.__sb.layout.buttons); await td.tap(quick.cx, quick.cy); await page.waitForFunction(() => window.__sb.state.phase === 'fight'); // where the throw is: he tries it, and it goes on
     const q = await sb(page, () => window.__sb.layout.pause); await td.tap(q.x + 22, q.y + 22);
     await expect(page.getByRole('button', { name: 'RIPRENDI' })).toBeVisible(); await shot(page, `commands-${w}-pause`);
     const t = await sb(page, () => window.__sb.state.tick);
@@ -33,7 +33,7 @@ for (const [w, h] of [[568, 320], [844, 390]]) test(`the cards of the six on ${w
     const tag = name.split(/[ ’]/).at(-1), turn = (n) => page.locator('.about').getByRole('button', { name: n, exact: true }).tap();
     await page.getByRole('button', { name, exact: true }).tap(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, `select-with-card-${w}`); }
     await page.getByRole('button', { name: 'MOSSE', exact: true }).tap(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeHidden(); await page.waitForTimeout(200); await readable(page, `card-${w}-${tag}-who`);
-    await turn('MOSSE'); await expect(page.locator('.moves')).toBeVisible(); await expect(page.locator('.told')).toBeHidden(); await readable(page, `card-${w}-${tag}-moves`, { broken: 2 }); // the combo, and a fatality that is only for one opponent
+    await turn('MOSSE'); await expect(page.locator('.moves')).toBeVisible(); await expect(page.locator('.told')).toBeHidden(); await readable(page, `card-${w}-${tag}-moves`, { broken: process.env.WIDE ? 3 : 2 }); // the combo, and a fatality that is only for one opponent; with a wide font the throw too
     await turn('INDIETRO');
   }
   expect(errors).toEqual([]);

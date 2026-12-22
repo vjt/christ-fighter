@@ -1,3 +1,4 @@
+import { FONT } from '../data/font.js';
 import { getChar } from '../data/roster.js';
 import { rigOf } from '../data/rigs/index.js';
 import { T } from '../data/strings.js';
@@ -7,7 +8,6 @@ import { solve } from './rig.js';
 import { headTop } from './skin-cutout.js';
 import { worldToScreen } from './view.js';
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const STARS = 5, WIDE = 38, FLAT = 10, SIZE = 9, FALL = 26; // units, and ticks
 const turned = (left) => -(0.04 * left + 0.0005 * left * left); // radians, with so many ticks left: slower and slower
 const WORDS = { up: 34, px: 24 };

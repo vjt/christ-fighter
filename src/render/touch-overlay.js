@@ -1,6 +1,6 @@
+import { FONT } from '../data/font.js';
 import { T } from '../data/strings.js';
 
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 function disc(ctx, b, label, sub, D, pressed) {
   ctx.beginPath(); ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);

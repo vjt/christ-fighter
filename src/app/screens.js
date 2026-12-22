@@ -31,7 +31,7 @@ function grid(chosen, onPick, open) {
   for (const id of ROSTER_ORDER) {
     const b = button('', () => onPick(id), 'tile');
     b.setAttribute('aria-label', T.chars[id].name);
-    b.setAttribute('aria-pressed', String(id === chosen)); b.dataset.tile = id;
+    b.setAttribute('aria-pressed', String(id === chosen)); b.dataset.of = 'saint';
     b.append(face(id)); tiles.append(b);
   }
   return [tiles, plate(chosen, open)];
@@ -127,7 +127,7 @@ export const SCREENS = {
       pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', T.difficulty);
       for (const lv of Object.keys(CPU_LEVELS)) {
         const b = button(T.levels[lv], () => act('level', { level: lv }), 'pill');
-        b.setAttribute('aria-pressed', String(game.config.cpu[1] === lv));
+        b.setAttribute('aria-pressed', String(game.config.cpu[1] === lv)); b.dataset.of = 'level';
         pills.append(b);
       }
       level.append(el('span', 'label', T.difficulty), pills);
