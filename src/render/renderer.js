@@ -94,7 +94,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lying(true);
     if (inCroce.isOn(state)) inCroce.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
-    supers.draw(ctx, scene, state);
+    supers.draw(ctx, scene, state, cast);
     effects.drawHits(ctx, scene, state.tick);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state)); director.front(ctx, view, state);

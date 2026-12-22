@@ -155,7 +155,7 @@ function picture() {
   if (mode.view === 'drawn') drawn(view, lamps);
   else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
-  supers.draw(front, view, state); effects.drawHits(front, view, state.tick);
+  supers.draw(front, view, state, troupe()); effects.drawHits(front, view, state.tick);
   drawHud(front, computeView(W, H), state, combo, Infinity); director.front(front, computeView(W, H), state);
   if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
 }

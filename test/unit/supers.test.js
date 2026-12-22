@@ -4,6 +4,9 @@ import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { getMove } from '../../src/sim/moves.js';
 import { createSupers } from '../../src/render/supers.js';
+import { createMotion } from '../../src/render/motion.js';
+import { castOf } from '../../src/render/figures/cast.js';
+import { getChar } from '../../src/data/roster.js';
 import { newFight, place } from '../helpers/sim.js';
 
 // A canvas that writes down what it is asked: the calls, and what is set.
@@ -19,17 +22,18 @@ const VIEW = { scale: 0.5, offX: 10, offY: 20 }, near = (v) => Math.round(v * 1e
 const known = new Map(), sheetOf = (img) => known.get(img) ?? known.set(img, known.size).size - 1; // which sheet a picture is of: a number for each, in the order they are first seen
 // The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
 // and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
-function watch(chars, at = [380, 580], second = 0) {
-  const s = place(newFight({ chars }), ...at), supers = createSupers(); s.fighters[second].meter = RULES.METER_MAX;
+function watch(chars, at = [380, 580], second = 0, bare = false) { // `bare`: he is not among who is drawn
+  const s = place(newFight({ chars }), ...at), supers = createSupers(), motion = createMotion(); s.fighters[second].meter = RULES.METER_MAX;
   step(s, [0, 0]); // they turn to each other
   const seen = [];
   for (let i = 0; i < 200; i++) {
     step(s, second ? [0, i ? 0 : IN.SUPER] : [i ? 0 : IN.SUPER, 0]);
-    const f = s.fighters[second], p = paper(), made = sheets; for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s);
+    const cast = castOf(s, s.fighters, s.fighters.map((x) => motion.pose(s, x, getChar(x.charId), { win: false }))), { x2, y2 } = cast[second].bones.find((b) => b.id === 'armF_l'); // as the renderer makes it
+    const f = s.fighters[second], p = paper(), made = sheets; for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s, bare ? [] : cast);
     if (i && f.action !== 'attack') break;
     const move = getMove(f);
     seen.push({
-      t: f.actionTick - move.startup - s.freeze, freeze: s.freeze, stop: s.hitstop, hit: s.events.some((e) => e.type === 'hit'), x: f.x, facing: f.facing, calls: p.said.length, made: sheets - made,
+      t: f.actionTick - move.startup - s.freeze, hand: [x2, y2], freeze: s.freeze, stop: s.hitstop, hit: s.events.some((e) => e.type === 'hit'), x: f.x, facing: f.facing, calls: p.said.length, made: sheets - made,
       frame: p.all('transform')[0], rects: p.all('fillRect'), said: p.said, drawn: p.all('drawImage').filter((a) => a.length === 9).map(([img, sx, sy, sw, sh, dx, dy, dw, dh]) => ({ sheet: sheetOf(img), x: near(dx + dw / 2), up: near(-dy - dh), col: Math.round(sx / sw), row: Math.round(sy / sh), wide: dw })),
     });
   }
@@ -38,7 +42,7 @@ function watch(chars, at = [380, 580], second = 0) {
 
 test('nothing is drawn when nobody does a super', () => {
   const s = place(newFight({ chars: ['babbo', 'gesu'] }), 380, 580), p = paper(), supers = createSupers();
-  for (let i = 0; i < 30; i++) { step(s, [i ? 0 : IN.HEAVY, 0]); for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s); }
+  for (let i = 0; i < 30; i++) { step(s, [i ? 0 : IN.HEAVY, 0]); for (const e of s.events) supers.note(e, s); supers.draw(p.ctx, VIEW, s, []); }
   assert.equal(p.said.length, 0);
 });
 
@@ -72,10 +76,15 @@ test('Tormenta di Renne: from the other side it is the same, mirrored', () => {
   assert.deepEqual(left.drawn, right.drawn);
 });
 
-test('Cacciata dal Tempio: when the box opens the whip is straight ahead and cracks, the table and the first coins are in the air', () => {
-  const seen = watch(['gesu', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), cord = open.said.find(([k]) => k === 'quadraticCurveTo');
-  assert.ok(open.hit); assert.deepEqual(cord.slice(3), [34 + 90, -128], 'its end: 90 units from his hand');
-  assert.deepEqual(open.drawn.filter((d) => d.col === 2).map((d) => [d.x, d.up + d.wide / 2]), [[124, 128]], 'the crack, on its end');
+test('Cacciata dal Tempio: the whip is in the hand he has over his head; when the box opens it is down before him, its end in the box, and cracks; the table and the first coins are in the air', () => {
+  const seen = watch(['gesu', 'babbo'], [380, 560]), open = seen.find((x) => x.t === 0), cord = open.said.find(([k]) => k === 'quadraticCurveTo'), [hx, hy] = open.hand;
+  assert.ok(open.hit); assert.ok(Math.abs(hx) < 20 && hy > 190, `the hand that holds a tool, in this frame: ${open.hand}`);
+  for (const x of seen.filter((x) => x.said.some(([k]) => k === 'moveTo'))) assert.deepEqual(x.said.find(([k]) => k === 'moveTo').slice(1), [x.hand[0], -x.hand[1]], `tick ${x.t}: it begins in his hand`);
+  const end = [hx + 110 * Math.cos(0.75), hy - 110 * Math.sin(0.75)]; assert.deepEqual(cord.slice(3).map(near), [end[0], -end[1]].map(near), 'its end: 110 units from his hand');
+  assert.ok(end[0] > 5 && end[0] < 115 && end[1] > 60 && end[1] < 190, `in his box: ${end}`);
+  assert.deepEqual(open.drawn.filter((d) => d.col === 2).map((d) => [d.x, near(d.up + d.wide / 2)]), [end.map(near)], 'the crack, on its end');
+  const left = watch(['babbo', 'gesu'], [380, 560], 1).find((x) => x.t === 0); assert.equal(left.facing, -1); assert.deepEqual(left.said.find(([k]) => k === 'moveTo'), open.said.find(([k]) => k === 'moveTo'), 'from the other side, the same');
+  const none = watch(['gesu', 'babbo'], [380, 560], 0, true).find((x) => x.t === 0); assert.ok(!none.said.some(([k]) => k === 'moveTo') && none.said.some(([k]) => k === 'rotate'), 'no hand, no whip: the table flies all the same');
   assert.equal(open.drawn.filter((d) => d.col < 2).length, 2, 'coins');
   const table = open.said.find(([k]) => k === 'translate'); assert.ok(table[1] > 70 && -table[2] > 60, `the table: ${table}`);
   assert.equal(seen.find((x) => x.calls > 0).t, -5, 'the table goes up as soon as the game moves again');

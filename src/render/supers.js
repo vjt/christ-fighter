@@ -87,8 +87,19 @@ function tormenta(ctx, t, tick) {
   }
 }
 
+// Where the hand is that holds what he holds: the end of that forearm (props.js), as the bones of his body have it in this frame, the painted one and the one in 3D,
+// whose hands go where these are. In units from the floor under him, ahead and up, into `out`. Null if he is not among who is drawn.
+const GRIPS = 'armF_l';
+function handOf(cast, f, out) {
+  for (const one of cast) {
+    if (one.f.idx !== f.idx) continue;
+    for (const b of one.bones) if (b.id === GRIPS) { out.x = b.x2 * one.body.facing * f.facing; out.up = one.f.y + b.y2; return out; } // in some poses he turns his back
+  }
+  return null;
+}
+
 // --- La Cacciata dal Tempio: the whip of cords, a table of the money changers turned over, and its coins in the air -----------------------
-const WHIP = { x: 34, up: 128, long: 90, back: 1.1, lash: 9, lasts: 26, thick: 6 }; // his hand, ahead and up; units of cord; radians: half of how far back over his shoulder it goes; ticks of one lash; ticks he lashes for
+const WHIP = { long: 110, down: 0.75, back: 1.5, lash: 9, lasts: 26, thick: 6 }; // units of cord; radians under straight ahead it is at when it cracks: its end is in his box then, 5 to 115 ahead and 60 to 190 up; radians: half of how far back over his shoulder it goes; ticks of one lash; ticks he lashes for
 const TABLE = { x: 70, up: 10, vx: 6, vy: 15, fall: 0.55, turn: 0.3, flies: 27, early: 5, size: 1.5 }; // beside what he moves by himself; it is in the air already when the box opens
 const COINS = 9, PURSE = { x: 50, up: 110, every: 2.5, flies: 16, early: 4, size: 1.6 }, CRACK = 2, TEMPLE = 32; // how big the coins and the crack are drawn
 function paintTable(g) {
@@ -102,7 +113,7 @@ function paintBit(g, col) { // a coin seen flat, the same on its edge, the crack
   if (col === 2) { g.fillStyle = '#fff6c8'; g.beginPath(); for (let i = 0; i < 8; i++) g.lineTo(16 + (i % 2 ? 4 : 14) * Math.cos((i * Math.PI) / 4), 16 + (i % 2 ? 4 : 14) * Math.sin((i * Math.PI) / 4)); g.fill(); }
 }
 let table = null, bits = null;
-function cacciata(ctx, t, tick) {
+function cacciata(ctx, t, tick, f, move, run, hand) {
   table ??= sheetOf(80, 56, 1, 1, paintTable, { px: PX * TABLE.size }).img; bits ??= sheetOf(32, 32, 3, 1, paintBit, { px: PX * CRACK });
   ctx.globalAlpha = part((TEMPLE - t) / 6);
   const flown = t + TABLE.early;
@@ -113,11 +124,11 @@ function cacciata(ctx, t, tick) {
     const a = t + PURSE.early - PURSE.every * i;
     if (a >= 0 && a < PURSE.flies) put(ctx, bits, ((tick + i) >> 1) & 1, 0, PURSE.x + (3 + 7 * noise(i)) * a, PURSE.up - 16 * PURSE.size + (7 + 6 * noise(i + 20)) * a - 0.55 * a * a, PURSE.size);
   }
-  if (t < 0 || t >= WHIP.lasts) return;
-  // a lash: straight ahead when the box opens, back over his shoulder, and ahead again; the middle of the cord is late on its end
-  const turn = (2 * Math.PI) / WHIP.lash, now = WHIP.back * (Math.cos(turn * t) - 1), was = WHIP.back * (Math.cos(turn * (t - 2.2)) - 1);
-  const x = WHIP.x + WHIP.long * Math.cos(now), y = -WHIP.up + WHIP.long * Math.sin(now);
-  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(WHIP.x, -WHIP.up); ctx.quadraticCurveTo(WHIP.x + 0.55 * WHIP.long * Math.cos(was), -WHIP.up + 0.55 * WHIP.long * Math.sin(was), x, y);
+  if (t < 0 || t >= WHIP.lasts || !hand) return;
+  // a lash, from the hand he has over his head: down before him when the box opens, back over his shoulder, and down again; the middle of the cord is late on its end
+  const turn = (2 * Math.PI) / WHIP.lash, now = WHIP.down + WHIP.back * (Math.cos(turn * t) - 1), was = WHIP.down + WHIP.back * (Math.cos(turn * (t - 2.2)) - 1);
+  const x = hand.x + WHIP.long * Math.cos(now), y = -hand.up + WHIP.long * Math.sin(now);
+  ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hand.x, -hand.up); ctx.quadraticCurveTo(hand.x + 0.55 * WHIP.long * Math.cos(was), -hand.up + 0.55 * WHIP.long * Math.sin(was), x, y);
   ctx.strokeStyle = '#1c120a'; ctx.lineWidth = WHIP.thick + 4; ctx.stroke(); ctx.strokeStyle = '#e2c488'; ctx.lineWidth = WHIP.thick; ctx.stroke();
   if (Math.cos(turn * t) > 0.7) put(ctx, bits, 2, 0, x, -y - 16 * CRACK, CRACK); // it cracks where it is straight
 }
@@ -256,11 +267,11 @@ const LONGEST = 64; // ticks of a run that are kept: more than the box of any of
 export function createSupers() {
   // By the fighter, the run of his super: where he stood when he called it, how far from there he has got at most, and where he was at each tick since its box opened.
   // The state does not tell them: the other one and a wall slow him and stop him before his ticks say, and a body that comes down at a wall pushes him back.
-  const runs = [], runOf = (f) => (runs[f.idx] ??= { from: f.x, far: 0, n: 0, at: new Int16Array(LONGEST) });
+  const hand = { x: 0, up: 0 }, runs = [], runOf = (f) => (runs[f.idx] ??= { from: f.x, far: 0, n: 0, at: new Int16Array(LONGEST) });
   return {
     note(ev, state) { if (ev.type === 'superflash') { const f = state.fighters[ev.idx], run = runOf(f); run.from = f.x; run.far = 0; run.n = 0; } },
-    // Over the bodies. `view`: that of the stage.
-    draw(ctx, view, state) {
+    // Over the bodies. `view`: that of the stage; `cast`: who is drawn in this frame, with his bones (cast.js).
+    draw(ctx, view, state, cast) {
       for (const f of state.fighters) {
         const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
         if (!made) continue;
@@ -269,7 +280,7 @@ export function createSupers() {
         if (t >= 0) { for (const last = Math.min(t, LONGEST - 1); run.n <= last; run.n++) run.at[run.n] = f.x; run.far = Math.max(run.far, (f.x - run.from) * f.facing); } // a tick that was not drawn: he was here, as far as is known
         ctx.save();
         ctx.transform(k * f.facing, 0, 0, k, view.offX + f.x * k, view.offY + STAGE.FLOOR_Y * k); // from here on: units from the floor under him, x the way he looks, y down
-        made.draw(ctx, t, state.tick, f, move, run);
+        made.draw(ctx, t, state.tick, f, move, run, handOf(cast, f, hand));
         ctx.restore();
       }
     },
