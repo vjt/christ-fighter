@@ -12,7 +12,7 @@ import { newFight, place } from '../helpers/sim.js';
 // A canvas that writes down what it is asked: the calls, and what is set.
 function paper() {
   const said = [], grad = { addColorStop() {} };
-  const ctx = new Proxy({ canvas: { width: 844, height: 390 } }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? grad : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });
+  const ctx = new Proxy({ canvas: { width: 844, height: 390 } }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? grad : k === 'measureText' ? { width: 10 * a[0].length } : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });
   return { ctx, said, all: (k) => said.filter(([name]) => name === k).map(([, ...a]) => a) };
 }
 globalThis.document ??= { createElement: () => ({ getContext: () => paper().ctx }) };
@@ -56,7 +56,7 @@ test('his move has its name on a band of his colour, which comes in from his sid
   const right = watch(false, ['babbo', 'gesu'], [900, 700]); assert.ok(from(right[0]) > from(right[3]));
   assert.equal(seen[10].front.all('fillStyle')[0][0], getChar('babbo').skin.color); assert.equal(watch(false, ['babbo', 'babbo'])[10].front.all('fillStyle')[0][0], getChar('babbo').skin.color);
   const places = new Set(seen.slice(4, 40).map((x) => x.front.all('fillText')[0][1])); assert.equal(places.size, 1, 'a letter stays where it was written');
-  assert.equal(seen[10].front.said.length, 16);
+  assert.equal(seen[10].front.said.length, 17); assert.equal(seen[10].front.all('fillText')[0][1], -5 * name.length, 'in the middle of the band');
 });
 test('less motion: no cut, nothing turns or comes in; the dark and the name are there', () => {
   const seen = watch(true);
