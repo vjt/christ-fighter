@@ -46,7 +46,8 @@ export function createInCroce() {
       if (!isOn(state) || e.type !== 'finishBeat' || !e.ok) return;
       taps[e.beat] = state.tick;
       const p = places(state), [x, y] = targets(p)[e.beat];
-      effects.glint(state, { x, y, dir: e.beat ? -p.side : p.side }, lands(e.beat));
+      const at = { x, y, dir: e.beat ? -p.side : p.side };
+      effects.glint(state, at, lands(e.beat)); effects.bleed(state, at, lands(e.beat));
     },
 
     // The fighters as the scene wants them: copies, the state is not touched.

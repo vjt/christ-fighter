@@ -63,7 +63,7 @@ export function createRenderer(canvas) {
         : (g) => traceBody(g, f, bones[i], girthOf(getChar(f.charId), poses[i], sizes[i])));
       drawSpot(ctx, scene, on);
     });
-    effects.drawDust(ctx, scene, state.tick);
+    effects.drawFloor(ctx, scene, state.tick);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(ctx, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
     lying(false);
     inCroce.behind(ctx, scene, state, lamp);

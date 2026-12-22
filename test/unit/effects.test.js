@@ -83,3 +83,40 @@ test('who takes a hit without flinching glows as long as the game stands still f
   assert.equal(glow[0], 0, 'the armored hit'); assert.equal(glow[1], true);
   assert.equal(glow.filter((v) => v === true).length, getChar('babbo').moves.L1.hitstop);
 });
+
+// What `inputs` of fighter 0 leave in blood: how many drops, the most there were at once.
+function bleeds(chars, inputs, { other = 0, gap = 80, before = () => {} } = {}) {
+  const fx = createEffects(), s = place(newFight({ chars }), 400, 400 + gap); before(s); step(s, [0, 0]); fx.watch(s);
+  let most = 0;
+  for (const bits of inputs) { step(s, [bits, other]); fx.watch(s); for (const e of s.events) fx.add(e, s); most = Math.max(most, fx.count('blood')); }
+  return { most, fx, s };
+}
+test('blood: a strong blow and a special that land, 6 to 12 drops', () => {
+  for (const [what, bit] of [['strong punch', IN.HEAVY], ['strong kick', IN.LOW_HEAVY], ['from below', IN.HEAVY | IN.DOWN], ['special', IN.SPECIAL | IN.RIGHT]]) for (const id of ['babbo', 'giuseppe', 'asinello', 'bue']) {
+    const { most } = bleeds([id, 'babbo'], press(bit));
+    assert.ok(most >= 6 && most <= 12, `${id}, ${what}: ${most}`);
+  }
+});
+test('no blood: quick blows, the guard, armor, a grab, a cry, steam, spit', () => {
+  const none = (what, ...a) => { const { most, s } = bleeds(...a); assert.equal(most, 0, what); return s; };
+  for (const bit of [IN.LIGHT, IN.LOW_LIGHT, IN.LIGHT | IN.DOWN]) assert.ok(none('quick', ['babbo', 'gesu'], press(bit)).fighters[1].hp < getChar('gesu').stats.hp);
+  none('guard', ['babbo', 'gesu'], press(IN.HEAVY), { other: IN.RIGHT });
+  for (const [id, bit, gap] of [['bue', IN.SPECIAL | IN.SW_LEFT, 80], ['madonna', IN.SPECIAL | IN.SW_LEFT, 100], ['asinello', IN.SPECIAL, 100], ['bue', IN.SPECIAL, 110], ['madonna', IN.SPECIAL, 200]]) {
+    const s = none(`${id} ${bit}`, [id, 'babbo'], press(bit, 90), { gap });
+    assert.ok(s.fighters[1].hp < getChar('babbo').stats.hp, `${id} ${bit}: it has hit`);
+  }
+  const fx = createEffects(), s = place(newFight({ chars: ['giuseppe', 'babbo'] }), 400, 480); let armored = 0; // his strong blow against a strong one
+  for (const [a, b] of [[IN.HEAVY, 0], [0, IN.HEAVY], ...Array(9).fill([0, 0])]) { step(s, [a, b]); fx.watch(s); for (const e of s.events) { fx.add(e, s); if (e.type === 'hit' && e.armored) { armored++; assert.equal(fx.count('blood'), 0, 'armor'); } } }
+  assert.equal(armored, 1);
+});
+test('blood: more at the K.O., once, and all of it is gone some seconds later', () => {
+  const { most, fx, s } = bleeds(['babbo', 'giuseppe'], press(IN.HEAVY), { before: (s) => { s.fighters[1].hp = 5; } });
+  assert.equal(s.phase, 'ko'); assert.ok(most > 20 && most < 30, `${most}`);
+  play(fx, s, Array(400).fill(0)); assert.equal(fx.count('blood'), 0);
+  const quick = bleeds(['babbo', 'giuseppe'], press(IN.LIGHT), { before: (s) => { s.fighters[1].hp = 5; } });
+  assert.ok(quick.most > 10 && quick.most < most, `the last one may be a quick blow: ${quick.most}`);
+});
+test('blood takes its dice from the drawing: the match does not know of it', () => {
+  const run = (fx) => { const s = near(); for (const bits of press(IN.HEAVY, 60)) { step(s, [bits, 0]); if (fx) { fx.watch(s); for (const e of s.events) fx.add(e, s); } } return s; };
+  const fx = createEffects(); assert.deepEqual(run(fx), run(null)); assert.ok(fx.count('blood') > 0);
+});
