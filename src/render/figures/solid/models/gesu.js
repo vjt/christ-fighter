@@ -1,4 +1,4 @@
-import { ARMS, LEGS, row, SKULL, TRUNK } from './parts.js';
+import { ARMS, LEGS, row, SKULL, THIGHS, TRUNK } from './parts.js';
 
 // First numbers, before the model is there: the guard is the one of the game, because his shoulders are those of the drawing.
 // Long hair: it lies on the chest and on the shoulders.
@@ -13,7 +13,7 @@ export const gesu = {
   chains: {
     hairF: { bones: row('hairF', 3), ...LOCK }, hairB: { bones: row('hairB', 3), ...LOCK }, hairN: { bones: row('hairN', 3), ...LOCK },
     // the tunic, down to the knee: a front panel (7, 8, 1, 2, 3) and a back one (4, 5, 6), with a slit on each side
-    hem: { bones: row('hem', 8), ring: true, cuts: [['hem_3', 'hem_4'], ['hem_6', 'hem_7']], ...CLOTH },
+    hem: { bones: row('hem', 8), ring: true, cuts: [['hem_3', 'hem_4'], ['hem_6', 'hem_7']], ...CLOTH, clear: THIGHS },
     // the loose corner of the mantle, on his right hip; it lies on the tunic and goes with it. The band across the chest goes with the trunk
     mantle: { bones: row('mantle', 2), ...CLOTH },
   },

@@ -1,5 +1,6 @@
-import { followers, mean, surfaceOf, thickness } from './mesh.js';
-import { Quaternion, Vector3 } from '../../../vendor/three.js';
+import { followers, mean, named, placeOf, surfaceOf, thickness } from './mesh.js';
+import { createSkirt, measureSkirt } from './skirt.js';
+import { Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
 
 // What hangs from the 3D model and is not in the poses: beard, hair, tail of the hat, hem of the coat, belly. What there is, and how it swings, says the file
 // of the character (models/, `chains`). Each bone is a rod with a weight at its end, on a spring that brings it back to where it rests. It runs once a
@@ -11,105 +12,113 @@ const WEIGHT = 2 / 3; // a bar that hangs from one end swings as if all of it we
 const LIFTS = 8; // steps to find how high the end of a rod goes on the floor: with 4 up to 2 units were still in it, with 8 none
 const Y = new Vector3(0, 1, 0), RAD = Math.PI / 180;
 
-// Call it with the model in its rest pose. `puppet`: from createPuppet.
-export function createSprings({ root, bones, size, look }) {
-  root.updateMatrixWorld(true);
-  const points = followers(root);
-  const placeOf = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld);
+// What a rod cannot go through, on the stage. `place`: where it is now, once a tick and not for each point that is tried. `awayFrom`: from its nearest point to `p`, into `out`.
+const onStage = (bar) => ({ ...bar, start: new Vector3(), long: new Vector3(), back: new Matrix4() });
+function place({ a, b, start, long, back }, bones) {
+  start.setFromMatrixPosition(bones[a].matrixWorld); back.copy(bones[a].matrixWorld).invert();
+  if (b) long.setFromMatrixPosition(bones[b].matrixWorld).sub(start);
+}
+function awayFrom({ b, start, long }, p, out) {
+  out.subVectors(p, start);
+  return b ? out.addScaledVector(long, -Math.max(0, Math.min(1, out.dot(long) / long.lengthSq()))) : out;
+}
 
-  const metre = size * 100, box = new Vector3(); // his hips are at one metre
+// What the springs read from the mesh. It belongs to the model: once for each file, however many fight with it. `model`: in its rest pose, `look`: what is his own (models/).
+export function measureSprings(model, look) {
+  model.updateMatrixWorld(true);
+  const bones = named(model), points = followers(model), chains = Object.values(look.chains), metre = placeOf(bones.hips).y, bars = {}; // his hips are at one metre
+  for (const [a, b] of chains.flatMap((chain) => (chain.ring ? [] : chain.clear))) {
+    if (a in bars) continue;
+    bars[a] = onStage({ a, b, r: thickness(points[a], b && bones[b].position), skin: b && surfaceOf(points[a], bones[b].position) }); place(bars[a], bones);
+  }
   // The end of a rod is the next joint. The last of a chain goes as far as what it carries, the ball of the hat too: `long` is where its weight is, `reach`
   // how far it goes, in lengths of `long`.
-  const rods = Object.values(look.chains).flatMap((chain) => chain.bones.map((id, i) => {
+  const rodOf = (chain, id, i) => {
     const b = bones[id], next = chain.ring ? null : bones[chain.bones[i + 1]];
-    const mine = [...points[id], ...b.children.filter((c) => c !== next && points[c.name]).flatMap((c) => points[c.name].map(([p, w]) => [box.copy(p).applyMatrix4(c.matrix).clone(), w]))];
+    const under = b.children.filter((c) => c !== next && points[c.name]);
+    const mine = [...points[id], ...under.flatMap((c) => points[c.name].map(([p, w]) => [p.clone().applyMatrix4(c.matrix), w]))];
     const axis = (next ? next.position.clone() : new Vector3(mean(mine, (p) => p.x), mean(mine, (p) => p.y), mean(mine, (p) => p.z))).normalize();
-    const all = next ? next.position.length() : mine.reduce((m, [p]) => Math.max(m, p.dot(axis)), 0), long = next ? all : WEIGHT * all;
+    const all = next ? next.position.length() : mine.reduce((m, [p]) => Math.max(m, p.dot(axis)), 0), long = next ? all : WEIGHT * all, reach = all / long;
     const how = chain.rods[Math.min(i, chain.rods.length - 1)];
     // `skin`: what lies on the floor when he does: the cloth and the fur round the rod, not the rod; `far`: the farthest of it from the joint
     const skin = mine.filter(([, w]) => w > 0.5).map(([p]) => p), far = skin.reduce((m, p) => Math.max(m, p.length()), 0);
-    return { id, b, chain, axis, long, skin, far, reach: all / long, rest: b.quaternion.clone(), ...how, period: how.period * Math.sqrt(long / metre) };
-  }));
-  const solid = {};
-  for (const [a, b] of rods.flatMap((r) => r.chain.clear)) {
-    if (a in solid) continue;
-    solid[a] = { a, b, r: thickness(points[a], b && bones[b].position), skin: b && surfaceOf(points[a], bones[b].position) };
-  }
-  // the nearest point to `p` of a bar on the stage now
-  const nearest = ({ a, b }, p) => {
-    const s = placeOf(a); if (!b) return s;
-    const d = placeOf(b).sub(s), t = Math.max(0, Math.min(1, p.clone().sub(s).dot(d) / d.lengthSq())); return s.addScaledVector(d, t);
+    // Where it is tried, `at` in its own place. A bar never pushes what lies in it, or on it, when nothing moves. A skirt is not tried: its thighs tell it (skirt.js).
+    const tries = (chain.ring ? [] : chain.clear).flatMap(([a]) => [0.5, 1, reach].map((u) => {
+      const at = axis.clone().multiplyScalar(u * long); return { a, at, most: 0.98 * awayFrom(bars[a], b.localToWorld(at.clone()), new Vector3()).length() };
+    }));
+    return { id, chain, axis, long, reach, skin, far, tries, rest: b.quaternion.clone(), ...how, period: how.period * Math.sqrt(long / metre) };
   };
-  // Where a rod is tried, `at` in its own place: along it, and for the flaps of the coat also halfway to the next one on each side, where the cloth goes on from one
-  // to the other: with the rods alone the fur between two of them went through a raised thigh. A bar never pushes what lies in it, or on it, when nothing moves.
-  // Where the cloth is cut there is nothing halfway.
-  const joined = ({ chain }, a, b) => !(chain.cuts || []).some((cut) => cut.includes(a.id) && cut.includes(b.id)), along = (r, u) => r.b.localToWorld(r.axis.clone().multiplyScalar(u * r.long));
-  for (const r of rods) {
-    const flaps = r.chain.ring ? rods.filter((o) => o.chain === r.chain) : [r], i = flaps.indexOf(r), beside = [...new Set([0, 1, flaps.length - 1].map((d) => flaps[(i + d) % flaps.length]))].filter((o) => o === r || joined(r, r, o));
-    const spots = beside.flatMap((o) => [[0.5, 0.5], [1, 1], [r.reach, o.reach]].map(([u, v]) => along(r, u).add(along(o, v)).multiplyScalar(0.5)));
-    r.tries = r.chain.clear.flatMap(([a]) => spots.map((p) => ({ bar: solid[a], at: r.b.worldToLocal(p.clone()), most: (0.98 * nearest(solid[a], p).distanceTo(p)) / root.scale.x })));
-    // Where it hangs from. A flap of the coat hangs from the belt, and a thigh that goes up comes to be round that place: turned any way, the flap would start inside it. So the
-    // cloth slides over the thigh: what the flap hangs from is pushed out like the rest of it.
-    r.home = r.b.position.clone(); r.slides = !r.chain.ring ? [] : r.chain.clear.map(([a]) => { const p = placeOf(r.id); return { bar: solid[a], most: (0.98 * nearest(solid[a], p).distanceTo(p)) / root.scale.x }; });
-  }
+  const body = ['torso', 'hips', ...chains.filter((c) => c.body).flatMap((c) => c.bones)].filter((id) => points[id]);
+  return { bars, chains: chains.map((chain) => {
+    const rods = chain.bones.map((id, i) => rodOf(chain, id, i)); return { rods, skirt: chain.ring ? measureSkirt({ model, bones, points, chain, rods, body }) : null };
+  }) };
+}
 
-  // How thick the bar is toward `p`: a thigh is not round.
-  const thickAt = ({ bar, most }, p) => Math.min(most, bar.skin ? bar.skin(bones[bar.a].worldToLocal(p.clone())) : bar.r);
+// `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here.
+export function createSprings({ root, bones, look }, measured = measureSprings(root, look)) {
+  const bars = Object.fromEntries(Object.entries(measured.bars).map(([a, bar]) => [a, onStage(bar)])), solid = Object.values(bars);
+  const chains = measured.chains.map(({ rods, skirt }) => ({
+    skirt: skirt && createSkirt(skirt, bones),
+    rods: rods.map((r) => ({ ...r, b: bones[r.id], tries: r.tries.map((t) => ({ ...t, bar: bars[t.a] })), at: new Vector3(), v: new Vector3() })),
+  }));
 
-  // The skirt of the coat is a ring: when the hips turn round their own axis the belt takes all of it round, and no flap is left behind. One by one, in a kick that
-  // turns the hips by 77 degrees in three ticks, their ends stayed where they were and the whole skirt stood out flat.
-  const hips = bones.hips, belt = new Vector3(), spin = new Quaternion(), seen = new Quaternion();
-  function turnRing() {
-    const now = hips.getWorldQuaternion(new Quaternion()), by = now.clone().multiply(seen.invert()), axis = Y.clone().applyQuaternion(now), a = by.x * axis.x + by.y * axis.y + by.z * axis.z;
-    spin.set(axis.x * a, axis.y * a, axis.z * a, by.w).normalize(); belt.setFromMatrixPosition(hips.matrixWorld); seen.copy(now);
+  // How thick a bar is toward `p`, a thigh is not round; 0 for a point that is not in it. `out`: from its nearest point to `p`.
+  const local = new Vector3();
+  function inside({ bar, most }, p, k, out) {
+    const n = awayFrom(bar, p, out).length(); if (n >= Math.min(most, bar.skin ? bar.skin.most : bar.r) * k || n < 1e-6) return 0;
+    const thick = Math.min(most, bar.skin ? bar.skin(local.copy(p).applyMatrix4(bar.back)) : bar.r) * k; return n < thick ? thick : 0;
   }
 
   let fresh = true;
+  const from = new Vector3(), up = new Quaternion(), straight = new Vector3(), lean = new Quaternion(), rest = new Vector3(), goal = new Vector3(), was = new Vector3(), way = new Vector3(), free = new Vector3(), held = new Vector3();
+  const world = new Quaternion(), spot = new Vector3(), off = new Vector3(), down = new Vector3(), hinge = new Vector3();
+  const turn = (r) => world.setFromUnitVectors(straight, way).multiply(up).multiply(r.rest);
+  // One rod, one tick. `skirt` and `flap`: what tells it where to lie (skirt.js), if it is one of a ring.
+  function swing(r, skirt, flap, k, floor) {
+    const { b, at, v } = r, long = r.long * k;
+    b.parent.updateWorldMatrix(false, false); b.parent.getWorldQuaternion(up); from.copy(b.position).applyMatrix4(b.parent.matrixWorld);
+    straight.copy(r.axis).applyQuaternion(r.rest).applyQuaternion(up); // where the body takes it
+    if (flap) rest.copy(flap.rest);
+    else { lean.setFromUnitVectors(down.copy(Y).applyQuaternion(up).normalize(), Y); rest.copy(straight).applyQuaternion(lean).lerp(straight, r.follow).normalize(); }
+    goal.copy(from).addScaledVector(rest, long);
+    if (fresh) { at.copy(goal); v.set(0, 0, 0); } else if (skirt) skirt.carry(at, v);
+    const w = (2 * Math.PI) / r.period; was.copy(at);
+    v.addScaledVector(off.subVectors(at, goal), -w * w).multiplyScalar(1 - 2 * r.damping * w);
+    way.addVectors(at, v).sub(from).normalize();
+    const bent = way.angleTo(rest), limit = r.limit * RAD;
+    if (bent > limit) { hinge.crossVectors(rest, way).normalize(); way.copy(rest).applyAxisAngle(hinge, limit); }
+    free.copy(way); if (skirt) skirt.hold(flap, way); held.subVectors(way, free).multiplyScalar(long);
+    turn(r);
+    for (const t of r.tries) {
+      const thick = inside(t, spot.copy(t.at).multiplyScalar(k).applyQuaternion(world).add(from), k, off);
+      if (thick) { way.multiplyScalar(t.at.dot(r.axis) * k).addScaledVector(off, thick / off.length() - 1).normalize(); turn(r); }
+    }
+    if (from.y > floor && from.y - r.far * k < floor) { // it lies on the floor, not in it: the end goes up until all of it is out
+      for (let i = 0; i < LIFTS; i++) {
+        down.copy(Y).applyQuaternion(lean.copy(world).invert());
+        let low = 0; for (const p of r.skin) low = Math.min(low, p.dot(down));
+        const under = floor - from.y - k * low; if (under <= 0) break;
+        const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.hypot(way.x, way.z) || 1e-6);
+        way.set(way.x * s, y, way.z * s).normalize(); turn(r);
+      }
+    }
+    // There it is, and so fast it goes. What stops a flap takes it along and does not throw it: of its own speed what goes into the leg is lost, and none is given.
+    at.copy(from).addScaledVector(way, long); v.subVectors(at, was).sub(held);
+    const into = v.dot(held); if (into < 0) v.addScaledVector(held, -into / held.lengthSq());
+    if (fresh) v.set(0, 0, 0);
+    b.quaternion.copy(up.invert().multiply(world)); b.updateMatrixWorld(true);
+    if (bars[r.id]) place(bars[r.id], bones); // the belly, that holds the beard
+  }
+
   return {
-    rods,
+    rods: chains.flatMap((c) => c.rods),
     // he is somewhere else: nothing swings for that
     reset() { fresh = true; },
     // One tick, after the pose.
     tick() {
       const k = root.scale.x, floor = root.position.y < 0 ? root.position.y : 0;
-      turnRing();
-      for (const r of rods) {
-        const { b } = r, long = r.long * k, from = new Vector3(), up = new Quaternion();
-        b.parent.updateWorldMatrix(false, false);
-        b.parent.getWorldQuaternion(up); from.copy(r.home).applyMatrix4(b.parent.matrixWorld);
-        for (const s of r.slides) { const d = from.clone().sub(nearest(s.bar, from)), n = d.length(), thick = thickAt(s, from); if (n < thick * k && n > 1e-6) from.addScaledVector(d, (thick * k) / n - 1); }
-        if (r.slides.length) b.position.copy(from).applyMatrix4(b.parent.matrixWorld.clone().invert());
-        const taken = r.axis.clone().applyQuaternion(r.rest).applyQuaternion(up); // where the body takes it
-        const lean = new Quaternion().setFromUnitVectors(Y.clone().applyQuaternion(up).normalize(), Y);
-        const rest = taken.clone().applyQuaternion(lean).lerp(taken, r.follow).normalize();
-        const goal = from.clone().addScaledVector(rest, long);
-        if (fresh || !r.at) { r.at = goal.clone(); r.v = new Vector3(); }
-        if (r.slides.length && !fresh) { r.at.sub(belt).applyQuaternion(spin).add(belt); r.v.applyQuaternion(spin); }
-        const w = (2 * Math.PI) / r.period, was = r.at.clone();
-        r.v.addScaledVector(r.at.clone().sub(goal), -w * w).addScaledVector(r.v, -2 * r.damping * w);
-        const way = r.at.clone().add(r.v).sub(from).normalize();
-        const bent = way.angleTo(rest), most = r.limit * RAD;
-        if (bent > most) { const hinge = new Vector3().crossVectors(rest, way).normalize(); way.copy(rest).applyAxisAngle(hinge, most); }
-        const straight = r.axis.clone().applyQuaternion(r.rest).applyQuaternion(up), world = new Quaternion(), down = new Vector3();
-        const turn = () => world.setFromUnitVectors(straight, way).multiply(up).multiply(r.rest);
-        turn();
-        for (const t of r.tries) {
-          const { at } = t, p = at.clone().multiplyScalar(k).applyQuaternion(world).add(from), d = p.clone().sub(nearest(t.bar, p)), n = d.length(), thick = thickAt(t, p);
-          if (n < thick * k && n > 1e-6) { way.multiplyScalar(at.dot(r.axis) * k).addScaledVector(d, (thick * k) / n - 1).normalize(); turn(); }
-        }
-        if (from.y > floor && from.y - r.far * k < floor) { // it lies on the floor, not in it: the end goes up until all of it is out
-          for (let i = 0; i < LIFTS; i++) {
-            down.copy(Y).applyQuaternion(world.clone().invert());
-            const under = floor - from.y - k * r.skin.reduce((m, p) => Math.min(m, p.dot(down)), 0);
-            if (under <= 0) break;
-            const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.hypot(way.x, way.z) || 1e-6);
-            way.set(way.x * s, y, way.z * s).normalize(); turn();
-          }
-        }
-        r.at.copy(from).addScaledVector(way, long);
-        r.v.copy(r.at).sub(was); if (fresh) r.v.set(0, 0, 0);
-        b.quaternion.copy(up.invert().multiply(world)); b.updateMatrixWorld(true);
-      }
+      for (const bar of solid) place(bar, bones);
+      for (const { rods, skirt } of chains) { if (skirt) skirt.tell(); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], k, floor); }
       fresh = false;
     },
   };
