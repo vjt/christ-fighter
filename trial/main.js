@@ -1,15 +1,17 @@
 // The page that shows a fighter of today and the one in 3D side by side, under the same lantern and the same commands, and says how each
 // of them runs (docs/model.md). Out of the game: the game does not load any of this.
-//   #char=babbo|gesu  #two  #full  #far  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>  #blood=painted (the drops of the game of today)
+//   #char=babbo|gesu  #two  #full  #far  #view=both|drawn|model  #model=<file>  #noshadow  #touch  #zoom=<0.6..1>  #blood=painted (the drops of the game of today)  #place=<id>
 // Two who fight, in one kind of drawing: the camera that moves away (src/render/camera.js). `zoom`: how small they get at most.
 // `full`: the whole picture of the game round them, on three sheets one over the other: the painted stable, wide, with its two lanterns, behind; the bodies; and
 // in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D. `far`: there, the two are held as far apart as they can be, whatever they do.
+// `place`: where that whole picture is, one of src/data/arenas.js; the stable without it.
 import { FREE } from '../src/render/figures/solid/puppet.js';
 import { createScene, loadModel } from '../src/render/figures/solid/scene.js';
 import { createMeter } from './meter.js';
 import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
 import { parseFlags } from '../src/app/flags.js';
+import { ARENAS } from '../src/data/arenas.js';
 import { createAccumulator, startLoop } from '../src/app/loop.js';
 import { createShell } from '../src/app/shell.js';
 import { getChar } from '../src/data/roster.js';
@@ -26,7 +28,8 @@ import { createPainted } from '../src/render/figures/painted.js';
 import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
-import { createStage, WALL } from '../src/render/stage.js';
+import { createStage } from '../src/render/arenas/stage.js';
+import { WALL } from '../src/render/stage.js';
 import { drawTouchOverlay } from '../src/render/touch-overlay.js';
 import { computeView, worldToScreen } from '../src/render/view.js';
 import { IN, RULES, STAGE } from '../src/sim/constants.js';
@@ -42,7 +45,9 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 // --- the fight: Babbo against Babbo, who is not there when one alone is looked at ------------------------------------------
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
+const where = Object.hasOwn(ARENAS, flags.place ?? '') ? flags.place : 'stable';
 const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), combo = createComboTracker(), painted = createPainted({ calm });
+stage.enter((await ARENAS[where]()).default);
 let state, motion, poses;
 function begin() {
   camera.cut();
@@ -152,6 +157,7 @@ function picture() {
   else if (scene3) { if (!mode.shadow) shades(view, lamps); scene3.draw({ view, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle, shown: 2 }); }
   for (const p of state.projectiles) drawProjectile(front, view, p, char.skin.fx);
   effects.drawHits(front, view, state.tick);
+  stage.front(front, view);
   drawHud(front, computeView(W, H), state, combo, Infinity);
   if (coarse()) drawTouchOverlay(front, layout, null, { stick: seen.stick, pressed: seen.pressed, superReady: state.fighters[0].meter >= RULES.METER_MAX });
 }
@@ -207,12 +213,13 @@ const meter = createMeter(), it = (x, n = 0) => x.toLocaleString('it-IT', { mini
 const MB = 1e6, weigh = (files) => performance.getEntriesByType('resource').filter((e) => files.some((f) => new URL(e.name).pathname.endsWith(f))).reduce((s, e) => s + (e.encodedBodySize || 0), 0) / MB;
 const other = /^[\w-]+\.glb$/.test(flags.model || '') ? flags.model : null, file = other ?? MODELS[who].file; // `other`: one of trial/, in place of his
 const weights = () => ({ drawn: weigh([`/${who}.webp`, `/${who}-light.webp`, `/atlas/${who}.js`]), model: weigh([`/${file}`, '/three.js']) });
+const placed = () => performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname.includes(`/arenas/${where}`)).reduce((s, e) => s + (e.encodedBodySize || 0), 0) / 1000; // kB: its file and its pictures
 const keyOf = () => `${NAMES[mode.view]}, ${whole() ? `due, tutta la scena${mode.apart ? ', lontani' : ''}` : mode.two ? 'due' : 'uno'}${mode.view === 'drawn' ? '' : mode.shadow ? ', con ombra' : ', senza ombra'}`;
 let trouble = '';
 function report() {
   const w = weights(), rows = meter.all.map(([k, m]) => `${k}: ${it(m.fps, 1)} fps, frame p95 ${it(m.p95, 1)} ms, lavoro nostro p95 ${it(m.work, 1)} ms (${it(m.seconds, 0)} s)`);
   return ['Christ Fighter, prova 3D', ...rows, `camera: ${stillness.matches ? 'ferma (meno movimento)' : `fino a ${it(far, 2)}`}`, `${char.name}, modello: ${file}, ${it((scene?.triangles ?? 0) / 2)} triangoli l’uno, memoria stimata ${it((scene?.memory ?? 0) / MB)} MB`,
-    `da scaricare: disegno ${it(w.drawn, 2)} MB, 3D ${it(w.model, 2)} MB`, `schermo ${W} x ${H}, ${window.devicePixelRatio} pixel, disegnato a ${dpr}`, navigator.userAgent, ...(trouble ? [trouble] : [])].join('\n');
+    `da scaricare: disegno ${it(w.drawn, 2)} MB, 3D ${it(w.model, 2)} MB`, ...(whole() ? [`luogo: ${where}, ${it(placed())} kB da scaricare, ${it(stage.memory / MB, 1)} MB di piani`] : []), `schermo ${W} x ${H}, ${window.devicePixelRatio} pixel, disegnato a ${dpr}`, navigator.userAgent, ...(trouble ? [trouble] : [])].join('\n');
 }
 function write() {
   const m = meter.now, w = weights(), shown = mode.view === 'drawn' ? 0 : ((scene?.triangles ?? 0) * cast().length) / 2;
@@ -262,4 +269,4 @@ loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then((model
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };
-window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return painted.ready(); }, begin };
+window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return painted.ready(); }, begin, stage, where };
