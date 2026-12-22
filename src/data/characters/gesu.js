@@ -1,3 +1,6 @@
+// What the blows of his Raffica have in common: quick and light, and with each of them he takes back the step the other one gave.
+const LINK = { kind: 'normal', startup: 3, active: 3, recovery: 9, damage: 18, chip: 0, hitstun: 16, blockstun: 11, hitstop: 3, push: 3, lunge: 2, guard: 'mid', cancel: ['special', 'super'] };
+
 export default {
   id: 'gesu',
   name: 'Gesù',
@@ -5,11 +8,12 @@ export default {
            jumpSquat: 3, w: 56, h: 200, crouchH: 130 },
   carisma: { id: 'resurrezione', label: 'Resurrezione', params: {} },
   canFinish: false,
+  ai: { far: ['n', 'n', 'b'], flurry: 'L' },
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
     air:     { light: 'jL', heavy: 'jH' },
-    special: { n: 'pesce', f: 'acque', u: 'ascensione' },
+    special: { n: 'pesce', f: 'acque', u: 'ascensione', b: 'moltiplica' },
     super:   'cacciata',
   },
   moves: {
@@ -21,10 +25,14 @@ export default {
           hitstun: 17, blockstun: 10, hitstop: 5, push: 5, guard: 'mid',
           hitbox: { x: 74, y: 120, w: 70, h: 32 }, chain: 'L3',
           cancel: ['heavy', 'special', 'super'], pose: 'jab2' },
-    L3: { kind: 'normal', startup: 6, active: 3, recovery: 13, damage: 45, chip: 0,
-          knockdown: true, blockstun: 14, hitstop: 8, push: 8, guard: 'mid',
-          hitbox: { x: 80, y: 140, w: 78, h: 38 },
-          cancel: ['special', 'super'], pose: 'cross' },
+    // his Raffica: who goes on pressing goes on striking, one hand and the other, and at the end a push with both
+    L3: { ...LINK, startup: 5, damage: 25, hitbox: { x: 80, y: 130, w: 78, h: 40 }, chain: 'L4', pose: 'cross' },
+    L4: { ...LINK, hitbox: { x: 78, y: 120, w: 76, h: 40 }, chain: 'L5', pose: 'jab2' },
+    L5: { ...LINK, hitbox: { x: 82, y: 116, w: 80, h: 44 }, chain: 'L6', pose: 'straight' },
+    L6: { ...LINK, hitbox: { x: 78, y: 120, w: 76, h: 40 }, chain: 'L7', pose: 'jab2' },
+    L7: { kind: 'normal', startup: 7, active: 4, recovery: 22, damage: 60, chip: 0, lunge: 1, open: true,
+          knockdown: true, launch: { vx: 9, vy: 6 }, blockstun: 14, hitstop: 9, push: 10, guard: 'mid',
+          hitbox: { x: 84, y: 110, w: 84, h: 56 }, cancel: ['super'], pose: 'shove' },
     H: { kind: 'normal', startup: 8, active: 4, recovery: 16, damage: 80, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 84, y: 110, w: 88, h: 42 },
@@ -77,6 +85,8 @@ export default {
              hitstun: 20, blockstun: 16, hitstop: 10, push: 8, guard: 'mid',
              hitbox: { x: 56, y: 90, w: 80, h: 80 }, advance: 12, projInvuln: true,
              cancel: ['super'], pose: 'glide' },
+    // of loaves, fishes and himself: two more, and nobody knows which one is true but for the light over his head
+    moltiplica: { kind: 'special', startup: 12, active: 2, recovery: 14, guard: 'mid', hitbox: null, doubles: { apart: 105, life: 300 }, cancel: [], pose: 'heave' },
     ascensione: { kind: 'special', startup: 4, active: 12, recovery: 0, damage: 110, chip: 10,
                   knockdown: true, blockstun: 16, hitstop: 10, push: 8, guard: 'mid',
                   hitbox: { x: 40, y: 120, w: 64, h: 110 }, rise: 16, landRecovery: 12, invuln: [0, 6],

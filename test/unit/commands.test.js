@@ -42,7 +42,7 @@ test('the motions that the card tells give the special they stand beside, on bot
 test('the card has every move of a fighter that is no plain blow, by its name, and says how it is done with whatever he has in his hands', () => {
   for (const id of ROSTER_ORDER) for (const w of WAYS) for (const motions of [true, false]) {
     const { moves } = getChar(id), rows = rowsOf(id, createHands(w), motions), there = rows.map((r) => r[2]).filter(Boolean);
-    assert.deepEqual([...there].sort(), Object.keys(moves).filter((m) => moves[m].kind !== 'normal').sort(), `${id}: each of them, once`);
+    assert.deepEqual([...there].sort(), Object.keys(moves).filter((m) => !['normal', 'glory'].includes(moves[m].kind)).sort(), `${id}: each of them, once; the Trasfigurazione is in REGOLE`);
     for (const [name, parts, move] of rows) { assert.ok(name && typeof name === 'string', `${id}: ${move} has no name`); assert.ok(parts.length && parts.every((p) => (typeof p === 'string' ? p : p?.cap)), `${id}: ${name}: ${JSON.stringify(parts)}`); }
     assert.equal(rows.some(([name]) => name === T.combo), true); assert.deepEqual(rows.map((r) => r[0]).filter((n) => /!$/.test(n) && n !== T.moves.ihoh), FATALITIES.filter((f) => f.performer === id).map((f) => T.fatalities[f.id].name));
   }
@@ -88,11 +88,21 @@ test('before every fight the commands are shown, with what he has in his hands; 
   begins(); assert.equal(e.sb.state.fighters[0].moveId, null, 'the key that closed it is no blow'); e.frame(40); push(pad, 2); e.frame(3); push(pad, 2, false); e.frame(30); assert.ok(fights(), 'he changes to the pad in the middle of it: nothing');
   over(); e.button(T.rematch).click(); on('pad'); e.frame(3); push(pad, 1); e.frame(2); assert.ok(fights(), 'B too'); push(pad, 1, false); begins(); over(); e.button(T.rematch).click(); on('pad'); finger(e); on('touch'); page(e).click(); assert.ok(fights());
 });
+test('REGOLE, from the commands: the five rules with who has them, in the words of what he holds; back where one was', async () => {
+  const pad = newPad('Xbox'), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), tap = (i) => { push(pad, i); e.frame(2); push(pad, i, false); e.frame(2); }, rules = () => (/\brules\b/.test(page(e)?.className ?? '') ? told(e) : null), five = ['STORDITO', 'TRASFIGURAZIONE', 'RAFFICA', 'GIÙ DAL CAMINO', 'MOLTIPLICAZIONE'];
+  const says = (what, ...words) => { const row = how(e)[told(e).indexOf(what)]; for (const w of words) assert.ok(row.includes(w), `${what}: ${w}: ${row}`); };
+  e.button('COMANDI').click(); e.button('REGOLE').click(); assert.deepEqual(rules(), five); says('TRASFIGURAZIONE', 'K + M', '3 secondi'); says('RAFFICA', 'GESÙ J ×7', 'L’ASINELLO N ×8'); says('GIÙ DAL CAMINO', 'BABBO NATALE L + indietro'); says('MOLTIPLICAZIONE', 'GESÙ L + indietro', 'aureola');
+  finger(e); assert.deepEqual(rules(), five); says('TRASFIGURAZIONE', 'tocca fra i due FORTE'); says('GIÙ DAL CAMINO', 'striscia indietro'); push(pad, 13); e.frame(2); push(pad, 13, false); e.frame(2); says('TRASFIGURAZIONE', 'RT'); says('RAFFICA', 'X ×7', 'B ×8');
+  tap(1); assert.equal(rules(), null); assert.equal(way(e), 'pad', 'B goes back to the commands'); tap(1); assert.equal(way(e), null);
+  e.button('COMANDI').click(); e.key('ArrowDown'); e.button('REGOLE').click(); e.key('Escape'); assert.equal(way(e), 'keys'); e.key('Escape'); assert.equal(way(e), null);
+  e.button('PREMI UN TASTO').click(); e.button('SCALA SANTA').click(); assert.equal(e.sb.screen, 'guide'); e.button('REGOLE').click(); assert.deepEqual(rules(), five); e.frame(30); assert.equal(e.sb.screen, 'guide', 'the fight waits'); e.button('INDIETRO').click(); assert.equal(way(e), 'keys'); assert.equal(e.sb.screen, 'guide');
+  push(pad, 13); e.frame(2); push(pad, 13, false); e.frame(2); assert.equal(way(e), 'pad'); assert.ok(!e.buttons().includes('REGOLE'), 'every button of the pad begins the fight there'); tap(0); assert.equal(e.sb.screen, 'fight');
+});
 test('the words on the glass stand by their buttons, in the screen, and never on a button', () => {
   for (const v of VIEWPORTS) {
     const L = computeLayout(v), P = placesOf(L), b = L.buttons;
     for (const [name, p] of Object.entries(P)) { assert.ok(p.x >= L.left && p.x + p.w <= L.right && p.y >= 0 && p.y <= v.h, `${v.w}x${v.h} ${name}`); if (!['move', 'jump', 'crouch', 'left', 'right'].includes(name)) assert.ok(p.w >= 170, `${v.w}x${v.h} ${name}: ${p.w}`); }
-    assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.both.cy, 'its line goes in between'); assert.ok(P.super.x + P.super.w < b.super.x); assert.ok(P.throw.x > L.stick.center.cx + L.R);
+    assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.quick.cy, 'its line goes in between'); assert.ok(P.super.x + P.super.w < b.super.x); assert.ok(P.throw.x > L.stick.center.cx + L.R);
   }
 });
 

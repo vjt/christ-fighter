@@ -1,10 +1,11 @@
 import { RULES } from './constants.js';
 import { startRound } from './match.js';
 import { become } from './state.js';
-import { BUFS, letGo, physics, takenOf, updateFighter } from './fighter.js';
+import { BUFS, letGo, physics, places, takenOf, updateFighters } from './fighter.js';
 import { findFatality, startFinish, updateFinish, updateFinishEnd } from './finish.js';
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
+import { updateDoubles } from './doubles.js';
 import { getChar } from '../data/roster.js';
 import { callCarisma } from './carismi/index.js';
 
@@ -18,6 +19,7 @@ export function endRound(state, winnerIdx, how) {
   state.freeze = 0; // no super flash holds up the end
   state.roundWinner = winnerIdx;
   if (takenOf(state)) letGo(state); // the time was up before he was thrown
+  for (const f of state.fighters) if (f.action === 'dizzy') become(f, 'idle'); // he would stay so: nobody wakes when the round is over
   state.events.push({ type: 'roundEnd', winner: winnerIdx });
 }
 
@@ -59,10 +61,12 @@ function updateAftermath(state) {
     for (const k of BUFS) f.buf[k] = 0;
   }
   if (state.hitstop > 0) { state.hitstop -= 1; return; }
-  for (const f of state.fighters) updateFighter(state, f);
-  physics(state);
+  const from = places(state);
+  updateFighters(state);
+  physics(state, from);
   updateProjectiles(state);
   updateHazards(state);
+  updateDoubles(state);
   if (state.phase !== 'ko' || !outcome(state).row) return;
   const loser = state.fighters[1 - state.roundWinner];
   if (loser.action === 'down' && loser.actionTick >= RULES.DOWN_TICKS) become(loser, 'getup');
@@ -72,7 +76,7 @@ function updateAftermath(state) {
 function finishRound(state) {
   const { wins, over, winner, row } = outcome(state);
   state.wins = wins;
-  state.projectiles = []; state.hazards = [];
+  state.projectiles = []; state.hazards = []; state.doubles = [];
   if (over) {
     if (row) { startFinish(state, winner, row); return; }
     state.phase = 'matchEnd';

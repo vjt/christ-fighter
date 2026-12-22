@@ -11,8 +11,9 @@ export function createMatch({ chars = ['babbo', 'gesu'], cpu = [null, null], see
     round: 1, timer: RULES.ROUND_TICKS, wins: [0, 0],
     roundWinner: null,
     hitstop: 0, freeze: 0,
+    left: 0, // who was on the left the last time that they were not on the same spot
     fighters: [createFighter(0, chars[0]), createFighter(1, chars[1])],
-    projectiles: [], hazards: [],
+    projectiles: [], hazards: [], doubles: [],
     events: [],
     finish: null, roundHow: null,
     result: null,
@@ -28,9 +29,9 @@ export function startRound(state) {
     Object.assign(f, freshRound(f));
     callCarisma(state, f, 'onRoundStart');
   }
-  state.projectiles = []; state.hazards = [];
+  state.projectiles = []; state.hazards = []; state.doubles = [];
   state.timer = RULES.ROUND_TICKS;
-  state.hitstop = 0; state.freeze = 0;
+  state.hitstop = 0; state.freeze = 0; state.left = 0;
   state.roundWinner = null;
   state.phase = 'intro';
   state.phaseTicks = 0;

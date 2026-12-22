@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IN } from '../../src/sim/constants.js';
-import { scaledDamage } from '../../src/sim/combat.js';
+import { damageOf } from '../../src/sim/combat.js';
 import { newFight, run, tap, place, HP, runCollect } from '../helpers/sim.js';
 
 const near = () => place(newFight(), 400, 500);
 
-test('scaledDamage', () => {
-  const got = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => scaledDamage(100, n));
+test('the more hits a combo has, the less the next one takes off', () => {
+  const [f] = newFight().fighters, got = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => damageOf(f, { damage: 100 }, n));
   assert.deepEqual(got, [100, 100, 80, 70, 60, 50, 40, 40, 40]);
 });
 

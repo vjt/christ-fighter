@@ -15,8 +15,9 @@ const FACES = {
 };
 const makerOf = (id) => (/054c|sony|dualshock|dualsense|playstation/i.test(id) ? 'sony' : /057e|nintendo|joy-con|pro controller/i.test(id) ? 'nintendo' : 'xbox');
 
-const BITS = { L: IN.LIGHT, H: IN.HEAVY, K: IN.LOW_LIGHT, KH: IN.LOW_HEAVY, special: IN.SPECIAL, super: IN.SUPER, throw: IN.LIGHT | IN.LOW_LIGHT, left: IN.LEFT, right: IN.RIGHT, up: IN.UP, down: IN.DOWN };
+const BITS = { L: IN.LIGHT, H: IN.HEAVY, K: IN.LOW_LIGHT, KH: IN.LOW_HEAVY, special: IN.SPECIAL, super: IN.SUPER, throw: IN.LIGHT | IN.LOW_LIGHT, glory: IN.HEAVY | IN.LOW_HEAVY, left: IN.LEFT, right: IN.RIGHT, up: IN.UP, down: IN.DOWN };
 const TOUCH = { L: [T.btnPunch, T.btnFast], H: [T.btnPunch, T.btnStrong], K: [T.btnKick, T.btnFast], KH: [T.btnKick, T.btnStrong], super: [T.btnSuper] };
+const PAIRS = { throw: { spot: T.spot, of: ['L', 'K'] }, glory: { spot: T.strongSpot, of: ['H', 'KH'] } }; // two at once: where to touch, and which they are
 const DIRS = { n: null, f: 'forward', u: 'up', b: 'back' }; // of a special; a swipe always has a direction, and the neutral one is the one down
 
 // `way`: what he plays with; `id`: that of his pad, as the browser says it.
@@ -28,9 +29,9 @@ export function createHands(way, id = '') {
   return {
     way, id, all,
     pause: way === 'pad' ? FACES[makerOf(id)][PAUSE_BUTTON] : way === 'keys' ? T.caps.Escape : null,
-    // `what`: L, H, K, KH, super; n, f, u, b: the four specials; throw. As the tokens of the computer player (ai/cpu.js).
+    // `what`: L, H, K, KH, super; n, f, u, b: the four specials; throw, glory. As the tokens of the computer player (ai/cpu.js).
     how(what) {
-      if (what === 'throw') return way === 'touch' ? [T.spot] : all('throw').length ? [cap('throw')] : [cap('L'), '+', cap('K')];
+      if (what in PAIRS) { const { spot, of: [a, b] } = PAIRS[what]; return way === 'touch' ? [spot] : all(what).length ? [cap(what)] : [cap(a), '+', cap(b)]; }
       if (!(what in DIRS)) return [cap(what)];
       if (way === 'touch') return [`${T.swipe} ${T.dirs[DIRS[what] ?? 'down']}`];
       return DIRS[what] ? [cap('special'), T.holding, T.dirs[DIRS[what]]] : [cap('special')];

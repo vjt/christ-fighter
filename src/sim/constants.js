@@ -10,7 +10,6 @@ export const IN_ACTIONS = IN.LIGHT | IN.HEAVY | IN.SPECIAL | IN.SUPER |
   IN.SW_LEFT | IN.SW_RIGHT | IN.SW_UP | IN.SW_DOWN | IN.LOW_LIGHT | IN.LOW_HEAVY;
 export const IN_SWIPES = IN.SW_LEFT | IN.SW_RIGHT | IN.SW_UP | IN.SW_DOWN;
 
-export const TICK_HZ = 60;
 export const TICK_MS = 1000 / 60;
 
 // A swipe is recognised up to SWIPE_MS after the finger went down. On an attack button that is up to
@@ -27,6 +26,7 @@ export const RULES = {
   BUFFER_TICKS: 8, SCALING: [100, 100, 80, 70, 60, 50, 40],
   METER_MAX: 1000, BREAKER_COST: 500, METER_TAKEN_PCT: 60, METER_BLOCK: 8, FLASH_TICKS: 40,
   THROW_WINDOW: 3, HOLD_TICKS: 10, LET_GO: 8, // the throw: ticks between its two buttons, how long he can still get free, how fast they part if he does
+  DIZZY_PCT: 40, DIZZY_TICKS: 120, DIZZY_PRESS: 5, // dizzy: from how much of his whole health in a short time, how long, and how much sooner a pressed button ends it
   KD_VY: 9, KD_VX: 4, DOWN_TICKS: 24, GETUP_TICKS: 14,
   FINISH_BEATS: [90, 180, 270], FINISH_WINDOW: 40,
   FATALITY_TICKS: 150, FINISH_FAIL_TICKS: 60,

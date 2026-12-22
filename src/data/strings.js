@@ -36,16 +36,18 @@ export const T = {
   mangerSign: 'TORNO SUBITO',
   crossSign: 'TORNO DOMENICA',
   breaker: 'ROTTO!',
+  charged: 'TRASFIGURAZIONE!',
+  wake: 'PREMI TUTTO!', // to a player who is dizzy
   resurrection: ['PRIMO GIORNO…', 'SECONDO GIORNO…', 'IL TERZO GIORNO…', 'È RISORTO!'],
   // Every move that is not a plain blow.
   moves: {
-    regalo: 'REGALO', slitta: 'SLITTA', camino: 'CANNA FUMARIA', tormenta: 'TORMENTA DI RENNE',
-    pesce: 'PANI E PESCI', acque: 'SULLE ACQUE', ascensione: 'ASCENSIONE', cacciata: 'CACCIATA DAL TEMPIO',
+    regalo: 'REGALO', slitta: 'SLITTA', camino: 'CANNA FUMARIA', comignolo: 'GIÙ DAL CAMINO', tormenta: 'TORMENTA DI RENNE',
+    pesce: 'PANI E PESCI', acque: 'SULLE ACQUE', ascensione: 'ASCENSIONE', moltiplica: 'MOLTIPLICAZIONE', cacciata: 'CACCIATA DAL TEMPIO',
     martello: 'MARTELLO', pialla: 'PIALLA', sega: 'SEGA', chiodo: 'CHIODO', bottega: 'BOTTEGA',
     raglio: 'RAGLIO', rotolata: 'ROTOLATA', impennata: 'IMPENNATA', doppio: 'DOPPIO CALCIO', ihoh: 'IH-OH!',
     fiato: 'FIATO', incornata: 'INCORNATA', zoccolata: 'ZOCCOLATA', scornata: 'SCORNATA', aratura: 'ARATURA',
     sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'CODATA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
-    throw: 'PRESA',
+    throw: 'PRESA', glory: 'TRASFIGURAZIONE',
   },
   poisoned: 'VELENO',
   hits: 'COLPI!',
@@ -106,11 +108,17 @@ export const T = {
   changeSaint: 'CAMBIA SANTO',
   credits_btn: 'RICONOSCIMENTI',
   commands: 'COMANDI',
+  // The page after the commands: what one does not find out by pressing.
+  rules: 'REGOLE',
+  ruleNames: { dizzy: 'STORDITO' },
+  ruleHow: {
+    dizzy: 'troppe botte di fila: premi tutto e ti svegli prima', comignolo: 'e spunta alle spalle', moltiplica: 'e si fa in tre: il vero ha l’aureola',
+  },
   commandsHint: 'Come si gioca: vedi COMANDI',
   padGone: 'Il pad si è scollegato',
   // The first screen, which is also COMANDI (app/guide.js), and how a thing is done (input/hands.js). No key and no button is named here: they come from the tables of the inputs.
   guide: {
-    move: 'MUOVITI', jump: 'SALTA', crouch: 'GIÙ', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',
+    move: 'MUOVITI', jump: 'SALTA', crouch: 'ABBASSATI', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',
     special: 'SPECIALE', specialHow: 'anche con una direzione', swipeHow: 'il dito in questa metà: avanti, indietro, su o giù', throw: 'PRESA', throwHow: 'anche per liberarti', super: 'SUPER', superHow: 'a barra blu piena', or: 'Oppure', pause: 'PAUSA',
   },
   quick: 'veloce',
@@ -119,15 +127,16 @@ export const T = {
   caps: { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'SPAZIO', Escape: 'ESC' },
   swipe: 'striscia',
   spot: 'tocca fra i due VELOCE',
+  strongSpot: 'tocca fra i due FORTE',
   holding: '+',
   dirs: { forward: 'avanti', back: 'indietro', up: 'su', down: 'giù', punch: 'pugno', kick: 'calcio', either: 'colpo' },
   // The card of a fighter (app/card.js).
   card: 'MOSSE',
   who: 'CHI È',
-  combo: 'COMBO',
+  combo: 'COMBO', flurry: 'RAFFICA',
   then: 'poi',
   or: 'o',
-  about: { throw: 'e prendi chi para' }, // the moves that everybody has, by kind
+  about: { throw: 'e prendi chi para', glory: 'e stai fermo 3 secondi: il prossimo colpo vale di più' }, // the moves that everybody has, by kind
   ring: 'tre volte, ad anello giallo',
   only: 'solo contro',
   arrows: 'MOSSE CON LE FRECCE',

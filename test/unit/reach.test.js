@@ -43,11 +43,10 @@ for (const chars of PAIRS) {
   });
   test(`${chars.join(' on ')}: the string and the cancel hold from the closest distance`, () => {
     each(chars, (start, side, why) => {
-      let s = start();
-      const ev = [];
-      for (let i = 0; i < 48; i++) ev.push(...runCollect(s, 1, i % 8 === 0 ? IN.LIGHT : 0));
-      const { moves } = getChar(chars[0]), string = [];
+      const { moves } = getChar(chars[0]), string = [], ev = [];
       for (let id = 'L1'; id; id = moves[id].chain) string.push([id, string.length + 1]);
+      let s = start();
+      for (let i = 0; i < 8 * string.length + 24; i++) ev.push(...runCollect(s, 1, i % 8 === 0 && i < 8 * string.length ? IN.LIGHT : 0));
       assert.ok(string.length >= 2);
       assert.deepEqual(hits(ev).map((e) => [e.move, e.combo]), string, why);
       s = start();

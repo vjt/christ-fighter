@@ -13,7 +13,7 @@ for (const [w, h] of [[932, 430], [568, 320]]) {
     await td.tap(12, 12); await expect(page.getByRole('button', TITLE)).toBeVisible();
     await page.getByRole('button', TITLE).tap(); await page.getByRole('button', { name: 'SCALA SANTA' }).tap();
     await expect(open).toBeVisible(); await page.waitForTimeout(300); await readable(page, `guide-touch-${w}`); expect(await sb(page, () => window.__sb.state.tick)).toBe(0);
-    const { both } = await sb(page, () => window.__sb.layout.buttons); await td.tap(both.cx, both.cy); await page.waitForFunction(() => window.__sb.state.phase === 'fight'); // where the throw is: he tries it, and it goes on
+    const { quick } = await sb(page, () => window.__sb.layout.buttons); await td.tap(quick.cx, quick.cy); await page.waitForFunction(() => window.__sb.state.phase === 'fight'); // where the throw is: he tries it, and it goes on
     const q = await sb(page, () => window.__sb.layout.pause); await td.tap(q.x + 22, q.y + 22);
     await expect(page.getByRole('button', { name: 'RIPRENDI' })).toBeVisible(); await shot(page, `commands-${w}-pause`);
     const t = await sb(page, () => window.__sb.state.tick);
@@ -25,7 +25,8 @@ for (const [w, h] of [[932, 430], [568, 320]]) {
 }
 test('the words on the glass, on every screen', async ({ page }) => {
   await boot(page, 'touch,seed=3,cpu=off');
-  for (const { w, h } of VIEWPORTS) { await page.setViewportSize({ width: w, height: h }); await page.getByRole('button', { name: 'COMANDI' }).tap(); await expect(page.locator('.guide.touch')).toBeVisible(); await readable(page, `guide-touch-${w}x${h}`); await page.getByRole('button', { name: 'INDIETRO' }).tap(); }
+  for (const { w, h } of VIEWPORTS) { await page.setViewportSize({ width: w, height: h }); await page.getByRole('button', { name: 'COMANDI' }).tap(); await expect(page.locator('.guide.touch')).toBeVisible(); await readable(page, `guide-touch-${w}x${h}`);
+    await page.getByRole('button', { name: 'REGOLE' }).tap(); await expect(page.locator('.rules')).toBeVisible(); await readable(page, `rules-touch-${w}x${h}`, { broken: 5 }); await page.getByRole('button', { name: 'INDIETRO' }).tap(); await expect(page.locator('.guide.touch')).toBeVisible(); await page.getByRole('button', { name: 'INDIETRO' }).tap(); }
 });
 for (const [w, h] of [[568, 320], [844, 390]]) test(`the cards of the six on ${w}x${h}: who he is, and one tap farther his moves`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3'); await page.waitForFunction(() => window.__sb.artReady); await page.getByRole('button', TITLE).tap();

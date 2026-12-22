@@ -19,7 +19,8 @@ for (const [w, h] of [[1440, 900], [1280, 720], [1024, 600], [844, 390], [568, 3
   await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'seed=3,cpu=off');
   await page.getByRole('button', { name: 'COMANDI' }).click();
   if (way === 'pad') await sb(page, () => { window.__pad.buttons[13] = { pressed: true, value: 1 }; });
-  await expect(page.locator(`.guide.${way}`)).toBeVisible(); await readable(page, `guide-${way}-${w}`); await page.getByRole('button', { name: 'INDIETRO' }).click();
+  await expect(page.locator(`.guide.${way}`)).toBeVisible(); await readable(page, `guide-${way}-${w}`);
+  await page.getByRole('button', { name: 'REGOLE' }).click(); await expect(page.locator('.rules')).toBeVisible(); await readable(page, `rules-${way}-${w}`, { broken: 5 }); await page.getByRole('button', { name: 'INDIETRO' }).click(); await expect(page.locator(`.guide.${way}`)).toBeVisible(); await page.getByRole('button', { name: 'INDIETRO' }).click();
   for (let i = 0; i < 3; i++) await page.locator('[data-main]').click(); // before a fight its button is the large one
   await expect(page.locator(`.guide.${way}`)).toBeVisible(); await readable(page, `guide-${way}-${w}-fight`); expect(errors).toEqual([]);
 });
