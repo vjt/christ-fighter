@@ -54,7 +54,7 @@ test('his move has its name on a band of his colour, which comes in from his sid
   assert.deepEqual(seen.slice(0, 6).map(text), ['', '', '', '', 'T', 'TO']); assert.equal(text(seen[3 + name.length]), name); assert.equal(text(seen[39]), name); assert.equal(text(seen[40]), undefined);
   assert.ok(from(seen[0]) < from(seen[1]) && from(seen[1]) < from(seen[3]), 'from the left, where he is'); assert.equal(from(seen[3]), from(seen[30])); assert.equal(from(seen[3]), view.offX + 480 * view.scale);
   const right = watch(false, ['babbo', 'gesu'], [900, 700]); assert.ok(from(right[0]) > from(right[3]));
-  assert.equal(seen[10].front.all('fillStyle')[0][0], getChar('babbo').skin.color); assert.equal(watch(false, ['babbo', 'babbo'])[10].front.all('fillStyle')[0][0], getChar('babbo').skin.color);
+  assert.equal(getChar('babbo').skin.color, '#c0392b'); assert.equal(seen[10].front.all('fillStyle')[0][0], 'rgb(134, 40, 30)', 'his colour, darker'); assert.equal(watch(false, ['babbo', 'babbo'])[10].front.all('fillStyle')[0][0], 'rgb(134, 40, 30)');
   const places = new Set(seen.slice(4, 40).map((x) => x.front.all('fillText')[0][1])); assert.equal(places.size, 1, 'a letter stays where it was written');
   assert.equal(seen[10].front.said.length, 17); assert.equal(seen[10].front.all('fillText')[0][1], -5 * name.length, 'in the middle of the band');
 });
