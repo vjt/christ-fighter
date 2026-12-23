@@ -64,7 +64,7 @@ test('no ankle folds more than an ankle can', () => {
     }
   }
 });
-const HANDS = new Set(['turnkick']);
+const HANDS = new Set(['turnkick', 'au']);
 test('no foot is in the floor, and on the ground one at least is on it', () => {
   const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'dead', 'onCross']);
   for (const n of KEY_POSES) {
