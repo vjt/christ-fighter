@@ -16,7 +16,7 @@ const LAMP = { id: 'lamp', crop: [180, 20, 240, 200], w: 240, h: 200, cols: 6, r
 // `at`: where the two stand; `keys`: [tick, key, ...] pressed together at that tick; `plan`: [from, to, every]: the ticks that are shown, counted from the first key;
 // `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done,
 // or only so many of its beats: the next is left to pass;
-// `who`: the two, when they are not those of PAIRS: painted only, there is no body in 3D for them yet.
+// `who`: the two, when they are not those of PAIRS: painted only, unless they are `solid` too.
 const SUPER = [[1, 31, 6], [34, 112, 2]]; // the name, then what the super is made of
 const FINISHER = { at: [420, 510], weak: true, last: true, keys: [[0, 'KeyK']], strips: [WIDE] }, WHOLE = [[100, 660, 10]], MISSED = [[100, 500, 10]]; // from the last blow to the end of the match and to what is still alive after it, a picture every ten ticks
 const BACK = [[480, 620, 20]], HEAD = { id: 'head', w: 440, h: 330, cols: 3, rows: 3 }; // the end of a finisher, and the head of who stands a third into the picture
@@ -45,6 +45,16 @@ const SCENES = {
   ...Object.fromEntries(Object.entries({ workshop: 'giuseppe', grotto: 'madonna', pole: 'babbo', golgotha: 'gesu', stable: 'bue' }).flatMap(([place, host]) => [['strong', false], ['ko', true]].map(([blow, weak]) =>
     [`lights-${place}-${blow}`, { who: ['babbo', host], place, at: [420, 510], weak, keys: [[0, 'KeyK']], plan: [[4, 164, 4]], strips: [WIDE, LAMP] }]))),
 };
+// The arts of a fighter, beside who takes them: the strong kick, the throw, the strong blow. `film`: every tick; `art`: the six that tell it (the start, the wind-up, the blow,
+// what comes of it, the way back, the end), and once more with the boxes of the game over them.
+const ART = { crop: [222, 40, 400, 310], w: 480, h: 372, cols: 3, rows: 2 }, FILM = { id: 'film', crop: [222, 40, 400, 310], w: 300, h: 232, cols: 6, rows: 8 };
+const ARTS = { gesu: { kick: [3, 7, 14, 24, 32, 42], throw: [3, 5, 22, 32, 40, 48], blow: [3, 6, 13, 22, 30, 38] }, asinello: { kick: [3, 6, 13, 22, 30, 38], throw: [3, 5, 22, 32, 40, 48], blow: [3, 5, 12, 21, 28, 34] } };
+const PRESS = { kick: ['KeyM'], throw: ['KeyJ', 'KeyN'], blow: ['KeyK'] };
+for (const [id, arts] of Object.entries(ARTS)) for (const [art, six] of Object.entries(arts)) {
+  const scene = { who: [id, 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 512], keys: [[0, ...PRESS[art]]] };
+  SCENES[`film-${id}-${art}`] = { ...scene, plan: [[1, 48, 1]], strips: [FILM] };
+  SCENES[`art-${id}-${art}`] = { ...scene, plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }, { ...ART, id: 'box', boxes: true }] };
+}
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
 // In the page, before anything else: the frames come when they are asked for.
@@ -53,6 +63,14 @@ function install() {
   let next = null, now = 0, manual = false;
   window.requestAnimationFrame = (f) => { if (manual) { next = f; return 0; } return real((t) => { now = t; f(t); }); };
   const sheets = () => [...document.querySelectorAll('body > canvas')].filter((c) => !c.hidden);
+  // The body of each in green, and the box of a blow in red, pale while it is not out.
+  let game = null;
+  function outline(g, draw) {
+    for (const f of window.__sb.state.fighters) {
+      const c = game.getChar(f.charId), body = game.hurtbox(f, c), m = f.action === 'attack' ? game.getMove(f) : null; if (body) draw(body, '#00ff66');
+      if (m?.hitbox) draw(game.worldBox(f, m.hitbox), game.movePhase(f, m) === 'active' ? '#ff2244' : 'rgba(255, 34, 68, 0.35)');
+    }
+  }
   function snap(label) {
     const W = window.innerWidth, H = window.innerHeight;
     for (const s of strips) {
@@ -60,12 +78,17 @@ function install() {
       if (i === 0) { const cv = document.createElement('canvas'); cv.width = s.cols * s.w; cv.height = s.rows * s.h; s.pages.push(cv); }
       const g = s.pages.at(-1).getContext('2d'), x = (i % s.cols) * s.w, y = Math.floor(i / s.cols) * s.h, [cx, cy, cw, ch] = s.crop ?? [0, 0, W, H];
       for (const c of sheets()) { const k = c.width / W; g.drawImage(c, cx * k, cy * k, cw * k, ch * k, x, y, s.w, s.h); } // in the task that drew them: the sheet of the 3D keeps nothing
+      if (s.boxes) outline(g, (b, color) => {
+        const { scale, offX, offY } = window.__sb.sight, k = s.w / cw, { FLOOR_Y } = game.STAGE; g.strokeStyle = color; g.lineWidth = 2;
+        g.strokeRect(x + (offX + b.l * scale - cx) * k, y + (offY + (FLOOR_Y - b.t) * scale - cy) * k, (b.r - b.l) * scale * k, (b.t - b.b) * scale * k); g.lineWidth = 1;
+      });
       g.fillStyle = 'rgba(0, 0, 0, 0.8)'; g.fillRect(x, y + s.h - 13, s.w, 13); g.strokeStyle = '#000'; g.strokeRect(x + 0.5, y + 0.5, s.w - 1, s.h - 1);
       g.fillStyle = '#fff'; g.font = '11px monospace'; g.textBaseline = 'top'; g.fillText(label, x + 3, y + s.h - 12);
       s.n += 1;
     }
   }
   window.__strip = {
+    async boxes() { const all = await Promise.all(['sim/boxes', 'sim/moves', 'sim/constants', 'data/roster'].map((name) => import(new URL(`src/${name}.js`, document.baseURI).href))); game = Object.assign({}, ...all); },
     hold: () => new Promise((done) => { manual = true; const wait = () => (next ? done() : setTimeout(wait, 5)); wait(); }),
     open(list) { strips.length = 0; for (const s of list) strips.push({ ...s, pages: [], n: 0 }); },
     // `n` ticks and one picture; shown in the strips if it has a `label`
@@ -87,7 +110,7 @@ function install() {
 const step = (page, n, label) => page.evaluate(([n, label]) => window.__strip.step(n, label), [n, label ?? null]);
 async function keys(page, all) { for (const k of all) await page.keyboard.down(k); for (const k of [...all].reverse()) await page.keyboard.up(k); }
 
-for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === 'painted') test(`strip: ${name}, ${kind}`, async ({ page }) => {
+for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === 'painted' || scene.solid) test(`strip: ${name}, ${kind}`, async ({ page }) => {
   const flags = scene.who ? pair.replace(/p1=\w+,p2=\w+/, `p1=${scene.who[0]},p2=${scene.who[1]}`) : pair;
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
@@ -97,7 +120,7 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   await press(page, 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   if (kind === 'solid') expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
-  await sb(page, () => window.__strip.hold());
+  await sb(page, () => window.__strip.boxes()); await sb(page, () => window.__strip.hold());
   await sb(page, ({ at, full, weak, last }) => {
     const s = window.__sb.state, [a, b] = s.fighters;
     a.x = at[0]; b.x = at[1]; b.carisma.used = true; if (full) a.meter = 1000; if (weak) b.hp = 5; if (last) s.wins[0] = 1;
