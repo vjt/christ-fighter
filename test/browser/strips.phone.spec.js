@@ -45,6 +45,8 @@ const SCENES = {
   ...Object.fromEntries(Object.entries({ workshop: 'giuseppe', grotto: 'madonna', pole: 'babbo', golgotha: 'gesu', stable: 'bue' }).flatMap(([place, host]) => [['strong', false], ['ko', true]].map(([blow, weak]) =>
     [`lights-${place}-${blow}`, { who: ['babbo', host], place, at: [420, 510], weak, keys: [[0, 'KeyK']], plan: [[4, 164, 4]], strips: [WIDE, LAMP] }]))),
 };
+const NEAR = { id: 'near', crop: [212, 50, 420, 300], w: 420, h: 300, cols: 5, rows: 4 };
+SCENES['six-gesu-babbo'] = { ...FINISHER, solid: true, who: ['gesu', 'babbo'], taps: true, plan: [[196, 280, 4]], strips: [NEAR] }; // pictures only, not for main
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
 // In the page, before anything else: the frames come when they are asked for.
@@ -87,7 +89,7 @@ function install() {
 const step = (page, n, label) => page.evaluate(([n, label]) => window.__strip.step(n, label), [n, label ?? null]);
 async function keys(page, all) { for (const k of all) await page.keyboard.down(k); for (const k of [...all].reverse()) await page.keyboard.up(k); }
 
-for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === 'painted') test(`strip: ${name}, ${kind}`, async ({ page }) => {
+for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === (scene.solid ? 'solid' : 'painted')) test(`strip: ${name}, ${kind}`, async ({ page }) => {
   const flags = scene.who ? pair.replace(/p1=\w+,p2=\w+/, `p1=${scene.who[0]},p2=${scene.who[1]}`) : pair;
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);

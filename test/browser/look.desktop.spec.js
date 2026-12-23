@@ -3,12 +3,10 @@ import { shot } from './helpers.js';
 // Pictures only, not for main: the cloth of who fights in 3D, on the trial page, at given ticks of what he does. The clock of the page is moved by hand, so what hangs is where the springs have it in that tick.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2 });
 const WHAT = [
-  ['bue', 'zoccolata', [22, 24, 28]], ['bue', 'K2', [15, 18, 22]], ['bue', 'aratura', [15, 34, 54]], ['bue', 'incornata', [28, 31]],
-  ['babbo', 'down', [28, 48, 49, 50, 51]], ['babbo', 'K2', [12]], ['babbo', 'cK', [7]], ['babbo', 'jump', [39]],
-  ['gesu', 'idle', [30]], ['gesu', 'cH', [18, 24]], ['gesu', 'walkF', [57]], ['gesu', 'down', [51]], ['gesu', 'cL', [10]],
-  ['giuseppe', 'sega', [34]], ['giuseppe', 'chiodo', [18]], ['giuseppe', 'walkF', [17]], ['giuseppe', 'jump', [42]], ['giuseppe', 'K2', [16]],
+  ['gesu', 'cacciata', [34, 36, 38, 40]], ['gesu', 'glory', [14, 16, 36]], ['gesu', 'moltiplica', [12, 16]],
+  ['giuseppe', 'bottega', [32, 34, 36]], ['giuseppe', 'glory', [12, 14, 36]],
 ];
-const side = (facing) => (facing > 0 ? 'r' : 'l'), BODY = [210, 250, 25, 265];
+const side = (facing) => (facing > 0 ? 'r' : 'l'), BODY = [170, 190, 25, 300];
 const around = (page, [left, right, down, up]) => page.evaluate(([left, right, down, up]) => {
   const t = window.__trial, v = t.view.model, f = t.state.fighters[0], s = v.scale, x = v.offX + f.x * s, y = v.offY + v.floor * s, x0 = Math.max(0, x - left * s), y0 = Math.max(0, y - up * s);
   return { x: x0, y: y0, width: Math.min(window.innerWidth, x + right * s) - x0, height: Math.min(window.innerHeight, y + down * s) - y0 };
