@@ -8,7 +8,7 @@ import { framesOf } from '../../tools/sounds.mjs';
 
 // The music and the voices in a real browser. In most of these the voices are effects of the game under other names, and with them goes a short tune of ours (loop.mjs).
 const here = (f) => new URL(f, import.meta.url).pathname, LOOP = [0.4, 5.2];
-const VOICE = { attackLight: { hit_light_1: 14 }, attackHeavy: { hit_light_1: 14 }, painLight: { hit_light_2: 15 }, painHeavy: { hit_light_2: 15 }, ko: { ko: 76 }, super: { fatality: 119 }, strong: { breaker: 39 }, hurt: { breaker: 39 }, win: { match_end: 55 }, moves: { regalo: { resurrection: 72 }, pesce: { resurrection: 72 } } };
+const VOICE = { attackLight: { hit_light_1: 14 }, attackHeavy: { hit_light_1: 14 }, painLight: { hit_light_2: 15 }, painHeavy: { hit_light_2: 15 }, ko: { ko: 76 }, super: { fatality: 119 }, strong: { breaker: 39 }, hurt: { breaker: 39 }, win: { match_end: 55 }, moves: { regalo: { superflash: 48 }, pesce: { superflash: 48 } } };
 async function give(page) {
   const say = (name, all) => page.route(`**/src/data/${name}.js*`, (r) => r.fulfill({ contentType: 'text/javascript', body: Object.entries(all).map(([k, what]) => `export const ${k} = ${JSON.stringify(what)};`).join('\n') }));
   await say('music', { MUSIC: Object.fromEntries(Object.values(HOME).map((place) => [place, { file: 'loop', loop: LOOP, gain: 0.355 }])) }); await say('voices', { VOICES: { babbo: VOICE, gesu: VOICE }, HERALD: {} });
