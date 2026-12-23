@@ -31,16 +31,16 @@ import { newFight, place, run, tap } from '../helpers/sim.js';
 const LIFTS = ['H', 'cU', 'L3', 'K1', 'K2', 'cH']; // the moves that lift a thigh to the belt: of each fighter those he has
 const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).map((f) => `${dir}/${f}`)), M = 100;
 // Where an arm is before the face, by the move or by what he does: how much of the surface of the face at most, in 100, and for how many ticks in one go; no number: as long as he does it. It is what it was when this
-// was written, to the next 5. It is right there: in a blow to the height of the head the arm crosses it on the way to the other man, in a block and in a crouch the fists are before the face to guard it,
+// was written, to the next 5, at every tick: where it is much and for 1, nobody sees it. It is right there: in a blow to the height of the head the arm crosses it on the way to the other man, in a block and in a crouch the fists are before the face to guard it,
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
-  babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [10, 5], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [10, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [20, 30], glory: [95, 15] },
-  gesu: { H: [20, 5], cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
+  babbo: { idle: [15, 5], crouch: [65], blockstun: [95], L3: [30, 15], H: [55, 1], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [10, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [85, 5], tormenta: [85, 20], regalo: [20, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [20, 30], glory: [100, 15], L1: [10, 1] },
+  gesu: { H: [20, 5], cacciata: [100, 5], glory: [95, 5], moltiplica: [20, 10], ascensione: [100, 1] },
   bue: { cH: [20, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
-  asinello: { crouch: [45], blockstun: [45], H: [15, 5], cH: [10, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
-  giuseppe: { H: [55, 5], blockstun: [25], cU: [15, 10], bottega: [55, 5], glory: [90, 5] },
-  madonna: { crouch: [10], H: [10, 5], K1: [45, 10], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
-}, EVERY = 2; // ticks from one look to the next
+  asinello: { crouch: [45], blockstun: [50], H: [40, 1], cH: [20, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [65, 5], glory: [75, 10] },
+  giuseppe: { H: [85, 5], blockstun: [25], cU: [15, 10], bottega: [85, 5], glory: [90, 5] },
+  madonna: { crouch: [10], H: [70, 5], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10], coda: [10, 1] },
+};
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
 const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
 // How far the front of the skirt may be from his skin when he lies, in cm, the mean of its points: a cloth has folds, and not all of it lies on him.
@@ -255,13 +255,13 @@ for (const file of FILES) {
     };
     const wrong = [], right = COVERS[who] ?? {}; let since = 0;
     const look = (id, where) => {
-      const much = hidden(), [most, ticks = Infinity] = right[id] ?? [5]; since = much > 5 ? since + EVERY : 0;
+      const much = hidden(), [most, ticks = Infinity] = right[id] ?? [5]; since = much > 5 ? since + 1 : 0;
       if (much > most || since > ticks) wrong.push(`${where}: ${Math.round(much)} in 100 of the face are behind an arm, for ${since} ticks now`);
     };
     for (const facing of [1, -1]) for (const id of ['idle', 'walkF', 'walkB', 'crouch', 'blockstun', 'hitstun', 'dizzy', ...Object.keys(c.moves)]) {
       const { s, f, show, next } = scene(a, facing), m = c.moves[id], ahead = facing > 0 ? IN.RIGHT : IN.LEFT, back = facing > 0 ? IN.LEFT : IN.RIGHT, keys = { walkF: ahead, walkB: back, crouch: IN.DOWN }; next(5); since = 0;
       if (m) Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
-      for (let t = 1; t <= (m ? 200 : 40) && (!m || f.moveId === id); t++) { if (!m && !(id in keys) && id !== 'idle') Object.assign(f, { action: id, actionTick: t, stun: 5 }); run(s, 1, keys[id] ?? 0); show(); if (t % EVERY === 0) look(id, `${id}, facing ${facing}, tick ${t}`); }
+      for (let t = 1; t <= (m ? 200 : 40) && (!m || f.moveId === id); t++) { if (!m && !(id in keys) && id !== 'idle') Object.assign(f, { action: id, actionTick: t, stun: 5 }); run(s, 1, keys[id] ?? 0); show(); look(id, `${id}, facing ${facing}, tick ${t}`); }
     }
     // The finishers, as their scenes show the two of them: those he wins, and those he loses.
     const paper = () => new Proxy({}, { get: (_, k) => (...x) => (k === 'measureText' ? { width: 10 * x[0].length } : { addColorStop() {} }), set: () => true }), page = [globalThis.Image, globalThis.document];
@@ -273,7 +273,7 @@ for (const file of FILES) {
         const key = s.phase === 'fight' || (s.phase === 'finish' && s.phaseTicks === RULES.FINISH_BEATS[s.finish.beat] - 1) ? IN.HEAVY : 0; tap(s, winner ? 0 : key, winner ? key : 0); for (const e of s.events) door.note(e, s, { bleed() {} }); if (!s.finish) continue;
         const f = door.cast(s, s.fighters)[wins ? winner : 1 - winner], pose = motion.pose(s, f, c), what = f.moveId ?? f.action; if (what !== was) since = 0; was = what;
         root.position.set(f.x / M, 0, 0); a.puppet.pose(bonesOf(c, pose, 1, 0), pose, pose.flip ? -f.facing : f.facing, { cut: !FREE.has(f.action), held: guardOf(f.action), nailed: nailsOf(f.action) }); a.springs.tick();
-        if (t % EVERY === 0 && !f.hidden) look(what, `${id}, ${wins ? 'won' : 'lost'} on side ${winner}, ${s.phase} ${s.phaseTicks}, ${what}`);
+        if (!f.hidden) look(what, `${id}, ${wins ? 'won' : 'lost'} on side ${winner}, ${s.phase} ${s.phaseTicks}, ${what}`);
       }
       assert.equal(s.phase, 'matchEnd'); assert.equal(s.finish.fatality, id);
     }
