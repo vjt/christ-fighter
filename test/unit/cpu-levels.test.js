@@ -5,6 +5,7 @@ import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
 import { getChar } from '../../src/data/roster.js';
+import { isActionable } from '../../src/sim/fighter.js';
 import { hashState } from '../../src/sim/hash.js';
 import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
 
@@ -168,4 +169,15 @@ test('no super on somebody it cannot touch', () => {
   };
   assert.ok(supers('idle') > 40); assert.equal(supers('getup'), 0, 'it would land when he is up: but he is given room');
   for (const action of ['knockdown', 'down', 'risorge']) assert.equal(supers(action), 0, action);
+});
+test('who has an answer of his own to what is thrown presses it when he is free to, and guards if he is not; one roll for each thing', () => {
+  for (const [level, least, most] of [['inquisitore', 36, 60], ['chierichetto', 1, 20]]) {
+    let answers = 0, guards = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = place(newFight({ chars: ['gesu', 'babbo'], cpu: [null, level], seed }), 400, 700), [, b] = s.fighters; tap(s, IN.SPECIAL, 0); while (!s.projectiles.length) step(s, [0, 0]);
+      Object.assign(b, { action: 'hitstun', stun: 6, ai: null }); while (!b.ai) cpuInput(s, 1); Object.assign(b.ai, { until: 1e9, hold: 0, seen: null, answers: true }); // he has not answered the one before
+      for (let t = 0; t < 40; t++) { const free = isActionable(b), bits = cpuInput(s, 1); if (bits & IN.SPECIAL) { assert.ok(free, `seed ${seed}, tick ${t}`); answers += 1; } if (!free && bits & IN.RIGHT) guards += 1; step(s, [0, bits]); }
+    }
+    assert.ok(answers >= least && answers <= most && guards > 0, `${level}: ${answers} of 60, ${guards}`);
+  }
 });

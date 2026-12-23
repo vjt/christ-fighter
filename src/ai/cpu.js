@@ -21,7 +21,7 @@ const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
 // `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
 // specials, one of the list; `near`: normals and how often, out of 100; `close` (nobody has it by default): { within, near }, other normals for when he is
-// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile, in place of the guard.
+// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile, better than the guard.
 export const AI_DEFAULT = {
   melee: 130, antiAir: 'u', route: ['L', 'H', 'f'], far: ['n'], near: [['L', 70], ['H', 20], ['KH', 10]], nearSpecial: ['f'],
 };
@@ -145,7 +145,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answers: false, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
@@ -158,21 +158,17 @@ export function cpuInput(state, idx) {
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. Some have an answer of their own
-  // to a projectile, pressed once, when the guard would begin
+  // to a projectile, pressed once, as soon as they are free to: until then they guard as everybody does
   const th = threatOf(state, f, o, level);
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
-      ai.seen = th.key; ai.caught = !chance(state, level.blockPct);
+      ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!(th.proj && plan.vsProjectile);
       if (!ai.caught) {
-        const from = state.tick + lateOf(level);
-        if (th.proj && plan.vsProjectile) ai.answerAt = from;
-        else {
-          ai.blockFrom = from;
-          ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low ? IN.DOWN : 0);
-          ai.blockUntil = ai.blockFrom + 4;
-        }
+        ai.blockFrom = state.tick + lateOf(level);
+        ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low ? IN.DOWN : 0);
+        ai.blockUntil = ai.blockFrom + 4;
       }
     }
     if (ai.blockUntil > 0) ai.blockUntil = Math.max(ai.blockUntil, state.tick + 5);
@@ -188,7 +184,7 @@ export function cpuInput(state, idx) {
     ai.takes ??= chance(state, level.punishPct);
     if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
   }
-  if (ai.answerAt > 0 && state.tick >= ai.answerAt) { ai.answerAt = 0; return press(state, f, plan.vsProjectile); }
+  if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) { ai.answers = false; ai.blockUntil = 0; return press(state, f, plan.vsProjectile); }
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
