@@ -9,6 +9,7 @@ const title = async (page) => { const { errors } = await boot(page, PAIR, { asIs
 const toFight = (page) => press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'), solid = (page) => sb(page, () => window.__sb.solid);
 // The page that is open at each size, all of it on the screen: the pictures that people look at.
 async function everySize(page, name) {
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await page.waitForFunction(() => !document.fullscreenElement); // a window that is full screen has one size
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(400); await shot(page, `everybody-${name}-${width}`);
     for (const b of await page.locator('#ui .panel > *:visible').all()) { const r = await b.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${name} ${width}: ${await b.textContent()} ${JSON.stringify(r)}`).toBe(true); }
