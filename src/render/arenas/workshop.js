@@ -33,5 +33,5 @@ export default {
   ],
   lamps: LAMPS.map((x) => ({ hook: [x, 28], cord: 162 })),
   lamp: { color: 0xffa448, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.8, waves: [[0.06, 9], [0.04, 3.1]], picture: 'lantern', box: [-13.2, -1, 14.4, 181.7], sway: [0.2, 64, 150], gutter: [0.6, 30, 40] }, // oil lanterns on a long cord, the flame behind glass
-  night: { sky: 0x7f9be0, bounce: 0.32 },
+  night: { sky: 0x8f9cc2, bounce: 0.32 },
 };

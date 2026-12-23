@@ -4,10 +4,11 @@ import { WALL } from '../../arenas/stage.js';
 import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
-import { coneOf } from './mesh.js';
+import { FATALITIES } from '../../../data/fatalities.js';
+import { coneOf, readBalls } from './mesh.js';
 import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
 import { createSprings, measureSprings } from './springs.js';
-import { createThings } from './things.js';
+import { createThings, thingsOf } from './things.js';
 import {
   cloneSkinned, Color, DirectionalLight, DoubleSide, GLTFLoader, Group, HemisphereLight, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial,
   SkinnedMesh, SpotLight, Vector3, WebGLRenderer,
@@ -19,7 +20,7 @@ import {
 const M = 100;          // units of the game in a metre
 const FAR = 9, EYE = HIGH / M; // where the camera is: metres from the plane (at the full size; as they get smaller it goes away), and from the floor
 const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degrees or so from the side
-const LANTERN = 0xffaa50, NIGHT = 0x8fa6d8;
+const LANTERN = 0xffaa50, NIGHT = 0x9ba6c1;
 // What lights the side that the lantern does not reach: the night from above, and from below the lantern again, sent back by the floor and the wood. Without the second one a shadow on skin is grey.
 const SKY = 0.8, BOUNCE = 0.35;
 const EDGE = 0.025;     // metres: how wide the edge of a shadow is, so that a beard on a chest does not look cut out with scissors
@@ -28,6 +29,7 @@ const MAP = 1024;       // the side of the picture of a shadow
 // line in the middle where the light jumps from one to the other. The cone of the light is as open as it can be, and only says where its shadow is looked for: round the two, as
 // close as they are.
 const FLOOR = { normal: new Vector3(0, 1, 0), constant: 0 }; // all that Three.js reads of a Plane: what is under it is cut away (cast.js, `cut`)
+const BURIES = new Set(FATALITIES.filter((row) => row.buries).map((row) => row.performer)); // whose finisher ends with the other one in the floor
 const NEARER = 0.5; // who is in front has the nearer half of the depths for himself: nothing else is before him, and what of him is before the rest of him still is
 const LAMPS = 2, GLOW = 7.5, OPEN = 1.55; // radians
 
@@ -82,20 +84,23 @@ $&`);
   return m;
 }
 
-// What the springs read from the mesh of a model: once for each model, however many fight with it. Asked when the model has come, it is not read in the first
-// frame of a fight. It is read from a copy that stands as a fighter does: the model is left as it came. `look`: what is his own (models/).
+// What the springs read from the mesh of a model, and the lanterns (mesh.js, readBalls): once for each model, however many fight with it. Asked when the model
+// has come, it is not read in the first frame of a fight. The springs read a copy that stands as a fighter does: the model is left as it came. `look`: what is
+// his own (models/).
 const read = new WeakMap();
 export function readModel(model, look) {
-  if (!read.has(model)) read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look));
+  if (!read.has(model)) { readBalls(model); read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look)); }
   return read.get(model);
 }
-// `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say.
-export async function loadModel(url, got = () => {}) {
-  const answer = await fetch(url); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
+// The file of a model. `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say. `signal`: of who may give it up.
+export async function loadFile(url, got = () => {}, signal = undefined) {
+  const answer = await fetch(url, { signal }); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
   const all = Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got(bytes += value.length, all); }
-  return (await new GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '')).scene;
+  return new Blob(parts).arrayBuffer();
 }
+export const modelIn = async (file) => (await new GLTFLoader().parseAsync(file, '')).scene;
+export const loadModel = async (url, got) => modelIn(await loadFile(url, got));
 // A model that nobody is made of any more: what it takes on the graphics chip and in memory.
 export function dropModel(model) {
   model.traverse((o) => {
@@ -115,9 +120,10 @@ export function createScene(canvas) {
   const back = depth(WALL / M), front = depth(-1), hang = spots.map(() => new Vector3()), ground = new Mesh(new PlaneGeometry(22, front - back), floor(hang)); // from the wall to us
   ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
   scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
-  let cast = [], triangles = 0, bytes = 0;
-  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour.
-  function actor({ model, look, char, other }) {
+  let cast = [], triangles = 0, bytes = 0, fresh = false; // `fresh`: the chip has not been given all that those on the stage may show (rehearse)
+  canvas.addEventListener('webglcontextrestored', () => { fresh = true; });
+  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour. `buried`: he may end in the floor.
+  function actor({ model, look, char, other }, buried) {
     const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look.dye, other), skins = []; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
@@ -130,24 +136,28 @@ export function createScene(canvas) {
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet, readModel(model, look));
     const tall = char.stats.h / 200, { near, far } = onCross ? puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall) : { near: 0, far: 0 }; // who has no such pose is never put on the cross
     const range = (to) => { if (me.front) gl.getContext().depthRange(0, to); }, layered = (o) => o.traverse((x) => { if (x.isMesh) { x.onBeforeRender = () => range(NEARER); x.onAfterRender = () => range(1); } });
-    layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, layered), copies = [];
-    // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. Each is made when it is first needed.
+    layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, (thing) => { layered(thing); readBalls(thing); }), copies = []; things.make(thingsOf(char));
+    // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. They are all made of the same thing, `paled`.
+    const plain = clothesOf(look.dye, other), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } }, paled = new Map(); // by mesh of his
+    const paler = (o) => { if (!paled.has(o)) { paled.set(o, skinOf(o.material, plain, pale)); own.push(paled.get(o)); } return paled.get(o); };
     const copy = () => {
-      const all = new Group(), plain = clothesOf(look.dye, other), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } };
+      const all = new Group(); all.visible = false;
       m.traverse((o) => {
         if (!o.isSkinnedMesh) return;
-        const c = new SkinnedMesh(o.geometry, skinOf(o.material, plain, pale)); c.bindMode = 'detached'; c.bind(o.skeleton, o.bindMatrix); // the bones say where it is on the stage, and from there its own place moves it
-        c.matrixAutoUpdate = false; c.matrix.copy(o.bindMatrix); c.frustumCulled = false; own.push(c.material); all.add(c);
+        const c = new SkinnedMesh(o.geometry, paler(o)); c.bindMode = 'detached'; c.bind(o.skeleton, o.bindMatrix); // the bones say where it is on the stage, and from there its own place moves it
+        c.matrixAutoUpdate = false; c.matrix.copy(o.bindMatrix); c.frustumCulled = false; all.add(c);
       });
       scene.add(all); return all;
     };
+    if (Object.values(char.moves).some((move) => move.doubles)) copies.push(copy()); // he can call them: the first is made with him, the others when they are first needed
     const me = {
-      puppet, springs, things, copies, away: false, cut: false, front: false,
+      puppet, springs, things, copies, buried, away: false, cut: false, front: false,
+      clip(on) { for (const s of skins) s.clippingPlanes = on ? [FLOOR] : null; }, // another shader of his: rehearse() has the chip make it
       double(xs) { while (copies.length < xs.length) copies.push(copy()); copies.forEach((c, i) => { c.visible = i < xs.length; if (c.visible) c.position.set(xs[i], 0, BEHIND); }); },
       reach: { near: near * tall, far: far * tall },
       // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is gone has none of it, and is not there.
       dress(one, segs, way) {
-        if (one.cut !== this.cut) { this.cut = one.cut; for (const s of skins) s.clippingPlanes = one.cut ? [FLOOR] : null; }
+        if (one.cut !== this.cut) { this.cut = one.cut; this.clip(one.cut); }
         this.front = !!one.f.front; this.away = one.gone; if (this.away) { things.hide(); return; }
         clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
@@ -171,6 +181,22 @@ export function createScene(canvas) {
 
   const { near, far } = Object.assign(camera, { near: 1, far: 30 });
   let wide = 0, high = 0;
+  // A picture that nobody sees, with all that a match may show of those on the stage beside their bodies as they stand: a tool, a halo, a double, and the body
+  // cut at the floor of who may be buried. The chip is given their shaders and their mesh here, when they come on the stage behind a page, and not in the tick
+  // that first needs one. Then the picture that is seen is made over it.
+  // Before it, a picture of the lights alone. Three.js names a shader of the shadows by the lights of the picture before the one it is made in, and looks at
+  // that name again when a thing follows a body in the shadows: one made here by other lights would be made once more at the first blow with a tool.
+  // The shader for the shadow of what has no bones is of Three.js too, and it stays when they go. The floor gives a shadow here so that it is made with the first
+  // two, whatever they hold: later matches add nothing to the chip.
+  function rehearse() {
+    const those = scene.children.filter((o) => !o.isLight), was = those.map((o) => o.visible), under = cast.filter((a) => a.buried);
+    const all = [...(shades ? [ground] : []), ...cast.flatMap(({ things, copies }) => [...Object.values(things.made), ...copies]), ...under.map((a) => a.puppet.root)];
+    const anywhere = (on) => { for (const o of all) o.traverse((x) => { if (x.isMesh && !x.isSkinnedMesh) x.frustumCulled = !on; }); }; // also where the camera does not look
+    for (const o of those) o.visible = false; gl.render(scene, camera);
+    for (const o of all) o.visible = true; for (const a of under) a.clip(true); ground.castShadow = true;
+    anywhere(true); gl.render(scene, camera); anywhere(false); ground.castShadow = false;
+    those.forEach((o, i) => { o.visible = was[i]; }); for (const a of under) a.clip(a.cut);
+  }
   // A lantern looks where they are, and its shadow takes in all of them, and what they hold (mesh.js).
   function aim(spot, lamp, shown) {
     spot.position.set(lamp.x / M, lamp.y / M, LAMP_Z);
@@ -186,7 +212,7 @@ export function createScene(canvas) {
     get cast() { return cast; },
     get triangles() { return triangles; },
     // Who is on the stage: for each { model, look, stands, other }, see actor().
-    stand(who) { for (const a of cast) a.leave(); cast = who.map(actor); weigh(who.map((x) => x.model)); },
+    stand(who) { for (const a of cast) a.leave(); cast = who.map((one, i) => actor(one, who.some(({ char }, j) => j !== i && BURIES.has(char.id)))); weigh(who.map((x) => x.model)); fresh = true; },
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
@@ -201,7 +227,7 @@ export function createScene(canvas) {
     // the pictures, the mesh, the shadow and the surface it draws on, four samples a pixel: counted, not measured
     get memory() { return bytes + (shades ? lit * MAP * MAP * 4 : 0) + wide * high * (4 + 4 * 8); },
     // Off: the light goes through him, his own shadow is neither made nor read; the page puts the flat one of the game under him.
-    set shadow(on) { shades = ground.visible = on; if (!on) for (const { shadow } of spots) { shadow.map?.dispose(); shadow.map = null; } },
+    set shadow(on) { shades = ground.visible = on; fresh = true; if (!on) for (const { shadow } of spots) { shadow.map?.dispose(); shadow.map = null; } }, // other shaders, for all
     get calls() { return gl.info.render.calls; },
     // The light of a place (render/arenas/): the colour of its lamps and of its night, and how much of the lamps its floor sends back. Of none: the stable's.
     light({ lamp, night } = { lamp: { color: LANTERN }, night: { sky: NIGHT, bounce: BOUNCE } }) {
@@ -217,11 +243,12 @@ export function createScene(canvas) {
       const away = 1 / (view.zoom ?? 1), distance = FAR * away, x = (l + r) / 2, k = near / distance;
       camera.position.set(x, EYE, distance); camera.projectionMatrix.makePerspective((l - x) * k, (r - x) * k, (top - EYE) * k, (bottom - EYE) * k, near, far);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      lit = lamps.length;
+      if (lamps.length !== lit) { lit = lamps.length; fresh = true; } // other shaders, for all
       spots.forEach((s, i) => { s.visible = i < lit; s.castShadow = s.visible && shades; if (s.visible) { aim(s, lamps[i], shown); hang[i].copy(s.position); } });
       ground.position.x = middle / M;
       ground.scale.y = away; ground.position.z = ((front + back) / 2) * away; // seen from farther, the same strip of the screen is deeper
       cast.forEach(({ puppet, things, away }, i) => { puppet.root.visible = i < shown && !away; if (i >= shown) things.hide(); });
+      if (fresh) { fresh = false; rehearse(); }
       gl.info.reset(); gl.render(scene, camera);
     },
     M,
