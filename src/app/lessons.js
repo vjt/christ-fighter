@@ -13,9 +13,9 @@ const QUIET = 480; // ticks of free practice after which nothing stands over it
 // The style of what stands over the fight, which comes with it: under the bars (BARS_END of render/hud.js), and --k is a unit of the picture (render/view.js). Only its button takes a touch: a swipe may begin on the words.
 // They are as wide as the longest line, so that the button stays where it is.
 const STYLE = `
-.panel.lesson { --k: min(100vw / 960, 100dvh / 540); inset: calc(50dvh - 174 * var(--k)) 0.5rem auto calc(0.5rem + env(safe-area-inset-left, 0px)); flex-direction: row; align-items: flex-start; gap: 0.5rem; padding: 0; background: none; font-size: clamp(18px, 30 * var(--k), var(--small)); }
+.panel.lesson { --k: min(100vw / 960, 100dvh / 540); inset: calc(50dvh - 174 * var(--k)) 0.5rem auto calc(0.5rem + env(safe-area-inset-left, 0px)); flex-direction: row; align-items: flex-start; justify-content: center; gap: 0.5rem; padding: 0; background: none; font-size: clamp(18px, 30 * var(--k), var(--small)); }
 #ui > .lesson { pointer-events: none; }
-.lesson[hidden] { display: none; }
+.panel.lesson::before, .panel.lesson::after { content: none; } /* what holds a page in the middle of its height */
 .lesson :is(.lines, button) { background: rgba(11, 16, 38, 0.72); }
 .lesson button { pointer-events: auto; padding: 0 0.5rem; font-size: inherit; }
 .lesson .lines { width: 18.25em; padding: 0.25rem 0.5rem; border-radius: 0.75rem; }
