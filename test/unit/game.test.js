@@ -134,7 +134,7 @@ test('leaving the ladder drops it, and gives the duel its opponent back', () => 
 });
 test('on the ladder whom one meets is as he came; the duel has its two back, each in what he wore', () => {
   for (const leaves of ['quit', 'change']) {
-    const g = createGame({ clothes: '2-3' }); d(g, 'start'); d(g, 'next'); d(g, 'pickOpponent', { char: 'bue' }); d(g, 'back'); d(g, 'ladder'); d(g, 'climb'); assert.deepEqual(g.config.clothes, [2, 0]);
+    const g = createGame({ clothes: '2-3' }); d(g, 'start'); d(g, 'next'); d(g, 'pickOpponent', { char: 'bue' }); d(g, 'back'); d(g, 'ladder', { map: true }); assert.equal(g.screen, 'rung'); assert.deepEqual(g.config.clothes, [2, 0], 'before he is met: his clothes would be asked for'); d(g, 'climb'); assert.deepEqual(g.config.clothes, [2, 0]);
     if (leaves === 'quit') { d(g, 'pause', { reason: 'user' }); d(g, 'quit'); } else while (g.screen !== 'select') { d(g, g.screen === 'summit' ? 'change' : 'climb'); d(g, 'matchEnd', { result: won }); }
     assert.equal(g.screen, 'select'); assert.deepEqual([g.config.chars[1], g.config.clothes], ['bue', [2, 3]]);
   }

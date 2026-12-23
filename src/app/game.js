@@ -48,7 +48,7 @@ export function createGame(flags = {}) {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
       level({ level: l }) { if (l in CPU_LEVELS) game.config.cpu = [game.config.cpu[0], l]; },
       next: () => go('opponent'),
-      ladder({ map }) { rival = { chars: game.config.chars[1], clothes: game.config.clothes[1] }; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
+      ladder({ map }) { rival = { chars: game.config.chars[1], clothes: game.config.clothes[1] }; game.config.clothes = [game.config.clothes[0], 0]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
     },
     opponent: {
       pickOpponent({ char }) { if (ROSTER_ORDER.includes(char)) { game.config.chars = [game.config.chars[0], char]; chosen = true; } },
