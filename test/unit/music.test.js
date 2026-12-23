@@ -332,6 +332,15 @@ test('what was given up is asked for again only by who still wants it: a fight h
   const other = browser(), late = slow(other); globalThis.AudioContext = other.Audio; level = 'yes'; free = false; const quiet = createSound({ level: () => level, get: late.get, music: BOTH, voices: {}, herald: {}, free: () => free });
   quiet.load(); quiet.touch(); await calm(); level = 'effects'; quiet.follow(); free = true; quiet.line(); await calm(); assert.deepEqual(music(late), []);
 });
+test('the music of a place that he has left gives the line to that of the place where he goes, and goes on from where it was when he is back; alone on the line it goes on, for a rematch', async () => {
+  FRAMES.cave = Math.round(3.2 * SECOND); const env = browser(), net = slow(env), last = (n) => net.asks.findLast((x) => x.name === n), many = (n) => net.asks.filter((x) => x.name === n).length; globalThis.AudioContext = env.Audio;
+  const sound = createSound({ level: () => 'yes', get: net.get, music: { ...BOTH, grotto: { file: 'cave', loop: [1, 3], gain: 0.3 } }, voices: {}, herald: {}, home: ([, he]) => (he === 'madonna' ? 'grotto' : 'stable') }), turn = async () => { sound.line(); await calm(); env.now += 1; await calm(); };
+  sound.load(); sound.touch(); await calm(); net.comes('pages'); await calm(); sound.scene('fight'); const s = first(['babbo', 'bue']); sound.hear(s); await calm(); net.comes('tune', 10); await turn();
+  sound.hear({ ...more(s, { type: 'matchEnd' }), result: { winner: 0 } }); sound.scene('quiet'); await turn(); assert.equal(last('tune').stopped, false, 'nobody else wants the line');
+  sound.scene('menu'); sound.meet(['babbo', 'madonna']); await calm(); assert.equal(many('cave'), 1); await turn(); assert.deepEqual([last('tune').stopped, last('cave').stopped], [true, false]);
+  net.comes('cave'); await calm(); sound.meet(null); sound.scene('fight'); sound.hear(first(['babbo', 'madonna'])); await turn(); assert.equal(sound.now.music.piece, 'grotto'); assert.equal(many('tune'), 1, 'nobody asks for it here');
+  sound.scene('menu'); sound.meet(['babbo', 'bue']); await turn(); assert.deepEqual([many('tune'), last('tune').Range], [2, 'bytes=10-']); net.comes('tune'); await calm(); sound.meet(null); sound.scene('fight'); sound.hear(first(['babbo', 'bue'])); await turn(); assert.deepEqual([sound.now.music.piece, many('cave')], ['stable', 1]);
+});
 test('whether something that is heard in a match of these two is still to come: before it is asked for too, and between the voices and the music; not for who wants no voices', async () => {
   const env = browser(), net = slow(env), two = ['babbo', 'gesu'], of = (n) => net.asks.filter((x) => x.name === n); let level = 'yes'; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => level, get: net.get, music: { stable: PIECE }, voices: CAST, herald: {} });
   sound.load(); sound.touch(); await calm(); assert.equal(sound.waits(two), true, 'nobody has asked for it yet'); sound.meet(two);
