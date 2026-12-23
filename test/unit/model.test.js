@@ -11,11 +11,11 @@ import { readModel } from '../../src/render/figures/solid/scene.js';
 import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
-import { getChar } from '../../src/data/roster.js';
+import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { CROSS, HELD, tipOfTool } from '../../src/render/props.js';
 import { castOf } from '../../src/render/figures/cast.js';
-import { createThings } from '../../src/render/figures/solid/things.js';
+import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { createMotion } from '../../src/render/motion.js';
 import { fleshOf, loadBare } from '../helpers/model.js';
@@ -399,6 +399,30 @@ test('the check says what is wrong', () => {
   for (const x of ['no bone hairN_3', 'no bone mantle_1', 'a bone he does not have: beard_1', 'a bone he does not have: pompom']) assert.ok(his.includes(x), x);
 });
 
+
+test('what the lanterns ask of the skin is read when the model comes, with what the springs read: the first lantern that looks at him reads no point of it', async () => {
+  const model = await loadBare('assets/models/babbo.glb'), look = MODELS.babbo; readModel(model, look);
+  const body = createPuppet(cloneSkinned(model), look).root; let reads = 0, meshes = 0;
+  body.traverse((m) => { if (!m.isSkinnedMesh) return; meshes += 1; const { position } = m.geometry.attributes, getX = position.getX; position.getX = function (i) { reads += 1; return getX.call(this, i); }; });
+  body.updateMatrixWorld(true); const open = coneOf(new Vector3(0, 2.44, 1.1), [body], new Vector3());
+  assert.ok(meshes > 0); assert.ok(open > 0, `the cone opens by ${open}`); assert.equal(reads, 0);
+});
+
+test('what he may have in a match is made when he comes on the stage: all that the cast can ask of him in any move, and none of it at the blow', async () => {
+  const puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo);
+  for (const c of Object.values(ROSTER)) {
+    const may = thingsOf(c), stage = new Scene(), things = createThings(stage, puppet); things.make(may); const made = [...stage.children];
+    assert.deepEqual(Object.keys(things.made).sort(), [...may.tools, ...(may.halo ? ['halo'] : [])].sort(), c.id); assert.ok(made.every((t) => !t.visible), `${c.id}: none is seen yet`);
+    const s = newFight({ chars: [c.id, 'babbo'] }), [f] = s.fighters, pose = createMotion().pose(s, f, c), segs = bonesOf(c, pose, 1, 0);
+    for (const id of [null, ...Object.keys(c.moves)]) {
+      Object.assign(f, id ? { action: 'attack', moveId: id, actionTick: 1 } : { action: 'idle', moveId: null }); const [one] = castOf(s, [f], [pose]);
+      assert.ok(!one.tool || may.tools.includes(one.tool.prop), `${c.id} ${id}: ${one.tool?.prop}`); assert.ok(!one.halo || may.halo, `${c.id} ${id}: a halo`);
+      things.put(one, segs, 1, 1 / M); assert.deepEqual(stage.children, made, `${c.id} ${id}: made at the blow`);
+    }
+    things.leave(); assert.deepEqual(stage.children, []);
+  }
+  assert.deepEqual(thingsOf(getChar('giuseppe')).tools.sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
+});
 // San Giuseppe, before his file is there: his poses and his tools with the body of Babbo.
 test('a tool is in the fist, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways', async () => {
   const c = getChar('giuseppe'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
