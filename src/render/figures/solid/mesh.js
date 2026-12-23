@@ -9,9 +9,10 @@ export function named(model) {
 }
 export const placeOf = (bone) => new Vector3().setFromMatrixPosition(bone.matrixWorld);
 
-// The points that follow each bone, in the place of that bone: { id: [[point, weight]] }.
+// The points that follow each bone, in the place of that bone: { id: [[point, weight]] }. Where the texture is cut the mesh has more points on one place, one for each
+// side of the cut: they are one here, or a seam would weigh more than the skin beside it.
 export function followers(model) {
-  const out = {};
+  const out = {}, seen = new Set();
   model.traverse((m) => {
     if (!m.isSkinnedMesh) return;
     const { position, skinIndex, skinWeight } = m.geometry.attributes, into = m.skeleton.boneInverses.map((inv) => new Matrix4().multiplyMatrices(inv, m.bindMatrix));
@@ -19,6 +20,7 @@ export function followers(model) {
     for (let i = 0; i < position.count; i++) {
       const on = new Map(), add = (j, w) => on.set(j, (on.get(j) ?? 0) + w);
       for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k), j = skinIndex.getComponent(i, k); if (w > 0) { if (halves[j]) halves[j].forEach((x) => add(x, w / 2)); else add(j, w); } }
+      const one = [m.id, position.getX(i), position.getY(i), position.getZ(i), ...on].join(); if (seen.has(one)) continue; seen.add(one);
       for (const [j, w] of on) (out[bones[j].name] ??= []).push([new Vector3().fromBufferAttribute(position, i).applyMatrix4(into[j]), w]);
     }
   });
