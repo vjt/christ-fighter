@@ -75,7 +75,7 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
   const made = new Map(), hang = (skirt, above) => { made.set(skirt, createSkirt(skirt, bones, made.get(above))); return made.get(skirt); };
   const chains = measured.chains.map(({ rods, skirt, above, under, drape }) => ({
     skirt: skirt && hang(skirt, above), drape: drape && createDrape(drape, bones, made.get(under).belt),
-    rods: rods.map((r) => ({ ...r, b: bones[r.id], tries: r.tries.map((t) => ({ ...t, bar: bars[t.a] })), at: new Vector3(), v: new Vector3() })),
+    rods: rods.map((r) => ({ ...r, b: bones[r.id], tries: r.tries.map((t) => ({ ...t, bar: bars[t.a] })), at: new Vector3(), v: new Vector3(), stood: new Quaternion() })),
   }));
 
   // How thick a bar is toward `p`, a thigh is not round; 0 for a point that is not in it. `out`: from its nearest point to `p`.
@@ -88,7 +88,19 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
   let fresh = true;
   const from = new Vector3(), up = new Quaternion(), straight = new Vector3(), lean = new Quaternion(), rest = new Vector3(), goal = new Vector3(), was = new Vector3(), way = new Vector3(), free = new Vector3(), held = new Vector3();
   const world = new Quaternion(), spot = new Vector3(), off = new Vector3(), down = new Vector3(), hinge = new Vector3();
-  const turn = (r) => world.setFromUnitVectors(straight, way).multiply(up).multiply(r.rest);
+  const last = new Vector3(), roll = new Quaternion(), carried = new Quaternion();
+  // How a rod stands that points to `way`: a flap as what lifts it takes it there (skirt.js), any other the shortest way from where the body takes it. A flap does not turn about its own length in one tick:
+  // it stands as it stood, taken to `way` with no such turn, and what that is off it loses with its own period, `w`.
+  function stand(r, skirt, flap, w) {
+    if (flap && skirt.turn) skirt.turn(flap, way, world); else world.setFromUnitVectors(straight, way).multiply(up).multiply(r.rest);
+    if (!flap || fresh) return;
+    carried.multiplyQuaternions(skirt.belt.spin, r.stood); last.copy(r.axis).applyQuaternion(carried); carried.premultiply(roll.setFromUnitVectors(last, way)).multiply(roll.copy(world).invert());
+    const about = carried.x * way.x + carried.y * way.y + carried.z * way.z, off = 2 * Math.atan2(carried.w < 0 ? -about : about, Math.abs(carried.w));
+    world.premultiply(roll.setFromAxisAngle(way, off * (1 - w)));
+  }
+  // What pushes a rod at a place that is `far` along it, `by` so much, turns it the shortest way.
+  function push(far, by) { last.copy(way); way.multiplyScalar(far).add(by).normalize(); world.premultiply(roll.setFromUnitVectors(last, way)); }
+
   // One rod, one tick. `skirt` and `flap`: what tells it where to lie (skirt.js), if it is one of a ring; `drape` and `tries`: what keeps it out of the skirt it hangs over (drape.js).
   function swing(r, skirt, flap, drape, tries, k, floor) {
     const { b, at, v } = r, long = r.long * k;
@@ -104,33 +116,39 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
     const bent = way.angleTo(rest), limit = r.limit * RAD;
     if (bent > limit) { hinge.crossVectors(rest, way).normalize(); way.copy(rest).applyAxisAngle(hinge, limit); }
     free.copy(way); if (skirt) skirt.hold(flap, way); held.subVectors(way, free).multiplyScalar(long);
-    turn(r);
+    stand(r, skirt, flap, w);
     for (const t of r.tries) {
       const thick = inside(t, spot.copy(t.at).multiplyScalar(k).applyQuaternion(world).add(from), k, off);
-      if (thick) { way.multiplyScalar(t.at.dot(r.axis) * k).addScaledVector(off, thick / off.length() - 1).normalize(); turn(r); }
+      if (thick) push(t.at.dot(r.axis) * k, off.multiplyScalar(thick / off.length() - 1));
     }
     if (drape) {
       free.copy(way);
       for (const { at: place, room } of tries) {
         const short = drape.short(spot.copy(place).multiplyScalar(k).applyQuaternion(world).add(from), room, off);
-        if (short) { way.multiplyScalar(place.dot(r.axis) * k).addScaledVector(off, short * k).normalize(); turn(r); }
+        if (short) push(place.dot(r.axis) * k, off.multiplyScalar(short * k));
       }
       held.addScaledVector(way, long).addScaledVector(free, -long);
     }
     const ground = Math.min(floor, from.y); let lies = false; // where its joint is on the floor it lies flat
-    if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the end goes up until all of it is out
+    if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the end goes up until all of it is out. A flap, that keeps how it stands from tick to tick, is lifted where it is lowest: its cloth comes to lie flat
       for (let i = 0; i < LIFTS; i++) {
-        down.copy(Y).applyQuaternion(lean.copy(world).invert());
-        let low = 0; for (const p of r.skin) low = Math.min(low, p.dot(down));
+        down.copy(Y).applyQuaternion(roll.copy(world).invert());
+        let low = 0; for (const p of r.skin) { const y = p.dot(down); if (y < low) { low = y; spot.copy(p); } }
         const under = ground - from.y - k * low; if (under <= 0) break; lies = true;
-        const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.hypot(way.x, way.z) || 1e-6);
-        way.set(way.x * s, y, way.z * s).normalize(); turn(r);
+        if (!flap) {
+          const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.sqrt(way.x * way.x + way.z * way.z) || 1e-6);
+          way.set(way.x * s, y, way.z * s).normalize(); stand(r); continue;
+        }
+        const far = spot.length(), at = Math.max(-1, low / far), by = Math.asin(at + under / (k * far)) - Math.asin(at);
+        hinge.crossVectors(spot.applyQuaternion(world), Y); if (!hinge.lengthSq()) hinge.set(0, 0, 1); hinge.normalize(); // a place straight under the joint goes up on any side
+        world.premultiply(roll.setFromAxisAngle(hinge, by)); way.applyAxisAngle(hinge, by);
       }
     }
     // There it is, and so fast it goes. What stops a flap, or the skirt under a cloak, takes it along and does not throw it: of its own speed what goes into the leg is lost, and none is given. The floor holds what lies on it: it creeps, and does not swing.
     at.copy(from).addScaledVector(way, long); v.subVectors(at, was).sub(held);
     const into = v.dot(held); if (into < 0) v.addScaledVector(held, -into / held.lengthSq());
     if (fresh || lies) v.set(0, 0, 0);
+    if (flap) r.stood.copy(world);
     b.quaternion.copy(up.invert().multiply(world)); b.updateMatrixWorld(true);
     if (bars[r.id]) place(bars[r.id], bones); // the belly, that holds the beard
   }
