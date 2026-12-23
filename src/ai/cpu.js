@@ -16,7 +16,7 @@ export const CPU_LEVELS = {
                   antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, punishPct: 60, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20, fooledPct: 20, room: 20 },
 };
 
-const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
+const STILL_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
 
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
 // `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
@@ -57,28 +57,29 @@ function trapAhead(state, f) {
 const lateOf = (level) => Math.floor(level.thinkEvery / 4);
 // From how far this move of `o` gets to `f`: with the way that `o` goes in it, and what `f` may still walk at him, on this tick and until his guard is up.
 function dangerOf(o, m, f, level) {
-  const { w, walkF } = getChar(f.charId).stats, { hitbox, advance = 0, lunge = 0, startup, active } = m; if (!hitbox) return THREAT_RANGE;
+  const { w, walkF } = getChar(f.charId).stats, { hitbox, advance = 0, lunge = 0, startup, active } = m;
   return hitbox.x + (hitbox.w + w) / 2 + advance * active + lunge * startup + (m.air ? Math.abs(o.vx) * (startup + active) : 0) + walkF * (1 + lateOf(level));
 }
 
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
-// coming toward us. Returns { key, at, low, jump, proj } or null (`jump`: no guard stops it). It is the same threat as long as `key` is the same
+// coming toward us, seen from when he winds up to throw it. Returns { key, at, low, jump, thrown, proj } or null (`jump`: no guard stops it; `proj`: it is in the air). It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 // Who gets up on a trap, or in reach of a grab, does not wait for more.
 function threatOf(state, f, o, level) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && !isOpen(o)) {
-    const m = getMove(o);
-    if (m.kind !== 'throw' && strikes(m) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist < dangerOf(o, m, f, level))) {
+    const m = getMove(o), { projectile: p } = m;
+    if (p && movePhase(o, m) === 'startup' && dist - p.x <= PROJ_RANGE) return { key: `proj@${o.moveId}`, at: o.actionTick, low: m.guard === 'low', thrown: true };
+    if (m.kind !== 'throw' && (m.hitbox || m.hazard) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist < dangerOf(o, m, f, level))) {
       return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || m.hazard?.unblockable };
     }
   }
   for (const p of state.projectiles) {
     const toward = Math.sign(f.x - p.x);
     if (p.owner !== f.idx && Math.abs(p.x - f.x) <= PROJ_RANGE && Math.sign(p.vx) === toward) {
-      const { guard } = getChar(state.fighters[p.owner].charId).moves[p.move];
-      return { key: `proj@${p.move}`, at: 0, low: guard === 'low', proj: true };
+      const { guard, startup, projectile: { life } } = getChar(state.fighters[p.owner].charId).moves[p.move];
+      return { key: `proj@${p.move}`, at: startup + life - p.life, low: guard === 'low', thrown: true, proj: true };
     }
   }
   if (f.action === 'getup') {
@@ -164,7 +165,7 @@ export function cpuInput(state, idx) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
-      ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!(th.proj && plan.vsProjectile);
+      ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!(th.thrown && plan.vsProjectile);
       if (!ai.caught) {
         ai.blockFrom = state.tick + lateOf(level);
         ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low ? IN.DOWN : 0);
@@ -218,7 +219,7 @@ export function cpuInput(state, idx) {
     return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.min(Math.max(o.comboHits, 1), plan.route.length) - 1]);
   }
   // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
-  if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
+  if (isStill(f)) { if (dist > STILL_RANGE || isFallen(o)) return 0; }
   else if (!isActionable(f)) return 0;
   // a cloud in the way is cleared, any other trap is jumped
   if (trap?.near && !gives && dist > plan.melee) { if (trap.thin) { ai.busy = null; return IN.LIGHT; } ai.hold = fwd; return IN.UP | fwd; }

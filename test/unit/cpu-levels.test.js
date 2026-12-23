@@ -181,3 +181,14 @@ test('who has an answer of his own to what is thrown presses it when he is free 
     assert.ok(answers >= least && answers <= most && guards > 0, `${level}: ${answers} of 60, ${guards}`);
   }
 });
+test('what is thrown is seen from the wind-up, and it is one throw until it is gone: guarded as often as the level says', () => {
+  for (const [level, { blockPct }] of Object.entries(CPU_LEVELS)) {
+    let early = 0, hits = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = place(newFight({ chars: ['bue', 'gesu'], cpu: [null, level], seed }), 400, 700), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0;
+      let bits = 0, hit = null; for (let t = 0; t < 60 && !hit; t++) { bits = cpuInput(s, 1); if (t === 15 && bits === (IN.RIGHT | IN.DOWN)) early += 1; step(s, [t ? 0 : IN.SPECIAL | IN.SW_UP, bits]); hit = s.events.find((e) => e.type === 'hit'); }
+      assert.equal(hit?.move, 'zoccolata'); if (!hit.blocked) hits += 1;
+    }
+    near(early / 2, blockPct); near(100 - hits / 2, blockPct);
+  }
+});
