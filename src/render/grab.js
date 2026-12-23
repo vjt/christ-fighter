@@ -29,7 +29,7 @@ function reach(att, f, move) {
 // him, up and behind; `turn`: radians he is turned by, his head to where he looks, once he is lifted and when he is let go; `ticks`: when he is lifted, and when the throw begins; `off`: how far who throws
 // is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws.
 export const WAYS = {
-  sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1], ticks: [10, 13], off: 1.35 },             // by the feet: on the back, as the sack is carried, and over the head
+  sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1.6], ticks: [10, 13], off: 1.35 },           // by the feet: on the back, as the sack is carried, and over the head
   legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
 };
 const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
@@ -106,7 +106,7 @@ export function createHands() {
       const was = off[i], { action } = state.fighters[f.idx];
       if (action === 'held' || f.flies) { const all = action === 'held' ? SWING : f.flies; off[i] = { x: f.x - actors[i].x, y: f.y - actors[i].y, turn: f.turn ?? 0, all, left: all }; return f; }
       if (!was || f.held || (was.left -= gone) <= 0) { off[i] = null; return f; }
-      const t = was.left / was.all, much = was.all === SWING ? smooth(t) : t, turn = was.turn * much; return { ...f, x: f.x + was.x * much, y: f.y + was.y * much, ...(turn && { turn }) };
+      const t = was.left / was.all, much = was.all === SWING ? smooth(t) : t, turn = was.turn * much ** 3; return { ...f, x: f.x + was.x * much, y: f.y + was.y * much, ...(turn && { turn }) };
     });
   };
 }
