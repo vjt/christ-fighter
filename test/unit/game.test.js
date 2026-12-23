@@ -114,6 +114,14 @@ test('Scala Santa: one rung after the other, to the top', () => {
   assert.equal(g.screen, 'summit');
   d(g, 'change'); assert.deepEqual([g.screen, g.mode, g.ladder, g.result], ['select', 'duel', null, null]);
 });
+test('Scala Santa: the film of who has won it comes between the last rung and the top, if there is one to show; from the top he may see it, and comes back there', () => {
+  const g = createGame({}), rungs = ladderOf('bue'); d(g, 'start'); d(g, 'pick', { char: 'bue' }); d(g, 'ladder');
+  for (let i = 0; i < rungs.length; i++) { d(g, 'climb'); d(g, 'matchEnd', { result: won, ending: true }); assert.equal(g.screen, i + 1 < rungs.length ? 'rung' : 'ending', 'after the last rung, and no other'); }
+  assert.ok(g.ladder, 'he is on it still'); d(g, 'change'); assert.equal(g.screen, 'ending', 'nothing but its end leads out of it');
+  d(g, 'filmEnd'); assert.equal(g.screen, 'summit'); d(g, 'ending'); assert.equal(g.screen, 'ending'); d(g, 'filmEnd'); assert.equal(g.screen, 'summit');
+  d(g, 'change'); assert.deepEqual([g.screen, g.ladder], ['select', null]);
+  d(g, 'next'); d(g, 'fight'); d(g, 'matchEnd', { result: won, ending: true }); assert.equal(g.screen, 'result', 'a duel has none');
+});
 test('a rung that is lost, or drawn, is played again', () => {
   const g = createGame({}), foe = ladderOf('babbo')[1];
   d(g, 'start'); d(g, 'ladder'); d(g, 'climb'); d(g, 'matchEnd', { result: won }); d(g, 'climb');

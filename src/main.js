@@ -23,9 +23,11 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
+import { FILM } from './data/film.js';
 import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
 import { FAMILY, WEIGHTS } from './data/font.js';
+import { getChar } from './data/roster.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
@@ -70,7 +72,9 @@ const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id);
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const spare = !!navigator.connection?.saveData; // who pays for what comes, and says so, gets nothing that he may not need. Safari does not say it
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
-  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
+  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes', swiped: 'no' }); // `swiped`: a special was done on this glass. 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
+// Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
+const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
 const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, but not before a piece of the radio; the others come after it
 const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
@@ -107,7 +111,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, send, film, radio, listen, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, send, film, ending, radio, listen, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -138,10 +142,16 @@ async function send() {
   return how;
 }
 
-const film = createFilm({ store: kept, spare, rate: () => rateOf(performance.getEntriesByType('resource')) });
+const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
+// The film at the top of the ladder comes with the ladder, its code too. If that did not come, it is asked for again at a press.
+let ending = null, asksEnding = false;
+function askEnding() {
+  if (ending || asksEnding || !game.ladder) return;
+  asksEnding = true; import('./app/ending.js').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
+}
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
-function hold() { const out = away(); film.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
+function hold() { const out = away(); film.hold(out); ending?.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
@@ -183,14 +193,15 @@ const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
-  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
+  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true); askEnding();
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
   halt();
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
-  if (ended && !game.result) sound.farewell();
+  if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
+  if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
   if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
@@ -286,7 +297,7 @@ function onTick() {
   const cpu = state.config.cpu;
   // the match is over: after a short pause on the banner the result screen opens
   if (state.phase === 'matchEnd' && state.phaseTicks >= 120) {
-    act('matchEnd', { result: state.result });
+    act('matchEnd', { result: state.result, ending: !!ending?.film?.rolls() });
     return;
   }
   gestures.setFinishMode(state.phase === 'finish' || state.phase === 'fatality'); // in its last picture too: the buttons are not seen there, and any finger skips it
@@ -297,6 +308,8 @@ function onTick() {
     step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
     sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
+  // on the glass there is one way to a special, the swipe: who has found it is not shown it any more
+  if (hinted() && happened.some((e) => e.type === 'swing' && !cpu[e.idx] && getChar(state.fighters[e.idx].charId).moves[e.move].kind === 'special')) options.toggle('swiped');
   const dt = performance.now() - t0;
   // for the eye only: the match does not know of a tap that came too soon
   const early = tapped && !happened.some((e) => e.type === 'finishBeat') ? [{ type: 'finishEarly' }] : [];
@@ -346,6 +359,7 @@ function onFrame() {
   if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') film.leave();
+  ending?.frame();
   if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);
   const gv = gestures.view();
@@ -355,7 +369,7 @@ function onFrame() {
   drawn = now;
   renderer.draw(state, {
     flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events: frameEvents,
-    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state) } : null,
+    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() } : null,
   });
   frameEvents.length = 0;
   const dt = performance.now() - t0;

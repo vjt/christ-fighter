@@ -57,6 +57,7 @@ function letter({ feedback, send, open }) {
   return { go, parts: [el('h1', 'compact', T.feedback), write, said, el('p', 'hint', T.feedbackWhat)] };
 }
 
+const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
 const write = ({ feedback, open }) => (feedback?.can ? button(T.feedback, () => open('feedback')) : '');
@@ -69,7 +70,7 @@ const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !ap
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
   s.className += ` guide ${hands.way}${hands.way === 'touch' ? '' : ' big'}`; s.addEventListener('click', onward);
-  s.append(...guidePage({ hands, layout, out, rules })); return out;
+  s.append(...guidePage({ hands, layout, out, rules, id: game.page === 'title' ? null : game.config.chars[0] })); return out;
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
@@ -116,7 +117,7 @@ export const SCREENS = {
       return main;
     },
   },
-  film: { any: ({ film }) => film.skip(), whole: ({ film, fine, options, act }) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') }) },
+  film: { any: ({ film }) => film.skip(), whole: (app) => shows(app, app.film) },
   select: {
     renews: true, music: true,
     card: ({ config: { chars } }) => [chars[0], 'who'],
@@ -191,12 +192,14 @@ export const SCREENS = {
     frame(app) { if (app.seen >= STAY) climb(app); },
     page(s, app) { s.addEventListener('click', () => climb(app)); return app.map.road(s, { ...app, title: rungLine(app.game.ladder) }); },
   },
+  ending: { any: ({ ending }) => ending.film.skip(), whole: (app) => shows(app, app.ending.film) },
   summit: {
     fps: true,
-    page(s, { game, act }) {
-      const main = button(T.changeSaint, () => act('change')), winner = el('div', 'summit');
-      winner.append(face(game.config.chars[0]));
-      s.append(el('h1', 'compact', T.summit), winner, el('p', '', T.summitLine), main);
+    page(s, { game, act, ending }) {
+      const [me] = game.config.chars, main = button(T.changeSaint, () => act('change')), film = ending?.film, winner = el('div', 'summit');
+      winner.append(face(me));
+      const again = film?.can ? [button(film.weight ? `${T.ending} (${(film.weight / 1e6).toFixed(1).replace('.', ',')} MB)` : T.ending, () => act('ending'))] : [];
+      s.append(el('h1', 'compact', T.summit), winner, el('p', '', ending?.says(me) ?? T.summitLine), row(...again, main));
       return main;
     },
   },

@@ -6,7 +6,8 @@ import { HOME } from '../render/late.js';
 // says how each of them looks, and the seed of every match comes from outside.
 // The film, once or when asked for: title -> film -> select | title
 // Sfida:       title -> select -> opponent (-> map, to choose where) -> fight -> result -> (rematch -> fight | change -> select)
-// Scala Santa: select -> rung -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same fight again)
+// Scala Santa: select -> rung -> fight -> (won: rung -> fight ... -> ending -> summit | lost: result -> the same fight again)
+// `ending` is the film of who has won it (ending.js): who asks says whether it is to be shown, and without it he is at the top at once. From there he may see it, again or for the first time.
 // `map` and `rung` are the map of the places (map.js), which comes late: who asks says whether it is here (`map`), and without it a rung goes on to its fight.
 // Before every fight the player is shown the commands (`guide`), until he goes on (`guided`): the models that this match needs may come meanwhile.
 // If they are not all here by then (`wait`) it stops at `loading`, until they are or the player goes on without (`ready`).
@@ -35,11 +36,11 @@ export function createGame(flags = {}) {
   const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
   const climb = (map) => { if (map) go('rung'); else meet(); };
   // A draw is not a win: the rung is played again.
-  const matchEnd = ({ result, map }) => {
+  const matchEnd = ({ result, map, ending }) => {
     game.result = result; forgetPause();
     if (!game.ladder || result.winner !== 0) { go('result'); return; }
     game.ladder.at += 1;
-    if (game.ladder.at < game.ladder.rungs.length) climb(map); else go('summit');
+    if (game.ladder.at < game.ladder.rungs.length) climb(map); else go(ending ? 'ending' : 'summit');
   };
   const FLOW = {
     title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); } },
@@ -61,7 +62,8 @@ export function createGame(flags = {}) {
     loading: { ready: enter, quit: toSelect },
     fight: { wait: () => go('loading'), pause: ({ reason }) => game.reasons.add(reason), matchEnd, quit: toSelect },
     rung: { climb: meet },
-    summit: { change: toSelect },
+    ending: { filmEnd: () => go('summit') },
+    summit: { ending: () => go('ending'), change: toSelect },
     result: { rematch: begin, change: toSelect },
   };
   const game = {

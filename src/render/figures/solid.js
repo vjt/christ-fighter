@@ -46,6 +46,8 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     },
     // Whether two have come, or did not: enough for a match, if they are the ones.
     get two() { return [...files.values()].filter(({ here, lost }) => here || lost).length >= Math.min(2, READY.length); },
+    // Whether nobody's file is still to come.
+    get all() { return files.size === READY.length && [...files.values()].every(({ here, lost }) => here || lost); },
     // He has chosen to be painted: nobody is on the stage, nobody's file goes on coming or stays, and the chip has its memory back.
     rest() {
       for (const { stop } of files.values()) stop.abort();

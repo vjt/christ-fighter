@@ -38,7 +38,7 @@ export async function serve(root, { film = 0, secure = true } = {}) {
     if (kept.has(file)) return kept.get(file);
     let body;
     try { body = fs.readFileSync(file); } catch {
-      if (file !== path.join(root, 'assets/intro.mp4')) return null;
+      if (!/^assets\/(intro|endings\/\w+)\.mp4$/.test(path.relative(root, file))) return null;
       body = fs.readFileSync(standIn); if (film > body.length) body = Buffer.concat([body, Buffer.alloc(film - body.length)]);
     }
     if (file === page && named) body = Buffer.from(String(body).replace('</head>', `${modulesOf(root, 'src/main.js').map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}\n</head>`));
