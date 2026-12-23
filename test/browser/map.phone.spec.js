@@ -5,12 +5,14 @@ import { boot, climb, endMatch, mapHere, press, sb, shot } from './helpers.js';
 // The map of the places on the smallest phone, on a common one and on a large screen: everything is inside, and nothing lies on anything else.
 const SIZES = [[568, 320], [844, 390], [1920, 1080]];
 const boxes = (page) => page.evaluate(() => Object.fromEntries([['title', 'h1'], ['button', '.feet button'], ['name', '.stop b'], ['face', '.stop .faces span'], ['stop', '.stop']].map(([k, sel]) => [k, [...document.querySelectorAll(`#ui ${sel}`)].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent || e.getAttribute('aria-label'), l: r.left, t0: r.top, r: r.right, b: r.bottom }; })])));
+const TOP = 19; // the highest drawings begin there, in hundredths of the height of the map: the crosses, the smoke, the lamp
 const cross = (a, b) => a.l < b.r && b.l < a.r && a.t0 < b.b && b.t0 < a.b;
 async function clear(page, w, h) {
   const all = await boxes(page), one = [...all.title, ...all.button, ...all.name], where = JSON.stringify(all);
   for (const b of [...one, ...all.face]) expect(b.l >= 0 && b.t0 >= 0 && b.r <= w && b.b <= h, `${JSON.stringify(b)} is outside`).toBe(true);
   for (const [i, a] of one.entries()) for (const b of one.slice(i + 1)) expect(cross(a, b), `${a.t} lies on ${b.t} ${where}`).toBe(false);
   for (const f of all.face) for (const b of one) expect(cross(f, b), `a face lies on ${b.t} ${where}`).toBe(false);
+  const chart = await page.locator('.chart').boundingBox(); for (const t of all.title) expect(((t.b - chart.y) / chart.height) * 100, 'the title is above the drawings').toBeLessThan(TOP);
   // the roads, a point every half unit
   const road = await page.evaluate(() => { const svg = document.querySelector('.chart svg'), r = svg.getBoundingClientRect(), k = r.width / 200, all = []; for (const p of svg.querySelectorAll('.ahead, .walked')) for (let i = 0, n = p.getTotalLength(); i <= n; i += 0.5) { const { x, y } = p.getPointAtLength(i); all.push([r.left + x * k, r.top + y * k]); } return all; });
   expect(road.length).toBeGreaterThan(50); for (const b of one) expect(road.find(([x, y]) => x > b.l && x < b.r && y > b.t0 && y < b.b), `the road goes through ${b.t}`).toBeUndefined();

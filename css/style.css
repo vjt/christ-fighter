@@ -251,7 +251,8 @@ html, body {
 #ui:is([data-way="pad"], [data-way="keys"]) .stop:focus::before { inset: 0; transform: none; }
 #ui:is([data-way="pad"], [data-way="keys"]) .stop:focus { box-shadow: 0 0 0 max(0.625rem, 1.5vmin) #1c0f08; }
 .panel.map h1 { position: absolute; left: 50%; top: calc(50% - min(24.5vw, 49vh) + min(5.4vw, 10.8vh) / 2.6); transform: translateX(-50%); color: var(--ink); line-height: 1; white-space: nowrap; }
-.panel.map h1 small { display: block; font-size: max(var(--small), 3.4vmin); font-weight: 700; line-height: 1.1; }
+/* as large as the small words are, if the map is: on the smallest phone they are a part of its width, or they would lie on the crosses and on the lamp */
+.panel.map h1 small { display: block; font-size: max(min(var(--small), 2.84vw, 5.68vh), 3.4vmin); font-weight: 700; line-height: 1.1; }
 .map .feet { position: absolute; left: calc(1rem + env(safe-area-inset-left, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); bottom: max(0.875rem, env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; pointer-events: none; }
 .map .feet button { pointer-events: auto; }
 .map .feet [data-main] { margin-left: auto; }
