@@ -28,11 +28,11 @@ test('the file of who comes after this match comes after the voices and the musi
   await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ['asinello', 'gesu']) { MODELS[id] = { ...babbo, file: \`babbo.glb?\${id}\` }; if (!READY.includes(id)) READY.push(id); }\nMODELS.babbo = { ...babbo, file: 'babbo.glb?babbo' };\n` }); });
   let breaks; const broken = new Promise((r) => { breaks = r; }); let first = true;
   await page.route(/\.glb\?gesu/, async (route) => { if (!first) { await route.continue(); return; } first = false; await broken; await route.abort(); });
-  await held(page, '**/music/menu.m4a'); // while it comes nobody else does: so the two are asked for on the road
+  const menu = await held(page, '**/music/menu.m4a'); // while it comes nobody else does: so the two are asked for on the road
   const voices = await held(page, '**/assets/voices/**'), music = await held(page, '**/music/stalla.m4a'), { errors } = await boot(page, 'p1=babbo,cpu=off,seed=1,figures=3d'); await page.waitForFunction(() => window.__sb.artReady); await mapHere(page);
   await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA'); const stays = await page.evaluateHandle(() => setInterval(() => document.dispatchEvent(new Event('visibilitychange')), 300)); // as if the page came in sight again and again: the road does not go on by itself
   await page.waitForFunction(() => window.__sb.solid?.count === 2); await page.waitForTimeout(1500); expect([await sb(page, () => window.__sb.screen), ...asked]).toEqual(['rung', 'babbo', 'asinello']); await page.evaluate((id) => clearInterval(id), stays);
-  await press(page, 'AVANTI', 'BOTTE!');
+  await press(page, 'AVANTI', 'BOTTE!'); menu();
   const ticks = (n) => page.waitForFunction((t) => window.__sb.screen === 'fight' && window.__sb.solid.on && window.__sb.state.tick >= t, n, { timeout: 30_000 }), now = () => sb(page, () => window.__sb.state.tick);
   await ticks(60); expect(asked, 'the voices of this match are still on their way').toEqual(['babbo', 'asinello']); voices(); await page.waitForTimeout(1500); expect(asked, 'and now its music').toEqual(['babbo', 'asinello']);
   music(); await expect.poll(() => asked).toEqual(['babbo', 'asinello', 'gesu']); expect(await sb(page, () => window.__sb.screen)).toBe('fight');
