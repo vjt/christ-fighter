@@ -4,6 +4,7 @@ import { WALL } from '../../stage.js';
 import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
+import { coneOf } from './mesh.js';
 import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
 import { createSprings, measureSprings } from './springs.js';
 import { createThings } from './things.js';
@@ -25,10 +26,10 @@ const EDGE = 0.025;     // metres: how wide the edge of a shadow is, so that a b
 const MAP = 1024;       // the side of the picture of a shadow
 // A lantern lights all round, and what is far from it is darker, but not by the square: the stage is 16 metres long and there are two at most. Both light everybody: there is no
 // line in the middle where the light jumps from one to the other. The cone of the light is as open as it can be, and only says where its shadow is looked for: round the two, as
-// close as they are, 150 degrees at most.
+// close as they are.
 const FLOOR = { normal: new Vector3(0, 1, 0), constant: 0 }; // all that Three.js reads of a Plane: what is under it is cut away (cast.js, `cut`)
 const NEARER = 0.5; // who is in front has the nearer half of the depths for himself: nothing else is before him, and what of him is before the rest of him still is
-const LAMPS = 2, GLOW = 7.5, OPEN = 1.55, SHADOW = 1.3, BODY = 1.2; // radians, and metres: how far a body goes from its middle
+const LAMPS = 2, GLOW = 7.5, OPEN = 1.55; // radians
 
 // How far from the plane a point of the floor is that is seen at `y` metres on it.
 const depth = (y) => FAR - FAR / (1 - y / EYE);
@@ -170,15 +171,16 @@ export function createScene(canvas) {
 
   const { near, far } = Object.assign(camera, { near: 1, far: 30 });
   let wide = 0, high = 0;
-  // A lantern looks between the two, and its shadow takes in both.
+  // A lantern looks where they are, and its shadow takes in all of them, and what they hold (mesh.js).
   function aim(spot, lamp, shown) {
     spot.position.set(lamp.x / M, lamp.y / M, LAMP_Z);
-    const ways = cast.slice(0, shown).map(({ puppet }) => new Vector3(0, 1, 0).applyQuaternion(puppet.root.quaternion).add(puppet.root.position).sub(spot.position)), axis = spot.target.position.set(0, 0, 0);
-    for (const w of ways) axis.addScaledVector(w, 1 / w.length());
-    const open = Math.min(SHADOW, Math.max(...ways.map((w) => w.angleTo(axis) + Math.asin(Math.min(1, BODY / w.length())))));
+    const here = cast.slice(0, shown), bodies = here.map(({ puppet }) => puppet.root), held = here.flatMap(({ things: { made } }) => Object.values(made)).filter((t) => t.visible);
+    for (const t of held) t.updateMatrixWorld();
+    const axis = spot.target.position, open = Math.min(OPEN, coneOf(spot.position, [...bodies, ...held], axis));
+    const nearer = Math.min(...bodies.map((b) => new Vector3(0, 1, 0).applyQuaternion(b.quaternion).add(b.position).distanceTo(spot.position)));
     spot.shadow.focus = open / OPEN;
-    spot.shadow.radius = EDGE / 2 / ((2 * Math.tan(open) * Math.min(...ways.map((w) => w.length()))) / MAP); // in points of that picture, at the nearer of the two
-    axis.normalize().add(spot.position);
+    spot.shadow.radius = EDGE / 2 / ((2 * Math.tan(open) * nearer) / MAP); // in points of that picture, at the nearer of the two
+    axis.add(spot.position);
   }
   return {
     get cast() { return cast; },
