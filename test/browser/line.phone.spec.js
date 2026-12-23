@@ -61,3 +61,7 @@ test('nobody comes ahead for who pays for what comes, though he has chosen 3D, n
   await page.evaluate(() => localStorage.setItem('sb-detail', 'painted')); await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: undefined, configurable: true })); asked.length = 0;
   await page.reload(); await page.waitForFunction(() => window.__sb?.artReady); await page.waitForTimeout(3000); expect(asked).toEqual([]);
 });
+test('the map of the road is asked for as the first, and the models that come ahead as the last: who goes to the Scala Santa sees its picture', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page), as = {}; await cdp.send('Network.enable'); cdp.on('Network.requestWillBeSent', ({ request: { url, initialPriority } }) => { const name = /(map\.webp|\w+\.glb)$/.exec(url)?.[1]; if (name) as[name] = initialPriority; });
+  const { errors } = await boot(page, TITLE); await mapHere(page); await expect.poll(() => Object.keys(as).length).toBeGreaterThan(2); expect(as).toMatchObject({ 'map.webp': 'High', 'babbo.glb': 'Low' }); expect(errors).toEqual([]);
+});
