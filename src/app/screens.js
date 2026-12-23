@@ -75,7 +75,7 @@ function waiting({ game, renderer, seen }, s) {
 //   card(game)     whose card MOSSE opens, and which page of it first
 //   hands          it speaks of what the player has in his hands: it is made again when that changes
 //   fps            it ends a fight or stops it: with the flag, it says how smooth that was
-//   renews         a newer build may be loaded from here
+//   renews         a newer build may be loaded from here, unasked: nothing is lost with it
 //   plays          the ticks run, and the commands go to the fight
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
