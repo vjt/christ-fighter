@@ -60,7 +60,7 @@ function stageOf(who, look) {
     springs.reset();
     const show = () => {
       const pose = motion.pose(s, f, c), way = pose.flip ? -f.facing : f.facing, bones = bonesOf(c, pose, 1, f.y / size), [{ spins }] = castOf(s, [f], [pose]); since = was && way !== was ? 1 : since + 1; was = way;
-      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle' && !spins, held: guardOf(f.action) }); springs.tick();
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle', spins, held: guardOf(f.action) }); springs.tick();
       return { way, turning: spins && since < 8, by: Object.fromEntries(bones.map((b) => [b.id, b])) }; // eight ticks to turn round, in a blow that does (puppet.js)
     };
     run(s, 1);

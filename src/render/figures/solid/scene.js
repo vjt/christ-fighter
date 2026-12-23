@@ -223,7 +223,7 @@ export function createScene(canvas) {
       if (ticks < 1) return;
       const { f, char, pose, size, wins, spins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
       puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), 0); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
-      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action) && !spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
+      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
       cast[i].dress(one, segs, way);
     },

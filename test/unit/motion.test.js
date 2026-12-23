@@ -75,6 +75,11 @@ test('a heavy punch is wound up: the fist goes back before it goes forward', () 
   assert.ok(Math.min(...fist) < fist[0] - 3, `${fist}`);
   assert.ok(fist[9] > fist[0] + 30, `${fist}`); // and the sack before it
 });
+test('who turns round in a kick turns on one leg: the one that is up stays up, on the other side of him then', () => {
+  const s = place(newFight({ chars: ['giuseppe', 'babbo'] }), 300, 700), shots = film(s, [IN.LOW_HEAVY, ...Array(40).fill(0)]).filter((k) => k.action === 'attack'), low = ({ pose }) => { const { footF, footB } = segsOf(pose), up = (x) => Math.min(...Object.values(soleOf(HUMANOID, x)).map((p) => p.y)); return pose.flip ? [up(footB), up(footF)] : [up(footF), up(footB)]; };
+  const turns = shots.findIndex((k) => k.pose.flip), back = shots.findLastIndex((k) => k.pose.flip); assert.ok(turns > 3 && back > turns + 10);
+  for (const i of [turns - 1, turns, back, back + 1]) { const [up, stands] = low(shots[i]); assert.ok(up > 10 && stands < 1, `tick ${i}: ${up}, ${stands}`); }
+});
 test('the foot on the floor does not slide in the walk, forward and back', () => {
   for (const chars of ROSTER_ORDER.filter((id) => rigOf(getChar(id)) === HUMANOID).map((id) => [id, id === 'babbo' ? 'gesu' : 'babbo'])) {
     for (const dir of [IN.RIGHT, IN.LEFT]) {

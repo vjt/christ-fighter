@@ -274,15 +274,15 @@ export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm
   let was = 0, since = TURN;
   return {
     root, bones, size, look, spread, fists,
-    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf), `apart`: units each foot goes to its own side, one to the camera and one from it.
-    pose(segs, pose, facing, { cut = false, held = null, nailed = 0, apart = 0, ticks = 1 } = {}) {
+    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `spins`: but he turns round in it, on one leg, and the one that is up stays up, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf), `apart`: units each foot goes to its own side, one to the camera and one from it.
+    pose(segs, pose, facing, { cut = false, spins = false, held = null, nailed = 0, apart = 0, ticks = 1 } = {}) {
       if (was && facing !== was) since = 0;
-      since = cut ? TURN : Math.min(TURN, since + ticks); was = facing;
+      since = cut && !spins ? TURN : Math.min(TURN, since + ticks); was = facing;
       lookAtBeard(); raise(look.holds[held] ?? null, ticks);
       ['handB', 'handF'].forEach((id, i) => { nails[id] = nailed > i ? Math.min(1, nails[id] + ticks / NAILED) : 0; });
       const now = solve(segs, pose, facing, apart);
       if (since < TURN) {
-        const old = solve(segs, pose, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
+        const old = solve(spins ? segs.map((s) => (/^(leg|foot)/.test(s.id) ? { ...s, id: TWIN(s.id) } : s)) : segs, pose, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
         now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(i ? old.turns[i].slerp(q, t) : round(old.turns[0], q, t)));
         if (tail) { // and a tail comes round her whole (serpent.js), not bone by bone
           const q = half.copy(outerTurn).multiply(now.turns[0]); tail.round(facing, t, q.x, q.y, q.z, q.w, tailTurns);

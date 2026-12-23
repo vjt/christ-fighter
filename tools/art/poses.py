@@ -103,7 +103,7 @@ POSES = {
     'mace':        ((-12, 84),  67, 74, (76, 118),   (-4, 101),   (-46, 0),   (34, 0)),
     'lug':         ((-4, 80),  45, 62, (18, 156),   (26, 150),   (-34, 0),   (32, 0)),
     # viet vo dao: a kick with a turn of the whole body; the legs round his neck, then on the hands, and away with him; the plank, and the sawdust blown off what is left of it
-    'spinkick':    ((-36, 95), 46, 72, (22, 108),   (34, 124),   (-122, 98, -104), (-24, 0), {'flip': True}),
+    'spinkick':    ((-36, 95), 46, 72, (22, 108),   (34, 124),   (-24, 0), (-122, 98, -104), {'flip': True}),
     'scissors':    ((14, 48),  166, 150, (-60, 7),  (-92, 88),   (96, 60, 60), (94, 80, 60)),
     'catapult':    ((12, 116), 250, 246, (-34, 7),  (2, 7),      (88, 142, 50), (80, 160, 50)),
     'plank':       ((-8, 90),  100, 92, (-44, 184),  (-36, 196),  (-36, 0),   (22, 0)),

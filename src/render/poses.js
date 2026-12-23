@@ -17,10 +17,12 @@ const easeInOut = (t) => t * t * (3 - 2 * t);
 const windUp = (t, s) => t * t * ((s + 1) * t - s);
 
 // `t` outside 0..1 goes past a pose; elbows and knees still stop where they stop. Between a pose that faces the
-// opponent and one that turns its back (`flip`) he goes through the pose `over`: the crouch changes least when it turns.
-export function blend(rig, a, b, t, over = 'crouch') {
+// opponent and one that turns its back (`flip`) he goes through the crouch, the pose that changes least when it turns, or through `over`: the leg
+// that is up in it stays up, and is on the other side of him then.
+const crossed = (pose) => ({ ...pose, angles: Object.fromEntries(Object.entries(pose.angles).map(([id, v]) => [id.replace(/^(leg|foot)([FB])/, (_, l, s) => l + (s === 'F' ? 'B' : 'F')), v])) });
+export function blend(rig, a, b, t, over) {
   if (!a.flip !== !b.flip) {
-    const turning = ({ flip }) => (flip ? { ...rig.poses[over], flip } : rig.poses[over]);
+    const hinge = rig.poses[over ?? 'crouch'], turning = ({ flip }) => (flip ? { ...(over ? crossed(hinge) : hinge), flip } : hinge);
     return t < 0.5 ? blend(rig, a, turning(a), 2 * t) : blend(rig, turning(b), b, 2 * t - 1);
   }
   const angles = {};
