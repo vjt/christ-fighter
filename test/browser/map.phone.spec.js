@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, climb, endMatch, mapHere, press, sb, shot } from './helpers.js';
+import { again, inFight, where } from './places.shared.js';
 
 // The map of the places on the smallest phone, on a common one and on a large screen: everything is inside, and nothing lies on anything else.
 const SIZES = [[568, 320], [844, 390], [1920, 1080]];
@@ -57,6 +58,15 @@ test('map: every road goes from the ink of one drawing to that of another, and o
     return wrong;
   });
   expect(wrong).toEqual([]);
+});
+// The place that is chosen is that of the match and of its rematch, and the home of who is fought is not even asked for. A match for which none was chosen is there again.
+test('map: the match is fought in the place that was chosen, and so is the rematch; the next one, with no place chosen, is at the home of who is fought', async ({ page }) => {
+  const asked = new Set(); page.on('request', (r) => { const m = r.url().match(/assets\/arenas\/(\w+)\//); if (m) asked.add(m[1]); }); await page.setViewportSize({ width: 844, height: 390 });
+  const { errors } = await boot(page, 'touch,seed=3,cpu=off,p1=babbo,p2=gesu'); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'LUOGO', 'LA GROTTA');
+  await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => where(page)).toBe('grotto'); await press(page, 'BOTTE!'); await inFight(page); expect(await where(page)).toBe('grotto');
+  await page.waitForTimeout(1500); await shot(page, 'map-match-grotto-844'); // the words of the beginning are gone
+  await again(page); await press(page, 'BOTTE!'); await inFight(page); expect(await where(page), 'the rematch').toBe('grotto'); expect([...asked]).toEqual(['grotto']);
+  await endMatch(page, 0); await press(page, 'CAMBIA SANTO', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => where(page)).toBe('golgotha'); await press(page, 'BOTTE!'); await inFight(page); expect(await where(page)).toBe('golgotha'); expect(errors).toEqual([]);
 });
 test('map: with the keys, the one chosen is ringed and in the light', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); const { errors } = await boot(page, 'seed=3,cpu=off'); await mapHere(page); for (const k of ['Enter', 'Enter']) await page.keyboard.press(k); await expect(page.getByRole('button', { name: 'LUOGO' })).toBeVisible();

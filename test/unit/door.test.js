@@ -59,6 +59,14 @@ test('a match is fought at the home of the second of the two, each of them: it i
   }
 });
 
+test('a match is fought in the place that was chosen for it, and not at the home of the second: in another one, and in the stable; the next one, for which none was chosen, is at home', async () => {
+  const w = world(); w.door.go(['bue', 'gesu'], 'grotto'); await w.settle(); assert.ok(w.asked.length >= 5 && w.asked.every((f) => f.startsWith('grotto/')), `${w.asked}`);
+  const first = w.match(['bue', 'gesu']); assert.deepEqual(w.frame(first), { where: 'grotto', of: 'grotto', stable: ['rests'] }); first.tick = 300; w.frame(first);
+  w.door.go(['bue', 'gesu'], 'stable'); await w.settle(); assert.deepEqual(w.frame(w.match(['bue', 'gesu'])), { where: 'stable', of: null, stable: ['painted', 'drawn'] });
+  w.door.go(['giuseppe', 'bue'], 'pole'); await w.settle(); assert.equal(w.frame(w.match(['giuseppe', 'bue'])).where, 'pole', 'who lives in the stable is fought away from it');
+  w.door.go(['bue', 'gesu']); await w.settle(); assert.equal(w.frame(w.match(['bue', 'gesu'])).where, 'golgotha');
+});
+
 test('the next place is asked for while the last match is still shown where it was fought; the next match is there, and then in the stable again, which is painted anew', async () => {
   const w = world(), first = w.match(['bue', 'giuseppe']);
   w.door.go(['bue', 'giuseppe']); await w.settle(); w.frame(first); first.tick = 300;

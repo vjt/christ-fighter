@@ -5,7 +5,7 @@ import { createPainted } from './figures/painted.js';
 import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
-import { createLate, HOME, PICTURES } from './late.js';
+import { createLate, PICTURES, placeOf } from './late.js';
 import { createMotion } from './motion.js';
 import { loadAhead } from './picture.js';
 import { createStage } from './stage.js';
@@ -37,7 +37,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
-    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, (state) => look.blows(state), cssW, cssH, dpr, view); stage.go(asked); } },
+    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, (state) => look.blows(state), cssW, cssH, dpr, view); stage.go(asked, wish); } },
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.
@@ -48,11 +48,11 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     }
     return came[name];
   }
-  // Where a match is fought is known when it is known who is fought, and no match waits for its place: its code and its pictures are asked for then, at once,
+  // Where a match is fought is known when it is made, and no match waits for its place: its code and its pictures are asked for then, at once,
   // beside the door and not after it. The stage of the places takes the pictures from picture.js.
   let bound = null; // the place that was asked for so, last
-  function towards(him) {
-    const id = HOME[him] ?? 'stable'; if (id === bound) return;
+  function towards(id) {
+    if (id === bound) return;
     bound = id; const names = PICTURES[id] ?? [];
     if (names.length) late.ask(`arenas/${id}`).catch(() => {}); // the door says what became of it
     loadAhead(names.map((name) => `assets/arenas/${id}/${name}.webp`));
@@ -61,7 +61,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const lacks = () => (holding.every((name) => at[name] === 'here') ? null : holding.some((name) => at[name] === 'lost') ? 'lost' : 'coming');
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
-  let solid = null, coming = wanted, figures = painted, match = null, asked = [], broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
+  let solid = null, coming = wanted, figures = painted, match = null, asked = [], wish = null, broken = false, dropped = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile, and `wish`: the place that was chosen for their match, if one was; `broken`: the phone has taken the graphics chip away, `dropped`: from this match
   const combo = createComboTracker();
   const sign = createFinishSign();
   painted.load(Object.values(ROSTER).map((c) => c.id));
@@ -141,11 +141,11 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     things: () => Promise.all(holding.map((name) => ask(name))).then((all) => all.every(Boolean)),
     lacks,
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
-    // it is known whom the first of them fights; what did not come is asked for again, the look too: here, at a press, and not at every frame.
-    load(ids) {
-      asked = ids; solid?.load(ids);
+    // it is known whom the first of them fights: at his home, or in the place that was `chosen`; what did not come is asked for again, the look too: here, at a press, and not at every frame.
+    load(ids, chosen = null) {
+      asked = ids; wish = chosen; solid?.load(ids);
       for (const name of Object.keys(DOORS)) if (DOORS[name].holds || DOORS[name].early || at[name]) ask(name, true);
-      if (ids[1]) { towards(ids[1]); stage.go?.(ids); }
+      if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
     more() { solid?.more(); },
     // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.

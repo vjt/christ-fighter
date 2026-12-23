@@ -170,7 +170,7 @@ function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
   game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
-  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars); } // a thumb still on the stick goes on; a press is dropped by syncUi
+  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
   if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // what this match needs and is not here yet
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;

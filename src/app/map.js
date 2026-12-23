@@ -1,6 +1,6 @@
 import { LADDER_ORDER } from '../data/roster.js';
 import { T } from '../data/strings.js';
-import { HOME } from '../render/late.js';
+import { HOME, placeOf } from '../render/late.js';
 import { loadPicture } from '../render/picture.js';
 import { button, el, face } from './elements.js';
 
@@ -55,7 +55,7 @@ export function createMap() {
   return {
     // Where the match is fought: at the home of who is fought until another is chosen. A touch on a place goes on from there at once; with the arrows (`moving`) one only chooses.
     places(s, { game: { config }, act, moving }) {
-      const [, foe] = config.chars, chosen = config.place ?? HOME[foe], main = button(T.go, () => act('fight'));
+      const [, foe] = config.chars, chosen = placeOf(config.chars, config.place), main = button(T.go, () => act('fight'));
       s.className += ' map';
       s.append(chart(el('h1', 'compact', T.where), LADDER_ORDER.map((id) => HOME[id]), 0, (place) => {
         const b = button('', () => act(moving() ? 'place' : 'fight', { place }), 'stop');

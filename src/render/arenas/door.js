@@ -1,11 +1,11 @@
-import { HOME } from '../late.js';
+import { placeOf } from '../late.js';
 import { createStage } from './stage.js';
 
 // The door of the places, for the game. It is not in the first page and neither is what it needs: it comes with what comes late (../late.js), holds no match, and the
 // renderer has it in the stead of its stage from then on: it is asked what the stage was asked, and `go`, `front`, `count` besides.
 //
-// `stable` is the stage of the first page, where the title is, and (...screen) what it was last resized to. A match is fought there when it is the home of who is
-// fought, and when his place is not here as it begins: no match waits for a place. Then that place is asked for again with the next match.
+// `stable` is the stage of the first page, where the title is, and (...screen) what it was last resized to. A match is fought there when that is its place (late.js says
+// which), and when its place is not here as it begins: no match waits for a place. Then that place is asked for again with the next match.
 // `ask(name)`: a promise of a file that comes late. The place of a match is asked for when the match is made: its file, then its pictures.
 
 export function createPlaces(stable, ask, calm, camera, blows, ...screen) {
@@ -21,9 +21,9 @@ export function createPlaces(stable, ask, calm, camera, blows, ...screen) {
     if (page.place !== id) page.place = id; // for who looks at the page from outside: the tests
   }
   return {
-    // The next match is between these two: it is fought at the home of the second, which is asked for.
-    async go(ids) {
-      const mine = ++trip, id = HOME[ids[1]] ?? 'stable'; busy = true; next = null;
+    // The next match is between these two, and in the place `wish` if one was chosen for it: its place is asked for.
+    async go(ids, wish) {
+      const mine = ++trip, id = placeOf(ids, wish); busy = true; next = null;
       const place = id === 'stable' ? null : await ask(`arenas/${id}`).then((file) => file.default, () => null);
       if (mine !== trip) return;
       let came = !!place;
