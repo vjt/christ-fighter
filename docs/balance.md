@@ -10,14 +10,14 @@ beats the one at the top of the column, out of 100. An even pair moves by 2 poin
 
 |           | Babbo | Gesù | Giuseppe | Asinello | Bue | Madonna | all |
 |-----------|------:|-----:|---------:|---------:|----:|--------:|----:|
-| Babbo     |       |   56 |       45 |       58 |  49 |      43 |  50 |
-| Gesù      |    44 |      |       48 |       54 |  56 |      41 |  49 |
-| Giuseppe  |    55 |   52 |          |       46 |  43 |      49 |  49 |
-| Asinello  |    42 |   46 |       54 |          |  54 |      57 |  51 |
-| Bue       |    51 |   44 |       57 |       46 |     |      51 |  50 |
-| Madonna   |    57 |   59 |       51 |       43 |  49 |         |  52 |
+| Babbo     |       |   57 |       42 |       57 |  52 |      44 |  50 |
+| Gesù      |    43 |      |       48 |       58 |  55 |      49 |  51 |
+| Giuseppe  |    58 |   52 |          |       57 |  45 |      49 |  52 |
+| Asinello  |    43 |   42 |       43 |          |  51 |      50 |  46 |
+| Bue       |    48 |   45 |       55 |       49 |     |      49 |  49 |
+| Madonna   |    56 |   51 |       51 |       50 |  51 |         |  52 |
 
-The rule: no pair beyond 60 to 40. The widest is Gesù against La Madonna, at 41.
+The rule: no pair beyond 60 to 40. The widest are Babbo Natale against San Giuseppe, at 42, and Gesù against L'Asinello, at 58.
 
 **These are two computers of the same level.** Between two people the pairs may be others: a person does not play as the computer does, and
 nobody has measured people yet.
@@ -32,14 +32,34 @@ each opponent and level, with all six fighters in the hands of the program. The 
 
 | opponent | CHIERICHETTO | PARROCO | INQUISITORE |
 |----------|-------------:|--------:|------------:|
-| Asinello |          100 |    96.5 |        15.5 |
-| Gesù     |          100 |    94   |        16.5 |
-| Babbo    |          100 |    85.5 |        21.5 |
-| Bue      |          100 |    85   |        13.5 |
-| Giuseppe |          100 |    81.5 |        14   |
-| Madonna  |          100 |    72   |        11   |
+| Asinello |          100 |    98   |         1   |
+| Gesù     |          100 |    93.5 |         1   |
+| Babbo    |          100 |    84   |         2   |
+| Giuseppe |          100 |    81.5 |         2   |
+| Bue      |          100 |    80.5 |         0   |
+| Madonna  |          100 |    77   |         1   |
 
-The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least: Asinello, Gesù, Babbo, Giuseppe, Bue, Madonna (`LADDER_ORDER` in
-`src/data/roster.js`). One pair does not agree with it any more: San Giuseppe is now harder than Il Bue, by 3.5 points on 2400 matches each, where the noise is 2.
-They stay as they are, because the roads of the map (`src/app/map.js`) are drawn for this order: the other one needs a road from the workshop to the chest, and
-Babbo Natale and Gesù would walk one of theirs twice. On INQUISITORE the two are level.
+The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least (`LADDER_ORDER` in `src/data/roster.js`).
+
+## One button again and again
+
+One input and nothing else, every 4, 6 or 12 ticks, standing still or walking at the opponent, against INQUISITORE: 240 matches for each input, 40 against each of the six.
+A cell moves by 9 points at most from one measure to another (95 of 100 times). The number is how many of 100 the one button wins, the best of the three rhythms and
+the two ways; "before" is the computer that guarded late, did not see a long blow and never struck back.
+
+| input again and again                        | before | now |
+|----------------------------------------------|-------:|----:|
+| L'Asinello, Raglio                           |    100 |  45 |
+| L'Asinello, Rotolata                         |    100 |  15 |
+| La Madonna, Strisciata                       |    100 |   0 |
+| La Madonna, the sweep                        |     68 |   3 |
+| La Madonna, the strong kick                  |     63 |   3 |
+| La Madonna, Spire                            |     49 |  17 |
+| Gesù, the quick kick from below, walking     |     68 |  12 |
+| Gesù, the quick kick, walking                |     54 |   0 |
+| San Giuseppe, the special forward            |     62 |   0 |
+| Il Bue, Scornata                             |     60 |   0 |
+| Il Bue, Zoccolata                            |     71 |  75 |
+
+No other input gets beyond 43. The rule: none beyond 50. **Zoccolata does not keep it**, nor did it before: the four who have a move of their own against what is thrown press it
+nine times of ten where the press is lost, on the floor or in the middle of a blow, and then they do not guard either; the other two are hit in the middle of their own long blows.
