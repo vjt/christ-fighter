@@ -8,7 +8,6 @@ export default defineConfig({
   timeout: 60_000,
   retries: 0,
   workers: 1,
-  fullyParallel: true, // the shards take tests, not files: one file has half of the minutes
   reporter: 'list',
   use: { baseURL: external || 'http://127.0.0.1:8137' },
   webServer: external ? undefined : {
