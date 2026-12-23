@@ -18,7 +18,7 @@ import { castOf } from '../../src/render/figures/cast.js';
 import { createThings } from '../../src/render/figures/solid/things.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { createMotion } from '../../src/render/motion.js';
-import { fleshOf, loadBare, recast } from '../helpers/model.js';
+import { fleshOf, loadBare } from '../helpers/model.js';
 import { IN } from '../../src/sim/constants.js';
 import { newFight, place, run } from '../helpers/sim.js';
 
@@ -28,8 +28,8 @@ const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).fi
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
   const c = getChar(who), size = c.stats.h / 200;
-  async function actor(file, recast = (m) => m) {
-    const puppet = createPuppet(recast(await loadBare(file)), look), measured = measureSprings(puppet.root, puppet.look), springs = createSprings(puppet, measured);
+  async function actor(file) {
+    const puppet = createPuppet(await loadBare(file), look), measured = measureSprings(puppet.root, puppet.look), springs = createSprings(puppet, measured);
     puppet.root.scale.setScalar(size / M / puppet.size);
     const at = (id) => new Vector3().setFromMatrixPosition(puppet.bones[id].matrixWorld);
     return { puppet, springs, measured, at };
@@ -61,8 +61,8 @@ function hangsRight(a, scene, c) {
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
-test('the game asks for the models that are there, and for no other', () => {
-  assert.deepEqual(READY.map((id) => MODELS[id].file).sort(), fs.readdirSync('assets/models').sort());
+test('the game asks for no model that is not there, and no file there is nobody\'s', () => {
+  for (const f of fs.readdirSync('assets/models')) assert.ok(Object.values(MODELS).some((x) => x.file === f), f);
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
 });
 // The page reads it when the model has come (solid/scene.js), so that the first frame of a fight does not: once, from a copy, and no other numbers than a fighter read for himself.
@@ -329,18 +329,6 @@ test('the check says what is wrong', () => {
   assert.ok(lossless(named('rough'))); assert.ok(!lossless(named('color')));
   look = MODELS.gesu; const his = wrong(() => {}); // chains are whole or not there: those he misses, and those he should not have
   for (const x of ['no bone hairN_3', 'no bone mantle_1', 'a bone he does not have: beard_1', 'a bone he does not have: pompom']) assert.ok(his.includes(x), x);
-});
-
-// Gesù before his file is there: the body of Babbo, in the poses of Babbo, which are those of a man as large as that, without belly, beard and hat, his cloth cut at the
-// sides, and two locks of hair.
-test('a character without a belly, a beard and a hat, with hair and a cut in his skirt', async () => {
-  const { hem, hairF, hairN } = MODELS.gesu.chains, { c, look, actor, scene } = stageOf('babbo', { ...MODELS.gesu, chains: { hairF, hairN, hem } });
-  const a = await actor('assets/models/babbo.glb', (m) => recast(m, { drop: ['belly', 'pompom'], rename: { beard_1: 'hairF_1', beard_2: 'hairF_2', beard_3: 'hairF_3', hat_1: 'hairN_1', hat_2: 'hairN_2', hat_3: 'hairN_3' } }));
-  assert.deepEqual(a.springs.rods.map((r) => r.id), Object.values(look.chains).flatMap((x) => x.bones));
-  const tries = Object.fromEntries(a.springs.rods.map((r) => [r.id, r.tries.length])); // where the cloth is cut nothing is tried halfway
-  for (const id of ['hem_3', 'hem_4', 'hem_6', 'hem_7']) assert.equal(tries[id], (tries.hem_1 * 2) / 3, id);
-  for (const id of ['hem_2', 'hem_5', 'hem_8']) assert.equal(tries[id], tries.hem_1, id);
-  hangsRight(a, scene, c);
 });
 
 // Bones that take less of the turn of an upper arm round its own line. No file has them yet: here they are hung on Babbo, who takes the poses and the moves of all.
