@@ -53,7 +53,7 @@ const read = (page, kinds) => sb(page, (all) => {
   }
   picture('all'); return out;
 }, kinds);
-const bare = (page) => sb(page, () => { const { prototype: it } = CanvasRenderingContext2D, draw = it.drawImage; it.drawImage = function (im, ...at) { if (im !== globalThis.__sheet) draw.call(this, im, ...at); }; for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } });
+const bare = (page) => sb(page, () => { globalThis.__sheet.style.visibility = 'hidden'; }); // the bodies are on a sheet of their own, over the place
 const KINDS = ['all', 'albedo', 'lamp0', 'lamp1', 'open', 'rim', 'sky', 'floor'];
 for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) for (const [a, b] of [['bue', 'babbo'], ['gesu', 'asinello'], ['madonna', 'giuseppe']]) for (const solid of [true, false]) test(`brightlook ${place} ${solid ? 'solid' : 'painted'} ${a}`, async ({ page }) => {
   const errors = await begin(page, a, b, place, solid), name = `lamp-${place}-${a}`;
@@ -61,3 +61,4 @@ for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) for (c
   else { await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `${name}-painted`); }
   expect(errors).toEqual([]);
 });
+test('emptylook', async ({ page }) => { for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) { await page.unrouteAll(); const errors = await begin(page, 'bue', 'babbo', place, true); await bare(page); await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `lamp-${place}-empty`); expect(errors).toEqual([]); } });
