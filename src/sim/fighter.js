@@ -3,7 +3,7 @@ import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
 import { isShaken, setStatus } from './status.js';
-import { becomesPair, getMove, isOutOfReach, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
+import { attackOf, becomesPair, getMove, isOutOfReach, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export function isActionable(f) {
   return f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
@@ -65,7 +65,7 @@ export function updateFighters(state) {
     for (const k of BUFS) if (f.buf[k] > 0 && !(k === 'special' && outcomeOpen(f))) f.buf[k] -= 1;
   }
   // who was gone comes up again; if both do, each looks at where the other one was
-  const up = state.fighters.filter((f) => f.action === 'attack' && getMove(f).gone?.[1] === f.actionTick), out = up.map((f) => wayOut(state, f));
+  const up = state.fighters.filter((f) => attackOf(f)?.gone?.[1] === f.actionTick), out = up.map((f) => wayOut(state, f));
   up.forEach((f, i) => { Object.assign(f, out[i]); state.events.push({ type: 'comeUp', idx: f.idx }); });
 }
 
@@ -80,7 +80,7 @@ export function wayOut(state, f) {
 function recover(state, f) {
   const dizzy = state.phase === 'fight' && f.comboHits > 0 && isShaken(f);
   become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [] });
-  if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; } // what no guard stops leaves him the time to leave the ground first
+  if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; }
   Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
 }
 // He takes no command: what he presses, whatever it is, only wakes him sooner (step.js), and is no blow when he does.
@@ -107,9 +107,9 @@ function goOn(state, f) {
   else if (f.action === 'dizzy' && state.phase === 'fight') wake(f);
 }
 
-// Turned to the other one, from where the two were as the step began: before he does anything, or on the tick on which he is free again he would do it the wrong way.
+// Turned to the other one as he was when the step began, before he does anything: on the tick on which he is free again he would do it the wrong way.
 const turn = (state, f) => { f.facing = state.left === f.idx ? 1 : -1; };
-// What cuts a blow short is turned too; the blow itself is not.
+// What cuts a blow short is turned too, the blow is not.
 function cutShort(state, f, m) { const was = f.facing; turn(state, f); if (!(f.moveConnect !== null ? tryCancel(state, f, m) : trySwipeCancel(state, f, m))) f.facing = was; }
 
 function act(state, f) {
@@ -123,7 +123,7 @@ function act(state, f) {
     return;
   }
 
-  if (f.action === 'attack' && getMove(f).still && (f.held || BUFS.some((k) => f.buf[k] === RULES.BUFFER_TICKS))) become(f, 'idle'); // he has moved: it is lost, and he does at once what is pressed
+  if (attackOf(f)?.still && (f.held || BUFS.some((k) => f.buf[k] === RULES.BUFFER_TICKS))) become(f, 'idle'); // he has moved: it is lost, and he does at once what is pressed
   if (f.action === 'attack') {
     const m = getMove(f);
     const active = m.active || 0;
@@ -181,7 +181,7 @@ function act(state, f) {
 
 // One of them, by himself. Gives how much of his way the wall has eaten.
 function move(state, f) {
-  const m = f.action === 'attack' ? getMove(f) : null;
+  const m = attackOf(f);
   // In flight vx is the arc's velocity; otherwise it is knockback and fades by 1 per tick.
   const inFlight = f.action === 'jump' || f.action === 'knockdown' || !!(m && (m.air || (m.rise && f.actionTick >= m.startup)));
   if (f.y > 0 || f.vy !== 0) {
@@ -219,12 +219,5 @@ export function physics(state, from = places(state)) {
   for (const f of state.fighters) clampToWalls(f);
   separate(state);
   keepWithin(state, from);
-  const [a, b] = state.fighters;
-  for (const f of state.fighters) {
-    if (f.y === 0 && (isActionable(f) || f.action === 'blockstun')) {
-      const o = f === a ? b : a;
-      if (o.x > f.x) f.facing = 1;
-      else if (o.x < f.x) f.facing = -1;
-    }
-  }
+  for (const f of state.fighters) if (f.y === 0 && (isActionable(f) || f.action === 'blockstun')) f.facing = Math.sign(opponentOf(state, f).x - f.x) || f.facing;
 }

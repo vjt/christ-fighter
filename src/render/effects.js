@@ -69,7 +69,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       else if (ev.combo < 2 && (force >= HEAVY || getChar(att.charId).moves[ev.move].kind !== 'normal')) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color: CREAM, text: `-${ev.damage}` });
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
-    } else if (ev.type === 'cleared') { // the end of a cloud, as when its time is up, and quicker
+    } else if (ev.type === 'cleared') {
       const from = state.fighters[ev.hazard.owner]; list.push({ kind: 'steam', born, x: 0, y: 0, hazard: ev.hazard, from, color: getChar(from.charId).skin.fx });
     } else if (ev.type === 'letGo') { // they push each other away
       const [a, b] = state.fighters; list.push({ kind: 'block', born, x: (a.x + b.x) / 2, y: 130, dir: a.facing, force: 7, color: BLOCK_COLOR });

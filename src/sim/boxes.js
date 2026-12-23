@@ -1,6 +1,6 @@
 import { STAGE } from './constants.js';
 import { getChar } from '../data/roster.js';
-import { getMove, inActive, isFallen, isGone, movePhase } from './moves.js';
+import { attackOf, inActive, isFallen, isGone, movePhase } from './moves.js';
 
 // A box is {x, y, w, h} in fighter-local units: x is the offset of the box centre toward
 // the facing, y the height of the box bottom above the feet.
@@ -15,7 +15,7 @@ export function worldBox(f, box) {
 // until its recovery, from the tick `from` if it has one.
 export function hurtbox(f, char) {
   if (isFallen(f) || isGone(f) || f.action === 'held') return null; // nothing else touches the two of a throw
-  const m = f.action === 'attack' ? getMove(f) : null;
+  const m = attackOf(f);
   if (m && m.hurtbox && f.actionTick >= (m.hurtbox.from || 0) && movePhase(f, m) !== 'recovery') return worldBox(f, m.hurtbox);
   const s = char.stats;
   return worldBox(f, { x: 0, y: 0, w: s.w, h: f.crouching ? s.crouchH : s.h });
@@ -23,10 +23,6 @@ export function hurtbox(f, char) {
 
 export function overlap(a, b) {
   return a.l < b.r && b.l < a.r && a.b < b.t && b.b < a.t;
-}
-
-export function isGrounded(f) {
-  return f.y === 0;
 }
 
 export function clampToWalls(f) {
@@ -48,7 +44,7 @@ export function keepWithin(state, from) {
 // Pushbox separation, as far for the one as for the other; acts only when both fighters are on the ground, and not while one goes through the other, or is not there.
 export function separate(state) {
   const [p, q] = state.fighters;
-  if (!isGrounded(p) || !isGrounded(q) || [p, q].some((f) => inActive(f, 'through') || isGone(f))) return;
+  if (p.y || q.y || [p, q].some((f) => inActive(f, 'through') || isGone(f))) return;
   const [a, b] = q.x < p.x || (q.x === p.x && state.left === 1) ? [q, p] : [p, q]; // on the very same spot, each on the side he came from
   const min = (getChar(a.charId).stats.w + getChar(b.charId).stats.w) / 2;
   const o = min - (b.x - a.x);

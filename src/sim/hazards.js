@@ -1,6 +1,6 @@
 import { getChar } from '../data/roster.js';
 import { STAGE } from './constants.js';
-import { getMove } from './moves.js';
+import { attackOf } from './moves.js';
 import { projectileBox } from './projectiles.js';
 
 // What a fighter leaves on the floor for the other to step on: { owner, move, x, y, w, h, life }, x the centre of
@@ -22,7 +22,7 @@ export function updateHazards(state) {
   for (const h of state.hazards) h.life -= 1;
   state.hazards = state.hazards.filter((h) => h.life > 0);
   for (const f of state.fighters) {
-    const m = f.action === 'attack' ? getMove(f) : null;
+    const m = attackOf(f);
     if (m && m.hazard && f.actionTick === m.startup) spawnHazard(state, f.idx, f.moveId);
   }
 }

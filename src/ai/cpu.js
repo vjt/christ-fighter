@@ -1,7 +1,7 @@
 import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
-import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
+import { attackOf, getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
 import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
 import { hazardOf } from '../sim/hazards.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
@@ -29,18 +29,9 @@ const PLANS = Object.fromEntries(Object.values(ROSTER).map((c) => [c.id, { ...AI
 
 // L, H: the quick punch and the strong one; K, KH: the kicks; cU: the rising blow; n, f, u, b: the four specials.
 export function press(state, f, token) {
-  switch (token) {
-    case 'L': return IN.LIGHT;
-    case 'H': return IN.HEAVY;
-    case 'K': return IN.LOW_LIGHT;
-    case 'KH': return IN.LOW_HEAVY;
-    case 'cU': return IN.DOWN | IN.HEAVY;
-    case 'n': return IN.SPECIAL;
-    case 'f': return IN.SPECIAL | forwardBit(f);
-    case 'u': return IN.SPECIAL | IN.UP;
-    case 'b': return IN.SPECIAL | backBit(state, f);
-    default: throw new Error(`unknown token: ${token}`);
-  }
+  const bits = { L: IN.LIGHT, H: IN.HEAVY, K: IN.LOW_LIGHT, KH: IN.LOW_HEAVY, cU: IN.DOWN | IN.HEAVY, n: IN.SPECIAL, f: IN.SPECIAL | forwardBit(f), u: IN.SPECIAL | IN.UP, b: IN.SPECIAL | backBit(state, f) }[token];
+  if (!bits) throw new Error(`unknown token: ${token}`);
+  return bits;
 }
 
 // One of a list. A list of one is no choice, so it takes no roll.
@@ -54,19 +45,19 @@ function isOut(state, f, token) {
     || (!!moves[id].hazard && state.hazards.some((h) => h.owner === f.idx && h.move === id));
 }
 
-// The next trap of the other fighter ahead of `f`, or null: whether it is `thin`, and `near` enough for an answer. From edge to edge: a cloud where his quick punch gets to it, a nail where he jumps it.
+// The next trap of the other fighter ahead of `f`, or null: is it a cloud (`thin`), is it `near`: a cloud where his quick punch gets to it, a nail where he jumps it.
 function trapAhead(state, f) {
   const { stats: { w }, moves, commands: { stand } } = getChar(f.charId), { hitbox } = moves[stand.light], away = (h) => (h.x - f.x) * f.facing;
   const [next] = state.hazards.filter((h) => h.owner !== f.idx && away(h) > 0).sort((a, b) => away(a) - away(b)); if (!next) return null;
   const { thin } = hazardOf(state, next);
-  return { thin, near: away(next) - (next.w + w) / 2 < (thin ? hitbox.x + (hitbox.w - w) / 2 : TRAP_RANGE) };
+  return { thin, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
 
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
 // coming toward us. Returns { key, at, low, jump, proj } or null (`jump`: no guard stops it). It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
-// Who gets up on a trap, or beside somebody who has a grab in his hands, does not wait for more.
+// Who gets up on a trap, or in reach of a grab, does not wait for more.
 function threatOf(state, f, o) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && !isOpen(o)) {
@@ -83,7 +74,7 @@ function threatOf(state, f, o) {
     }
   }
   if (f.action === 'getup') {
-    const trap = state.hazards.find((h) => h.owner !== f.idx && Math.abs(h.x - f.x) < (h.w + getChar(f.charId).stats.w) / 2);
+    const trap = state.hazards.find((h) => h.owner !== f.idx && inReach(Math.abs(h.x - f.x), f, { x: 0, w: h.w }));
     if (trap) return { key: trap.move, at: 0, jump: hazardOf(state, trap).unblockable };
     if (isActionable(o) && Object.values(getChar(o.charId).moves).some((m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m.hitbox))) return { key: 'grab', at: 0, jump: true };
   }
@@ -101,8 +92,8 @@ function believed(state, f, ai, level) {
 }
 
 const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
-const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
-const isOpen = (f) => f.action === 'attack' && !!getMove(f).open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
+const isStill = (f) => !!attackOf(f)?.still;
+const isOpen = (f) => !!attackOf(f)?.open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
 // Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
 // and nothing of it is left when the hands get to him: before that no grab takes him.
 const SHUT = new Set(['walkB', 'crouch']);
@@ -112,11 +103,10 @@ function guards(o, { startup, active }) {
 }
 const inReach = (dist, o, { x, w }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
-// Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow (what was thrown or laid from far away has given him room enough), and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
-const BEATEN = new Set(['hitstun', 'knockdown', 'down', 'getup']);
+// Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow from near, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
 function roomOf(state, f, o, ai, level) {
   if (state.config.cpu[o.idx]) return false;
-  const { moves } = getChar(o.charId), busy = (f.action === 'attack' && strikes(getMove(f))) || f.action === 'held' || (BEATEN.has(f.action) && f.comboMoves.some((id) => moves[id].hitbox)), over = ai.busy && !busy; if (!busy || ai.busy !== null) ai.busy = busy; // null: the blow was for a cloud
+  const { moves } = getChar(o.charId), busy = (f.action === 'attack' && strikes(getMove(f))) || f.action === 'held' || ((f.action === 'hitstun' || isFallen(f)) && f.comboMoves.some((id) => moves[id].hitbox)), over = ai.busy && !busy; if (!busy || ai.busy !== null) ai.busy = busy; // null: the blow was for a cloud
   if (over || isFallen(o)) ai.room = state.tick + level.room;
   if (over) ai.until = state.tick; // a reason to decide now
   return state.tick < ai.room;
@@ -156,7 +146,7 @@ export function cpuInput(state, idx) {
   if (f.action === 'dizzy') return chance(state, level.wakePct) ? IN.LIGHT : 0;
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
-  // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one: behind him he is out of it. Some have an answer of their own
+  // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. Some have an answer of their own
   // to a projectile: they press it once, when the guard would begin
   const th = threatOf(state, f, o);
   if (th) {
@@ -215,7 +205,7 @@ export function cpuInput(state, idx) {
   }
   // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
   if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
-  else if (!(f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch')) return 0;
+  else if (!isActionable(f)) return 0;
   // a cloud in the way is cleared, any other trap is jumped
   if (trap?.near && !gives && dist > plan.melee) { if (trap.thin) { ai.busy = null; return IN.LIGHT; } ai.hold = fwd; return IN.UP | fwd; }
   if (easy && dist > plan.melee) { ai.hold = fwd; return fwd; }

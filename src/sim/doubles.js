@@ -1,7 +1,7 @@
 import { getChar } from '../data/roster.js';
 import { STAGE } from './constants.js';
 import { hurtbox, overlap } from './boxes.js';
-import { getMove } from './moves.js';
+import { attackOf, getMove } from './moves.js';
 import { nextRandom } from './rng.js';
 
 // La Moltiplicazione: for a while there are more of him, and one is true. A double is { owner, dx, life }: it is its owner, `dx` farther on, in the same pose on the same tick, and it
@@ -36,6 +36,6 @@ function appear(state, f, { apart, life }, roll) {
 export function updateDoubles(state) {
   for (const d of state.doubles) d.life -= 1;
   drop(state, state.doubles.filter((d) => d.life <= 0));
-  const calling = state.fighters.filter((f) => f.action === 'attack' && getMove(f).doubles && f.actionTick === getMove(f).startup); if (!calling.length) return;
+  const calling = state.fighters.filter((f) => attackOf(f)?.doubles && f.actionTick === getMove(f).startup); if (!calling.length) return;
   const roll = nextRandom(state); for (const f of calling) appear(state, f, getMove(f).doubles, roll);
 }
