@@ -122,10 +122,10 @@ test('somebody else is met while the coat is being made: the copies of it are th
   const made = [...art.get('bue', 1).coats[1].tints.keys()]; assert.deepEqual(['bue', 'madonna', 'gesu'].map((id) => made.includes(of(id))), [true, true, false]);
 }));
 test('what dyes the coils of la Madonna does not come: they stay as they were painted, it is asked for once in a match, and in the next one they are of her set', async (t) => {
-  let away = true; const img = { complete: true, naturalWidth: 4, naturalHeight: 4 }, cv = {}, settle = () => new Promise((go) => { setImmediate(go); }), match = () => { const s = { fighters: [{ charId: 'madonna' }, { charId: 'babbo' }] }; wear(s, [2, 0]); return s; };
+  let away = true; const img = { complete: true, naturalWidth: 4, naturalHeight: 4 }, cv = {}, turn = () => new Promise((go) => { setImmediate(go); }), match = () => { const s = { fighters: [{ charId: 'madonna' }, { charId: 'babbo' }] }; wear(s, [2, 0]); return s; };
   const asks = t.mock.method(late, 'ask', async () => { if (away) throw new Error('away'); return { coilsOf: async () => cv }; }), one = match(), two = match();
-  for (let i = 0; i < 3; i++) { assert.equal(tailOf(img, one, 0), img); await settle(); } assert.equal(asks.mock.callCount(), 1);
-  away = false; assert.equal(tailOf(img, one, 0), img); await settle(); assert.equal(asks.mock.callCount(), 1, 'not in that one'); assert.equal(tailOf(img, two, 0), img); await settle(); assert.equal(tailOf(img, two, 0), cv); assert.equal(tailOf(img, match(), 0), cv);
+  for (let i = 0; i < 3; i++) { assert.equal(tailOf(img, one, 0), img); await turn(); } assert.equal(asks.mock.callCount(), 1);
+  away = false; assert.equal(tailOf(img, one, 0), img); await turn(); assert.equal(asks.mock.callCount(), 1, 'not in that one'); assert.equal(tailOf(img, two, 0), img); await turn(); assert.equal(tailOf(img, two, 0), cv); assert.equal(tailOf(img, match(), 0), cv);
   assert.equal(asks.mock.callCount(), 2); assert.equal(tailOf(img, two, 1), img, 'who is as he came'); settle(two, () => false); assert.equal(tailOf(img, two, 0), img, 'she goes without her clothes: the coils are of the body she has');
 });
 test('a coat that nobody wants any more when it is done is not put on; one that is being made is not begun twice', () => painter(async ({ come }) => {
