@@ -40,6 +40,11 @@ test('a blow with a turn of the whole body is known: in 3D he turns round in it 
   const spins = (id, moveId) => { const s = place(newFight({ chars: [id, 'gesu'] }), 300, 420); if (moveId) Object.assign(s.fighters[0], { action: 'attack', moveId, actionTick: 3 }); return shown(s)[0].spins; };
   assert.deepEqual([spins('giuseppe', 'K2'), spins('giuseppe', 'H'), spins('giuseppe'), spins('asinello', 'doppio')], [true, false, false, false]);
 });
+test('who sweeps a leg from under the other one steps to his side, toward us: by degrees, all of it while the blow is out, and back', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), [f] = s.fighters, { K2, L3 } = getChar('babbo').moves, at = (moveId, actionTick) => { Object.assign(f, { action: 'attack', moveId, actionTick }); return shown(s)[0].beside; };
+  const all = Array.from({ length: K2.startup + K2.active + K2.recovery + 1 }, (_, t) => at('K2', t)), out = all.slice(K2.startup, K2.startup + K2.active + 1); assert.ok(out.every((v) => v === K2.beside) && K2.beside > 20, `${out}`);
+  assert.deepEqual([all[0], all.at(-1)], [0, 0]); assert.ok(all.every((v, i) => !i || Math.abs(v - all[i - 1]) < K2.beside / 5)); assert.equal(at('L3', L3.startup), 0); Object.assign(f, { action: 'idle' }); assert.equal(shown(s)[0].beside, 0);
+});
 test('who has somebody between his legs is painted in two parts: the far leg, the other one, and then all the rest of him', () => {
   const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 400), [j, g] = s.fighters; Object.assign(j, { action: 'attack', moveId: 'throw', actionTick: 5 });
   const lines = (astride) => { const { ctx, calls } = paper(); createPainted().draw(ctx, view, shown(s, [{ ...j, astride }, { ...g, action: 'hitstun', held: true }]), LAMPS, s); return calls.filter(([k]) => k === 'stroke').length; }; // of two mannequins
