@@ -143,7 +143,7 @@ export function createSkirt(measured, bones, above = null) {
     hinge.copy(laid.hinge).sub(t.base); from = along(hinge.dot(t.toward), hinge.y, t.angle); bare = over(hinge.dot(t.toward), hinge.y, t.angle);
     for (let s = reach / 2; s <= reach; s += reach / 2) {
       const deep = under(t, cloth.copy(home).addScaledVector(hang, s)); cloth.copy(aside).addScaledVector(down, s);
-      const far = Math.hypot(cloth.dot(t.toward), cloth.y), skin = height(t, from + far, hinge.dot(t.side) + cloth.dot(t.side)) - deep;
+      const ahead = cloth.dot(t.toward), far = Math.sqrt(ahead * ahead + cloth.y * cloth.y), skin = height(t, from + far, hinge.dot(t.side) + cloth.dot(t.side)) - deep;
       laid.up = Math.max(laid.up, tilt(f.falls, t.toward) + t.angle + Math.atan2(skin - bare - laid.out, far) - tilt(cloth, t.toward));
     }
   }

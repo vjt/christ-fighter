@@ -9,8 +9,7 @@ const cross = (ax, az, bx, bz) => ax * bz - az * bx;
 // The skirt does not end from one place to the next at the belt and at the hem, or what hangs there would jump: by as much as `p` is past the end it may be farther in.
 function outOf(lines) {
   const n = lines.length, x = new Float64Array(n), z = new Float64Array(n), past = new Float64Array(n); // where the ring at the height of `p` goes through each line, and how far past the end of that one it is
-  let part = 0; const nearest = (p, i, k) => { const ax = x[k] - x[i], az = z[k] - z[i], l = ax * ax + az * az; part = l ? Math.max(0, Math.min(1, ((p.x - x[i]) * ax + (p.z - z[i]) * az) / l)) : 0; }; // between `i` and `k`: how much of the way to `k`
-  const end = (i, k) => past[i] + part * (past[k] - past[i]);
+  const nearest = (p, i, k) => { const ax = x[k] - x[i], az = z[k] - z[i], l = ax * ax + az * az; return l ? Math.max(0, Math.min(1, ((p.x - x[i]) * ax + (p.z - z[i]) * az) / l)) : 0; }; // between `i` and `k`: how much of the way to `k`
   return (p, way) => {
     for (let i = 0; i < n; i++) {
       const line = lines[i]; let j = 1; while (j < line.length - 1 && line[j].y >= p.y) j++;
@@ -22,14 +21,14 @@ function outOf(lines) {
     for (let i = 0; i < n && !before; i++) {
       const k = (i + 1) % n, turn = cross(x[i], z[i], x[k], z[k]); if (cross(x[i], z[i], p.x, p.z) * turn < 0 || cross(p.x, p.z, x[k], z[k]) * turn < 0 || p.x * (x[i] + x[k]) + p.z * (z[i] + z[k]) <= 0) continue;
       before = true; way.set(z[k] - z[i], 0, x[i] - x[k]).normalize(); if (way.x * x[i] + way.z * z[i] < 0) way.negate();
-      const far = (p.x - x[i]) * way.x + (p.z - z[i]) * way.z; if (far < 0) { nearest(p, i, k); return far + end(i, k); }
+      const far = (p.x - x[i]) * way.x + (p.z - z[i]) * way.z; if (far < 0) return far + past[i] + nearest(p, i, k) * (past[k] - past[i]);
     }
     if (!before) return Infinity;
     // Out of it: away from the nearest place of all the ring, so that nothing jumps at its corners.
     let far = Infinity, more = 0;
     for (let i = 0; i < n; i++) {
-      const k = (i + 1) % n; nearest(p, i, k); const dx = p.x - x[i] - part * (x[k] - x[i]), dz = p.z - z[i] - part * (z[k] - z[i]), d = Math.hypot(dx, dz);
-      if (d < far && d > 1e-6) { far = d; more = end(i, k); way.set(dx / d, 0, dz / d); }
+      const k = (i + 1) % n, part = nearest(p, i, k), dx = p.x - x[i] - part * (x[k] - x[i]), dz = p.z - z[i] - part * (z[k] - z[i]), d = Math.sqrt(dx * dx + dz * dz);
+      if (d < far && d > 1e-6) { far = d; more = past[i] + part * (past[k] - past[i]); way.set(dx / d, 0, dz / d); }
     }
     return far + more;
   };

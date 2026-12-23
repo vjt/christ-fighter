@@ -38,12 +38,17 @@ export function fleshOf(root, which) {
   });
   return {
     triangles: tris.length,
-    // How far before the point `p` its skin is, as seen from the front of the stage: -Infinity where there is none.
-    before({ x, y, z }) {
-      let most = -Infinity;
+    // How far before each of the points its skin is, as seen from the front of the stage: -Infinity where there is none.
+    before(points) {
+      const most = new Float64Array(points.length).fill(-Infinity), xs = Float64Array.from(points, (p) => p.x), ys = Float64Array.from(points, (p) => p.y), left = Math.min(...xs), right = Math.max(...xs), low = Math.min(...ys), high = Math.max(...ys);
       for (const [a, b, c] of tris) {
-        const all = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y), s = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / all, t = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / all;
-        if (s >= 0 && t >= 0 && s + t <= 1) most = Math.max(most, a.z + s * (b.z - a.z) + t * (c.z - a.z) - z);
+        const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y); if (x1 < left || x0 > right || y1 < low || y0 > high) continue;
+        const all = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+        for (let i = 0; i < xs.length; i++) {
+          const x = xs[i], y = ys[i]; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+          const s = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / all, t = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / all;
+          if (s >= 0 && t >= 0 && s + t <= 1) most[i] = Math.max(most[i], a.z + s * (b.z - a.z) + t * (c.z - a.z) - points[i].z);
+        }
       }
       return most;
     },
