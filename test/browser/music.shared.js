@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 import { boot, endMatch, mapHere, press, sb, shot } from './helpers.js';
 import { MUSIC } from '../../src/data/music.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
+import { HOME } from '../../src/render/late.js';
 import { framesOf } from '../../tools/sounds.mjs';
 
 // The music and the voices in a real browser. In most of these the voices are effects of the game under other names, and with them goes a short tune of ours (loop.mjs).
@@ -10,7 +11,7 @@ const here = (f) => new URL(f, import.meta.url).pathname, LOOP = [0.4, 5.2];
 const VOICE = { attackLight: { hit_light_1: 14 }, attackHeavy: { hit_light_1: 14 }, painLight: { hit_light_2: 15 }, painHeavy: { hit_light_2: 15 }, ko: { ko: 76 }, super: { fatality: 119 }, strong: { breaker: 39 }, hurt: { breaker: 39 }, win: { match_end: 55 }, moves: { regalo: { resurrection: 72 }, pesce: { resurrection: 72 } } };
 async function give(page) {
   const say = (name, all) => page.route(`**/src/data/${name}.js*`, (r) => r.fulfill({ contentType: 'text/javascript', body: Object.entries(all).map(([k, what]) => `export const ${k} = ${JSON.stringify(what)};`).join('\n') }));
-  await say('music', { MUSIC: { stable: { file: 'loop', loop: LOOP, gain: 0.355 } } }); await say('voices', { VOICES: { babbo: VOICE, gesu: VOICE }, HERALD: {} });
+  await say('music', { MUSIC: Object.fromEntries(Object.values(HOME).map((place) => [place, { file: 'loop', loop: LOOP, gain: 0.355 }])) }); await say('voices', { VOICES: { babbo: VOICE, gesu: VOICE }, HERALD: {} });
   await page.route('**/assets/music/loop.m4a', (r) => r.fulfill({ contentType: 'audio/mp4', body: fs.readFileSync(here('loop.m4a')) }));
   await page.route('**/assets/voices/**', (r) => r.fulfill({ contentType: 'audio/mp4', body: fs.readFileSync(here(`../../assets/sfx/${r.request().url().split('/').pop()}`)) }));
 }
@@ -82,11 +83,11 @@ export async function theFiles(page) {
   const asked = [], file = (place) => `assets/music/${MUSIC[place].file}.m4a`, pieces = () => asked.filter((a) => a.startsWith('assets/music/')); page.on('request', (r) => { const m = r.url().match(/assets\/(music|voices)\/.*/); if (m) asked.push(m[0]); });
   const { errors } = await boot(page, 'p1=babbo,p2=gesu,cpu=off,seed=1,touch'), music = () => sb(page, () => window.__sb.sound.music), heard = { timeout: 20_000 };
   await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible();
-  await expect.poll(pieces).toEqual([file('menu'), file('stable')]); expect(asked.indexOf(file('stable')), 'after their voices').toBeGreaterThan(asked.findLastIndex((a) => /voices\/(babbo|gesu)\//.test(a))); expect(asked.some((a) => a.includes('voices/babbo/'))).toBe(true);
+  await expect.poll(pieces).toEqual([file('menu'), file(HOME.gesu)]); expect(asked.indexOf(file(HOME.gesu)), 'after their voices').toBeGreaterThan(asked.findLastIndex((a) => /voices\/(babbo|gesu)\//.test(a))); expect(asked.some((a) => a.includes('voices/babbo/'))).toBe(true);
   await expect.poll(async () => (await music())?.piece, heard).toBe('menu'); const { at } = await music(); await expect.poll(async () => (await music())?.at).toBeGreaterThan(at); // it goes on while the other file comes
-  await press(page, 'BOTTE!'); await expect.poll(async () => (await music())?.piece, heard).toBe('stable');
+  await press(page, 'BOTTE!'); await expect.poll(async () => (await music())?.piece, heard).toBe(HOME.gesu);
   await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'result'); await press(page, 'CAMBIA SANTO'); await expect.poll(async () => (await music())?.piece, heard).toBe('menu');
-  expect(pieces()).toEqual([file('menu'), file('stable')]); expect(errors).toEqual([]);
+  expect(pieces()).toEqual([file('menu'), file(HOME.gesu)]); expect(errors).toEqual([]);
 }
 
 // The voices that the game has: this browser reads every one of them, and none is longer than its file says; those of two fighters come on the page before the fight. Both browsers of CI read AAC: one that did not would prove nothing here.

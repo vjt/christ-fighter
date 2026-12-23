@@ -77,7 +77,7 @@ const settle = () => new Promise((r) => { setTimeout(r, 0); });
 
 for (const [id, p] of Object.entries(places)) {
   test(`${id}: what it is called, its piece, its two lamps, the light of its night`, () => {
-    assert.equal(p.id, id); assert.ok(p.music === null || MUSIC[p.music], 'its piece is in data/music.js, or it has none yet');
+    assert.equal(p.id, id); assert.equal(p.music, id); assert.ok(MUSIC[id], 'its piece is in data/music.js');
     assert.equal(p.lamps.length, 2, 'two lamps: the bodies are lit by two, everywhere');
     for (const lamp of p.lamps) {
       const [x, y] = lamp.hook ? [lamp.hook[0], lamp.hook[1] + lamp.cord] : [lamp.x, lamp.y];

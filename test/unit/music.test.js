@@ -16,6 +16,7 @@ import { IN, RULES } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { bannerText } from '../../src/render/hud.js';
+import { HOME } from '../../src/render/late.js';
 import { framesOf } from '../../tools/sounds.mjs';
 import { browser as fake, fileOf, settle } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
@@ -275,10 +276,11 @@ test('whole matches of all of them with everything on: no error, one voice at a 
   }
 });
 
-test('the files: every piece and every voice is there, as long as it is said to be, and none is there for nothing; 1.3 MB a piece, 420 KB of voices for two fighters, the announcer no more than they', () => {
+test('the files: every piece and every voice is there, as long as it is said to be, and none is there for nothing; each place has a piece of its own; 1.6 MB a piece, 420 KB of voices for two fighters, the announcer no more than they', () => {
   const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []), size = (f) => fs.statSync(f).size;
   assert.deepEqual(list('assets/music'), [...new Set(Object.values(MUSIC).map((p) => `${p.file}.m4a`))].sort()); assert.deepEqual(list('assets/voices'), [...Object.keys(VOICES), ...(Object.keys(HERALD).length ? ['prete'] : [])].sort());
-  for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.3e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
+  for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
+  const { menu, ...places } = MUSIC; assert.deepEqual(Object.keys(places).sort(), [...new Set(Object.values(HOME))].sort()); assert.equal(new Set(Object.values(MUSIC).map((p) => p.file)).size, 6);
   assert.deepEqual(Object.keys(VOICES), ROSTER_ORDER); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody is silent');
   const bytes = {};
   for (const [id, { moves = {}, ...rest }] of Object.entries(VOICES)) {
@@ -342,6 +344,14 @@ test('in the page: the match ends, the winner has his say over that page, and is
   e.key('Enter'); await wait(); e.button('SFIDA').click(); e.button('BOTTE!').click(); await wait(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); await wait(); const n = env.played.length;
   Object.assign(e.sb.state, { phase: 'finishFail', phaseTicks: RULES.FINISH_FAIL_TICKS - 1, finish: { winner: 0, fatality: 'pacco_regalo', beat: 0, results: [false] } }); e.until(() => e.sb.screen === 'result');
   const talk = env.played.slice(n).filter((p) => /^(prete|babbo)_/.test(p.name)); assert.ok(talk.some((p) => p.name.startsWith('babbo_win'))); assert.ok(talk.every((p) => p.node.stopped === undefined)); e.button('RIVINCITA').click(); for (const p of talk) assert.equal(p.node.stopped, env.now + 0.03, p.name);
+});
+test('in the page: a match has the piece of the place where it is fought, of who is fought or chosen on the map: its file is asked for on the page before it, and after a rematch it is not asked for again', async () => {
+  const env = browser(), e = await boot({ hash: 'seed=1,cpu=off,p1=babbo,p2=madonna', coarse: false, local: new Map(), audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }) }), wait = async () => { env.now += 1; for (let i = 0; i < 4; i++) await e.settle(); };
+  const pieces = () => env.asked.filter((n) => Object.values(MUSIC).some((p) => p.file === n)), of = (...ids) => ids.map((id) => MUSIC[id].file), fights = async () => { e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); await wait(); return e.sb.sound.music?.piece; };
+  await e.map(); e.frame(3); await wait(); e.key('Enter'); e.button('SFIDA').click(); e.button('BOTTE!').click(); assert.equal(e.sb.screen, 'guide'); await wait(); assert.deepEqual(pieces(), of('menu', 'grotto'), 'while he reads'); assert.equal(e.sb.sound.music.piece, 'menu');
+  assert.equal(await fights(), 'grotto'); Object.assign(e.sb.state, { phase: 'finishFail', phaseTicks: RULES.FINISH_FAIL_TICKS - 1, finish: { winner: 0, fatality: 'pacco_regalo', beat: 0, results: [false] } }); e.until(() => e.sb.screen === 'result'); await wait();
+  e.button('RIVINCITA').click(); await wait(); assert.equal(await fights(), 'grotto'); assert.deepEqual(pieces(), of('menu', 'grotto'));
+  e.key('Escape'); e.button('ESCI').click(); await wait(); e.button('SFIDA').click(); e.button(T.place).click(); e.button(T.places.golgotha).click(); assert.equal(e.sb.screen, 'guide'); await wait(); assert.equal(await fights(), 'golgotha'); assert.deepEqual(pieces(), of('menu', 'grotto', 'golgotha'));
 });
 test('in the page: SUONO has three words, and they are kept; the pause stops the music and going on starts it again; who goes away leaves silence', async () => {
   const words = T.sounds.map((w) => `${T.sound}: ${w}`), env = browser(), local = new Map();
