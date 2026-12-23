@@ -8,8 +8,8 @@ import { createStage } from './stage.js';
 // fought, and when his place is not here as it begins: no match waits for a place. Then that place is asked for again with the next match.
 // `ask(name)`: a promise of a file that comes late. The place of a match is asked for when the match is made: its file, then its pictures.
 
-export function createPlaces(stable, ask, calm, camera, ...screen) {
-  const stage = createStage({ calm, camera }); stage.resize(...screen);
+export function createPlaces(stable, ask, calm, camera, blows, ...screen) {
+  const stage = createStage({ calm, camera, blows }); stage.resize(...screen);
   let trip = 0, busy = false, next = null, turns = 0; // the last match that was asked for; whether its place is still on its way; the place, once all of it is here; and how many times that was another than the one that is drawn
   let match = null, chosen = false, fixed = false, here = stable; // the match that is drawn; whether where it is fought was chosen, and whether that can still change; who draws it
   // The match is fought in `place`, or in the stable (null). Only one of the two holds what it has painted.

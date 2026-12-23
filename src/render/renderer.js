@@ -17,8 +17,8 @@ import { colorOf } from './palette.js';
 // The things of a fight (fight.js) hold it: until they are here the scene is at rest, and no match begins. Its look (look.js) is ornament.
 const REST = { watch() {}, note() {}, bleed() {}, placed: (state) => state.fighters, held: (state, placed) => placed, floor() {}, behind() {}, front() {}, over() {} };
 // A fight without its look: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow, and a double is gone at once; the big words are there, and do not come in.
-const STILL = { dx: 0, dy: 0 };
-const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
+const STILL = { dx: 0, dy: 0 }, NONE = [];
+const PLAIN = { note() {}, shake: () => STILL, blows: () => NONE, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
 
 // `solid`: the bodies in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
 // and what is in front of them, which is `canvas` and takes the touches. Else all of it is on `canvas`.
@@ -37,7 +37,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
-    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, cssW, cssH, dpr, view); stage.go(asked); } },
+    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, (state) => look.blows(state), cssW, cssH, dpr, view); stage.go(asked); } },
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.

@@ -7,12 +7,12 @@ import { BACK, FAR } from './stage.js';
 // with small candles and roses, two candelabra at the wall. All of it is pictures (assets/arenas/grotto/), with the wide light of the candelabra in them.
 const FLAMES = [[-168.7, 368.4], [139.7, 375.8], [463.0, 375.2], [681.1, 373.9], [969.1, 370.5], [1080.9, 372.3], [1426.7, 375.8], [1736.3, 368.4]];   // the small candles on the step, as the picture has them
 
-// Their flames: a small light on each, that trembles by itself. Each has its own two paces from the dice.
+// Their flames: a small light on each, that trembles by itself, and gutters when a blow shakes the place. Each has its own two paces from the dice.
 const TREMBLE = FLAMES.map((_, i) => { const r = dice(i + 3); return [5 + 4 * r(), 1.7 + 1.5 * r(), 6 * r()]; });
-function flames(ctx, t, glow) {
+function flames(ctx, t, glow, gust) {
   ctx.globalCompositeOperation = 'lighter';
   FLAMES.forEach(([x, y], i) => {
-    const [slow, fast, at] = TREMBLE[i], much = 0.5 + 0.14 * Math.sin(t / slow + at) + 0.1 * Math.sin(t / fast), reach = 15 + 5 * much;
+    const [slow, fast, at] = TREMBLE[i], much = (0.5 + 0.14 * Math.sin(t / slow + at) + 0.1 * Math.sin(t / fast)) * gust(x), reach = 15 + 5 * much;
     ctx.globalAlpha = much; ctx.drawImage(glow, x - reach, y - reach, 2 * reach, 2 * reach);
   });
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -36,6 +36,6 @@ export default {
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[-876, 452, -684, 548], [-540, 452, 324, 548], [852, 452, 948, 548], [1716, 452, 2414, 548], [516, 476, 660, 548], [1188, 476, 1356, 548], [1524, 476, 1644, 548]] },
   ],
   lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }],
-  lamp: { color: 0xffb868, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.78, waves: [[0.09, 5], [0.06, 1.9]] },
+  lamp: { color: 0xffb868, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.78, waves: [[0.09, 5], [0.06, 1.9]], gutter: [0.9, 48, 96] }, // candles: nearly out
   night: { sky: 0x5aa0c8, bounce: 0.22 },
 };
