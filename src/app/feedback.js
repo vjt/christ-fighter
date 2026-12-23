@@ -30,7 +30,8 @@ const STYLE = `
 .panel input { height: 2.75rem; }
 .panel .said { min-height: 1.2em; font-weight: 900; opacity: 1; }
 @media (max-height: 460px) {
-  .panel.feedback { justify-content: flex-start; padding-top: 0.75rem; } /* over the keyboard */
+  .panel.feedback { padding-top: 0.75rem; }
+  .panel.feedback::before { display: none; } /* at the top, over the keyboard */
   .panel.feedback h1 { display: none; }
   .panel textarea { height: 5rem; }
 }`;

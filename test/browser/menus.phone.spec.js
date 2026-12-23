@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { boot, climb, endMatch, press, sb, shot, toTop, touchDriver } from './helpers.js';
-import { gallery } from './menus.shared.js';
+import { gallery, theLowScreen } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
   .map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, main: !!b.dataset.main, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(b).fontSize) }; })
@@ -21,6 +21,10 @@ for (const [w, h] of [[568, 320], [932, 430]]) test(`the menus, one by one, ${w}
   const { errors } = await boot(page, 'touch,seed=3');
   await gallery(page, 'TOCCA PER INIZIARE', String(w));
   expect(errors).toEqual([]);
+});
+
+test('a page higher than the screen begins with its first line, and a finger scrolls it to the last', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page); await theLowScreen(page, 'phone', (dy) => cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 200, yDistance: -dy, speed: 4000, gestureSourceType: 'touch' }));
 });
 
 test('title, select, fight, result, rematch, pause', async ({ page }) => {
