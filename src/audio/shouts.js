@@ -37,5 +37,5 @@ const SAYS = {
 export function voicesOf(state) {
   const best = [null, null];
   for (const e of state.events) for (const v of SAYS[e.type]?.(e, state) ?? []) if (!best[v.idx] || WORTH[v.what] > WORTH[best[v.idx].what]) best[v.idx] = { move: null, odds: 1, ...v };
-  return best.filter(Boolean);
+  return best.filter((v) => v && !state.fighters[v.idx].wood); // the dummy of the lessons has no voice
 }

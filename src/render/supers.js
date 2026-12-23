@@ -18,7 +18,7 @@ const part = (v) => Math.max(0, Math.min(1, v));
 
 // A sheet of pictures, `cols` by `rows`, each w by h units. `paint(g, col, row)` draws one, in units from the lower left corner of its own, y up.
 // `edge`: a dark line all around each, so that it is read on any wall: its shape in one colour, moved to the eight sides, under it.
-function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
+export function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
   const blank = () => { const cv = document.createElement('canvas'); cv.width = w * px * cols; cv.height = h * px * rows; return cv; };
   const ink = blank(), g = ink.getContext('2d');
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
@@ -33,7 +33,7 @@ function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
   return { img: out, w, h, px };
 }
 // One picture of a sheet: its middle at x, its foot `up` over the floor, `size` times as big.
-function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
+export function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
   if (img.naturalWidth === 0) return; // a painting that has not come
   ctx.drawImage(img, col * w * px, row * h * px, w * px, h * px, x - (w * size) / 2, -up - h * size, w * size, h * size);
 }

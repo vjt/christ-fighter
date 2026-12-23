@@ -1,4 +1,5 @@
 import { held, TOOLS } from '../../src/render/props.js';
+import '../../src/render/tools.js';
 
 // The point of the tool in the hand that is furthest forward, in the units of the bones.
 export function tipOfTool(segs, { prop, pose }, scale) {

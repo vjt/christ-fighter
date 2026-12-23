@@ -6,6 +6,7 @@ export default {
   stats: { hp: 1000, walkF: 7, walkB: 6, jumpVy: 14, jumpVx: 7, gravity: 1,
            jumpSquat: 4, w: 64, h: 205, crouchH: 115 },
   carisma: { id: 'veleno', label: 'Veleno', params: {} },
+  hold: { pose: 'mount', then: 'crush' }, // she climbs on him, and the coils shut
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
@@ -31,7 +32,7 @@ export default {
     H: { kind: 'normal', startup: 9, active: 4, recovery: 18, damage: 70, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 8, guard: 'mid', status: POISON,
           hitbox: { x: 74, y: 118, w: 72, h: 46 },
-          cancel: ['special', 'super'], pose: 'bite' },
+          cancel: ['special', 'super'], pose: 'flail', via: 'whirl', then: 'follow' }, // with the rosary
     cL: { kind: 'normal', startup: 5, active: 3, recovery: 9, damage: 20, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'mid',
           hitbox: { x: 62, y: 45, w: 60, h: 28 },
@@ -47,7 +48,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 13, active: 5, recovery: 24, damage: 80, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 10, guard: 'mid',
           hitbox: { x: 130, y: 60, w: 160, h: 60 },
-          cancel: ['special', 'super'], pose: 'tailWhip' },
+          cancel: ['special', 'super'], pose: 'lash', via: 'cocked', then: 'lashUp', beside: 20 },
     cK: { kind: 'normal', height: 'low', startup: 7, active: 4, recovery: 12, damage: 28, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 5, guard: 'low',
           hitbox: { x: 110, y: 4, w: 120, h: 28 },

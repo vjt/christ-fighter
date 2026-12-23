@@ -11,8 +11,7 @@ import { loadAhead } from './picture.js';
 import stable from './arenas/stable.js';
 import { createStage } from './arenas/stage.js';
 import { getChar } from '../data/roster.js';
-import { drawHazard, drawProjectile, isOver } from './props.js';
-import { colorOf, pickedOf, settle } from './palette.js';
+import { pickedOf, settle } from './palette.js';
 import { dressed } from '../data/clothes.js';
 import { createArt } from './skin-cutout.js';
 
@@ -88,7 +87,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   async function bring() {
     if (!able || solid || coming) return;
     let file = null; coming = true;
-    try { file = await import('./figures/solid.js'); await quiet(); solid = file.createSolid({ quiet, shadows: (...all) => painted.floor(...all) }); } catch { able = !file; }
+    try { file = await late.ask('figures/solid'); await quiet(); solid = file.createSolid({ quiet, shadows: (...all) => painted.floor(...all) }); } catch { able = !file; }
     coming = false; if (!solid) { dress(true); return; }
     under = document.createElement('canvas'); solid.detail = sharp;
     for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }
@@ -161,12 +160,9 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     if (first()) still?.draw(ctx, scene);
     else if (shown) figures.floor(back, scene, cast, lamps);
     things.floor(back, scene, state);
-    const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
-    lying(false);
     things.behind(back, scene, state, cast, lamps);
     if (shown && !first()) figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
-    lying(true); things.front(ctx, scene, state, cast, winner);
-    for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
+    things.front(ctx, scene, state, cast, winner);
     look.over(ctx, scene, state, cast, view);
     things.over(ctx, scene, state); stage.front?.(ctx, scene);
     if (bare) return;
@@ -193,6 +189,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     paint() { plain = bare = true; dress(true); },
     // Whether a painted match waits for nothing but the clothes of the two, which he may go on without.
     naked: () => !title() && paints(asked) && !art.has(asked, sets) && art.has(asked) && holding.every((name) => at[name] === 'here'),
+    // Nobody waits for that match any more: its pictures are given up, and the next one asks for its own anew.
+    leave() { art.leave(asked); asked = []; dress(); },
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
     // it is known whom the first of them fights: at his home, or in the place that was `chosen`; `picked`: the sets that they wear (palette.js); what did not come is asked for again, the look too: here, at a press, and not at every frame.
     load(ids, chosen = null, picked = []) {
@@ -204,6 +202,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     // The files of whoever may be needed later come meanwhile, from the title on and in a fight too (solid.js). The line is first for the page that is open and for this match: not while something of them is
     // still to come. `busy(ids)`: whether there is more of that, which the caller knows of; `ids` are the two of the match, null while there is none.
     ahead(likely, busy) { if (wants && !broken) solid?.ahead(likely, due() || busy(title() ? null : asked)); },
+    // Whether nothing of a match, and nobody's model, is still to come.
+    all: () => !due() && (!wants || broken || (solid ? solid.all : !coming)),
     // The graphics chip is taken away: painted at once, in the middle of a match too; it says whether somebody was in 3D. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { const seen = figures === solid; broken = true; dropped = seen ? match : null; by(painted); dress(true); return seen; },
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },

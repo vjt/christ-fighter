@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { boot, climb, endMatch, press, sb, shot, touchDriver } from './helpers.js';
-import { gallery } from './menus.shared.js';
+import { boot, climb, endMatch, press, sb, shot, toTop, touchDriver } from './helpers.js';
+import { gallery, theLowScreen } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
   .map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, main: !!b.dataset.main, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(b).fontSize) }; })
@@ -21,6 +21,22 @@ for (const [w, h] of [[568, 320], [932, 430]]) test(`the menus, one by one, ${w}
   const { errors } = await boot(page, 'touch,seed=3');
   await gallery(page, 'TOCCA PER INIZIARE', String(w));
   expect(errors).toEqual([]);
+});
+
+test('a page higher than the screen begins with its first line, and a finger scrolls it to the last', async ({ page }) => {
+  const finger = touchDriver(page);
+  await theLowScreen(page, 'phone', async (from, to) => { await finger.down(1, 100, from); for (let i = 1; i <= 8; i++) { await finger.move(1, 100, from + ((to - from) * i) / 8); await page.waitForTimeout(16); } await finger.up(1); });
+});
+
+test('the credits are all on the screen, each on one line, with the way back', async ({ page }) => {
+  await boot(page, 'touch,seed=3');
+  for (const [width, height] of [[568, 320], [667, 331], [844, 343], [932, 430]]) {
+    await page.setViewportSize({ width, height }); await page.getByRole('button', { name: 'RICONOSCIMENTI' }).tap(); await page.waitForTimeout(300);
+    for (const el of await page.locator('#ui .panel *:visible').all()) { const r = await el.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${width}x${height}, ${await el.textContent()}: ${JSON.stringify(r)}`).toBe(true); }
+    const tall = await page.locator('.credits li').evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().height / parseFloat(getComputedStyle(li).fontSize))));
+    expect(tall, `${width}x${height}`).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    await shot(page, `credits-${width}x${height}`); await page.getByRole('button', { name: 'INDIETRO' }).tap();
+  }
 });
 
 test('title, select, fight, result, rematch, pause', async ({ page }) => {
@@ -123,7 +139,7 @@ test('Scala Santa: from the first rung to the top, one lost on the way', async (
     await press(page, 'AVANTI', 'BOTTE!');
     await page.waitForFunction(() => window.__sb.screen === 'fight');
   }
-  await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible();
+  await toTop(page); await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible();
   await noSmallButtons(page);
   await shot(page, 'summit');
   await page.getByRole('button', { name: 'CAMBIA SANTO' }).click();

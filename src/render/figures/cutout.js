@@ -1,7 +1,7 @@
 import { ATLAS } from '../../data/atlas/index.js';
 import { rigOf } from '../../data/rigs/index.js';
 import { hinge } from '../loose.js';
-import { BACK_TINT, FLASH_ALPHA, gilded, PALE, PALED, pieceMatrix, tinted, turnedWidth } from '../skin-cutout.js';
+import { BACK_TINT, FLASH_ALPHA, gilded, PALE, PALED, pieceMatrix, tinted, turnedWidth, WOOD } from '../skin-cutout.js';
 
 const isBack = (bone) => bone.includes('B');
 
@@ -20,14 +20,15 @@ export function lightOn(m, lx, ly, far) {
 // `scale` is the fighter's size against the rig (stats.h / 200), `turn` that of the shoulders in the pose,
 // `swing` how far each loose piece is from its rest, `flash` a colour or null, `lamp` where the lantern is on the
 // screen, or null for no light, `set`: of his clothes, `held`: draws what is in the near hand, behind the fist,
-// `art`: his pictures (createArt), `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
-export function drawCutout(ctx, frame, segs, char, { art, scale, turn, swing = {}, flash = null, lamp = null, set = 0, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
+// `art`: his pictures (createArt), `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `wood`: he is carved, `shows`: which of the bones to draw, if not all.
+export function drawCutout(ctx, frame, segs, char, { art, scale, turn, swing = {}, flash = null, lamp = null, set = 0, gold = false, glow = 0, pale = false, wood = false, held = null, shows = () => true }) {
   const atlas = ATLAS[char.id], coat = art.coats[set];
   const byId = Object.fromEntries(segs.map((s) => [s.id, s]));
   const loose = Object.entries(atlas.loose);
   if (glow > 0) { gilded(coat, false); gilded(coat, true); }
   const draw = (pc, seg, bone, across) => {
-    const src = pale ? tinted(coat, PALE, PALED)
+    const src = wood ? gilded(coat, isBack(bone), WOOD)
+      : pale ? tinted(coat, PALE, PALED)
       : flash ? tinted(coat, flash, FLASH_ALPHA)
       : gold ? gilded(coat, isBack(bone))
       : isBack(bone) ? tinted(coat, ...BACK_TINT) : coat.img;

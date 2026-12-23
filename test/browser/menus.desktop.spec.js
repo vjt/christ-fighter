@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { boot, sb } from './helpers.js';
-import { gallery } from './menus.shared.js';
+import { gallery, theSpaceBar } from './menus.shared.js';
+
+test('the space bar presses the button that has the focus, once, from the title to the fight', async ({ page }) => { await theSpaceBar(page); });
 
 for (const [w, h, tag] of [[1280, 720, 'desktop'], [1920, 1080, '1920'], [844, 390, 'window']]) test(`the menus, one by one, ${w}x${h}`, async ({ page }) => {
   await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); await page.setViewportSize({ width: w, height: h });

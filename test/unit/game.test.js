@@ -68,7 +68,7 @@ test('pause only in the fight; reasons are a set', () => {
   d(g, 'start'); d(g, 'next'); d(g, 'fight');
   d(g, 'pause', { reason: 'rotate' }); d(g, 'pause', { reason: 'hidden' });
   d(g, 'resume', { reason: 'rotate' }); assert.equal(g.paused, true);
-  d(g, 'resume', { reason: 'hidden' }); assert.equal(g.paused, false);
+  d(g, 'resume', { reason: 'user' }); assert.equal(g.paused, true); d(g, 'resume', { reason: 'hidden' }); assert.equal(g.paused, false);
 });
 test('the environment can pause any screen', () => {
   const g = createGame({});
@@ -81,12 +81,15 @@ test('rematch keeps the setup', () => {
   assert.equal(g.config.cpu[1], 'chierichetto');
 });
 
-test('the app switched away on a menu: the fight does not open paused', () => {
+test('the app switched away on a menu, and back: the fight does not open paused', () => {
   const g = createGame({ autostart: true });
-  d(g, 'matchEnd', { result: {} }); d(g, 'pause', { reason: 'hidden' }); d(g, 'rematch');
+  d(g, 'matchEnd', { result: {} }); d(g, 'pause', { reason: 'hidden' }); d(g, 'resume', { reason: 'hidden' }); d(g, 'rematch');
   assert.equal(g.screen, 'fight'); assert.equal(g.paused, false);
-  d(g, 'matchEnd', { result: {} }); d(g, 'change'); d(g, 'pause', { reason: 'hidden' }); d(g, 'next'); d(g, 'fight');
-  assert.equal(g.screen, 'fight'); assert.equal(g.paused, false);
+});
+test('nobody is there when the fight begins, or he goes away from it: it is paused, and still is when he is back, until he goes on', () => {
+  const g = createGame({}), back = () => { d(g, 'resume', { reason: 'hidden' }); assert.deepEqual([g.page, g.paused], ['pause', true]); d(g, 'resume'); assert.deepEqual([g.page, g.paused], ['fight', false]); };
+  d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'wait'); assert.equal(g.screen, 'loading'); d(g, 'pause', { reason: 'hidden' }); assert.equal(g.page, 'loading'); d(g, 'ready'); back();
+  d(g, 'pause', { reason: 'hidden' }); back(); d(g, 'pause', { reason: 'hidden' }); d(g, 'resume'); assert.equal(g.paused, false, 'he goes on: he is there');
 });
 test('no change of screen ends the pause of an upright phone', () => {
   const g = createGame({ autostart: true });
@@ -113,6 +116,14 @@ test('Scala Santa: one rung after the other, to the top', () => {
   }
   assert.equal(g.screen, 'summit');
   d(g, 'change'); assert.deepEqual([g.screen, g.mode, g.ladder, g.result], ['select', 'duel', null, null]);
+});
+test('Scala Santa: the film of who has won it comes between the last rung and the top, if there is one to show; from the top he may see it, and comes back there', () => {
+  const g = createGame({}), rungs = ladderOf('bue'); d(g, 'start'); d(g, 'pick', { char: 'bue' }); d(g, 'ladder');
+  for (let i = 0; i < rungs.length; i++) { d(g, 'climb'); d(g, 'matchEnd', { result: won, ending: true }); assert.equal(g.screen, i + 1 < rungs.length ? 'rung' : 'ending', 'after the last rung, and no other'); }
+  assert.ok(g.ladder, 'he is on it still'); d(g, 'change'); assert.equal(g.screen, 'ending', 'nothing but its end leads out of it');
+  d(g, 'filmEnd'); assert.equal(g.screen, 'summit'); d(g, 'ending'); assert.equal(g.screen, 'ending'); d(g, 'filmEnd'); assert.equal(g.screen, 'summit');
+  d(g, 'change'); assert.deepEqual([g.screen, g.ladder], ['select', null]);
+  d(g, 'next'); d(g, 'fight'); d(g, 'matchEnd', { result: won, ending: true }); assert.equal(g.screen, 'result', 'a duel has none');
 });
 test('a rung that is lost, or drawn, is played again', () => {
   const g = createGame({}), foe = ladderOf('babbo')[1];
@@ -150,8 +161,15 @@ test('a match that waits for its models stands before the fight, and begins when
   const g = createGame({}); d(g, 'wait'); assert.equal(g.screen, 'title', 'only from a match'); d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'wait');
   assert.equal(g.screen, 'loading'); d(g, 'matchEnd', { result: won }); d(g, 'pause', { reason: 'user' }); assert.deepEqual([g.screen, g.paused], ['loading', false]);
   d(g, 'ready'); assert.equal(g.screen, 'fight'); d(g, 'ready'); assert.equal(g.screen, 'fight');
-  d(g, 'matchEnd', { result: lost }); d(g, 'rematch'); d(g, 'wait'); d(g, 'quit'); assert.equal(g.screen, 'select');
-  d(g, 'ladder'); d(g, 'climb'); d(g, 'wait'); assert.ok(g.ladder); d(g, 'quit'); assert.deepEqual([g.screen, g.ladder], ['select', null], 'the way back');
+  d(g, 'matchEnd', { result: lost }); d(g, 'rematch'); d(g, 'wait'); d(g, 'back'); assert.equal(g.screen, 'select');
+});
+test('who goes back from the match that waits has all that he had chosen, and on the ladder he stands where he stood: his next match is a new one', () => {
+  const g = createGame({}); d(g, 'start'); d(g, 'pick', { char: 'giuseppe' }); d(g, 'level', { level: 'inquisitore' }); d(g, 'next'); d(g, 'pickOpponent', { char: 'bue' }); d(g, 'fight'); d(g, 'wait'); const chosen = structuredClone(g.config);
+  d(g, 'back'); assert.deepEqual([g.screen, g.mode, g.config], ['select', 'duel', chosen]);
+  for (const map of [true, false]) {
+    d(g, 'ladder'); d(g, 'climb'); d(g, 'matchEnd', { result: won }); d(g, 'climb'); d(g, 'wait'); const was = structuredClone([g.ladder, g.config]), { bout } = g; assert.equal(g.ladder.at, 1);
+    ask(g, 'back', { map }); assert.deepEqual([g.screen, g.mode, g.ladder, g.config], [map ? 'rung' : 'guide', 'ladder', ...was]); if (map) ask(g, 'climb'); assert.deepEqual([g.screen, g.bout], ['guide', bout + 1]); ask(g, 'guided'); d(g, 'quit');
+  }
 });
 test('a new match is asked for by who fights, climbs or tries again, and by nothing else', () => {
   const g = createGame({}), bouts = (...types) => types.map((t) => { ask(g, t, { result: won }); return g.bout; });
@@ -184,4 +202,7 @@ test('who may be needed next, the likeliest first, on every page', () => {
   g.dispatch({ type: 'next' }); g.dispatch({ type: 'pickOpponent', char: 'madonna' }); assert.deepEqual(next().slice(0, 3), ['giuseppe', 'madonna', him], 'who is lit to be met'); g.dispatch({ type: 'back' });
   g.dispatch({ type: 'ladder', map: true }); assert.deepEqual(next(), ['giuseppe', him, ...others]); g.dispatch({ type: 'climb' }); g.dispatch({ type: 'guided' }); g.dispatch({ type: 'matchEnd', result: { winner: 0 }, map: true });
   assert.deepEqual(next(), ['giuseppe', ...others, him], 'the next rung; who is beaten comes last'); assert.equal(next().length, ROSTER_ORDER.length);
+});
+test('in the lessons he wears what he chose, and the dummy, who is another one, nothing of what the rival wears; back from them all is as it was', () => {
+  const g = createGame({ clothes: '2-3' }); d(g, 'lessons'); assert.deepEqual([g.screen, g.config.clothes], ['lessons', [2, 0]]); d(g, 'back'); assert.deepEqual([g.screen, g.config.clothes], ['title', [2, 3]]);
 });

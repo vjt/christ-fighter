@@ -3,7 +3,6 @@ import { ROSTER_ORDER } from '../data/roster.js';
 import { CPU_LEVELS } from '../ai/cpu.js';
 import { cardPage } from './card.js';
 import { button, choice, el, face } from './elements.js';
-import { LIMITS } from './feedback.js';
 import { guidePage, rulesPage } from './guide.js';
 
 // A button with a short line under its name that says what it does.
@@ -21,7 +20,7 @@ function plate(id, open) {
 }
 
 // One tile per saint with his face, and under them who the chosen one is.
-function grid(chosen, onPick, open) {
+export function grid(chosen, onPick, open) {
   const tiles = el('div', 'tiles');
   for (const id of ROSTER_ORDER) {
     const b = button('', () => onPick(id), 'tile');
@@ -34,46 +33,25 @@ function grid(chosen, onPick, open) {
 
 const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
-// The page to write to us. `send()` sends it, and says how it went. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
-function letter({ feedback, send, open }) {
-  const text = el('textarea'), nick = el('input'), said = el('p', 'said'), write = el('div', 'write'), side = el('div', 'side');
-  for (const [field, key, ask] of [[text, 'text', T.feedbackAsk], [nick, 'nick', T.feedbackNick]]) {
-    field.value = feedback[key]; field.maxLength = LIMITS[key]; field.placeholder = ask;
-    field.setAttribute('aria-label', ask); field.setAttribute('autocomplete', 'off');
-    field.addEventListener('input', () => { feedback[key] = field.value; });
-    // what is typed is no command; a key that comes up is let through, it may have gone down in the fight
-    field.addEventListener('keydown', (e) => { e.stopPropagation(); if (field === nick && e.key === 'Enter' && !e.isComposing) go.click(); });
-  }
-  const go = button(T.send, async () => {
-    if (!feedback.ready) { text.focus(); return; }
-    go.focus(); go.textContent = T.sending; said.textContent = ''; // the focus leaves the field, and the keyboard the screen
-    const how = await send();
-    if (!how || how === 'sent') return;
-    go.textContent = T.send; said.textContent = how === 'many' ? T.tooMany : T.notSent;
-  });
-  said.setAttribute('role', 'status');
-  side.append(go, button(T.back, () => open(null)));
-  write.append(text, side, nick);
-  return { go, parts: [el('h1', 'compact', T.feedback), write, said, el('p', 'hint', T.feedbackWhat)] };
-}
-
+const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
-const write = ({ feedback, open }) => (feedback?.can ? button(T.feedback, () => open('feedback')) : '');
+const letter = ({ writes, want }) => (writes ? button(T.feedback, () => want('feedback')) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
 // 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
 const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');
 // The line with the last two, where there is one of them.
-const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.renderer.able && !app.feedback?.can; return r; };
+const extras = (app) => { const r = row(detail(app), letter(app)); r.hidden = !app.renderer.able && !app.writes; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
   s.className += ` guide ${hands.way}${hands.way === 'touch' ? '' : ' big'}`; s.addEventListener('click', onward);
-  s.append(...guidePage({ hands, layout, out, rules })); return out;
+  s.append(...guidePage({ hands, layout, out, rules, id: game.page === 'title' ? null : game.config.chars[0] })); return out;
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
 const STAY = 4000; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed
+const leave = ({ renderer, act }) => { renderer.leave(); act('back'); }; // the match that waits
 const PATIENCE = 1000; // milliseconds: who waits for less is not told that he may go on painted
 // What the page that waits says now, and how much is here.
 function waiting({ game, renderer, seen }, s) {
@@ -98,7 +76,7 @@ function waiting({ game, renderer, seen }, s) {
 //   card(game)     whose card MOSSE opens, and which page of it first
 //   hands          it speaks of what the player has in his hands: it is made again when that changes
 //   fps            it ends a fight or stops it: with the flag, it says how smooth that was
-//   renews         a newer build may be loaded from here
+//   renews         a newer build may be loaded from here, unasked: nothing is lost with it
 //   plays          the ticks run, and the commands go to the fight
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
@@ -109,14 +87,17 @@ export const SCREENS = {
     renews: true, music: true, calls: true,
     frame({ film, renderer }) { if (renderer.artReady()) film.load(); }, // after the pictures, not among them
     page(s, app) {
-      const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
+      const { fine, film, open, want, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
   },
-  film: { any: ({ film }) => film.skip(), whole: ({ film, fine, options, act }) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') }) },
+  lessons: { // CATECHISMO (lessons.js), which comes late: nobody is here before it
+    music: true, back: ({ act }) => act('back'), wants: ({ config: { chars } }) => chars, card: ({ config: { chars } }) => [chars[0], 'moves'], page: (s, app) => app.pages.lessons.page(s, app),
+  },
+  film: { any: ({ film }) => film.skip(), whole: (app) => shows(app, app.film) },
   select: {
     renews: true, music: true,
     card: ({ config: { chars } }) => [chars[0], 'who'],
@@ -148,26 +129,28 @@ export const SCREENS = {
   map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   // The match waits (renderer.waits). For the saints in 3D, and after a second the player may go on without them (renderer.skips); or for what no match begins without
-  // (renderer.lacks): then there is nothing to skip but the clothes, if they are all that is missing (renderer.naked), and when it did not come a touch asks for it again.
+  // (renderer.lacks): then there is nothing to skip but the clothes, if they are all that is missing (renderer.naked), and when it did not come a touch asks for it again. A request may also never end,
+  // and nothing tells it from a slow one: the way back is there from the beginning. It has not the focus: who goes on pressing, as he did on the page before, does not go back.
   loading: {
     fights: true,
-    back: ({ act }) => act('quit'),
+    back: leave,
     frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
     page(s, app) {
-      const { renderer } = app; let early = false; // a finger came down when the button was not there: it was not for it, wherever the browser says that it went up
-      const way = button('', (e) => { if (early && e.detail) e.stopPropagation(); else if (renderer.lacks() === 'lost') renderer.again(); else renderer.paint(); });
+      const { renderer, game, lookForNew } = app, lost = () => renderer.lacks() === 'lost', again = () => renderer.again(); let early = false, asked = false; // `early`: a finger came down when the button was not there: it was not for it, wherever the browser says that it went up
+      // An old build is not kept for ever. Asked for twice, what does not come may be gone with it: then the new one is loaded, and what he has won on the ladder is lost, which else could not go on.
+      const way = button('', (e) => { if (early && e.detail) e.stopPropagation(); else if (!lost()) renderer.paint(); else if (asked) lookForNew(() => game.screen === 'loading' && lost()).then(again); else { asked = true; again(); } });
       s.addEventListener('pointerdown', (e) => { early = e.target !== way; });
-      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way); waiting(app, s);
+      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way, button(T.back, () => leave(app))); waiting(app, s);
     },
   },
-  fight: { plays: true, fights: true, back: ({ pause }) => pause() },
+  fight: { plays: true, fights: true, back: ({ pause }) => pause(), whole: ({ game, pages }) => (game.mode === 'lessons' ? pages.lessons.strip() : null) },
   pause: {
     fps: true, fights: true, still: true,
     back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
     card: ({ config: { chars } }) => [chars[0], 'moves'],
     page(s, app) {
       const { act, open } = app, main = button(T.resume, () => act('resume'));
-      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), button(T.quit, () => act('quit'))); // two lines: the smallest phone has no room for a sixth
+      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), row(app.game.mode === 'lessons' ? app.pages.lessons.skip() : '', button(T.quit, () => act('quit')))); // two lines: the smallest phone has no room for a sixth
       return main;
     },
   },
@@ -191,12 +174,14 @@ export const SCREENS = {
     frame(app) { if (app.seen >= STAY) climb(app); },
     page(s, app) { s.addEventListener('click', () => climb(app)); return app.map.road(s, { ...app, title: rungLine(app.game.ladder) }); },
   },
+  ending: { any: ({ ending }) => ending.film.skip(), whole: (app) => shows(app, app.ending.film) },
   summit: {
     fps: true,
-    page(s, { game, act }) {
-      const main = button(T.changeSaint, () => act('change')), winner = el('div', 'summit');
-      winner.append(face(game.config.chars[0]));
-      s.append(el('h1', 'compact', T.summit), winner, el('p', '', T.summitLine), main);
+    page(s, { game, act, ending }) {
+      const [me] = game.config.chars, main = button(T.changeSaint, () => act('change')), film = ending?.film, winner = el('div', 'summit');
+      winner.append(face(me));
+      const again = film?.can ? [button(film.weight ? `${T.ending} (${(film.weight / 1e6).toFixed(1).replace('.', ',')} MB)` : T.ending, () => act('ending'))] : [];
+      s.append(el('h1', 'compact', T.summit), winner, el('p', '', ending?.says(me) ?? T.summitLine), row(...again, main));
       return main;
     },
   },
@@ -216,7 +201,8 @@ export const SHEETS = {
       s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, back);
     },
   },
-  feedback: { back: close, page(s, app) { const { go, parts } = letter(app); s.className += ' feedback'; s.append(...parts); return go; } },
+  radio: { back: close, page: (s, app) => app.pages.radio.page(s, app), frame: (app) => app.pages.radio.frame() },
+  feedback: { back: close, page: (s, app) => app.pages.feedback.page(s, app) },
 };
 // What is on the page now.
 export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page]);

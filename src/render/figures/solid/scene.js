@@ -18,6 +18,7 @@ import {
 // two fight on the plane z = 0, and there the camera shows exactly what the game's flat view shows, so hands and feet are where the
 // boxes of the game are.
 const M = 100;          // units of the game in a metre
+const ASTRIDE = 34;     // units each leg goes to its side, of who has a neck between them
 const FAR = 9, EYE = HIGH / M; // where the camera is: metres from the plane (at the full size; as they get smaller it goes away), and from the floor
 const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degrees or so from the side
 const LANTERN = 0xd0b8aa, NIGHT = 0x9ba6c1;
@@ -52,7 +53,11 @@ function clothesOf({ light }, colours = null, where = null) {
 // Where a cloth gets much lighter than it was, its light and dark come nearer to each other, or its folds would be black; where it gets darker they go farther, or there would be none. The last
 // two parts lie over the others and have their folds.
 const PARTS = [0, 1, 2, 3, 4], stretchOf = (light, to) => (light ? Math.min(1.5, Math.max(0.5, (light / Math.max(...new Color(to))) ** 0.25)) : 1);
-function skinOf(material, { worn, uniforms }, flash) {
+// `wood`: he is carved. The light and the dark of his own colours stay, and the folds; the rings of the trunk go through all of him, as he stood when he was made. Another shader, which no other body has.
+const GRAIN = { vertex: 'varying vec3 grain;\nvoid main() {\n  grain = position;', fragment: `
+      float own = sqrt(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), ring = fract(length(grain.xz * vec2(0.6, 1.0) + vec2(0.05 * sin(grain.y * 2.3), 0.4 + 0.03 * sin(grain.y * 5.0 + grain.x * 3.0))) * 34.0);
+      diffuseColor.rgb = mix(vec3(0.09, 0.035, 0.012), vec3(0.62, 0.33, 0.13), clamp(0.3 + own, 0.0, 1.0)) * mix(0.6, 1.0, smoothstep(0.0, 0.3, ring) * smoothstep(1.0, 0.85, ring)); roughnessFactor = 0.6;` };
+function skinOf(material, { worn, uniforms }, flash, wood = false) {
   const m = material.clone(); if (worn) m.defines = { ...m.defines, WORN: '' };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { flash: { value: flash.color }, flashes: flash.on });
@@ -65,8 +70,10 @@ function skinOf(material, { worn, uniforms }, flash) {
           DYE(0, shade.x, first) DYE(1, shade.y, more.r) DYE(2, shade.z, more.g) DYE(3, over, more.b * first) DYE(4, over, more.b * (1.0 - first))
         #endif
         diffuseColor.rgb = mix(diffuseColor.rgb, gold * bright, texelRoughness.r * golden);
-      #endif`).replace('#include <colorspace_fragment>', '$&\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, flash, flashes);')}`;
+      #endif${wood ? GRAIN.fragment : ''}`).replace('#include <colorspace_fragment>', '$&\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, flash, flashes);')}`;
+    if (wood) { shader.vertexShader = shader.vertexShader.replace('void main() {', GRAIN.vertex); shader.fragmentShader = `varying vec3 grain;\n${shader.fragmentShader}`; }
   };
+  if (wood) m.customProgramCacheKey = () => 'wood';
   return m;
 }
 // That picture, from its file, read as his other ones are. (The file that Three.js is in here has no Texture of its own to give: this one is the same as his colours.)
@@ -143,12 +150,12 @@ export function createScene(canvas) {
   scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), FILL), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0, fresh = false; // `fresh`: the chip has not been given all that those on the stage may show (rehearse)
   canvas.addEventListener('webglcontextrestored', () => { fresh = true; });
-  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `colours`, `where`: see clothesOf. `buried`: he may end in the floor.
-  function actor({ model, look, char, colours, where }, buried) {
+  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `colours`, `where`: see clothesOf. `wood`: carved. `buried`: he may end in the floor.
+  function actor({ model, look, char, colours, where, wood }, buried) {
     const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look, colours, where), skins = []; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
-      skins.push(o.material = skinOf(o.material, clothes, flash)); own.push(o.material);
+      skins.push(o.material = skinOf(o.material, clothes, flash, wood)); own.push(o.material);
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
@@ -232,14 +239,14 @@ export function createScene(canvas) {
   return {
     get cast() { return cast; },
     get triangles() { return triangles; },
-    // Who is on the stage: for each { model, look, char, colours, where }, see actor().
+    // Who is on the stage: for each { model, look, char, colours, where, wood }, see actor().
     stand(who) { for (const a of cast) a.leave(); cast = who.map((one, i) => actor(one, who.some(({ char }, j) => j !== i && BURIES.has(char.id)))); weigh(who); fresh = true; },
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
-      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), 0); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
-      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), ticks });
+      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
+      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
+      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
       cast[i].dress(one, segs, way);
     },

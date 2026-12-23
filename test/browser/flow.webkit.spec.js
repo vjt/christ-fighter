@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { boot, press, sb, synthPointer } from './helpers.js';
+import { theLowScreen, theSpaceBar } from './menus.shared.js';
+
+test('a page higher than the screen begins with its first line, and scrolls to the last in WebKit', async ({ page }) => { await theLowScreen(page, 'webkit'); });
+test('the space bar presses the button that has the focus, once, from the title to the fight in WebKit', async ({ page }) => { await theSpaceBar(page); });
 
 test('P13 title, select, BOTTE!, a touch attack that connects', async ({ page }) => {
   const { errors } = await boot(page, 'touch,cpu=off,seed=1');

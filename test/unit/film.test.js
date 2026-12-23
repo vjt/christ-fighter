@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { rateOf } from '../../src/app/line.js';
 import { FILM } from '../../src/data/film.js';
-import { filmOf } from '../../tools/film.mjs';
+import { endingsOf, filmOf } from '../../tools/film.mjs';
 import { boot } from '../helpers/dom.js';
 
 // The film before the game: once on a device, never waited for, and what skips it presses nothing else.
@@ -94,15 +94,15 @@ test('a browser that keeps nothing shows it once for each page', async () => {
   const e = start(await page('plays', { page: { storage: closed } }));
   assert.equal(e.sees(), 'film'); e.key('KeyA'); assert.equal(e.sees(), 'select');
 });
-test('any key skips it, but not the one that started it, and no button is pressed by it', async () => {
+test('any key that writes something skips it, but not the one that started it, and no button is pressed by it', async () => {
   const e = await page('plays', { page: { coarse: false } });
   e.key('Enter'); assert.equal(e.sees(), 'film');
   e.key('Enter', true); e.key('Enter', true); assert.equal(e.sees(), 'film', 'held');
   const enter = e.win.fire('keydown', { code: 'Enter', repeat: false });
   assert.equal(enter.defaultPrevented, true); assert.equal(e.sees(), 'select');
-  for (const code of ['Escape', 'KeyP', 'ArrowLeft', 'Space']) {
+  for (const code of ['Escape', 'KeyP', 'NumpadEnter', 'Space']) {
     const g = await page('plays', { page: { coarse: false } });
-    g.key('Enter'); g.key(code); assert.equal(g.sees(), 'select', code);
+    g.key('Enter'); for (const other of ['Tab', 'ShiftLeft', 'AudioVolumeUp', 'ArrowLeft']) { g.key(other); assert.equal(g.sees(), 'film', other); } g.key(code); assert.equal(g.sees(), 'select', code);
   }
 });
 test('the pad skips it with any button', async () => {
@@ -197,4 +197,13 @@ test('a touch on the poster turns the page where it can, and the film has its so
 });
 test('who wants no sound has none, and nobody asks him for a touch', async () => {
   const e = turn(await upright('wants a touch', { local: new Map([['sb-sound', 'no']]) })); await e.settle(); assert.equal(last(e).muted, true); assert.equal(last(e).running, true); assert.equal(e.film().children[1].textContent, 'TOCCA PER SALTARE'); e.film().fire('touchend'); assert.equal(e.sees(), 'title');
+});
+test('the films of the end: all of them, none of nobody, none too heavy, or nothing is published', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'endings-')), one = fs.readFileSync('test/browser/film.mp4'), put = (n, d = one) => fs.writeFileSync(path.join(dir, `${n}.mp4`), d), vtt = fs.readFileSync('test/browser/film.vtt', 'utf8'), say = (n, words = vtt) => fs.writeFileSync(path.join(dir, `${n}.vtt`), words);
+  try {
+    assert.throws(() => endingsOf(path.join(dir, 'gone'), ['a']), /a\.mp4 is missing/); put('a'); assert.throws(() => endingsOf(dir, ['a']), /a\.vtt is missing/); say('a'); fs.writeFileSync(path.join(dir, 'notes.txt'), 'x');
+    assert.deepEqual(endingsOf(dir, ['a']), { a: FILM }); assert.throws(() => endingsOf(dir, ['a', 'b']), /b\.mp4 is missing/);
+    for (const [words, why] of [['WEBVTT\n', /no line/], [vtt.replace('00:03.000 --> 00:06.000', '00:02.000 --> 00:06.000'), /from 2 to 6, after 3/], [vtt.replace('00:09.417', '00:11.000'), /to 11, .*in 9\.417/], [vtt.replace('00:06.000 --> 00:09.417', 'six --> 00:09.417'), /from NaN/], [vtt.replace('cento lettere', 'cento e una lettera'), /106 letters in the line at 3/]]) { say('a', words); assert.throws(() => endingsOf(dir, ['a']), why); } say('a');
+    put('b'); say('b'); assert.throws(() => endingsOf(dir, ['a']), /b\.mp4 is of nobody/); const free = Buffer.alloc(3e6); free.writeUInt32BE(free.length, 0); free.write('free', 4); put('b', Buffer.concat([one, free])); assert.throws(() => endingsOf(dir, ['a', 'b']), /b\.mp4: 3094514 bytes, more than 3000000/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
 });

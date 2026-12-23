@@ -13,6 +13,7 @@ class Target {
 }
 
 const PASS = new Set(['save', 'restore']);
+export const LACKS = ['roundRect']; // what the canvas of Safari 15 has not: no test has it either
 export function recorder(canvas, log) {
   const grad = () => ({ addColorStop() {} });
   const own = { canvas };
@@ -20,7 +21,7 @@ export function recorder(canvas, log) {
     get(t, k) {
       if (k === 'createLinearGradient' || k === 'createRadialGradient') return (...a) => { log && log.push([k, ...a]); return grad(); };
       if (k === 'measureText') return (s) => { log && log.push([k, s]); return { width: 10 * String(s).length }; };
-      if (k in t) return t[k];
+      if (k in t || LACKS.includes(k)) return t[k];
       return (...a) => { if (log) log.push([k, ...a]); };
     },
     set(t, k, v) { t[k] = v; if (log) log.push(['=' + String(k), v]); return true; },
@@ -44,6 +45,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k] ?? null; }
     focus() { doc.activeElement = this; }
+    scrollIntoView() { env.inSight = this; }
     closest(tag) { return this.tagName === tag.toUpperCase() ? this : this.parent?.closest(tag) ?? null; }
     click() { // down to it from the top of the page, and up again, by the way that was there when it began
       const up = [], e = { target: this, stopPropagation() { this.stopped = true; } }; for (let x = this.parent; x; x = x.parent) up.push(x);
@@ -84,7 +86,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   class Img extends Target {
     constructor() { super(); this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; env.images.push(this); }
     set src(v) {
-      this._src = v;
+      this._src = v; this.emptied = false;
       const come = () => {
         if (!env.coming.delete(come)) return; // at the next frame, or before it
         const r = image(v, this);
@@ -94,7 +96,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
       env.coming.add(come); queueMicrotask(come);
     }
     get src() { return this._src; }
-    removeAttribute() {}
+    removeAttribute(k) { if (k === 'src') this.emptied = true; }
     async decode() {}
   }
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });

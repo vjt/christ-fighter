@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { bonesOf } from '../../src/render/body.js';
-import { createHands } from '../../src/render/grab.js';
+import { createHands, WAYS, whereHit } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
 import { lowestSupport } from '../../src/render/rig.js';
 import { lowestOf, tailOf } from '../../src/render/tail.js';
@@ -24,31 +24,49 @@ function film(a, b, { gap = 30, side = 1, free = 0, at = 480 } = {}) {
   return out;
 }
 for (const a of ROSTER_ORDER) test(`${a} takes and throws each of the others, on either side: he is in the hands, he never jumps from one place to another`, () => {
-  const { move, rig } = { move: getChar(a).moves.throw, rig: rigOf(getChar(a)) }; assert.ok(rig.poses[move.pose] && rig.poses[move.then]);
+  const { move, rig } = { move: getChar(a).moves.throw, rig: rigOf(getChar(a)) }, way = WAYS[move.by], most = way ? 60 : 25; assert.ok(rig.poses[move.pose] && rig.poses[move.then]); // over a back he goes as fast as a fist
   for (const b of ROSTER_ORDER) for (const side of [1, -1]) for (const free of [0, 1, 4, 10]) {
-    const shots = film(a, b, { side, free }), name = `${a} on ${b}, side ${side}, free ${free}`, held = shots.filter((x) => x.hold); let last = null;
+    const shots = film(a, b, { side, free }), name = `${a} on ${b}, side ${side}, free ${free}`, held = shots.filter((x) => x.hold); let last = null, his = null;
     assert.equal(held.length, free || RULES.HOLD_TICKS, name); assert.equal(shots.some((x) => x.letGo), free > 0, name);
     for (const { seen, bones, one } of shots) {
       const o = seen[1 - one]; for (const x of bones.flatMap(Object.values)) assert.ok([x.x1, x.y1, x.x2, x.y2].every(Number.isFinite), name);
-      if (last) assert.ok(Math.hypot(o.x - last.x, o.y - last.y) < 25, `${name}: ${Math.hypot(o.x - last.x, o.y - last.y)} in one tick`); last = o;
+      if (last) assert.ok(Math.hypot(o.x - last.x, o.y - last.y) < most, `${name}: ${Math.hypot(o.x - last.x, o.y - last.y)} in one tick`); last = o;
+      const f = seen[one]; if (his) assert.ok(Math.hypot(f.x - his.x, f.y - his.y) < (way?.leaps ? 40 : 10), `${name}: who throws, ${Math.hypot(f.x - his.x, f.y - his.y)} in one tick`); his = f;
     }
     if (free) { const { real, seen } = shots.at(-1); assert.deepEqual(seen.map((f) => [f.x, f.y]), real.map((f) => [f.x, f.y]), name); continue; }
     const { seen, bones, one } = held.at(-1), f = seen[one], o = seen[1 - one], apart = (o.x - f.x) * f.facing, near = (wide(a) + wide(b)) / 2;
-    assert.equal(f.action, 'attack'); assert.ok(o.held && apart >= near - 1e-6, `${name}: ${apart}`);
-    if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she has him by the ankles
+    assert.equal(f.action, 'attack');
+    if (way) { // the ends of what holds him are at one point of him all the time that he is held, whichever way he is turned
+      for (const { seen, bones, letGo } of shots.filter((x) => x.seen[1 - one].held).slice(way.ticks[0])) {
+        const [f, o] = [seen[one], seen[1 - one]], ends = Object.values(bones[one]).filter((x) => way.by.test(x.id)), mean = (k) => ends.reduce((sum, x) => sum + x[k], 0) / ends.length, { h } = getChar(b).stats, [up, behind] = way.at.map((v) => v * h), t = o.turn;
+        const x = f.x + f.facing * mean('x2') - o.x, y = f.y + mean('y2') - o.y - h / 2; assert.ok(o.held && !letGo && ends.length === 2, name);
+        const off = Math.hypot(f.facing * x - (behind * Math.cos(t) - up * Math.sin(t)), y - (up * Math.cos(t) + behind * Math.sin(t))); assert.ok(off < 1, `${name}: ${off.toFixed(1)} from where he is held`);
+      }
+      continue;
+    }
+    assert.ok(o.held && apart >= near - 1e-6, `${name}: ${apart}`);
+    if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she is on him, and he is on his feet
     const tips = move.by ? [bones[one][move.by].x2] : ['armF_l', 'armB_l'].map((id) => bones[one][id].x2), hand = Math.max(...tips);
     assert.ok(o.y > 5, name); assert.ok(hand > apart - wide(b) / 2 - 12 && hand <= apart + 20, `${name}: hands at ${hand}, he is at ${apart}, ${wide(b)} wide`);
   }
 });
-test('who throws stands on the floor in every tick of it, whoever he is', () => {
+test('who throws stands on the floor in every tick of it, whoever he is; who leaps at a neck is never under it, and comes back to it', () => {
   for (const a of ROSTER_ORDER) for (const side of [1, -1]) for (const free of [0, 4]) {
     const c = getChar(a), rig = rigOf(c), k = c.stats.h / 200;
     film(a, 'babbo', { side, free }).forEach(({ seen, bones, one }, i) => {
       const f = seen[one], segs = Object.values(bones[one]), tail = tailOf(rig);
       const low = tail.length ? lowestOf(tail, [bones[one].tail1.y1, ...tail.map((b) => bones[one][b.id].y2)].map((y) => y / k)) : lowestSupport(rig, segs.map((s) => ({ ...s, x1: s.x1 / k, y1: s.y1 / k, x2: s.x2 / k, y2: s.y2 / k })));
+      if (WAYS[c.moves.throw.by]?.leaps) { assert.ok(low * k + f.y > -1, `${a}, side ${side}, free ${free}, frame ${i}: ${low * k + f.y}`); if (i > 66) assert.ok(f.y === 0 && low < 0.5); return; }
       assert.equal(f.y, 0); assert.ok(Math.abs(low) < 0.5, `${a}, side ${side}, free ${free}, frame ${i}, ${f.action} ${f.actionTick}: ${low}`);
     });
   }
+});
+test('the star of a throw is on him where he is drawn, whoever throws; of any other blow it is where the match has it', () => {
+  const at = (a, b, bits, side = 1) => { const s = place(newFight({ chars: side > 0 ? [a, b] : [b, a] }), 480, 480 + (wide(a) + wide(b)) / 2), one = side > 0 ? 0 : 1, all = []; for (let i = 0; i < 30; i++) { const keys = [0, 0]; keys[one] = i ? 0 : bits; step(s, keys); for (const e of s.events) if (e.type === 'hit') all.push([e, whereHit(e, s), createHands()(s, s.fighters)[1 - one]]); } assert.equal(all.length, 1, a); return all[0]; };
+  for (const a of ROSTER_ORDER) for (const b of ROSTER_ORDER) for (const side of [1, -1]) {
+    const [match, seen, he] = at(a, b, BOTH, side); assert.deepEqual(seen, { ...match, x: he.x, y: he.y + getChar(b).stats.h / 2 }, `${a} throws ${b}, side ${side}`);
+  }
+  for (const a of ROSTER_ORDER) { const [match, seen] = at(a, 'gesu', IN.HEAVY); assert.equal(seen, match, a); }
 });
 test('at the walls he is not held behind them', () => {
   for (const [side, at] of [[1, STAGE.WALL_R - 100], [-1, STAGE.WALL_L]]) for (const { seen } of film('gesu', 'babbo', { side, at, gap: 0 })) for (const f of seen) assert.ok(f.x >= STAGE.WALL_L && f.x <= STAGE.WALL_R, `${f.x}`);

@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { boot, sb, shot, touchDriver } from './helpers.js';
+import { boot, mapHere, sb, shot, touchDriver } from './helpers.js';
+import { where } from './places.shared.js';
+import { swipeMark } from '../../src/render/swipe.js';
 
 const HASH = 'autostart,cpu=off,seed=1,touch';
 const layout = (page) => sb(page, () => JSON.parse(JSON.stringify(window.__sb.layout)));
@@ -52,4 +54,14 @@ test('COLPO then a swipe toward the opponent is a cancel into slitta (combo 2)',
   await td.up(id);
   await page.waitForFunction(() => window.__sb.log.some((h) => h.type === 'hit' && h.move === 'slitta'), null, { timeout: 5000 });
   expect(await page.evaluate(() => window.__sb.log.find((h) => h.type === 'hit' && h.move === 'slitta').combo)).toBe(2);
+});
+
+// Through the pages, as who plays gets there: each fights at the home of the other. The stable, and the Pole, whose sky is the brightest of all.
+for (const [width, height] of [[568, 320], [844, 390]]) for (const [p2, place] of [['asinello', 'stable'], ['babbo', 'pole']]) test(`the first fight on ${width}x${height} shows where to swipe, until a special has been done there: ${place}`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await boot(page, `touch,cpu=off,seed=1,p1=gesu,p2=${p2}`); await mapHere(page); await page.waitForFunction(() => window.__sb.artReady);
+  const tap = (name) => page.getByRole('button', { name }).tap(); for (const name of ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!']) await tap(name);
+  await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => where(page)).toBe(place); await tap('BOTTE!'); // no match waits for its place: one that begins before it is here is fought in the stable
+  await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight'); expect(await where(page)).toBe(place);
+  const kept = () => page.evaluate(() => localStorage.getItem('sb-swiped')), { cx, cy, arm } = swipeMark(await layout(page)); await page.waitForTimeout(500); await shot(page, `hint-${width}-${place}`); expect(await kept()).toBe(null);
+  await touchDriver(page).swipe(cx, cy, cx + arm, cy, 90); await expect.poll(kept).toBe('yes'); await page.waitForFunction(() => window.__sb.state.fighters[0].action === 'idle'); await shot(page, `hint-${width}-${place}-after`);
 });

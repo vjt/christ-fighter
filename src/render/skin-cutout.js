@@ -8,7 +8,7 @@ import { isHere, loadPicture } from './picture.js';
 
 export const BACK_TINT = ['#05060f', 0.38];
 export const FLASH_ALPHA = 0.4;
-export const GILT = '#ffc53a';
+export const GILT = '#ffc53a', WOOD = '#c08a4e';
 const GILDED = 0.75, SHINE = 0.6;
 
 // Canvas matrix [a, b, c, d, e, f] that puts a piece on its segment. `frame` is { P, k, facing }:
@@ -45,13 +45,13 @@ export function tinted(coat, color, alpha) {
   }
   return cv;
 }
-// All of him in gold: the colour is that of the metal, the light and the dark are his own. `back`: the limbs behind him. Made while he stands still to have it.
-export function gilded(coat, back) {
-  const key = `gold${back}`; let cv = coat.tints.get(key);
+// All of him in gold, or carved: the colour is that of the metal, or of the wood, the light and the dark are his own. `back`: the limbs behind him. Made while he stands still to have it.
+export function gilded(coat, back, color = GILT) {
+  const key = `${color}${back}`; let cv = coat.tints.get(key);
   if (!cv) {
     const from = back ? tinted(coat, ...BACK_TINT) : coat.img; cv = document.createElement('canvas'); cv.width = coat.w; cv.height = coat.h;
     const g = cv.getContext('2d'); g.drawImage(from, 0, 0);
-    g.fillStyle = GILT; for (const [how, much] of [['color', GILDED], ['overlay', SHINE]]) { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillRect(0, 0, cv.width, cv.height); } // a red as dark as his coat would only be brown
+    g.fillStyle = color; for (const [how, much] of [['color', GILDED], ['overlay', SHINE]]) { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillRect(0, 0, cv.width, cv.height); } // a red as dark as his coat would only be brown
     g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(from, 0, 0); // it has filled the empty places too
     coat.tints.set(key, cv);
   }
@@ -109,9 +109,10 @@ export function createArt(then = () => {}) {
     // Whether he has that set on, and not the first in its stead.
     wears(id, set) { const coats = kept.get(id)?.coats; return !set || !coats || coats[set] !== coats[0]; },
     // Of these two: whether all is here, whether something did not come that no match goes on without, how much is here, from 0 to 1. again(): what did not come is asked for at once.
+    // leave(): nobody waits for them any more (picture.js).
     has(ids, worn = []) { return ids.every((id, i) => !ATLAS[id] || this.get(id, worn[i])); },
     lost: (ids) => of(ids, needed).some((img) => img.fails && !isHere(img)), part: (ids) => of(ids).filter(isHere).length / (of(ids).length || 1),
-    again(ids) { for (const img of of(ids)) img.now(); },
+    again(ids) { for (const img of of(ids)) img.now(); }, leave(ids) { for (const img of of(ids)) img.anew(); },
     count: () => came, ready: () => [...kept.values()].every(whole), // `count`: how many times somebody's were all here
   };
 }

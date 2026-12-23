@@ -21,8 +21,9 @@ test('what is heard of a blow: how hard it is, on the body, on the guard, on arm
   assert.deepEqual(['L1', 'H', 'regalo', 'tormenta'].map((m) => heard([hit(m)])[0]), ['hit_light', 'hit_heavy', 'hit_heavy', 'hit_heavy']);
   assert.deepEqual([heard([hit('L1', { blocked: true })]), heard([hit('H', { blocked: true })]), heard([hit('H', { armored: true })])], [['guard_light'], ['guard_heavy'], ['armor_hit']]);
   for (const id of ROSTER_ORDER) for (const [button, says] of [['light', 'hit_light'], ['kickLight', 'hit_light'], ['heavy', 'hit_heavy'], ['kickHeavy', 'hit_heavy']]) for (const stance of ['stand', 'crouch', 'air']) {
-    const move = ROSTER[id].commands[stance][button]; if (move) assert.deepEqual(heard([hit(move)], [id, 'gesu']), [says], `${id} ${move}`);
+    const move = ROSTER[id].commands[stance][button]; if (move) assert.deepEqual(heard([hit(move)], [id, 'gesu']), [ROSTER[id].moves[move].prop === 'bell' ? 'hit_bell' : says], `${id} ${move}`);
   }
+  const { heavy } = ROSTER.bue.commands.stand; assert.deepEqual([{}, { blocked: true }, { armored: true }].map((how) => heard([hit(heavy, how)], ['bue', 'gesu'])), [['hit_bell'], ['guard_heavy'], ['armor_hit']], 'the cowbell rings on a face, not on a guard');
 });
 test('two blows that land together are one sound; the tolls go up, and the last is another', () => {
   assert.deepEqual(heard([hit('H'), { ...hit('H'), attacker: 1, defender: 0 }, { type: 'ko', loser: 0 }, { type: 'ko', loser: 1 }], ['babbo', 'babbo']), ['hit_heavy']); assert.deepEqual(heard([{ type: 'fall', loser: 0 }, { type: 'fall', loser: 1 }]), ['ko']);
@@ -75,6 +76,12 @@ test('the files are asked for once; the sound begins at a touch and not before, 
   sound.hear(tick({ type: 'ko' })); assert.deepEqual(env.played.map((p) => p.name), ['ko']);
   const other = browser(); globalThis.AudioContext = other.Audio; const late = createSound({ level: () => 'yes', get: other.get, music: {} });
   late.touch(); late.load(); await settle(); late.hear(tick({ type: 'ko' })); assert.equal(other.played.length, 1);
+});
+test('the effects that did not come are asked for again with the next match, and no other', async () => {
+  const env = browser(), all = Object.keys(FRAMES), two = ['babbo', 'gesu']; env.missing = ['ko', 'hit_light_2']; const sound = await player(env, () => 'effects');
+  assert.deepEqual([env.asked.length, sound.now.ready.length], [all.length, all.length - 2]); sound.load(); assert.equal(env.asked.length, all.length, 'not at every frame');
+  let let_go; const gate = new Promise((r) => { let_go = r; }); env.missing = []; env.slow = () => gate; sound.meet(two); sound.meet(null); sound.meet(two); assert.deepEqual(env.asked.slice(all.length).sort(), ['hit_light_2', 'ko'], 'they are on their way');
+  let_go(); await settle(); await settle(); assert.deepEqual(sound.now.ready.sort(), [...all].sort()); sound.meet(two); assert.equal(env.asked.length, all.length + 2);
 });
 test('silenced by a call: what happens meanwhile is not played, and the next touch asks to go on', async () => {
   const env = browser(), sound = await player(env); env.state = 'interrupted'; const n = env.resumed;

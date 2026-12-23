@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { IN } from '../../src/sim/constants.js';
 import { T } from '../../src/data/strings.js';
+import { SCREENS } from '../../src/app/screens.js';
 import { boot } from '../helpers/dom.js';
 
 // The real main.js on a fake browser: nothing is drawn, every canvas call is written down in `log`.
@@ -25,6 +27,25 @@ test('a browser that keeps nothing still plays, and does not reload for ever for
   await e.settle(); assert.equal(e.reloads, 1); // and the others do get it
 });
 
+test('what a match waits for does not come: asked for twice, a newer build is loaded in place of this one, and not before, nor for a build that is the same', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); let served = 'aaa';
+  const e = await boot({ build: 'aaa', hash: 'seed=1,cpu=off,p1=babbo,p2=gesu', image: (file) => (/gesu(-light|-alt)?\.webp/.test(file) ? 'error' : 'load'), fetch: async () => ({ ok: true, text: async () => `<meta name="sb-build" content="${served}">` }) });
+  const again = async () => { e.button(T.notComing).click(); await e.settle(); e.frame(3); await e.settle(); return [e.sb.screen, e.reloads]; };
+  for (const button of ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!']) e.button(button).click(); e.frame(3); assert.equal(e.sb.screen, 'loading');
+  for (let i = 0; i < 3; i++) assert.deepEqual(await again(), ['loading', 0], 'the same build'); e.button(T.notComing);
+  served = 'bbb'; assert.deepEqual(await again(), ['loading', 1]); assert.deepEqual(await again(), ['loading', 1], 'once: the page is still the old one');
+  assert.deepEqual(Object.keys(SCREENS).filter((page) => SCREENS[page].renews), ['title', 'select'], 'unasked, only where nothing is lost: not at the top of the ladder, nor in the film there');
+});
+test('a picture that never comes, nor fails: the page that waits has a way back from its beginning, for the glass, the keys and the pad; who only goes on pressing does not take it; the picture is given up, and the next match asks for it anew', async () => {
+  const his = /\/gesu(-light)?\.webp/, pad = newPad(), push1 = (e, i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
+  for (const leave of [(e) => e.button(T.back).click(), (e) => e.key('Escape'), (e) => { e.key('ArrowDown'); e.key('Enter'); }, (e) => push1(e, 1), (e) => { push1(e, 13); push1(e, 0); }]) {
+    let never = true; const e = await boot({ hash: 'seed=1,p1=babbo,p2=gesu', coarse: false, pads: () => [pad], image: (file) => (never && his.test(file) ? 'never' : 'load') }), asked = () => e.images.filter((i) => his.test(i.src)), toFight = () => { for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); };
+    e.key('Enter'); toFight(); assert.equal(e.sb.screen, 'loading'); assert.ok(e.buttons().includes(T.back), 'at once'); assert.equal(asked().length, 2);
+    for (let i = 0; i < 5; i++) { e.key('Enter'); e.key('Space'); push1(e, 0); } assert.equal(e.sb.screen, 'loading');
+    leave(e); e.frame(3); assert.equal(e.sb.screen, 'select'); assert.deepEqual(asked().map((i) => i.emptied), [true, true], 'and nobody asks for it here');
+    never = false; toFight(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 4, 'at addresses of their own: WebKit would give them the requests that are not answered'); assert.ok(e.images.every((i) => his.test(i.src) || !i.src.includes('?')), 'and nobody else');
+  }
+});
 test('painted, what their clothes are made with never comes: the page that waits lets him go on without after a second, and the match begins; while a picture of who fights is missing too it does not', async () => {
   for (const [never, goes] of [[/clothes.*painted/, true], [/clothes.*painted|babbo-light/, false]]) {
     const e = await boot({ hash: 'seed=1,p1=babbo,p2=babbo,clothes=2-3', coarse: false, image: (file) => (never.test(file) ? 'never' : 'load') }), way = () => e.button(T.playNow);
@@ -32,6 +53,11 @@ test('painted, what their clothes are made with never comes: the page that waits
     e.frame(60); assert.equal(way().disabled, !goes); if (!goes) continue;
     way().click(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(e.sb.artReady, true);
   }
+});
+test('who goes back from the wait for their clothes: the picture of the parts is given up like the others, and the next match asks for it at an address of its own', async () => {
+  const parts = /clothes.*painted/; let never = true; const e = await boot({ hash: 'seed=1,p1=babbo,p2=babbo,clothes=2-3', coarse: false, image: (file) => (never && parts.test(file) ? 'never' : 'load') }), asked = () => e.images.filter((i) => parts.test(i.src)), toFight = () => { for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); };
+  e.key('Enter'); toFight(); assert.equal(e.sb.screen, 'loading'); e.button(T.back).click(); e.frame(3); assert.equal(e.sb.screen, 'select'); assert.deepEqual(asked().map((i) => i.emptied), [true]);
+  never = false; toFight(); for (let i = 0; i < 50; i++) await e.settle(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 2);
 });
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
   const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
@@ -89,6 +115,13 @@ test('the right button of the pad goes back where a page has a back, once howeve
   tap(9); assert.equal(e.sb.paused, true); hold(1); assert.equal(e.sb.paused, false); assert.equal(f.action, 'idle', 'the button that closed the pause is no blow'); free(1); hold(1); assert.equal(e.sb.paused, false);
 });
 
+test('another window, and back: a page knows that he is there again by the focus, by a finger, by a key and by the pad, a fight waits for RIPRENDI', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), gone = () => e.sb.game.reasons.has('hidden'), see = (v) => { e.doc.visibilityState = v; e.doc.fire('visibilitychange'); }; e.frame(2);
+  for (const back of [() => e.win.fire('focus'), () => e.win.fire('pointerdown', { pointerType: 'mouse' }), () => e.key('ShiftLeft'), () => see('visible'), () => { push(pad, 0, true); e.frame(2); push(pad, 0, false); e.frame(2); }]) { e.win.fire('blur'); assert.equal(gone(), true); e.frame(3); assert.equal(gone(), true); back(); assert.equal(gone(), false); }
+  const f = await inFight(''), { game } = f.sb; for (const away of [() => f.win.fire('blur'), () => { f.doc.visibilityState = 'hidden'; f.doc.fire('visibilitychange'); }]) {
+    away(); const { tick } = f.sb.state; f.frame(5); f.doc.visibilityState = 'visible'; f.doc.fire('visibilitychange'); f.win.fire('focus'); f.frame(5); assert.deepEqual([game.page, f.sb.state.tick], ['pause', tick]); f.button('RIPRENDI').click(); f.frame(5); assert.ok(f.sb.state.tick > tick);
+  }
+});
 test('Enter presses what has the focus, once however long it is held', async () => {
   const e = await boot({ hash: 'seed=1', coarse: false });
   e.key('Enter'); for (let i = 0; i < 5; i++) e.key('Enter', true);
@@ -97,6 +130,19 @@ test('Enter presses what has the focus, once however long it is held', async () 
   e.key('ArrowRight'); assert.equal(focus(e), 'INQUISITORE'); e.key('Enter');
   assert.equal(e.sb.screen, 'select'); assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
   assert.equal(focus(e), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); // the main button again
+});
+
+test('who chooses with a key where Tab has brought him stays on what he has chosen, and goes on when he presses it again; a finger and a mouse go on at once', async () => {
+  const e = await boot({ hash: 'seed=1', coarse: false }), { game } = e.sb, on = () => e.doc.activeElement.getAttribute('aria-label') ?? focus(e); e.key('Enter');
+  for (const [name, chosen, id] of [['SAN GIUSEPPE', () => game.config.chars[0], 'giuseppe'], ['INQUISITORE', () => game.config.cpu[1], 'inquisitore']]) {
+    e.button(name).focus(); e.key('Enter'); assert.deepEqual([on(), chosen()], [name, id]); assert.equal(e.doc.activeElement.getAttribute('aria-pressed'), 'true'); e.key('Space'); assert.deepEqual([on(), chosen(), e.sb.screen], ['SFIDA', id, 'select']);
+  }
+  const saint = e.button('GESÙ'); saint.focus(); e.ui.fire('click', { target: saint, detail: 1 }, true); saint.fire('click', { target: saint }); assert.deepEqual([on(), game.config.chars[0]], ['SFIDA', 'gesu']);
+  e.button('GESÙ').focus(); e.key('Enter'); assert.equal(on(), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); assert.equal(on(), 'BOTTE!', 'a new page begins at its main button');
+});
+test('the page under the poster of a phone held upright is not there for who hears it, and the picture of the fight has a name', async () => {
+  const e = await boot({ hash: 'seed=1', w: 390, h: 844 }); assert.equal(e.ui.inert, true); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize'); assert.equal(e.ui.inert, false);
+  assert.match(fs.readFileSync('index.html', 'utf8'), /<canvas id="game" role="img" aria-label="[^"]+">/);
 });
 
 test('in the row of the faces who has the focus is chosen, with the keys and with the pad; up and down leave the row, and one comes back on him', async () => {
@@ -126,6 +172,15 @@ test('the pad chooses too: one step each time it is pushed', async () => {
   assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
 });
 
+test('a picture that breaks half way, for a few frames, leaves no blow behind: the next one has the sparks that it would have had', async () => {
+  const after = async (breaks) => {
+    const e = await inFight(''), { state: s, log } = e.sb, { ctx } = e.game; Object.assign(s.fighters[0], { x: 400 }); Object.assign(s.fighters[1], { x: 480 }); let broken = 0;
+    e.key('KeyJ'); e.until(() => log.some((x) => x.type === 'swing')); if (breaks) ctx.save = () => { broken += 1; throw new Error('broken'); };
+    const { tick } = s; while (s.tick < tick + 10) { try { e.frame(); } catch (err) { assert.equal(err.message, 'broken'); } } delete ctx.save;
+    assert.ok(log.some((x) => x.type === 'hit')); assert.equal(broken > 5, breaks); return calls(e, 1);
+  };
+  const whole = await after(false), n = await after(true); assert.ok(n <= whole, `${n} calls against ${whole}`);
+});
 test('a screen that stands still is drawn once, and again when something changes', async () => {
   const e = await boot({ hash: 'seed=1,touch' });
   await e.settle(); e.frame(3); assert.equal(calls(e, 60), 0, 'title');
@@ -171,7 +226,9 @@ test('on the glass the buttons go in the last picture of a finisher, and any fin
 // paint on the wall. One call for each while it is on the screen, and nothing else.
 // 3.5 more since its lanterns answer a blow that shakes the stage, as those of every place do (lights.js): while one swings it is turned about its hook, four calls,
 // and while its flame is low a shade lies on it, two. Nothing at rest, nothing with less motion.
-const CALLS = 657.2;
+// 2.6 more since the strong blows are struck with something: four calls, one of them the picture, for the sack or the fish in a hand, for the present that comes out of the sack
+// and for each fish on the ground, while they are there. The fight is the same; the fullest frame asks for 900, and it was 891.
+const CALLS = 659.8;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
   await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls

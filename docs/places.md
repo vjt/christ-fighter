@@ -27,7 +27,7 @@ that which stands at `FAR` goes.
 | `far` | how much of the camera's way it goes: 1 is as far as the sky, `BACK` is what stands where the floor begins, 0 is where they fight, less than 0 is nearer than they are; `null` is the floor, which lies from `BACK` to under our feet |
 | `clear` | whether what is behind it is seen through it |
 | `paint(g, b, rnd)` | paints it in view units: `b` is what of it must be there, `{ l, t, r, b }`, `rnd` its dice (`seed`); or |
-| `picture` | a file of the place, `<picture>.webp`, which is at `box` |
+| `picture` | a file of the place, `<picture>.webp`, which is at `box`. What is behind all goes from -92 to 1692 at `far` 0.85, in each place: the camera (`SKY` in `src/render/camera.js`) never shows more than that |
 | `box` | `[l, t, r, b]`: no more than this of it exists; where a side is `null`, it goes as far as is seen |
 | `parts` | `[[l, t, r, b], ...]`: where in it there is something: the rest is empty, and is neither kept nor drawn. Without it, all of it. No two of them touch: the edge of a part is not made of the same pixels as its middle, and where two met on a thing a line could show |
 | `through` | `[from, to]`: it is seen through an opening of the plane at `BACK`, so no more of it is made than the camera can ever show there |
