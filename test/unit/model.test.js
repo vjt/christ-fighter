@@ -38,7 +38,7 @@ const COVERS = {
   bue: { cH: [15, 5], K2: [45, 5], cU: [10, 5], glory: [80, 10] },
   asinello: { crouch: [50], blockstun: [50], cH: [10, 5], K2: [15, 5], cU: [30, 10], jH: [20, 5], rotolata: [20, 20], impennata: [10, 10], doppio: [50, 5], glory: [60, 10] },
   giuseppe: { blockstun: [30], cU: [20, 10], bottega: [55, 10], glory: [90, 5] },
-  madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
+  madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [70, 10], throw: [60, 10], glory: [70, 10] },
 }, EVERY = 2; // ticks from one look to the next
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
