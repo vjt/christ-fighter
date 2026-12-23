@@ -5,10 +5,8 @@ import { become } from './state.js';
 
 const PRESS = IN.LIGHT | IN.HEAVY | IN.LOW_LIGHT | IN.LOW_HEAVY | IN.SPECIAL | IN.SUPER;
 
-// The most specific row wins: an exact pair, then a row naming the victim, then one naming the
-// performer. A performer who cannot finish has none.
+// The most specific row wins: an exact pair, then a row naming the victim, then one naming the performer.
 export function findFatality(performerId, victimId, table = FATALITIES) {
-  if (!getChar(performerId).canFinish) return null;
   let best = null, bestScore = 0;
   for (const row of table) {
     if (row.performer !== '*' && row.performer !== performerId) continue;
@@ -37,7 +35,7 @@ function toMatchEnd(state, fatality) {
   const w = state.finish.winner;
   state.phase = 'matchEnd';
   state.phaseTicks = 0;
-  state.result = { winner: w, fatality, forgiven: false };
+  state.result = { winner: w, fatality, forgiven: !fatality && !!getChar(state.fighters[w].charId).forgives }; // a beat missed is his excuse
   state.events.push({ type: 'matchEnd' });
 }
 

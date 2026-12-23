@@ -11,7 +11,7 @@ const SLIDE = {
 };
 const LAND_TICKS = 12, LAND_DEPTH = 0.65; // how long and how deep the knees give on landing
 const UPRIGHT = new Set(['idle', 'walkF', 'walkB']);
-const ON_FEET = new Set([...UPRIGHT, 'crouch', 'hitstun', 'blockstun', 'dizzy', 'win', 'nail1', 'nail2']);
+const ON_FEET = new Set([...UPRIGHT, 'crouch', 'hitstun', 'blockstun', 'dizzy', 'finished', 'win', 'nail1', 'nail2']);
 
 // What the simulation does not say: the pose each fighter was in when its action began, and when it
 // landed. Reads the state, never writes it. Everything is counted in ticks, so the frame rate does not matter.
@@ -39,7 +39,7 @@ export function createMotion() {
         const v = (state.tick - m.landed) / LAND_TICKS;
         if (v < 1) pose = blendPlanted(rig, pose, rig.poses.crouch, LAND_DEPTH * (1 - v) * (1 - v));
       }
-      m.last = lay(rig, pose, { floor: -f.y / (char.stats.h / 200) });
+      m.last = lay(rig, pose, { floor: -Math.max(0, f.y) / (char.stats.h / 200) });
       return m.last;
     },
   };

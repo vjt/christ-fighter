@@ -33,11 +33,11 @@ test('In Croce: three taps, a nail each, and the match ends with it', () => {
   run(s, 1); assert.equal(s.phase, 'matchEnd');
   assert.deepEqual(s.result, { winner: 0, fatality: 'in_croce', forgiven: false });
 });
-test('a Gesu who can still rise does; the others just lose', () => {
+test('a Gesu who can still rise does; the others have another finisher', () => {
   const s = lastBlow({ used: false });
   for (let i = 0; i < 300; i++) { run(s, 1); assert.notEqual(s.phase, 'finish'); }
   assert.ok(s.fighters[1].hp > 0 && s.fighters[1].carisma.used);
-  assert.equal(atFinish({ chars: ['giuseppe', 'babbo'] }).phase, 'matchEnd');
+  assert.equal(atFinish({ chars: ['giuseppe', 'babbo'] }).finish.fatality, 'regola_arte', 'the cross is for him alone');
 });
 test('the scene fits the stable wherever the match ended, and touches nothing of the match', () => {
   for (const x of [[60, 130], [130, 60], [300, 380], [380, 300], [840, 905], [905, 840]]) {

@@ -14,7 +14,7 @@ import { colorOf } from './palette.js';
 
 // What a fight has and the title has not is not in the first page: late.js has its files, and here are its doors, the files that are asked for and give the rest.
 // The things of a fight (fight.js) hold it: until they are here the scene is at rest, and no match begins. Its look (look.js) is ornament.
-const REST = { watch() {}, note() {}, placed: (state) => state.fighters, held: (state, placed) => placed, floor() {}, behind() {}, front() {}, over() {} };
+const REST = { watch() {}, note() {}, bleed() {}, placed: (state) => state.fighters, held: (state, placed) => placed, floor() {}, behind() {}, front() {}, over() {} };
 // A fight without its look: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow, and a double is gone at once; the big words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 };
 const PLAIN = { note() {}, shake: () => STILL, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
@@ -87,7 +87,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [] } = {}) { // `bare`: the scene alone, behind a menu
     things.watch(state);
-    for (const e of events) { things.note(e, state); look.note(e, state); combo.note(e, state.tick); sign.note(e, state); }
+    for (const e of events) { things.note(e, state); look.note(e, state, things); combo.note(e, state.tick); sign.note(e, state); }
     if (flags.poses) {
       drawPoseSheet(ctx, view, { only: flags.poses === true ? null : flags.poses, debug: !!flags.debug });
       return;

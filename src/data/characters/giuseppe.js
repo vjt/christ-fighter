@@ -4,7 +4,6 @@ export default {
   stats: { hp: 1000, walkF: 7, walkB: 5, jumpVy: 17, jumpVx: 6, gravity: 1,
            jumpSquat: 5, w: 66, h: 205, crouchH: 135 },
   carisma: { id: 'pazienza', label: 'Santa Pazienza', params: {} },
-  canFinish: true,
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
@@ -12,7 +11,7 @@ export default {
     special: { n: 'martello', f: 'pialla', u: 'sega', b: 'chiodo' },
     super:   'bottega',
   },
-  ai: { melee: 140, antiAir: 'u', far: ['n', 'n', 'b'], route: ['L', 'H', 'f'],
+  ai: { melee: 147, antiAir: 'u', far: ['n', 'n', 'b'], route: ['L', 'H', 'f'],
         near: [['L', 50], ['H', 30], ['KH', 20]], nearSpecial: ['f'] },
   moves: {
     L1: { kind: 'normal', startup: 7, active: 3, recovery: 9, damage: 35, chip: 0,

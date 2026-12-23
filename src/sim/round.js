@@ -81,8 +81,7 @@ function finishRound(state) {
     if (row) { startFinish(state, winner, row); return; }
     state.phase = 'matchEnd';
     state.phaseTicks = 0;
-    const forgiven = winner !== null && state.roundHow === 'ko' && !getChar(state.fighters[winner].charId).canFinish;
-    state.result = { winner, fatality: null, forgiven };
+    state.result = { winner, fatality: null, forgiven: false };
     state.events.push({ type: 'matchEnd' });
   } else {
     state.round += 1;
