@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: git worktree add /tmp/base origin/slow-base
+      - run: git worktree add /tmp/base origin/two-base
       - uses: actions/setup-node@v4
         with:
           node-version: 22
