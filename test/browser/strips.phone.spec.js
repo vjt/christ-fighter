@@ -52,6 +52,11 @@ for (const [a, b] of [['babbo', 'gesu'], ['asinello', 'babbo'], ['bue', 'giusepp
 for (const [a, b] of [['asinello', 'babbo'], ['bue', 'giuseppe'], ['gesu', 'asinello'], ['madonna', 'gesu'], ['babbo', 'madonna']]) SCENES[`flat-${a}-${b}`] = { ...FINISHER, who: [a, b], taps: true, plan: [[196, 612, 32]], strips: [SIX] };
 const COILS = { id: 'coils', crop: [200, 90, 420, 230], w: 840, h: 460, cols: 1, rows: 3 };
 for (const [name, solid] of [['tail-coils-painted', false], ['tail-coils-solid', true]]) SCENES[name] = { ...FINISHER, solid, who: ['madonna', 'bue'], place: 'stable', taps: true, plan: [[292, 324, 32], [388, 388, 1]], strips: [COILS] };
+// Her coils beside her tail, in three places: the finisher, and the super.
+for (const [place, host] of [['stable', 'bue'], ['pole', 'babbo'], ['golgotha', 'gesu']]) {
+  SCENES[`coils-${place}`] = { ...FINISHER, solid: true, who: ['madonna', host], place, taps: true, plan: [[292, 324, 32], [388, 388, 1]], strips: [{ ...COILS, id: `coils-${place}` }] };
+  SCENES[`coilsuper-${place}`] = { at: [380, 580], full: true, solid: true, who: ['madonna', host], place, keys: [[0, 'Space']], plan: [[34, 100, 6]], strips: [{ ...COILS, id: `coilsuper-${place}`, crop: [170, 90, 420, 230], cols: 2, rows: 6 }] };
+}
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
 // In the page, before anything else: the frames come when they are asked for.
