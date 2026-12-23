@@ -70,7 +70,7 @@ const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !ap
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
   s.className += ` guide ${hands.way}${hands.way === 'touch' ? '' : ' big'}`; s.addEventListener('click', onward);
-  s.append(...guidePage({ hands, layout, out, rules })); return out;
+  s.append(...guidePage({ hands, layout, out, rules, id: game.page === 'title' ? null : game.config.chars[0] })); return out;
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
