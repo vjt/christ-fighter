@@ -35,7 +35,7 @@ function graph(entry) {
 }
 
 test('no file of the 3D comes with the page: it is asked for beside it, and only if it is wanted', () => {
-  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/app/ending.js', 'src/app/map.js', 'src/app/radio.js', 'src/audio/herald.js', 'src/audio/radio.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/radio.js', 'src/data/voices.js', 'src/render/figures/solid.js', 'src/render/pose-sheet.js'], 'the poses by a flag, the voices by who is about to fight, the film of the end by the ladder');
+  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/app/ending.js', 'src/app/feedback.js', 'src/app/map.js', 'src/app/radio.js', 'src/audio/herald.js', 'src/audio/radio.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/radio.js', 'src/data/voices.js', 'src/render/figures/solid.js', 'src/render/pose-sheet.js'], 'the poses by a flag, the voices by who is about to fight, the film of the end by the ladder');
   for (const f of ['src/audio/speech.js', 'src/app/radio.js']) assert.deepEqual([...graph(f).seen].filter((g) => !seen.has(g) && !later.includes(g)), [], `what ${f} needs is on the page, or is asked for before it`);
 });
 

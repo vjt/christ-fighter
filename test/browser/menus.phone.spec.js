@@ -23,6 +23,17 @@ for (const [w, h] of [[568, 320], [932, 430]]) test(`the menus, one by one, ${w}
   expect(errors).toEqual([]);
 });
 
+test('the credits are all on the screen, each on one line, with the way back', async ({ page }) => {
+  await boot(page, 'touch,seed=3');
+  for (const [width, height] of [[568, 320], [667, 331], [844, 343], [932, 430]]) {
+    await page.setViewportSize({ width, height }); await page.getByRole('button', { name: 'RICONOSCIMENTI' }).tap(); await page.waitForTimeout(300);
+    for (const el of await page.locator('#ui .panel *:visible').all()) { const r = await el.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${width}x${height}, ${await el.textContent()}: ${JSON.stringify(r)}`).toBe(true); }
+    const tall = await page.locator('.credits li').evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().height / parseFloat(getComputedStyle(li).fontSize))));
+    expect(tall, `${width}x${height}`).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    await shot(page, `credits-${width}x${height}`); await page.getByRole('button', { name: 'INDIETRO' }).tap();
+  }
+});
+
 test('title, select, fight, result, rematch, pause', async ({ page }) => {
   const { errors } = await boot(page, 'touch,seed=3');
   await noSmallButtons(page);

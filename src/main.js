@@ -21,7 +21,6 @@ import { attachTouch } from './input/touch.js';
 import { computeLayout, coveredBy } from './input/touch-layout.js';
 import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
-import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
 import { FILM } from './data/film.js';
 import { rateOf } from './app/line.js';
@@ -111,7 +110,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, send, film, ending, radio, openRadio, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, write: writes && write, letter, film, ending, radio, openRadio, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -122,24 +121,28 @@ const fresh = createFresh({
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
 function renew() {
-  if (!fresh.next || feedback.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
+  if (!fresh.next || letter?.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
   if (fresh.asked()) location.reload();
 }
 const lookForNew = () => fresh.check().then(renew);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lookForNew(); });
 
 // The canonical address, and no other, has the server that takes what players write.
-const home = document.querySelector('link[rel="canonical"]')?.href, feedback = createFeedback({ can: home === location.href.split(/[?#]/)[0] });
-// All that goes with it: T.feedbackWhat says so to who writes.
+const writes = document.querySelector('link[rel="canonical"]')?.href === location.href.split(/[?#]/)[0];
+// All that goes with it: WORDS.what (feedback.js) says so to who writes.
 function about() {
   const screen = game.page, f = fps.fight, size = `${window.innerWidth}x${window.innerHeight}`;
   if (screen === 'title') return { build: version, screen, size };
   return { build: version, screen, chars: game.config.chars.join('-'), level: game.config.cpu[1] ?? undefined, fps: f ? `${f.mean}/${f.worst}` : undefined, size };
 }
-async function send() {
-  const how = await feedback.send(about());
-  if (how === 'sent' && sheet === 'feedback') open(null, T.sent);
-  return how;
+// The page to write on comes at the first press that wants it, and opens if one is still where one pressed. If it did not come, that is said, and the next press asks again.
+let letter = null;
+function write() {
+  const at = uiKey;
+  if (letter) open('feedback');
+  else import('./app/feedback.js').then((file) => {
+    letter ??= file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }); if (uiKey === at) open('feedback');
+  }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
 }
 
 const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });

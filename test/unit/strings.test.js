@@ -11,7 +11,7 @@ test('credits are the owner\'s seven lines, exactly', () => {
     'dante alighieri per l’idea',
     'camms per il nome',
     'michele s per l’abilità resurrection',
-    'ivoermejo per le barre di street fighter',
+    'ivoermejo per tutte le musiche e molti altri suggerimenti',
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',
