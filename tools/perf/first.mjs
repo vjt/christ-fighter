@@ -20,11 +20,11 @@ function watch() {
   };
   window.__seen = seen; requestAnimationFrame(look);
 }
-async function person(code, url, who, how) {
+async function person(code, url, who, how, sound = 'yes') {
   const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'who-')), {
     viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, args: ['--enable-unsafe-swiftshader', `--ignore-certificate-errors-spki-list=${keys}`],
   });
-  const page = context.pages()[0] ?? await context.newPage(), files = [], errors = [], presses = []; page.on('pageerror', (e) => errors.push(String(e))); await page.addInitScript(watch);
+  const page = context.pages()[0] ?? await context.newPage(), files = [], errors = [], presses = []; page.on('pageerror', (e) => errors.push(String(e))); await page.addInitScript(watch); await page.addInitScript((v) => { try { localStorage.setItem('sb-sound', v); } catch { /* not kept */ } }, sound);
   const cdp = await context.newCDPSession(page), asked = new Map(); let clock = null, origin = 0; await cdp.send('Network.enable');
   const wall = (s) => (s + clock) * 1000;
   cdp.on('Network.requestWillBeSent', (e) => { clock ??= e.wallTime - e.timestamp; const f = { name: new URL(e.request.url).pathname.split('/').at(-1), from: wall(e.timestamp), to: null, bytes: 0, how: '' }; asked.set(e.requestId, f); files.push(f); });
@@ -38,16 +38,17 @@ async function person(code, url, who, how) {
     await page.goto(`${url}#${how === '3D' ? 'figures=3d,' : ''}seed=1`, { waitUntil: 'commit', timeout: 120_000 }); origin = await page.evaluate(() => performance.timeOrigin);
     let last = '', since = 0, fought = 0;
     for (const end = Date.now() + 420_000; Date.now() < end && fought < MATCHES; await sleep(40)) {
-      const s = await page.evaluate(() => ({ screen: window.__sb?.screen ?? '', tick: window.__sb?.state?.tick ?? 0, main: !!document.querySelector('#ui [data-main]') }));
+      const s = await page.evaluate(() => ({ screen: window.__sb?.screen ?? '', tick: window.__sb?.state?.tick ?? 0, main: !!document.querySelector('#ui [data-main]'), can: !!document.querySelector('#ui [data-main]:not([hidden])') }));
       if (s.screen !== last) { last = s.screen; since = Date.now(); }
       const stood = Date.now() - since;
       if (s.screen === 'title' && s.main) await press('title', main);
       else if (s.screen === 'film') await page.mouse.click(400, 200);
       else if (s.screen === 'select') await press('the Scala Santa', '#ui button:has-text("SCALA SANTA")');
-      else if (s.screen === 'rung' && who === 'quick') await press('the road', '#ui > *');
-      else if (s.screen === 'guide' && s.main && (who === 'quick' || stood >= READS)) await press('the commands', main);
+      else if (s.screen === 'rung' && who !== 'reader') await press('the road', '#ui > *');
+      else if (s.screen === 'guide' && s.main && (who !== 'reader' || stood >= READS)) await press('the commands', main);
+      else if (s.screen === 'loading' && who === 'painter' && s.can) await press('go on painted', main);
       else if (s.screen === 'fight' && s.tick > 0) {
-        fought += 1; for (const by = Date.now() + MUSIC; Date.now() < by && !files.some((f) => /\.m4a$/.test(f.name) && f.to); await sleep(200)); break;
+        fought += 1; if (who === 'painter') { for (const by = Date.now() + MUSIC; Date.now() < by && files.filter((f) => /\.glb$/.test(f.name) && f.to).length < 2; await sleep(200)); break; } for (const by = Date.now() + MUSIC; Date.now() < by && !files.some((f) => /\.m4a$/.test(f.name) && f.to); await sleep(200)); break;
       }
     }
     if (fought < MATCHES) errors.push(`only ${fought} matches`);
@@ -56,8 +57,7 @@ async function person(code, url, who, how) {
   const marks = await page.evaluate(() => window.__marks).catch(() => ({})), pressed = presses.find(([, what]) => what === 'the commands')?.[0] ?? null, before = files.filter((f) => at(f.from) < (marks.tick ?? 0));
   const kB = (list) => Math.round(list.reduce((n, f) => n + f.bytes, 0) / 1000), saints = /^(babbo|gesu|giuseppe|asinello|bue|madonna)(-alt|-light)?\.webp$/, one = (f) => [f.name, at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how].join(' ').trim();
   const music = files.filter((f) => /\.m4a$/.test(f.name));
-  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, music: at(Math.min(...music.filter((f) => f.to).map((f) => f.to))), drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => /\.(webp|glb)$/.test(f.name)).map(one), sounds: music.slice(0, 4).map(one), errors })}`);
+  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, music: at(Math.min(...music.filter((f) => f.to).map((f) => f.to))), drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), presses, all: files.filter((f) => at(f.from) < (marks.tick ?? 0)).map(one), models: files.filter((f) => /glb$/.test(f.name)).map(one), errors })}`);
   await context.close();
 }
-const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const how of ['3D', 'painted']) for (const who of ['quick', 'reader']) for (const [code, url] of order) await person(code, url, who, how);
+for (const [who, sound] of [['quick', 'yes'], ['quick', 'effects'], ['painter', 'yes']]) await person(`sound ${sound}`, codes.mine, who, '3D', sound);
