@@ -96,7 +96,7 @@ for (const v of VIEWPORTS) {
 
 // Every button and every text of a menu: in the screen, large enough, nothing to scroll and nothing cut off.
 async function menuFits(page, v) {
-  const seen = await page.evaluate(() => [...document.querySelectorAll('#ui *')].map((e) => {
+  const seen = await page.evaluate(() => [...document.querySelectorAll('#ui *:not(style)')].map((e) => {
     const r = e.getBoundingClientRect(), text = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
     return { t: e.getAttribute('aria-label') || text || (e.className.baseVal ?? e.className), text, button: e.tagName === 'BUTTON', main: !!e.dataset.main, x: r.x, y: r.y, w: r.width, h: r.height,
       font: parseFloat(getComputedStyle(e).fontSize), over: Math.max(e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight) };
@@ -123,8 +123,8 @@ for (const v of VIEWPORTS) {
     await page.getByRole('button', { name: 'COMANDI' }).click();
     await menuFits(page, v);
     await page.getByRole('button', { name: 'INDIETRO' }).click();
-    await mapHere(page); await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
-    for (const [screen, buttons] of [['select', 6], ['opponent', 4]]) {
+    await mapHere(page); await page.waitForFunction(() => window.__sb.clothes); await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
+    for (const [screen, buttons] of [['select', 7], ['opponent', 5]]) {
       await page.waitForFunction((s) => window.__sb.screen === s, screen);
       for (const saint of await page.locator('.tile').all()) { // the longest line has to fit too
         await saint.click();

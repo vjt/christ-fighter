@@ -10,7 +10,7 @@ import { strictContext } from '../helpers/strict.js';
 // laid the nail his pose was not one, and for 18 ticks his pieces were in the top left corner of the screen.
 async function stage(hash) {
   const faults = new Set(), e = await boot({ hash: `autostart,${hash}`, context: (canvas) => strictContext(canvas, { fault: (text) => faults.add(text) }) });
-  await e.settle();
+  await e.settle(); await e.dressed();
   e.film = (more, { max = 9000, seen = () => {} } = {}) => {
     for (let i = 0; more(); i++) {
       assert.ok(i < max, `${hash}: it never ends`);

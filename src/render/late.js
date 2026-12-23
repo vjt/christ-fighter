@@ -5,7 +5,7 @@ const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([TH
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
   lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], rosary: [], stars: [],
-  tools: ['props'], 'skin-dummy': ['props', 'tools'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
+  tools: ['props'], 'figures/cutout': [], 'skin-dummy': ['figures/cutout', 'props', 'tools'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'rosary', 'stars'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
   '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
@@ -17,6 +17,8 @@ export const LATE = {
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],
   finishers: ['../sim/finish', 'conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
+  // the other clothes, which who wears them asks for
+  dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
   'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
@@ -28,8 +30,8 @@ export const LATE = {
     'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'],
     'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna'],
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),
-  // what no page waits for (main.js): the map, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
-  '../app/map': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/endings', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/endings': [], '../data/finals': [],
+  // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
+  '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/endings', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/endings': [], '../data/finals': [],
   '../app/lessons': ['../app/course', '../data/lessons'], '../app/course': ['../data/lessons', '../sim/fighter'], '../data/lessons': [],
   '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
   '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': ['../ai/cpu'], '../audio/shouts': [], '../data/voices': [],
@@ -63,3 +65,4 @@ export function createLate(get = (name) => import(`./${name}.js`), needs = LATE)
   function part(names) { const all = names.reduce((into, name) => withAll(name, into), new Set()); return [...all].filter((name) => here.has(name)).length / all.size; }
   return { ask, part };
 }
+export const late = createLate(); // that of the page: whoever asks, a file is asked for once

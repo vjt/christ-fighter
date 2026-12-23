@@ -143,6 +143,13 @@ test('leaving the ladder drops it, and gives the duel its opponent back', () => 
   d(g, 'ladder'); d(g, 'climb'); d(g, 'matchEnd', { result: lost }); d(g, 'change');
   assert.deepEqual(g.config.chars, ['babbo', 'babbo']); assert.equal(g.ladder, null);
 });
+test('on the ladder whom one meets is as he came; the duel has its two back, each in what he wore', () => {
+  for (const leaves of ['quit', 'change']) {
+    const g = createGame({ clothes: '2-3' }); d(g, 'start'); d(g, 'next'); d(g, 'pickOpponent', { char: 'bue' }); d(g, 'back'); d(g, 'ladder', { map: true }); assert.equal(g.screen, 'rung'); assert.deepEqual(g.config.clothes, [2, 0], 'before he is met: his clothes would be asked for'); d(g, 'climb'); assert.deepEqual(g.config.clothes, [2, 0]);
+    if (leaves === 'quit') { d(g, 'pause', { reason: 'user' }); d(g, 'quit'); } else while (g.screen !== 'select') { d(g, g.screen === 'summit' ? 'change' : 'climb'); d(g, 'matchEnd', { result: won }); }
+    assert.equal(g.screen, 'select'); assert.deepEqual([g.config.chars[1], g.config.clothes], ['bue', [2, 3]]);
+  }
+});
 test('everybody has a ladder of all the others', () => {
   for (const id of ROSTER_ORDER) {
     const rungs = ladderOf(id);
@@ -195,4 +202,7 @@ test('who may be needed next, the likeliest first, on every page', () => {
   g.dispatch({ type: 'next' }); g.dispatch({ type: 'pickOpponent', char: 'madonna' }); assert.deepEqual(next().slice(0, 3), ['giuseppe', 'madonna', him], 'who is lit to be met'); g.dispatch({ type: 'back' });
   g.dispatch({ type: 'ladder', map: true }); assert.deepEqual(next(), ['giuseppe', him, ...others]); g.dispatch({ type: 'climb' }); g.dispatch({ type: 'guided' }); g.dispatch({ type: 'matchEnd', result: { winner: 0 }, map: true });
   assert.deepEqual(next(), ['giuseppe', ...others, him], 'the next rung; who is beaten comes last'); assert.equal(next().length, ROSTER_ORDER.length);
+});
+test('in the lessons he wears what he chose, and nobody sees what the dummy wears, nor asks for it; back from them all is as it was', () => {
+  const g = createGame({ clothes: '2-3' }); d(g, 'lessons'); assert.deepEqual([g.screen, g.config.clothes], ['lessons', [2, null]]); d(g, 'back'); assert.deepEqual([g.screen, g.config.clothes], ['title', [2, 3]]);
 });

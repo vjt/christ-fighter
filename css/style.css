@@ -210,7 +210,8 @@ html, body {
 .panel .moves { font-size: var(--words); line-height: 1.35; }
 .panel .turn { display: none; }
 .panel .plate { display: flex; gap: 1rem; align-items: center; justify-content: center; }
-.panel .plate .strip { text-align: left; }
+.panel .plate .strip { width: max(10.3 * var(--small), 37.4vmin); white-space: nowrap; } /* the longest name of a set, or of a saint: nothing moves */
+.panel .wear { flex: none; width: 8.625rem; height: 2.75rem; }
 .panel .note { position: absolute; top: max(0.625rem, 4vh); left: 0; right: 0; font-weight: 900; opacity: 1; }
 .panel ::placeholder { color: #f2e6c0; opacity: 0.6; }
 .film { position: fixed; inset: 0; background: #000; }

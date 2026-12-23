@@ -2,7 +2,7 @@ import { row, SKULL, THIGHS, TRUNK } from './parts.js';
 
 export const babbo = {
   file: 'babbo.glb',
-  dye: { own: '#ad1217', other: '#2a62c8' },
+  light: [0.418, 0.72, 0.024], // his red cloth, the fur, the leather
   shown: 27, // the pose says 37, but so more of the face and the belly is seen
   waist: 50, // the poses turn the shoulders of a cross by 112 over still hips
   // His shoulders are wider than those of the drawing: with the near fist where the game has it the arm would be all stretched across the chest, before the face.

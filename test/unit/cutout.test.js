@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { ATLAS } from '../../src/data/atlas/index.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
-import { lightOn, pieceMatrix, turnedWidth } from '../../src/render/skin-cutout.js';
+import { lightOn } from '../../src/render/figures/cutout.js';
+import { pieceMatrix, turnedWidth } from '../../src/render/skin-cutout.js';
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 const apply = ([a, b, c, d, e, f], x, y) => ({ x: a * x + c * y + e, y: b * x + d * y + f });
@@ -74,7 +75,6 @@ for (const [id, at] of Object.entries(ATLAS)) {
       assert.ok(q.len > 0 && q.ax >= 0 && q.ax + q.len <= q.w && q.ay >= 0 && q.ay <= q.h, `${bone} joints outside`);
     }
     assert.ok(at.light.step >= at.h, 'the four sides overlap');
-    assert.equal(at.alt.color, ROSTER[id].skin.alt, 'the cloth and the mannequin have the same second colour');
-    assert.ok([at.image, at.alt.image, at.light.image, at.face].reduce((sum, f) => sum + fs.statSync(f).size, 0) <= 300 * 1024, 'over 300 KB');
+    assert.ok([at.image, at.light.image, at.face].reduce((sum, f) => sum + fs.statSync(f).size, 0) <= 230 * 1024, 'over 230 KB');
   });
 }

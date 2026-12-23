@@ -27,16 +27,16 @@ export function createGame(flags = {}) {
   // Who goes away from a fight, or is not there when it begins, finds it paused when he is back.
   const alone = () => { if (game.screen === 'fight' && game.reasons.has('hidden')) game.reasons.add('user'); };
   let after = null; // the screen that follows the film
-  let rival = null; // of the duel, put aside while the ladder has its own
+  let rival = null; // of the duel, and what he wears, put aside while the ladder has its own
   let duel = null; // all of its config, put aside during the lessons
   const go = (screen) => { game.screen = screen; };
   const enter = () => { go('fight'); game.result = null; forgetPause(); alone(); };
   const begin = () => { game.bout += 1; go('guide'); game.result = null; forgetPause(); };
   const toSelect = () => {
-    if (game.ladder) { game.config.chars = [game.config.chars[0], rival]; game.ladder = null; game.mode = 'duel'; }
+    if (game.ladder) { for (const [of, his] of Object.entries(rival)) game.config[of] = [game.config[of][0], his]; game.ladder = null; game.mode = 'duel'; }
     go(game.mode === 'lessons' ? 'lessons' : 'select'); game.result = null; forgetPause();
   };
-  const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.place = null; begin(); };
+  const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.clothes = [game.config.clothes[0], 0]; game.config.place = null; begin(); };
   const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
   const climb = (map) => { if (map) go('rung'); else meet(); };
   // A draw is not a win: the rung is played again.
@@ -48,7 +48,7 @@ export function createGame(flags = {}) {
   };
   const FLOW = {
     title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); },
-      lessons() { duel = game.config; game.mode = 'lessons'; game.config = { ...duel, chars: [duel.chars[0], DUMMY], cpu: [null, null], place: 'workshop' }; go('lessons'); } },
+      lessons() { duel = game.config; game.mode = 'lessons'; game.config = { ...duel, chars: [duel.chars[0], DUMMY], clothes: [duel.clothes[0], null], cpu: [null, null], place: 'workshop' }; go('lessons'); } },
     lessons: {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, DUMMY]; },
       learn() { game.bout += 1; enter(); }, back() { game.config = duel; game.mode = 'duel'; go('title'); },
@@ -58,7 +58,7 @@ export function createGame(flags = {}) {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
       level({ level: l }) { if (l in CPU_LEVELS) game.config.cpu = [game.config.cpu[0], l]; },
       next: () => go('opponent'),
-      ladder({ map }) { rival = game.config.chars[1]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
+      ladder({ map }) { rival = { chars: game.config.chars[1], clothes: game.config.clothes[1] }; game.config.clothes = [game.config.clothes[0], 0]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
     },
     opponent: {
       pickOpponent({ char }) { if (ROSTER_ORDER.includes(char)) { game.config.chars = [game.config.chars[0], char]; chosen = true; } },
@@ -83,6 +83,7 @@ export function createGame(flags = {}) {
       chars: [p1, chosen ? flags.p2 : otherOf(p1)],
       cpu: [level(flags.cpu1), flags.cpu === 'off' ? null : (level(flags.cpu) || 'parroco')],
       seed: Number(flags.seed || 1),
+      clothes: [0, 0].map((none, i) => Number(String(flags.clothes ?? '').split('-')[i]) || none), // what each of them wears (palette.js): #clothes=2-1
       place: null, // where the match is fought, if it was chosen; else at the home of who is fought
     },
     bout: 0, // how many have been asked for: a new number is a new match

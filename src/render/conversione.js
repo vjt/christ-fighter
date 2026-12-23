@@ -1,6 +1,6 @@
 import { getChar } from '../data/roster.js';
 import { RULES, STAGE } from '../sim/constants.js';
-import { noise, painted, venomOf } from './supers.js';
+import { noise, painted, tailOf, venomOf } from './supers.js';
 import { boneOf, copyOf, glow, neckOf, part, put, sheetOf, smooth, spring, stir, turned } from './finisher-kit.js';
 
 // La Conversione, the finisher of La Madonna. The coils close round who has lost, from the floor to his neck; the apple comes down before his face, and he
@@ -38,13 +38,14 @@ export function createScene({ calm, solid }) {
   const changed = () => at.a2 >= TURNS;
   // One half of each coil, from the floor up. They open when the change is done, or a beat is missed.
   function coils(ctx, view, state, cell) {
+    const own = tailOf(sheet, state, state.finish.winner, AT.shepherd[0]);
     const { spot, a0, a2 } = at, high = (at.size * cell[3]) / cell[4], open = part(Math.max(at.gone, a2 - TURNS) / OPENS), [far, pace] = calm() ? COILS.still : a2 >= 0 ? COILS.fast : COILS.sway;
     if (a0 < 0 || open >= 1) return;
     for (let i = 0; i < at.coils; i++) {
       const shut = part((a0 - COILS.every * i) / COILS.closes);
       if (shut <= 0) continue;
       ctx.globalAlpha = shut * (1 - open);
-      put(ctx, view, sheet, cell, spot + far * Math.sin(state.tick * pace + 1.3 * i), i * COILS.lap * high, at.size * (1 + COILS.wide * (1 - smooth(shut)) + open));
+      put(ctx, view, own, cell, spot + far * Math.sin(state.tick * pace + 1.3 * i), i * COILS.lap * high, at.size * (1 + COILS.wide * (1 - smooth(shut)) + open));
     }
     ctx.globalAlpha = 1;
   }
@@ -52,6 +53,7 @@ export function createScene({ calm, solid }) {
 
   return {
     sheet,
+    wear(state) { for (const f of state.fighters) if (f.charId === 'madonna') tailOf(sheet, state, f.idx, AT.shepherd[0]); },
     cast(state, actors, play) {
       places(state, play);
       const { side, a0, a1, a2 } = at, w = state.fighters[state.finish.winner];

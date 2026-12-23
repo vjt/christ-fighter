@@ -6,7 +6,7 @@ import { isHere, loadPicture } from './picture.js';
 
 const faces = new Map(); // character id -> the picture of his portrait, loaded once
 
-function portrait(id) {
+export function portrait(id) {
   if (!faces.has(id)) faces.set(id, loadPicture(ATLAS[id].face));
   return faces.get(id);
 }
