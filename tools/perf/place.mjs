@@ -26,6 +26,8 @@ function watch() {
 async function person(browser, who, act) {
   const context = await browser.newContext(PHONE), page = await context.newPage(), files = [], errors = [], marks = []; let origin = 0, n = 0;
   await page.addInitScript(watch);
+  const urgent = new Map(), cdp = await context.newCDPSession(page); await cdp.send('Network.enable'); // how urgent the browser said each file was, when it asked
+  cdp.on('Network.requestWillBeSent', (e) => urgent.set(new URL(e.request.url).pathname, e.request.initialPriority));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('requestfinished', async (r) => {
     const t = r.timing(), file = { path: new URL(r.url()).pathname, from: t.startTime, to: t.startTime + t.responseEnd, bytes: 0 }; files.push(file);
@@ -79,6 +81,8 @@ async function person(browser, who, act) {
     onTheLineWhenTheFirstOfThemWasAsked: { files: beside.length, kB: Math.round(beside.reduce((sum, f) => sum + f.bytes, 0) / 1000), largest: beside.slice(0, 8).map((f) => `${short(f)} ${Math.round(f.bytes / 1000)} kB, here ${at(f.to)}`) },
     errors,
   });
+  // The whole line, in the order of the asking: when each file was asked for and was here, how heavy, and how urgent.
+  say(`${who} | every file`, files.map((f) => [at(f.from), at(f.to), Math.round(f.bytes / 100) / 10, urgent.get(f.path) ?? '', short(f)].join(' ')));
   await context.close();
 }
 
