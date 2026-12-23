@@ -42,10 +42,11 @@ test('a picture of who fights does not come: the page says so, a touch asks for 
   away = false; await again.click(); await inFight(page);
 });
 test('no copy of a sheet is made after the first tick: nor by a hit, nor by the doubles', async ({ page }) => {
-  await counted(page); const { errors } = await boot(page, 'seed=1,p1=gesu,p2=gesu,cpu=parroco,cpu1=parroco'); await whole(page); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
-  const made = await sb(page, () => window.copies), blow = async (more) => { await sb(page, (more) => { const [f] = window.__sb.state.fighters; Object.assign(f, { action: 'attack', moveConnect: null, actionTick: 0, meter: 1000 }, more); }, more); await page.waitForTimeout(700); };
-  expect(made, 'two coats: the limbs behind, the colour of his hits, the doubles').toBe(6); await blow({ moveId: 'moltiplica' }); expect(await sb(page, () => window.__sb.state.doubles.length)).toBeGreaterThan(0);
-  await page.waitForFunction(() => window.__sb.state.fighters.some((f) => f.hp < 900), null, { timeout: 60_000 }); expect(await sb(page, () => window.copies)).toBe(made); expect(errors).toEqual([]);
+  await counted(page); const { errors } = await boot(page, 'seed=1,p1=gesu,p2=gesu,cpu=off'); await whole(page); await sb(page, () => { window.mannequins = 0; }); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
+  const made = await sb(page, () => window.copies), does = (moveId) => sb(page, (moveId) => { const [a, b] = window.__sb.state.fighters; Object.assign(a, { x: 600, action: 'attack', moveId, moveConnect: null, actionTick: 0 }); b.x = 680; }, moveId);
+  expect(made, 'two coats: the limbs behind, the colour of his hits, the doubles').toBe(6); await does('moltiplica'); await page.waitForFunction(() => window.__sb.state.doubles.length > 0);
+  const { hp } = await sb(page, () => window.__sb.state.fighters[1]); await does('H'); await page.waitForFunction((was) => window.__sb.state.fighters[1].hp < was, hp); await page.waitForTimeout(500);
+  expect(await sb(page, () => [window.copies, window.mannequins > 0])).toEqual([made, false]); expect(errors).toEqual([]);
 });
 test('in 3D nothing painted is asked for after the title; who goes on without the models waits for the pictures of the two', async ({ page }) => {
   await counted(page); await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nMODELS.bue = babbo; if (!READY.includes('bue')) READY.push('bue');\n` }); });
@@ -62,4 +63,20 @@ test('the graphics chip is taken away in a match, and the pictures of the two ar
   await page.evaluate(() => document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await page.waitForFunction(() => window.__sb.paused); const { tick } = await sb(page, () => ({ tick: window.__sb.state.tick }));
   const again = page.getByRole('button', { name: AGAIN }); await expect(again, 'three seconds, and then the page that waits').toBeVisible({ timeout: 10_000 }); expect(await at(page)).toEqual(['loading', tick]);
   away = false; await again.click(); await page.waitForFunction((t) => window.__sb.screen === 'fight' && window.__sb.state.tick > t + 20, tick, { timeout: 30_000 }); expect(await sb(page, () => [window.__sb.solid.on, window.mannequins])).toEqual([false, 0]);
+});
+test('every finisher, by each on each and by the one on the right too, is drawn with the pictures of the two and with nobody else\'s', async ({ page }) => {
+  test.setTimeout(240_000); await counted(page); const { errors } = await boot(page, 'seed=1'); await whole(page);
+  const seen = await page.evaluate(async () => {
+    const at = (p) => import(new URL(p, document.baseURI).href), stage = document.createElement('canvas'); stage.style.cssText = 'position:fixed;left:0;top:0;width:568px;height:320px;visibility:hidden'; document.body.append(stage);
+    const [{ createRenderer }, { createMatch }, { step }, { IN, RULES }, { findFatality, startFinish }, { ROSTER_ORDER }] = await Promise.all(['render/renderer', 'sim/match', 'sim/step', 'sim/constants', 'sim/finish', 'data/roster'].map((f) => at(`src/${f}.js`)));
+    const renderer = createRenderer(stage), all = []; renderer.resize();
+    for (const a of ROSTER_ORDER) for (const b of ROSTER_ORDER) for (const winner of [0, 1]) {
+      const s = createMatch({ chars: [a, b], cpu: [null, null], seed: 1 }), pair = winner ? [b, a] : [a, b]; while (s.phase !== 'fight') step(s, [0, 0]);
+      await renderer.things([a, b]); renderer.draw(s); while (!renderer.artReady()) await new Promise((r) => { setTimeout(r, 20); }); renderer.draw(s); startFinish(s, winner, findFatality(...pair)); window.mannequins = 0; const made = window.copies; let n = 0;
+      for (let i = 0; i < 2000 && s.phase !== 'matchEnd'; i++) { const press = s.phase === 'finish' && s.phaseTicks + 1 === RULES.FINISH_BEATS[s.finish.beat] ? IN.LIGHT : 0; step(s, winner ? [0, press] : [press, 0]); if (i % 6 === 0) { renderer.draw(s); n += 1; } }
+      all.push([pair.join(' on '), s.result?.fatality ?? 'none', n > 20, window.mannequins, window.copies - made]);
+    }
+    return all;
+  });
+  expect(seen.length).toBe(72); expect(seen.filter(([, what, drawn, dummies]) => what === 'none' || !drawn || dummies)).toEqual([]); console.log('COPIES made in a finisher', JSON.stringify(seen.filter(([, , , , made]) => made).map(([who, what, , , made]) => `${who}: ${what} ${made}`))); expect(errors).toEqual([]);
 });

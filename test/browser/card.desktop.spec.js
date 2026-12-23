@@ -19,6 +19,7 @@ test('the card of a link', async ({ page }) => {
     await document.fonts.ready;
     window.card = { stage, card, renderer, ...(await at('src/data/strings.js')), ...(await at('src/data/font.js')), ...(await at('src/sim/match.js')) };
   }, CARD);
+  await page.waitForFunction(() => window.card.renderer.artReady());
   await page.evaluate(([{ w, h, k, top }, held]) => {
     const { stage, card, renderer, T, FONT, createMatch } = window.card, s = createMatch({ chars: ['babbo', 'gesu'], cpu: [null, null], seed: 1 });
     Object.assign(s, { phase: 'fight', phaseTicks: 40 }); s.fighters.forEach((f, i) => Object.assign(f, { action: 'attack' }, held[i]));

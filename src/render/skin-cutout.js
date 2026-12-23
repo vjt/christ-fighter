@@ -43,10 +43,6 @@ export function lightOn(m, lx, ly, far) {
   return [{ side: along > 0 ? 0 : 1, alpha: Math.abs(along) * strong }, { side: across > 0 ? 2 : 3, alpha: Math.abs(across) * strong }];
 }
 
-// Who is drawn painted, and nobody else: character id -> { own, alt, light, fx, pale }. `own` and `alt`: his coats, { img, tints }; `alt`, the second colour, is worn against
-// one's double and is null else. `fx`: the colours of the hits that may land on him, `pale`: he may call doubles.
-const loaded = new Map(), drawn = new Map(); // `drawn`: by each renderer of the page, the pairs that it draws
-
 // A coat is a sheet with all the pieces, and its tinted copies.
 function tinted(coat, color, alpha) {
   const key = color + alpha;
@@ -80,56 +76,47 @@ function gilded(coat, back) {
 export const PALE = '#8fa9d6'; const PALED = 0.26;
 
 const picturesOf = ({ own, alt, light }) => (alt ? [own.img, light, alt.img] : [own.img, light]), whole = (art) => picturesOf(art).every(isHere);
-let came = 0; // how many times the pictures of somebody were all here
-
-export const isDouble = (ids) => ids.length > 1 && ids[0] === ids[1];
-// Asks for the pictures of these two, or of one while the other is not known: what is here or on its way is not asked for again. `first`: a match waits for them (picture.js).
-// The tinted copies are made when they are here, not on the first hit of a match. `by`: who draws them, `then()`: called when somebody's are all here.
-export function loadArt(by, ids, first = false, then = () => {}) {
-  drawn.set(by, [...(drawn.get(by) ?? []), ids]);
-  const coat = (file) => ({ img: loadPicture(file, first), tints: new Map() }), double = isDouble(ids), hits = ids.map((id) => getChar(id).skin.fx);
-  for (const id of new Set(ids)) {
-    const atlas = ATLAS[id]; if (!atlas) continue; // he is a mannequin
-    const art = loaded.get(id) ?? { own: coat(atlas.image), alt: null, light: loadPicture(atlas.light.image, first), fx: new Set(), pale: Object.values(getChar(id).moves).some((m) => m.doubles) };
-    loaded.set(id, art); if (double) art.alt ??= coat(atlas.alt.image); for (const fx of hits) art.fx.add(fx);
-    const dress = () => { if (!whole(art)) return; dressed(art); came += 1; then(); };
-    for (const img of picturesOf(art)) img.onload = dress;
-    if (whole(art)) dressed(art); // another one hits him now, or he is dressed already
-  }
+const isDouble = (ids) => ids.length > 1 && ids[0] === ids[1];
+const bin = (coat, but = []) => { for (const [key, cv] of coat?.tints ?? []) if (!but.includes(key)) { cv.width = 0; coat.tints.delete(key); } }; // Safari keeps the pixels of a canvas longer than the canvas
+// The pictures of who is drawn painted, and of nobody else: by character { own, alt, light }. `own` and `alt`: his coats, { img, tints }; `alt`, null but against his double, is
+// the second colour. `then()`: somebody's are all here.
+export function createArt(then = () => {}) {
+  const kept = new Map(), of = (ids) => ids.flatMap((id) => (kept.has(id) ? picturesOf(kept.get(id)) : [])); let came = 0;
+  return {
+    // From now on these pairs are drawn, or one alone while the other is not known: who is new is asked for, who is in none is let go. `first`: a match waits (picture.js).
+    // The tinted copies are made when they are here, not on the first hit: for the limbs behind, the hits that may land on him, the doubles that he calls.
+    draws(pairs, first = false) {
+      const who = new Set(pairs.flat()), coat = (file) => ({ img: loadPicture(file, first), tints: new Map() });
+      for (const id of [...kept.keys()]) if (!who.has(id)) { for (const img of of([id])) img.stop(); bin(kept.get(id).own); bin(kept.get(id).alt); kept.delete(id); }
+      for (const id of who) {
+        const atlas = ATLAS[id]; if (!atlas) continue; // he is a mannequin
+        const his = pairs.filter((ids) => ids.includes(id)), art = kept.get(id) ?? { own: coat(atlas.image), alt: null, light: loadPicture(atlas.light.image, first) }; kept.set(id, art);
+        if (his.some(isDouble)) art.alt ??= coat(atlas.alt.image); else if (art.alt) { art.alt.img.stop(); bin(art.alt); art.alt = null; }
+        const wants = [BACK_TINT, ...his.flat().map((one) => [getChar(one).skin.fx, FLASH_ALPHA]), ...(Object.values(getChar(id).moves).some((m) => m.doubles) ? [[PALE, PALED]] : [])], keys = wants.map((w) => w.join(''));
+        const dress = () => { for (const c of [art.own, art.alt]) if (c) { bin(c, keys); for (const w of wants) tinted(c, ...w); } };
+        if (whole(art)) dress(); else for (const img of picturesOf(art)) img.onload = () => { if (whole(art)) { dress(); came += 1; then(); } };
+      }
+    },
+    // His, if they are all here, with the coat that he wears.
+    get(id, alt = false) { const art = kept.get(id); return art && whole(art) && (!alt || art.alt) ? art : null; },
+    // Of these two: whether all is here, whether something did not come, how much is here, from 0 to 1. again(): what did not come is asked for at once.
+    has(ids) { return ids.every((id) => !ATLAS[id] || this.get(id, isDouble(ids))); },
+    lost: (ids) => of(ids).some((img) => img.fails && !isHere(img)), part: (ids) => of(ids).filter(isHere).length / (of(ids).length || 1),
+    again(ids) { for (const img of of(ids)) img.now(); },
+    count: () => came, ready: () => [...kept.values()].every(whole), // `count`: how many times somebody's were all here
+  };
 }
-function dressed({ own, alt, fx, pale }) {
-  for (const coat of alt ? [own, alt] : [own]) { tinted(coat, ...BACK_TINT); for (const c of fx) tinted(coat, c, FLASH_ALPHA); if (pale) tinted(coat, PALE, PALED); }
-}
-// Only these pairs are drawn by `by` from now on: the others are let go, the copies in the colours of their hits, and the second colour of who has no double.
-export function keepArt(by, only) {
-  drawn.set(by, only); const pairs = [...drawn.values()].flat(), ids = pairs.flat(), hits = new Set(ids.map((id) => getChar(id).skin.fx));
-  for (const [id, art] of loaded) {
-    const stays = ids.includes(id); if (!stays) { loaded.delete(id); for (const img of picturesOf(art)) img.stop(); }
-    if (stays && art.alt && !pairs.some((ids) => isDouble(ids) && ids[0] === id)) { art.alt.img.stop(); art.alt = null; }
-    for (const c of stays ? art.fx : []) if (!hits.has(c)) { art.fx.delete(c); for (const coat of [art.own, art.alt]) coat?.tints.delete(c + FLASH_ALPHA); }
-  }
-}
-// Those of these that did not come are asked for at once.
-export function askArt(ids) { for (const img of mine(ids)) img.now(); }
-// Of the pictures of these: whether they are all here; a promise that says whether they came; whether one of them did not come; how much is here, from 0 to 1.
-const mine = (ids) => ids.flatMap((id) => (loaded.has(id) ? picturesOf(loaded.get(id)) : []));
-export const hasArt = (id, alt = false) => { const art = loaded.get(id); return !!art && whole(art) && (!alt || !!art.alt); };
-export const cameArt = (ids) => Promise.all(mine(ids).map((img) => isHere(img) || new Promise((said) => { for (const what of ['load', 'error']) img.addEventListener(what, () => said(what === 'load'), { once: true }); }))).then((all) => all.every(Boolean));
-export const lostArt = (ids) => mine(ids).some((img) => img.fails && !isHere(img));
-export const partOfArt = (ids) => { const all = mine(ids); return all.filter(isHere).length / (all.length || 1); };
 export function headTop(id) { // rig units from the end of the head's bone to the top of the picture
   const { unit, pieces: { head } } = ATLAS[id];
   return (head.w - head.ax - head.len) / unit;
 }
-export const artCount = () => came;
-export const artReady = () => [...loaded.values()].every(whole);
 
 // `scale` is the fighter's size against the rig (stats.h / 200), `turn` that of the shoulders in the pose,
 // `swing` how far each loose piece is from its rest, `flash` a colour or null, `lamp` where the lantern is on the
 // screen, or null for no light, `alt`: in his second colour, `held`: draws what is in the near hand, behind the fist,
-// `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
-export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
-  const atlas = ATLAS[char.id], art = loaded.get(char.id), coat = alt ? art.alt : art.own;
+// `art`: his pictures (createArt), `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
+export function drawCutout(ctx, frame, segs, char, { art, scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
+  const atlas = ATLAS[char.id], coat = alt ? art.alt : art.own;
   const byId = Object.fromEntries(segs.map((s) => [s.id, s]));
   const loose = Object.entries(atlas.loose);
   if (glow > 0) { gilded(coat, false); gilded(coat, true); }
