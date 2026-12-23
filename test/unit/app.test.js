@@ -271,6 +271,16 @@ test('GRAFICA: three values, in the pause and after a match, where there is any 
   const p = at(false, 'GRAFICA: DIPINTA'); b.click(); assert.equal(b.textContent, 'GRAFICA: ALTA'); p.click(); assert.equal(p.textContent, 'GRAFICA: LEGGERA (DAL PROSSIMO)', 'this one is painted'); p.click(); assert.equal(p.textContent, 'GRAFICA: DIPINTA');
 });
 
+test('one name of the credits is a link, the only one there is: in a page of its own, which is told nothing of this one; the arrows and the pad go past it, and who gets to it with Tab opens it as in any page', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); }, links = () => e.ui.querySelectorAll('a');
+  e.frame(2); assert.equal(links().length, 0); e.button(T.credits_btn).click(); const [a] = links(); assert.equal(links().length, 1);
+  assert.deepEqual([a.textContent, a.href, a.target, a.rel], ['IvoErMejo', 'https://allmylinks.com/ivo-grimaldi', '_blank', 'noopener noreferrer']);
+  assert.deepEqual(e.ui.querySelectorAll('li').map((li) => li.textContent || li.children.map((x) => x.textContent).join('')), T.credits, 'and every line says what it said');
+  for (const go of [() => e.key('ArrowUp'), () => e.key('ArrowDown'), () => push1(12), () => push1(13)]) { go(); assert.equal(focus(e), T.back); }
+  a.focus(); for (const code of ['Enter', 'NumpadEnter']) assert.equal(e.key(code).defaultPrevented, false, `${code} is for the browser`); e.key('Space'); assert.equal(links()[0], a, 'none of them goes back');
+  e.key('ArrowDown'); assert.equal(focus(e), T.back); assert.equal(e.key('Enter').defaultPrevented, true); assert.equal(links().length, 0);
+});
+
 test('every screen of the flow has an entry in the table, with a page or a reason not to; who has MOSSE says whose card it is', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }), { SCREENS, SHEETS } = await import('../../src/app/screens.js');
   assert.deepEqual(Object.keys(SCREENS).sort(), [...e.sb.game.screens, 'pause'].sort());
