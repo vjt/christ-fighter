@@ -49,9 +49,11 @@ const SCENES = {
 // what comes of it, the way back, the end), and once more with the boxes of the game over them.
 const ART = { crop: [222, 40, 400, 310], w: 480, h: 372, cols: 3, rows: 2 }, FILM = { id: 'film', crop: [222, 40, 400, 310], w: 300, h: 232, cols: 6, rows: 8 };
 const ARTS = { gesu: { kick: [3, 7, 14, 24, 32, 42], throw: [3, 5, 22, 32, 40, 48], blow: [3, 6, 13, 22, 30, 38] }, asinello: { kick: [3, 6, 13, 22, 30, 38], throw: [3, 5, 22, 32, 40, 48], blow: [3, 5, 12, 21, 28, 34] } };
+ARTS.bue = { kick: [4, 10, 18, 31, 38, 46], throw: [3, 8, 18, 28, 34, 46], blow: [4, 10, 17, 29, 36, 44] }; ARTS.madonna = { kick: [4, 10, 18, 29, 36, 44], throw: [3, 8, 18, 28, 34, 46], blow: [4, 8, 14, 23, 29, 36] };
+const APART = { bue: { kick: 135, blow: 135, throw: 105 }, madonna: { kick: 165, blow: 105, throw: 95 } }; // where the blow is seen best; 92 for the others, as near as they stand
 const PRESS = { kick: ['KeyM'], throw: ['KeyJ', 'KeyN'], blow: ['KeyK'] };
 for (const [id, arts] of Object.entries(ARTS)) for (const [art, six] of Object.entries(arts)) {
-  const scene = { who: [id, 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 512], keys: [[0, ...PRESS[art]]] };
+  const scene = { who: [id, 'babbo'], solid: true, at: [420, APART[id] ? 420 + APART[id][art] : art === 'throw' ? 505 : 512], keys: [[0, ...PRESS[art]]] };
   SCENES[`film-${id}-${art}`] = { ...scene, plan: [[1, 48, 1]], strips: [FILM] };
   SCENES[`art-${id}-${art}`] = { ...scene, plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }, { ...ART, id: 'box', boxes: true }] };
 }
