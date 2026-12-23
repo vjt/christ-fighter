@@ -61,4 +61,4 @@ for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) for (c
   else { await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `${name}-painted`); }
   expect(errors).toEqual([]);
 });
-test('emptylook', async ({ page }) => { for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) { await page.unrouteAll(); const errors = await begin(page, 'bue', 'babbo', place, true); await bare(page); await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `lamp-${place}-empty`); expect(errors).toEqual([]); } });
+for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) test(`emptylook ${place}`, async ({ page }) => { const errors = await begin(page, 'bue', 'babbo', place, true); await bare(page); await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `lamp-${place}-empty`); expect(errors).toEqual([]); });
