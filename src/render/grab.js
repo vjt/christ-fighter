@@ -3,6 +3,7 @@ import { getMove } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { rigOf } from '../data/rigs/index.js';
 import { createCut } from './cut.js';
+import { easeOut, lifting } from './poses.js';
 import { solve } from './rig.js';
 
 // While the game stands still for a command grab, the one who is taken is drawn in the hands of the other, off the
@@ -24,10 +25,56 @@ function reach(att, f, move) {
   return { at: Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, att.x + att.facing * x)), up: hold.up };
 }
 
+// The throws that are not done with two hands on his shoulders, by the `by` of the throw. `by`: the bones that have him, at their ends; `at`: where they have him, in heights of his from the middle of
+// him, up and behind; `turn`: radians he is turned by, his head to where he looks, once he is lifted and when he is let go; `ticks`: when he is lifted, and when the throw begins; `off`: how far who throws
+// is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws.
+export const WAYS = {
+  sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1], ticks: [10, 13], off: 1.35 },             // by the feet: on the back, as the sack is carried, and over the head
+  legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
+};
+const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
+const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
+// How far he is in it, as lifting() counts it (poses.js), `t` ticks after he has him.
+const muchOf = ({ ticks: [up, from], off }, move, t) => smooth(Math.min(1, t / up)) + (off - 1) * Math.max(0, (t - from) / (RULES.HOLD_TICKS + move.hitstop - from)) ** 2;
+// Where the bones that hold end, ahead of him and up; and the point that they hold, from the floor under who is turned by `turn`.
+function clasp(own, move, { by }, much) {
+  const rig = rigOf(own), ends = solve(rig, lifting(rig, move, much), own.stats.h / 200).filter((s) => by.test(s.id));
+  return { x: mean(ends.map((s) => s.x2)), y: mean(ends.map((s) => s.y2)) };
+}
+const point = ({ stats: { h } }, { at: [up, behind] }, turn) => ({ x: h * (behind * Math.cos(turn) - up * Math.sin(turn)), y: h * (0.5 + up * Math.cos(turn) + behind * Math.sin(turn)) });
+const inside = (x) => Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, x));
+// Units who leaps is from his place, ahead and up, when his legs are round the neck of `f`, or, if the throw cannot take him there, as far as it could.
+function leap(att, f, move, way) {
+  if (!way.leaps) return { x: 0, y: 0 };
+  const has = clasp(getChar(att.charId), move, way, 0), neck = point(getChar(f.charId), way, 0);
+  const { x, w } = move.hitbox, far = x + (w + getChar(f.charId).stats.w) / 2; return { x: Math.max(0, Math.min(far, (f.x - att.x) * att.facing) + neck.x - has.x), y: neck.y - has.y };
+}
+// The two of such a throw. `att`: who throws, `f`: the other one, `t`: ticks since he has him. `one`: which of them is asked for.
+function carried(att, f, move, way, t, one) {
+  const much = muchOf(way, move, t), up = Math.min(1, much), off = (much - up) / (way.off - 1), { x, y: high } = leap(att, f, move, way);
+  const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off, has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn), y = Math.max(high * (1 - off), at.y - has.y); // the feet of the other one are not under the floor
+  if (one === att) return { x: inside(att.x + att.facing * x), y, lifted: much, astride: !!way.leaps };
+  return { x: f.x + (inside(att.x + att.facing * (x + has.x - at.x)) - f.x) * up, y: (y + has.y - at.y) * Math.sin((Math.PI * up) / 2), turn }; // up before over: there is a head on the way
+}
+
+// `f`, as he is drawn in such a throw, his own (`throws`) or that of the other one.
+function inWay(state, f, other, way, throws) {
+  const [att, def] = throws ? [f, other] : [other, f], move = getMove(att), { startup, active, hitstop, launch } = move;
+  const t = def.action === 'held' ? def.actionTick : att.moveConnect === 'hit' && state.hitstop > 0 && def.action === 'knockdown' && def.actionTick === 0 ? RULES.HOLD_TICKS + hitstop - state.hitstop : null;
+  if (t !== null) return { ...f, ...(throws ? { action: 'attack', actionTick: startup } : { action: 'hitstun', actionTick: t, held: true }), flies: 2 * launch.vy, ...carried(att, def, move, way, t, throws ? att : def) };
+  const since = f.actionTick - startup - active; if (!throws) return f;
+  if (f.moveConnect === 'hit') return since < AFTER ? { ...f, lifted: way.off + (2 - way.off) * easeOut(Math.max(0, since) / AFTER) } : f;
+  if (!way.leaps) return f;
+  const { x, y } = leap(att, def, move, way), much = smooth(Math.min(1, f.actionTick / startup)) * (1 - Math.min(1, Math.max(0, since) / FALLS) ** 2);
+  return { ...f, x: inside(f.x + f.facing * x * much), y: y * much };
+}
+
 // Who is drawn, and where: `actors` as they are, but for the one who is held.
 export function inHands(state, actors) {
   return actors.map((f) => {
     const att = state.fighters[1 - f.idx], held = f.action === 'held';
+    const throws = (f.action === 'attack' || (held && f.moveId)) && WAYS[getMove(f)?.by], thrown = !throws && (held || (att.action === 'attack' && f.action === 'knockdown')) && WAYS[getMove(att)?.by];
+    if (throws || thrown) return inWay(state, f, att, throws || thrown, !!throws);
     if (held && f.moveId) return { ...f, action: 'attack', actionTick: getMove(f).startup }; // he who takes: in the middle of his blow, as long as he holds
     const move = held || att.action === 'attack' ? getMove(att) : null;
     if (held || (move?.kind === 'throw' && att.moveConnect === 'hit' && state.hitstop > 0 && f.action === 'knockdown' && f.actionTick === 0)) {
@@ -42,16 +89,24 @@ export function inHands(state, actors) {
   });
 }
 
-// The same from one frame to the next: who gets free is not at once where the simulation has him, he goes the rest of the way in SWING ticks.
+// A hit, as it is to be seen: that of such a throw is on him where he is drawn, not where the match has him, or who has him on his back would strike himself.
+export function whereHit(e, state) {
+  if (e.type !== 'hit' || !WAYS[getChar(state.fighters[e.attacker].charId).moves[e.move]?.by]) return e;
+  const { x, y, charId } = inHands(state, state.fighters)[e.defender]; return { ...e, x, y: y + getChar(charId).stats.h / 2 };
+}
+
+// The same from one frame to the next: who gets free is not at once where the simulation has him, he goes the rest of the way in SWING ticks; and who is thrown from over the head of the other one,
+// or from between his legs, as he flies (`flies`: for how many ticks).
 export function createHands() {
   const cut = createCut(); let off = [null, null], tick = 0;
   return (state, actors) => {
     if (cut(state)) off = [null, null];
     const gone = state.tick - tick; tick = state.tick;
     return inHands(state, actors).map((f, i) => {
-      if (state.fighters[f.idx].action === 'held') { off[i] = { x: f.x - actors[i].x, y: f.y - actors[i].y, left: SWING }; return f; }
-      if (!off[i] || f.held || (off[i].left -= gone) <= 0) { off[i] = null; return f; }
-      const much = smooth(off[i].left / SWING); return { ...f, x: f.x + off[i].x * much, y: f.y + off[i].y * much };
+      const was = off[i], { action } = state.fighters[f.idx];
+      if (action === 'held' || f.flies) { const all = action === 'held' ? SWING : f.flies; off[i] = { x: f.x - actors[i].x, y: f.y - actors[i].y, turn: f.turn ?? 0, all, left: all }; return f; }
+      if (!was || f.held || (was.left -= gone) <= 0) { off[i] = null; return f; }
+      const t = was.left / was.all, much = was.all === SWING ? smooth(t) : t, turn = was.turn * much; return { ...f, x: f.x + was.x * much, y: f.y + was.y * much, ...(turn && { turn }) };
     });
   };
 }

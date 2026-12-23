@@ -203,8 +203,7 @@ test('on the glass the buttons go in the last picture of a finisher, and any fin
 // paint on the wall. One call for each while it is on the screen, and nothing else.
 // 3.5 more since its lanterns answer a blow that shakes the stage, as those of every place do (lights.js): while one swings it is turned about its hook, four calls,
 // and while its flame is low a shade lies on it, two. Nothing at rest, nothing with less motion.
-// 1.3 more for the fishes that a strong blow of Gesù leaves: one call for each, eight at most, for a second (arts.js). Nothing else.
-const CALLS = 658.5;
+const CALLS = 657.2;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
   await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls

@@ -49,10 +49,13 @@ const SCENES = {
 // what comes of it, the way back, the end), and once more with the boxes of the game over them.
 const ART = { crop: [222, 40, 400, 310], w: 480, h: 372, cols: 3, rows: 2 }, FILM = { id: 'film', crop: [222, 40, 400, 310], w: 300, h: 232, cols: 6, rows: 8 };
 const ARTS = { gesu: { kick: [3, 7, 14, 26, 34, 42], throw: [4, 12, 22, 30, 40, 54], blow: [3, 6, 17, 25, 31, 39] }, asinello: { kick: [3, 6, 13, 24, 30, 38], throw: [4, 12, 22, 30, 40, 54], blow: [3, 6, 12, 20, 26, 34] } };
+const APART = { babbo: { kick: 92, throw: 85, blow: 92 }, giuseppe: { kick: 135, throw: 85, blow: 92 }, gesu: { kick: 105, throw: 85, blow: 105 }, asinello: { kick: 105, throw: 85, blow: 105 } }; // where the blow is seen best
+ARTS.babbo = { kick: [3, 7, 15, 25, 31, 37], throw: [4, 9, 18, 24, 30, 42], blow: [3, 7, 14, 23, 30, 36] }; ARTS.giuseppe = { kick: [4, 9, 18, 27, 35, 45], throw: [4, 7, 16, 25, 30, 44], blow: [4, 10, 16, 28, 36, 44] };
 const PRESS = { kick: ['KeyM'], throw: ['KeyJ', 'KeyN'], blow: ['KeyK'] };
 for (const [id, arts] of Object.entries(ARTS)) for (const [art, six] of Object.entries(arts)) {
-  const scene = { who: [id, 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 525], keys: [[0, ...PRESS[art]]] };
+  const scene = { who: [id, id === 'babbo' ? 'gesu' : 'babbo'], solid: true, at: [420, 420 + APART[id][art]], keys: [[0, ...PRESS[art]]] };
   SCENES[`film-${id}-${art}`] = { ...scene, plan: [[1, 48, 1]], strips: [FILM] };
+  SCENES[`left-${id}-${art}`] = { ...scene, at: [...scene.at].reverse(), plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }] };
   SCENES[`art-${id}-${art}`] = { ...scene, plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }, { ...ART, id: 'box', boxes: true }] };
 }
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time

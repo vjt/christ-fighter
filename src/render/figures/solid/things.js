@@ -3,7 +3,7 @@ import { held } from '../../props.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
-const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 };
+const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 }, PINE = { color: 0xd9a663, roughness: 0.8 }, BURLAP = { color: 0xa9793f, roughness: 1 }, GOLD = { color: 0xe0a93a, roughness: 0.5 }, RED = { color: 0xb8322a, roughness: 0.9 };
 const BLUE = { color: 0x4d7c9b, roughness: 0.45 }, WHITE = { color: 0xd9e4ea, roughness: 0.45 }, DARK = { color: 0x10151a, roughness: 0.3 }, CLOTH = { color: 0xb08d58, roughness: 0.95 }, COPPER = { color: 0xb5652f, roughness: 0.4, metalness: 0.25 }, IRON = { color: 0x3a4149, roughness: 0.5, metalness: 0.25 };
 const FISH = [[-1, 2.2, 1.6], [6, 5, 3], [16, 8.6, 4.8], [27, 9.4, 5.4], [37, 7.6, 4.6], [45, 4, 2.8], [49, 0.8, 0.8]];
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
@@ -27,6 +27,12 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
     [IRON, 'box', [22, 7.5, 13], [41, 7.5, 0], 0], [IRON, 'round', [[[0, 3.7, 6], [5, 3, 4], [9, 0.7, 0.9]], 0, 2], [51.8, 7.6, 0], 0], [IRON, 'box', [10, 10, 8], [44, -0.5, 0], 0], [IRON, 'box', [23, 5, 14], [44, -9.3, 0], 0],
   ],
   emptied: [[CLOTH, 'round', [[[-6, 2, 2], [2, 6, 8], [12, 7, 12], [16, 6, 12]], 0, 2], [0, 0, 0], 0], [CLOTH, 'round', [[[-6, 6, 12], [6, 6, 13], [20, 7, 14], [24, 3, 12]], 0, 2], [15, -3, 0], -58]], // empty, and it hangs
+  sack: [ // open at the neck, tied, and full: the corners of what is in it push out
+    [BURLAP, 'bar', [10, 10, 2.5], [-4, 0, 0], 0], [GOLD, 'bar', [5, 5], [2.5, 0, 0], 0], [BURLAP, 'bar', [15, 4, 19], [12, 0, 0], 0], [BURLAP, 'bar', [18, 19, 26], [28, 0, 0], 0], [BURLAP, 'bar', [12, 26, 19], [43, 0, 0], 0], [BURLAP, 'bar', [5, 19, 8], [51.5, 0, 0], 0],
+    [BURLAP, 'box', [22, 22, 30], [38, 13, 4], 38], [BURLAP, 'box', [20, 20, 30], [28, -14, 0], 20], [RED, 'box', [13, 13, 54], [30, -4, 0], 12],
+  ],
+  plank: [[PINE, 'box', [84, 8, 15], [34, 0, 0], 0]],
+  stub: [[PINE, 'box', [32, 8, 15], [8, 0, 0], 0], [PINE, 'box', [12, 2.4, 5], [28, 2, 4], 4], [PINE, 'box', [10, 2.4, 6], [27, -1.6, -4], -5]],
 };
 const AROUND = 10; // corners of what is round
 const SHAPES = {
@@ -37,7 +43,7 @@ const SHAPES = {
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(faces); g.computeVertexNormals(); return g;
   },
   box: ([x, y, z]) => new BoxGeometry(x, y, z),
-  bar: ([long, r]) => new CylinderGeometry(r, r, long, 10).rotateZ(Math.PI / 2), // along x
+  bar: ([long, r, end = r]) => new CylinderGeometry(r, end, long, 10).rotateZ(Math.PI / 2), // along x; `end`: how thick it is at the far one
 };
 function createTool(name) {
   const tool = new Group(), made = new Map(), of = (what) => { if (!made.has(what)) made.set(what, new MeshStandardMaterial(what)); return made.get(what); };

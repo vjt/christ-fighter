@@ -30,10 +30,25 @@ test('what is to be seen of each: the colour of a hit, a halo, a tool, and nothi
   g.carisma = { used: false }; assert.equal(seen().a.halo, true, 'the Resurrezione is still to be spent'); g.carisma.used = true; assert.equal(seen().a.halo, false);
   assert.equal(castOf(s, [{ ...j, charId: 'madonna' }], [shown(s)[1].pose])[0].halo, true, 'she always has it');
   const tools = Object.fromEntries(Object.keys(getChar('giuseppe').moves).map((id) => { Object.assign(j, { action: 'attack', moveId: id, actionTick: 5 }); return [id, seen().b.tool]; }));
-  assert.deepEqual([tools.H, tools.pialla.prop, tools.sega.prop, tools.L1], [{ prop: 'hammer', pose: 'bash' }, 'plane', 'saw', null]);
+  assert.deepEqual([tools.H, tools.pialla.prop, tools.sega.prop, tools.L1], [{ prop: 'plank', pose: 'crack' }, 'plane', 'saw', null]);
+  Object.assign(j, { moveId: 'H', actionTick: 14, moveConnect: 'block' }); assert.equal(seen().b.tool.prop, 'plank', 'on a guard it holds'); j.moveConnect = 'hit'; assert.equal(seen().b.tool.prop, 'stub', 'it broke on him');
   Object.assign(j, { action: 'idle', moveConnect: null }); assert.equal(seen().b.tool, null); j.holds = 'hammer'; assert.deepEqual(seen().b.tool, { prop: 'hammer', pose: 'idle' });
   assert.equal(seen().b.gone, false); assert.equal(castOf(s, [{ ...j, hidden: true }], [seen().b.pose])[0].gone, true, 'a scene has him');
   const { ctx, calls } = paper(), painted = createPainted(), both = shown(s, [g, { ...j, hidden: true }]); painted.floor(ctx, view, both, LAMPS); painted.draw(ctx, view, both, LAMPS, s); assert.ok(calls.length > 20); assert.equal(calls.filter(([k]) => k === 'transform').length, 1, 'one shadow, his own');
+});
+test('a blow with a turn of the whole body is known: in 3D he turns round in it by degrees', () => {
+  const spins = (id, moveId) => { const s = place(newFight({ chars: [id, 'gesu'] }), 300, 420); if (moveId) Object.assign(s.fighters[0], { action: 'attack', moveId, actionTick: 3 }); return shown(s)[0].spins; };
+  assert.deepEqual([spins('giuseppe', 'K2'), spins('giuseppe', 'H'), spins('giuseppe'), spins('asinello', 'doppio')], [true, false, false, false]);
+});
+test('who sweeps a leg from under the other one steps to his side, toward us: by degrees, all of it while the blow is out, and back', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), [f] = s.fighters, { K2, L3 } = getChar('babbo').moves, at = (moveId, actionTick) => { Object.assign(f, { action: 'attack', moveId, actionTick }); return shown(s)[0].beside; };
+  const all = Array.from({ length: K2.startup + K2.active + K2.recovery + 1 }, (_, t) => at('K2', t)), out = all.slice(K2.startup, K2.startup + K2.active + 1); assert.ok(out.every((v) => v === K2.beside) && K2.beside > 20, `${out}`);
+  assert.deepEqual([all[0], all.at(-1)], [0, 0]); assert.ok(all.every((v, i) => !i || Math.abs(v - all[i - 1]) < K2.beside / 5)); assert.equal(at('L3', L3.startup), 0); Object.assign(f, { action: 'idle' }); assert.equal(shown(s)[0].beside, 0);
+});
+test('who has somebody between his legs is painted in two parts: the far leg, the other one, and then all the rest of him', () => {
+  const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 400), [j, g] = s.fighters; Object.assign(j, { action: 'attack', moveId: 'throw', actionTick: 5 });
+  const lines = (astride) => { const { ctx, calls } = paper(); createPainted().draw(ctx, view, shown(s, [{ ...j, astride }, { ...g, action: 'hitstun', held: true }]), LAMPS, s); return calls.filter(([k]) => k === 'stroke').length; }; // of two mannequins
+  assert.equal(lines(true), lines(false), 'nothing twice and nothing left out');
 });
 test('who is under the floor stands as he would on it, and is cut there, with his shadow; who is about to be buried is made ready for it', () => {
   const s = place(newFight({ chars: ['bue', 'gesu'] }), 300, 420), [, g] = s.fighters, on = shown(s)[1]; const low = { ...g, y: -150 }, under = shown(s, [low])[0];
@@ -59,7 +74,7 @@ test('the painted bodies know one lantern, the nearer: their shadows fall away f
 test('who strikes is drawn after the other; one alone is drawn too', () => {
   const painted = createPainted(), s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), first = () => { const { ctx, calls } = paper(); painted.draw(ctx, view, shown(s), LAMPS, s); return calls.find(([k]) => k === 'moveTo')[1]; };
   const middle = view.offX + 360 * view.scale; assert.ok(first() < middle);
-  Object.assign(s.fighters[0], { action: 'attack', moveId: 'H', actionTick: 10 }); assert.ok(first() > middle);
+  Object.assign(s.fighters[0], { action: 'attack', moveId: 'L3', actionTick: 8 }); assert.ok(first() > middle);
   for (const i of [0, 1]) { for (const f of s.fighters) f.front = f.idx === i; assert.equal(first() < middle, i === 1, 'or whom a scene says'); }
   const { ctx, calls } = paper(); painted.draw(ctx, view, shown(s, [s.fighters[0]]), LAMPS, s); assert.ok(calls.length > 20);
 });
