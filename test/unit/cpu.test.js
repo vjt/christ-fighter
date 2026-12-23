@@ -48,7 +48,7 @@ test('a list of one takes no roll', () => {
   assert.ok(['n', 'b'].includes(pick(s, ['n', 'b']))); assert.notEqual(JSON.stringify(s.rng), before);
 });
 test('who has no plan of his own has the plan of all', () => {
-  assert.deepEqual(Object.keys(getChar('babbo').ai), ['far', 'vsProjectile']);
+  assert.deepEqual(Object.keys(getChar('babbo').ai), ['far', 'vsProjectile', 'nearSpecial']);
   const plans = [AI_DEFAULT, ...ROSTER_ORDER.map((id) => getChar(id).ai)].flatMap((ai) => [ai.near, ai.close?.near]).filter(Boolean); assert.ok(plans.length > 5);
   for (const near of plans) assert.equal(near.reduce((sum, [, share]) => sum + share, 0), 100);
 });
