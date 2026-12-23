@@ -159,7 +159,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 function take(state, att, def) {
   dropDoubles(state, def.idx);
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
-  become(def, 'held', { vx: 0 }); state.freeze = 0; // his super of this very tick ends here, and so does the flash: nobody has longer to get free
+  become(def, 'held', { vx: 0 });
   spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.
@@ -179,5 +179,6 @@ export function resolveCombat(state) {
     // whoever a blow of this very tick has thrown is out of reach of the others
     if (!isFallen(h.def)) applyHit(state, h.att, h.def, h.data, h.blocked, h.x, h.y, h.moveId);
   }
+  if (!state.fighters.some((f) => f.action === 'attack' && getMove(f).kind === 'super')) state.freeze = 0; // a blow or a throw of this very tick has ended the super that has just begun, and so its flash
   if (state.events.some((e) => e.type === 'hit' && !e.blocked)) state.fighters.forEach(endByBlow); // of one, on the other: it is both of them
 }
