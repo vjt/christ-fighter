@@ -143,10 +143,10 @@ export function createPuppet(model, look, stands = 0.8) {
         // Out of what it is in by steps, each of which goes as far as what it gets out is worth the way it makes: a hair of depth is a hair of turn. When the elbow went round until it
         // was free, all or nothing, it jumped from before the belly to over it and back.
         if (guard.on < 1) for (let i = 0; i < STEPS; i++) { const was = round; round = valley((x) => sunk(elbow(x, joint).add(s), arm) ** 2 + ((x - was) * wide) ** 2, was, AROUND, AROUND / 16); }
-        // An arm that goes up past the head opens (head.js): the hand comes nearer or goes farther, and the elbow goes round, together.
+        // An arm that goes up past the head opens (head.js): the hand comes nearer or goes farther, and the elbow goes round, together; then the elbow alone, to the side of his back.
         if (guard.on < 1) {
-          const z = e.z, from = round, spare = Math.max(0, Math.sqrt(Math.max(0, longest ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z)), to = (u) => { e.z = z + near * u * spare; ring(); return from + u * (AROUND - from); };
-          const open = raised.open(upper, s, (u) => fold(to(u))); round = to(open); e.z = z + near * open * spare * (1 - guard.on) * (1 - nailed); ring();
+          const z = e.z, from = round, spare = Math.max(0, Math.sqrt(Math.max(0, longest ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z)), to = (u, v) => { e.z = z + near * u * spare; ring(); const out = from + u * (AROUND - from); return out + v * (Math.PI - out); };
+          const [open, aside] = raised.open(upper, s, (u, v) => fold(to(u, v))); round = to(open, aside); e.z = z + near * open * spare * (1 - guard.on) * (1 - nailed); ring();
         }
         round += (HANGS - round) * guard.on; round += (down - round) * nailed; // on the cross the elbow is under the line from the shoulder to the hand
       }

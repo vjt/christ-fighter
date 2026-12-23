@@ -177,6 +177,23 @@ for (const file of FILES) {
     }
   });
 
+  // In his greatest moments one sees his face: the arm that is nearer goes up behind the ear.
+  if (file.startsWith('assets/')) test(`${file}: with his arms up, no arm stands before his face`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, names = []; root.traverse((o) => o.isBone && names.push(o)); root.updateMatrixWorld(true);
+    const isArm = (b) => { while (b && !/^(arm|hand)[FB]/.test(b.name)) b = b.parent; return !!b; }, arms = fleshOf(root, new RegExp(`^(${names.filter(isArm).map((b) => b.name).join('|')})$`));
+    // the face: the front half of the head, from the chin to the brow
+    const foot = a.at('head').y, high = a.at('head_top').y - foot, rest = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => [p, p.clone().applyMatrix4(bones.head.matrixWorld)]), mid = rest.reduce((sum, [, q]) => sum + q.z, 0) / rest.length;
+    const face = rest.filter(([, q]) => q.z > mid && q.y > foot + 0.1 * high && q.y < foot + 0.7 * high).map(([p]) => p), p = new Vector3(); assert.ok(face.length > 30, `${face.length} points`);
+    for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves)) {
+      const when = m.kind === 'super' ? [m.startup + Math.floor(m.active / 2)] : id === 'glory' ? [36, 80] : []; if (!when.length) continue;
+      const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+      for (let i = 1; i <= when.at(-1); i++) {
+        next(); if (!when.includes(i)) continue; arms.bend();
+        const hidden = face.filter((at) => arms.before(p.copy(at).applyMatrix4(bones.head.matrixWorld)) > 0).length / face.length; assert.ok(hidden < 0.05, `${id}, facing ${facing}, tick ${i}: ${Math.round(100 * hidden)} in 100 of the face are behind an arm`);
+      }
+    }
+  });
+
   test(`${file}: the boots stand on the floor, not in it`, async () => {
     const a = await actor(file), pts = followers(a.puppet.root), U = M / size;
     // with weights on the toes the whole boot; without, it is stiff, and only its ball can be right
