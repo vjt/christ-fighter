@@ -26,11 +26,11 @@ function startsOf(text) { let s = starts.get(text); if (!s) { s = Array.from({ l
 // (`side`: -1 the left, 1 the right) and the name is written a letter a tick. `t`: ticks since the super began; Infinity: all of it, at once.
 const TITLE = { y: 478, h: 58, px: 44, slant: -0.2, come: 4, first: 4 }; // frame units; ticks for the band to come in; the tick of the first letter
 export function drawTitle(ctx, view, text, color, t, side) {
-  const k = view.scale, here = Math.min(1, (t + 1) / TITLE.come), n = Math.max(0, Math.min(text.length, t - TITLE.first + 1));
+  const k = view.scale, half = view.offX + 492 * k, here = Math.min(1, (t + 1) / TITLE.come), n = Math.max(0, Math.min(text.length, t - TITLE.first + 1));
   ctx.save();
   ctx.transform(1, 0, TITLE.slant, 1, view.offX + (480 + side * 960 * (1 - here)) * k, view.offY + TITLE.y * k); // from here on: slanted, and from the middle of the band
-  ctx.fillStyle = bandOf(color); ctx.fillRect(-720 * k, (-TITLE.h / 2) * k, 1440 * k, TITLE.h * k);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.fillRect(-720 * k, (TITLE.h / 2 - 7) * k, 1440 * k, 7 * k);
+  ctx.fillStyle = bandOf(color); ctx.fillRect(-half, (-TITLE.h / 2) * k, 2 * half, TITLE.h * k); // from side to side of the screen, and a little more: it is slanted
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.fillRect(-half, (TITLE.h / 2 - 7) * k, 2 * half, 7 * k);
   const font = fontOf(Math.round(TITLE.px * k)), x = -widthOf(ctx, font, text) / 2; // of the whole name: every letter stays where it was written
   ctx.font = font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2, TITLE.px * 0.14 * k); ctx.strokeStyle = '#000'; ctx.strokeText(startsOf(text)[n], x, 0);
