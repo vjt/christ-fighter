@@ -2,7 +2,7 @@ import { getChar, ROSTER } from '../data/roster.js';
 import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
 import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
-import { forwardBit, backBit, opponentOf } from '../sim/fighter.js';
+import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
 
 // The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
@@ -63,12 +63,13 @@ function trapAhead(state, f) {
 // coming toward us. Returns { key, at, low, grab, proj } or null. It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
+// Who gets up beside somebody who has a grab in his hands does not wait for it to begin.
 function threatOf(state, f, o) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && dist <= THREAT_RANGE && !isOpen(o)) {
     const m = getMove(o);
     if (m && m.kind !== 'throw' && (m.hitbox || m.projectile)) {
-      return { key: o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
+      return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
     }
   }
   for (const p of state.projectiles) {
@@ -78,6 +79,8 @@ function threatOf(state, f, o) {
       return { key: `proj@${p.move}`, at: 0, low: guard === 'low', grab: false, proj: true };
     }
   }
+  const isGrab = (m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m);
+  if (f.action === 'getup' && isActionable(o) && Object.values(getChar(o.charId).moves).some(isGrab)) return { key: 'grab', at: 0, low: false, grab: true, proj: false };
   return null;
 }
 
@@ -95,9 +98,12 @@ const THROW = IN.LIGHT | IN.LOW_LIGHT, GLORY = IN.HEAVY | IN.LOW_HEAVY;
 const isStill = (f) => f.action === 'attack' && !!getMove(f).still;
 const isOpen = (f) => f.action === 'attack' && !!getMove(f).open && movePhase(f, getMove(f)) === 'recovery'; // he has come up from the chimney, or his Raffica is over: he can do nothing for long, and everybody knows it
 // Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
-// and will be out of it when the hands get to him: before that no grab takes him.
+// and nothing of it is left when the hands get to him: before that no grab takes him.
 const SHUT = new Set(['walkB', 'crouch']);
-const guards = (o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : SHUT.has(o.action));
+function guards(o, { startup, active }) {
+  const hit = o.action === 'blockstun';
+  return o.y === 0 && (hit || SHUT.has(o.action)) && (hit ? o.stun + getChar(o.charId).stats.jumpSquat + 1 : o.safe) < startup + active;
+}
 const inReach = (dist, o, { hitbox: { x, w } }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
 // Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.

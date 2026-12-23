@@ -32,8 +32,8 @@ export function isGuarding(state, f) {
   return (f.held & backBit(state, f)) !== 0;
 }
 
-// A grab takes who guards, not who is in the air or already reeling: it never goes on from another blow.
-const slipsGrab = (f) => f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
+// A grab takes who guards, not who is in the air or already reeling, nor who has just been: it never goes on from another blow.
+const slipsGrab = (f) => f.safe > 0 || f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
 
 // The contact point: the middle of the overlap (for the sparks).
 function contact(a, b) {

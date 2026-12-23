@@ -79,7 +79,7 @@ export function wayOut(state, f) {
 function recover(state, f) {
   const dizzy = state.phase === 'fight' && f.comboHits > 0 && isShaken(f);
   become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [] });
-  if (!dizzy) return;
+  if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; } // no guard is good against a grab, so he has the time to leave the ground first
   Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
 }
 // He takes no command: what he presses, whatever it is, only wakes him sooner (step.js), and is no blow when he does.
@@ -92,6 +92,7 @@ function wake(f) {
 // What goes on by itself, whatever is pressed.
 function goOn(state, f) {
   if (f.invuln > 0) f.invuln -= 1;
+  if (f.safe > 0) f.safe -= 1;
   if (f.action === 'risorge') return; // the Carisma runs the sequence
   f.actionTick += 1;
   // the guard is judged at the contact, so he may still go down or stand up in it (and turn: see physics)
