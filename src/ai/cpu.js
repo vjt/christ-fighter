@@ -94,7 +94,7 @@ function threatOf(state, f, o, level) {
 function answerTo(state, f, token, p, low) {
   const { stats: { w, jumpSquat, jumpVy }, commands: { special }, moves } = getChar(f.charId), m = moves[special[token]], inTime = (ticks) => Math.abs(p.x - f.x) - (p.w + w) / 2 > Math.abs(p.vx) * ticks;
   if (m && (m.projInvuln || m.gone || m.hurtbox?.h <= p.y) && inTime(m.startup)) return press(state, f, token);
-  return low && inTime(jumpSquat + Math.ceil((p.y + p.h) / jumpVy) + 1) ? IN.UP | forwardBit(f) : 0;
+  return low && inTime(jumpSquat + Math.floor((p.y + p.h) / jumpVy) + 2) ? IN.UP | forwardBit(f) : 0;
 }
 
 // For how many ticks more he can do nothing: his move is over, but for the end of it.
