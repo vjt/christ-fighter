@@ -5,7 +5,7 @@ import { comboOf, rowsOf } from '../../src/app/card.js';
 import { press } from '../../src/ai/cpu.js';
 import { FATALITIES } from '../../src/data/fatalities.js';
 import { createGestures, swipeDist } from '../../src/input/gesture.js';
-import { swipeMark, WAYS as ARROWS } from '../../src/render/swipe.js';
+import { drawSwipe, swipeMark, WAYS as ARROWS } from '../../src/render/swipe.js';
 import { specialDir } from '../../src/sim/moves.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
@@ -109,9 +109,11 @@ test('the words on the glass stand by their buttons, in the screen, and never on
     assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.quick.cy, 'its line goes in between'); assert.ok(P.f.w >= 140 && P.f.y < b.super.y, 'over the SUPER'); assert.ok(P.throw.x > L.stick.center.cx + L.R);
   }
 });
-test('the box that is drawn is where a swipe begins, the buttons too, and nowhere else; the finger is in it, and where its arrows end the special is out', () => {
+test('the part that is drawn is where a swipe begins, the buttons too, and nowhere else; the finger is in it, and where its arrows end the special is out', () => {
   for (const v of VIEWPORTS) {
-    const L = computeLayout(v), { x, y, w, h } = L.swipeZone, { cx, cy, arm } = swipeMark(L), far = swipeDist(L.D);
+    const L = computeLayout(v), { x, y, w, h } = L.swipeZone, { cx, cy, arm } = swipeMark(L), far = Math.ceil(swipeDist(L.D)); // whole px, as a finger has them
+    const drawn = (faint, what) => { const seen = [], ctx = new Proxy({}, { get: (o, k) => o[k] ?? ((...args) => { if (k === what) seen.push(args); }) }); drawSwipe(ctx, L, faint); return seen; };
+    assert.deepEqual(drawn(false, 'fillRect'), [[x, y, w, h]]); assert.deepEqual(drawn(false, 'setLineDash'), [], 'no line through the words'); assert.deepEqual(drawn(true, 'rect'), [[x + 2, y + 2, w - 4, h - 4]]); assert.deepEqual(drawn(true, 'fillRect'), []);
     const swipe = (from, [dx, dy], long) => { const g = createGestures(() => L); g.down(1, ...from, 0); g.move(1, from[0] + dx * long, from[1] + dy * long, 100); return g.poll().pulses; };
     for (let px = 1; px < v.w; px += 12) for (let py = 1; py < v.h; py += 12) assert.equal(!!(swipe([px, py], [0, -1], far) & IN.SPECIAL), px >= x && px < x + w && py >= y && py < y + h, `${v.w}x${v.h}: ${px},${py}`);
     for (const [d, way] of Object.entries(ARROWS)) { const bits = swipe([cx, cy], way, arm); assert.ok(bits & IN.SPECIAL); assert.equal(specialDir(bits), d === 'n' ? 'd' : { u: 'u', f: 'r', b: 'l' }[d] ?? d, `${v.w}x${v.h} ${d}`); assert.equal(swipe([cx, cy], way, far - 1), 0, 'not before'); }
