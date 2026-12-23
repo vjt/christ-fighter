@@ -33,7 +33,7 @@ const read = (page, kinds) => sb(page, (all) => {
   const picture = (kind) => {
     // `before`: the colours of the places as they were
     const id = document.documentElement.dataset.place ?? 'stable', was = { workshop: [0xcdb4a5, 0x8f9cc2], golgotha: [0xc4a398, 0x757f9a], grotto: [0xd6c3b4, 0x7e9cb2], pole: [0xd4bfb0, 0x9dc1bd] }[id], of = globalThis.__of;
-    globalThis.__scene.light(kind === 'before' && was ? { lamp: { color: was[0] }, night: { sky: was[1], bounce: of.night.bounce } } : of); for (const s of spots) { s.intensity = 7.5; s.shadow.intensity = 1; } rim.intensity = 0.9; sky.intensity = kind === 'fill' ? 2 * 1.94 : 2; if (kind === 'more') { for (const s of spots) s.intensity *= 1.41; rim.intensity *= 1.41; sky.intensity *= 1.41; }
+    globalThis.__scene.light(kind === 'before' && was ? { lamp: { color: was[0] }, night: { sky: was[1], bounce: of.night.bounce } } : of); for (const s of spots) { s.intensity = 7.5; s.shadow.intensity = 1; } rim.intensity = 0.9; sky.intensity = 3.88; if (kind === 'more') { for (const s of spots) s.intensity *= 1.41; rim.intensity *= 1.41; sky.intensity *= 1.41; }
     const only = { lamp0: 1, lamp1: 1, rim: 1, sky: 1, floor: 1, albedo: 1, none: 1, open: 1 }[kind];
     if (only) {
       if (kind !== 'open') spots.forEach((s, i) => { if (kind !== `lamp${i}`) s.intensity = 0; }); else for (const s of spots) s.shadow.intensity = 0;
@@ -81,3 +81,9 @@ for (const [w, xs] of [['lamp', [380, 620]], ['start', [650, 950]]]) for (const 
 for (const [place, a, b] of [['workshop', 'bue', 'babbo'], ['stable', 'gesu', 'babbo'], ['golgotha', 'babbo', 'gesu'], ['grotto', 'bue', 'gesu'], ['pole', 'babbo', 'asinello'], ['golgotha', 'madonna', 'gesu']]) test(`fillsheet ${place} ${a}`, async ({ page }) => {
   const errors = await begin(page, a, b, place, true); for (const kind of ['fill', 'more']) { await read(page, [kind]); await shot(page, `lamp-${place}-${a}-${b}-${kind}`); } expect(errors).toEqual([]);
 });
+// The three whose colours are dark, each on both sides, and each against his double.
+const DARK = [['bue', 'asinello'], ['asinello', 'giuseppe'], ['giuseppe', 'bue'], ['bue', 'bue'], ['asinello', 'asinello'], ['giuseppe', 'giuseppe']];
+for (const place of ['stable', 'golgotha', 'pole']) for (const [w, xs] of [['lamp', [380, 620]], ['start', [650, 950]]]) for (const [a, b] of DARK) test(`painttable ${place} ${w} ${a} ${b}`, async ({ page }) => {
+  const errors = await begin(page, a, b, place, true, xs); console.log('MEASURE', JSON.stringify({ place, where: w, a, b, got: await read(page, ['all', 'albedo']) })); expect(errors).toEqual([]);
+});
+for (const [w, xs] of [['lamp', [380, 620]], ['start', [650, 950]]]) for (const a of ['bue', 'asinello', 'giuseppe']) test(`paintdouble ${w} ${a}`, async ({ page }) => { const errors = await begin(page, a, a, 'stable', false, xs); await again(page); await shot(page, `lamp-${w}-${a}-${a}-painted`); expect(errors).toEqual([]); });
