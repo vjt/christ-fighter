@@ -21,11 +21,15 @@ test('every home is on the map, with its name, and every ladder has its roads, t
     const all = way.slice(1).flatMap((to, i) => roadOf(way[i], to)).join('').match(/-?[\d.]+/g).map(Number); assert.ok(all.every((v, i) => v >= 0 && v <= (i % 2 ? 100 : 200)), id);
   }
 });
-test('a road ends outside the drawings that it joins, and is the same the other way round', () => {
-  const inside = ([x, y], place) => place in PLACES && Math.abs(x - PLACES[place][0]) < 14 && Math.abs(y - PLACES[place][1]) < 6; // where the ink is, not the corners of its box
-  for (const [a, b] of [['stable', 'golgotha'], ['golgotha', 'pole'], ['pole', 'workshop'], ['workshop', 'stable'], ['stable', 'grotto'], ['stable', 'pole'], ['golgotha', 'workshop'], ['workshop', 'grotto'], ['stable', 'chest'], ['grotto', 'chest']]) {
-    const [from, to] = ends(roadOf(a, b)); assert.ok(!inside(from, a) && !inside(to, b), `${a} ${b}`);
-    if (b !== 'chest') { const [back, there] = ends(roadOf(b, a)); assert.deepEqual([there, back], [from, to], `${b} ${a}`); }
+test('a road is the same the other way round, and two roads of one saint do not begin or end on each other', () => { // that they reach the drawings is seen on the picture: test/browser/map.phone.spec.js
+  for (const id of ROSTER_ORDER) {
+    const way = [...ladderOf(id).map((c) => HOME[c]), 'chest'], at = {};
+    for (const [i, to] of way.slice(1).entries()) {
+      const from = way[i]; if (from === to) continue;
+      const [a, b] = ends(roadOf(from, to)); (at[from] ??= []).push(a); (at[to] ??= []).push(b);
+      if (to !== 'chest') { const [back, there] = ends(roadOf(to, from)); assert.deepEqual([there, back], [a, b], `${to} ${from}`); }
+    }
+    for (const [place, all] of Object.entries(at)) for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 3, `${id}, ${place}: ${a} and ${b}`);
   }
 });
 test('LUOGO opens the map on the home of who is fought; a touch on another place goes on from there at once', async () => {

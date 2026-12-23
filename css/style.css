@@ -228,11 +228,16 @@ html, body {
 .chart .walked { stroke: var(--red); stroke-width: 1.5; }
 .chart .now { animation: drawn 1ms both; }
 @keyframes drawn { from { opacity: 0; } }
-.chart .chest path { fill: #a8642c; stroke: var(--ink); stroke-width: 0.6; }
-.chart .chest .lid { fill: #8a4c1e; }
-.chart .chest .gold { fill: none; stroke: #d9a441; stroke-width: 1; }
+/* drawn by the hand that drew the places: their ink, and the parchment with a little wash */
+.chart .chest path { fill: #d6ba86; stroke: #4a2c10; stroke-width: 0.4; stroke-linejoin: round; }
+.chart .chest .lid { fill: #cbab72; }
+.chart .chest .shade { fill: #b8935a; }
+.chart .chest .fine { fill: none; stroke-width: 0.25; }
+.chart .chest .lock { fill: #a67f45; }
 .panel .stop { position: absolute; box-sizing: border-box; width: 17%; height: 23%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); transform: translate(-50%, -50%); }
 .panel .stop b { position: absolute; left: 50%; top: 92%; transform: translateX(-50%); font: 900 max(var(--small), 3.4vmin)/1.1 var(--font); white-space: nowrap; text-shadow: 0 0 0.2em #ecd9a8, 0 0 0.2em #ecd9a8; }
+/* the name of the one that has a ring stands on a piece of parchment, and the ring stops there */
+.panel .stop:is([aria-pressed="true"], .next, :focus) b { padding: 0 0.2em; border-radius: 0.2em; background: #dcc59a; text-shadow: none; }
 .panel .stop:is([aria-pressed="true"], .next)::before { content: ""; position: absolute; inset: -6% -5% 2%; border: max(0.1875rem, 0.6vmin) solid var(--red); border-radius: 50%; box-shadow: 0 0 1rem 0.25rem rgba(255, 196, 60, 0.85); transform: rotate(-4deg); }
 .panel .stop.next::before { animation: next 1s ease-in-out infinite; }
 @keyframes next { 50% { opacity: 0.1; } }

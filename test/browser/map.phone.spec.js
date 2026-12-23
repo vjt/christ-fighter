@@ -36,6 +36,26 @@ for (const [w, h, id] of [...ROSTER_ORDER.map((id) => [568, 320, id]), [844, 390
   }
   expect(errors).toEqual([]);
 });
+// Where the ink of the picture is: what is much darker than the parchment round it. A picture whose drawings are elsewhere, or less wide, is seen here.
+test('map: every road goes from the ink of one drawing to that of another, and over none', async ({ page }) => {
+  await boot(page, 'seed=3,cpu=off'); await mapHere(page);
+  const wrong = await page.evaluate(async () => {
+    const { PLACES, roadOf } = await import(new URL('src/app/map.js', location.href).href), img = new Image(), k = 8, W = 200 * k; img.src = 'assets/map.webp'; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: 100 * k }).getContext('2d'); c.drawImage(img, 0, 0, W, 100 * k); const { data } = c.getImageData(0, 0, W, 100 * k), light = (x, y) => { const i = 4 * (y * W + x); return 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; };
+    const ink = Object.fromEntries(Object.entries(PLACES).map(([place, [mx, my]]) => {
+      const all = []; for (let y = (my - 11.5) * k; y < (my + 11.5) * k; y += 2) for (let x = (mx - 17) * k; x < (mx + 17) * k; x += 2) { const round = []; for (let j = -40; j <= 40; j += 16) for (let i = -40; i <= 40; i += 16) round.push(light(x + i, y + j)); round.sort((a, b) => a - b); if (round[28] - light(x, y) > 40) all.push([x / k, y / k]); }
+      return [place, all];
+    })), off = (place, [x, y]) => Math.min(...ink[place].map(([a, b]) => Math.hypot(a - x, b - y))), wrong = Object.entries(ink).filter(([, all]) => all.length < 500).map(([place]) => `nothing is drawn at ${place}`), names = Object.keys(PLACES);
+    for (const from of names) for (const to of [...names, 'chest']) {
+      let dashes; try { dashes = roadOf(from, to); } catch { continue; } if (!dashes.length) continue; // no saint goes that way
+      const n = dashes.join('').match(/-?[\d.]+/g).map(Number), points = []; for (let i = 0; i < n.length; i += 4) for (const t of [0, 0.5, 1]) points.push([n[i] + (n[i + 2] - n[i]) * t, n[i + 1] + (n[i + 3] - n[i + 1]) * t]);
+      for (const [place, p] of [[from, points[0]], [to, points.at(-1)]]) if (place !== 'chest' && off(place, p) > 3) wrong.push(`${from} ${to}: it ends ${off(place, p).toFixed(1)} from the drawing of ${place}`);
+      for (const place of names) { const d = Math.min(...points.map((p) => off(place, p))); if (d < 1) wrong.push(`${from} ${to}: it goes over ${place}`); }
+    }
+    return wrong;
+  });
+  expect(wrong).toEqual([]);
+});
 test('map: with the keys, the one chosen is ringed and in the light', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); const { errors } = await boot(page, 'seed=3,cpu=off'); await mapHere(page); for (const k of ['Enter', 'Enter']) await page.keyboard.press(k); await expect(page.getByRole('button', { name: 'LUOGO' })).toBeVisible();
   await press(page, 'LUOGO'); await page.keyboard.press('ArrowRight'); await painted(page); await clear(page, 1920, 1080); await shot(page, 'map-keys-1920'); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__sb.screen === 'guide'); expect(errors).toEqual([]);
