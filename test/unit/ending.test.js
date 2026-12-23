@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { ENDINGS } from '../../src/data/film.js';
 import { ROSTER_ORDER, ladderOf } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
+import { browser } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
 
 // The film at the top of the Scala Santa: whose it is, when it is asked for, and that the top is there with it and without it.
 const FILM = ENDINGS.babbo, LAST = ladderOf('babbo').length - 1;
 // The page of who has seen the film before the game; `answer(o)`: what the server gives for the film of the end.
-const page = async (film, { answer, ...opts } = {}) => {
+const page = async (film, { answer, sounds, ...opts } = {}) => {
   const asked = [], fetch = async (url, o) => {
-    if (!String(url).endsWith('.mp4')) return { ok: true, text: async () => '' };
+    if (!String(url).endsWith('.mp4')) return sounds && /\.m4a$/.test(url) ? sounds() : { ok: true, text: async () => '' };
     asked.push({ url: String(url).replace(/^.*\/assets\//, ''), ...o }); if (answer) return answer(o);
     let more = true; return { ok: true, status: 200, body: { getReader: () => ({ read: async () => (more ? (more = false, { done: false, value: new Uint8Array(8) }) : { done: true }) }) } };
   };
@@ -34,6 +35,10 @@ test('it is his who climbs, and it is asked for once, from the last rung but one
   for (let i = 0; i < LAST - 1; i++) { await begins(e); assert.deepEqual(e.asked, [], `rung ${i + 1}`); await won(e); }
   await calm(e); assert.deepEqual(e.asked.map((a) => a.url), ['endings/babbo.mp4']); assert.equal(e.asked[0].priority, 'low');
   await begins(e); await won(e); await begins(e); await won(e); await calm(e); assert.equal(e.asked.length, 1); assert.equal(sees(e), 'the film');
+});
+test('it is the last on the line: nothing of it comes while the voices or the music of the match are on their way', async () => {
+  let come; const held = new Promise((r) => { come = r; }), e = await climb(await page('plays', { audio: browser().Audio, sounds: async () => { await held; return { ok: false, status: 404 }; } })); assert.deepEqual(e.asked, []);
+  come(); await calm(e); await calm(e); assert.equal(e.asked.length, 1);
 });
 test('at the top it is shown by itself, from memory and with its sound; a touch skips it and presses nothing; from there he may see it again', async () => {
   const e = await top(await page('wants a touch')), video = last(e); await e.settle();
