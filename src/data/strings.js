@@ -11,6 +11,7 @@ export const T = {
   tapToStart: 'TOCCA PER INIZIARE',
   pressAny: 'PREMI UN TASTO', // of the keyboard or of the pad: no page is told of a pad before one of its buttons is pressed
   film: 'VIDEO',
+  radio: 'RADIO',
   skipTouch: 'TOCCA PER SALTARE',
   forSound: 'TOCCA PER L’AUDIO',
   skipKey: 'UN TASTO PER SALTARE',
@@ -188,7 +189,7 @@ export const T = {
     'dante alighieri per l’idea',
     'camms per il nome',
     'michele s per l’abilità resurrection',
-    'ivoermejo per tutte le musiche e molti altri suggerimenti',
+    'IvoErMejo per tutte le musiche e molti altri suggerimenti',
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',

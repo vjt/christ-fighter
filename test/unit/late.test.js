@@ -29,14 +29,17 @@ test('the code of the 3D is asked for by the table, file by file', () => {
   assert.match(renderer, /late\.ask\('figures\/solid'\)/); assert.ok(!/import\('[^']*(solid|vendor)/.test(renderer)); assert.ok(behind('figures/solid').size > 15);
 });
 
-test('the doors of the renderer are lines of the table, and every line is behind one of them, or is a place, which the door of the places asks for, or of the 3D; the things of a fight hold a match, its look and the places do not; the places are asked for when a match is made, its look is not', () => {
+test('the doors of the renderer are lines of the table, and every line is behind one of them, or is a place, which the door of the places asks for, or of the 3D, or is asked for by the page or the player; the things of a fight hold a match, its look and the places do not; the places are asked for when a match is made, its look is not', () => {
   const lines = [...renderer.matchAll(/^ {4}'?([\w/]+)'?: \{ holds: (true|false), (early: true, )?open\(file\) /gm)];
   const doors = new Map(lines.map(([, name, holds]) => [name, holds === 'true'])), early = lines.filter(([, , , soon]) => soon).map(([, name]) => name);
   assert.ok(doors.size >= 3); assert.equal(doors.get('fight'), true); assert.equal(doors.get('look'), false); assert.equal(doors.get('arenas/door'), false);
   assert.deepEqual(early, ['arenas/door']); assert.match(renderer, /if \(DOORS\[name\]\.holds \|\| DOORS\[name\]\.early \|\| at\[name\]\) ask\(name, true\);/);
   const homes = [...new Set(Object.values(HOME))].filter((id) => id !== 'stable').map((id) => `arenas/${id}`); assert.equal(homes.length, 4);
   for (const name of doors.keys()) assert.ok(name in LATE, name);
-  assert.deepEqual([...new Set([...doors.keys(), ...homes, 'figures/solid'].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
+  // main.js asks for its own pages by their name in `pages`; nobody but the table asks for a file with an import() of his own, but for the poses, which a flag asks for
+  const main = fs.readFileSync('src/main.js', 'utf8'), said = [main, fs.readFileSync('src/audio/player.js', 'utf8')].flatMap((s) => [...s.matchAll(/\bask\('([^']+)'\)/g)].map(([, name]) => name)), made = [...main.match(/MAKES = \{\n([\s\S]*?)\n\};/)[1].matchAll(/^ {2}(\w+): /gm)].map(([, name]) => `../app/${name}`);
+  assert.deepEqual(said.sort(), ['../app/ending', '../app/map', '../audio/speech']); assert.deepEqual(made, ['../app/feedback', '../app/radio']);
+  assert.deepEqual([...new Set([...doors.keys(), ...homes, 'figures/solid', ...said, ...made].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
 });
 
 test('a file is asked for when those that it needs are here; one that does not come fails alone, and with those that waited for it is all that is asked for again', async () => {

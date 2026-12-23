@@ -35,8 +35,7 @@ function graph(entry) {
 }
 
 test('no file of the 3D comes with the page: it is asked for beside it, and only if it is wanted', () => {
-  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/app/ending.js', 'src/app/feedback.js', 'src/app/map.js', 'src/audio/herald.js', 'src/audio/shouts.js', 'src/audio/speech.js', 'src/data/voices.js', 'src/render/pose-sheet.js'], 'the poses by a flag, the voices by who is about to fight, the film of the end by the ladder; the 3D is in the table of render/late.js');
-  assert.deepEqual([...graph('src/audio/speech.js').seen].filter((f) => !seen.has(f) && !later.includes(f)), [], 'what speech.js needs is on the page, or is asked for before it');
+  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/render/pose-sheet.js'], 'the poses by a flag; all else that comes late is in the table of render/late.js');
 });
 
 test('the tool that names the modules of the page for the deploy names those, all and no other', () => {

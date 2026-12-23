@@ -1,6 +1,6 @@
 const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([THREE, 'props'].includes(name) ? name : `${SOLID}/${name}`);
 
-// What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js).
+// What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js). Nor is what only some pages need.
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
@@ -25,6 +25,10 @@ export const LATE = {
     'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'],
     'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna'],
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),
+  // what no page waits for (main.js): the map, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
+  '../app/map': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/endings', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/endings': [], '../data/finals': [],
+  '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
+  '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': [], '../audio/shouts': [], '../data/voices': [],
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
