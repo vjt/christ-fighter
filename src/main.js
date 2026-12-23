@@ -103,7 +103,7 @@ const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }
 // What the pages may need (screens.js).
 const app = () => ({
   game, act, open, send, film, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
-  showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
+  map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
 try { store = window.sessionStorage; } catch { /* the browser keeps nothing: this build stays until the page is opened again */ }
@@ -134,7 +134,9 @@ async function send() {
 }
 
 const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData, rate: () => rateOf(performance.getEntriesByType('resource')) });
-function hold() { const away = game.reasons.has('rotate') || document.visibilityState === 'hidden'; film.hold(away); sound.hold(away); } // nobody sees the page, or not as it is
+const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
+let since = 0; // when the page that is open came in sight, the last time
+function hold() { film.hold(away()); sound.hold(away()); since = performance.now(); }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
@@ -144,9 +146,9 @@ function syncUi() {
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
-  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music ? 'menu' : 'quiet');
+  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
   if (key === uiKey) return;
-  uiKey = key;
+  uiKey = key; since = performance.now();
   renew();
   ui.replaceChildren();
   const sec = buildPage(here(), app());
@@ -156,11 +158,18 @@ function syncUi() {
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
+// The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
+let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
+function askMap(again = false) {
+  if (mapAt && !(again && mapAt === 'lost')) return;
+  mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
+}
 let bout = game.bout;
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
-  game.dispatch({ type, ...extra });
+  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
+  if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars); } // a thumb still on the stick goes on; a press is dropped by syncUi
   if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // what this match needs and is not here yet
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
@@ -207,9 +216,9 @@ let was = null, moving = false; // what was seen before the click; the click com
 ui.addEventListener('click', () => { was = seen(); }, true);
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
-// The menus by keyboard and pad. A new screen gives the focus to its main button, so Enter alone goes on.
+// The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
 const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
-function wayOn() { return ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
+function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
 const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
 function moveFocus(d, across) {
@@ -320,7 +329,7 @@ function onFrame() {
   }
   roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
-  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
+  if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   if (stands() && matches > 1) renderer.more(); // the models of the others, once he has begun to play
   fps.frame(t0, !still);
   const gv = gestures.view();
