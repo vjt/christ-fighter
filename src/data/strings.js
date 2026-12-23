@@ -117,7 +117,7 @@ export const T = {
       facts: 'Contratto: a voce · Punto debole: la carota',
     },
     bue: {
-      name: 'IL BUE', nick: 'Lo Scapolo', carisma: 'Fiato Caldo', line: 'il suo fiato lascia nuvole che nascondono e scottano',
+      name: 'IL BUE', nick: 'Lo Scapolo', carisma: 'Fiato Caldo', line: 'il suo fiato lascia nuvole che scottano: un colpo le disperde',
       story: 'Duecento chili di pazienza finita. Gli hanno tolto le palle ma non la voglia di menare. Ogni anno scalda un bambino, e ogni anno finisce nel brodo del 26.',
       facts: 'Dieta: tua sorella · Punto debole: il dado',
     },
