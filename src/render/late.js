@@ -2,9 +2,9 @@
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
-  lighting: [], blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': ['lighting'], stars: [],
+  lighting: [], blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': ['lighting'], rosary: [], stars: [],
   'skin-dummy': [], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
-  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'stars'],
+  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'rosary', 'stars'],
   // its look, which is ornament (look.js)
   impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
   look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],

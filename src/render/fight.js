@@ -4,6 +4,7 @@ import { createGlory } from './glory.js';
 import { createStars } from './stars.js';
 import { createHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
+import { drawRosary } from './rosary.js';
 
 export { createPainted } from './figures/painted.js';
 
@@ -24,7 +25,7 @@ export function createFight({ calm, reach }) {
     floor(ctx, scene, state) { effects.drawFloor(ctx, scene, state.tick); },
     behind(ctx, scene, state, cast, lamps) { cross.behind(ctx, scene, state, lamps); glory.behind(ctx, scene, state, cast); drawHearths(ctx, scene, state, calm()); },
     front(ctx, scene, state, cast, winner) {
-      glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
+      drawRosary(ctx, scene, cast); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
       if (cross.isOn(state)) cross.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
     },
     over(ctx, scene, state) { effects.drawHits(ctx, scene, state.tick); stars(ctx, scene, state); },

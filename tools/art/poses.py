@@ -178,6 +178,9 @@ SERPENT = {
     'cocked':      ((-6, 52),  64, 80, (40, 104),   (62, 116),   (-128, 84), {'deep': 50}),
     'lash':        ((24, 50),  108, 94, (-34, 146), (76, 130),   (194, 90), {'deep': 40, 'near': 40, 'weight': 0.006}),
     'lashUp':      ((14, 50),  94, 88, (-40, 150), (64, 132),   (150, 112), {'deep': 40, 'near': 30, 'weight': 0.008}),
+    # the rosary is a nunchaku: it whirls over her head, and out with her arm
+    'whirl':       ((-8, 86),  96, 84, (-10, 206),  (52, 146),   -0.5),
+    'flail':       ((12, 87),  78, 80, (50, 152),   (-34, 122),  0.6),
     # her throw: she is on him, and her tail round him from the belly to the feet; then it shuts
     'mount':       ((50, 116),  98, 70, (-22, 210),  (98, 212),  ('wound', 90, 34, 26)),
     'crush':       ((50, 94),   88, 66, (84, 128),   (72, 120),   ('wound', 90, 28, 20)),
