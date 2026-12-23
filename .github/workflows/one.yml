@@ -20,9 +20,19 @@ jobs:
           mkdir -p /tmp/pw && cd /tmp/pw
           npm install --no-audit --no-fund @playwright/test@1.66.0
           ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
+      # Not to land: the same test on the game of main and on this one, on the same machine, one after the other, three times.
       - env:
           TEST: ${{ inputs.test }}
-        run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 -g "$TEST"
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch -q --depth=1 origin main
+          for round in 1 2 3; do
+            for tree in FETCH_HEAD HEAD; do
+              git checkout -q $tree -- src
+              echo "TREE $tree round $round"
+              /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 -g "$TEST"
+            done
+          done
       - if: always()
         run: |
           for f in test-results/screens/*.png; do
