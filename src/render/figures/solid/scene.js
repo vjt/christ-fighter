@@ -38,7 +38,7 @@ const LAMPS = 2, GLOW = 7.5, OPEN = 1.55; // radians
 const depth = (y) => FAR - FAR / (1 - y / EYE);
 
 // The material of one of them: his own, and two things that the file does not know.
-// `clothes`: what he wears (data/clothes.js). Each part of his clothes takes its colour, as light or as dark as the cloth is in that point against what it usually is, `light` (models/): folds,
+// `clothes`: what he wears (data/dyes.js). Each part of his clothes takes its colour, as light or as dark as the cloth is in that point against what it usually is, `light` (models/): folds,
 // wear and roughness stay. Where a part is: the first in the red of the picture of the roughness, which nothing else reads, the others in a picture of their own, which only who has chosen a set
 // has. In the same way he is of gold after a Trasfigurazione, where the first part is.
 // `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.

@@ -5,5 +5,5 @@ const chosen = new WeakMap(), idsOf = (state) => state.fighters.map((f) => f.cha
 export const wear = (state, picked) => { chosen.set(state, picked); };
 // The number of his set: against his double the second never has that of the first.
 export const setOf = (state, idx) => dressed(idsOf(state), chosen.get(state))[idx];
-export const colorOf = (state, idx) => CLOTHES[state.fighters[idx].charId][setOf(state, idx)].color;
+export const colorOf = (state, idx) => CLOTHES[state.fighters[idx].charId][setOf(state, idx)];
 export const isDouble = (state, idx) => idx === 1 && state.fighters[0].charId === state.fighters[1].charId; // the second of two of the same

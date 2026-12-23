@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { CLOTHES } from '../../src/data/clothes.js';
 import { boot, press, sb, shot } from './helpers.js';
 
-// The four sets of clothes of each of the six (src/data/clothes.js), to be looked at.
+// The four sets of clothes of each of the six (src/data/dyes.js), to be looked at.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const IDS = Object.keys(CLOTHES), W = 1280, H = 720, CUT = { y: 215, h: 505 };
 
@@ -12,9 +12,10 @@ for (const place of ['stable', 'pole', 'golgotha', 'grotto', 'workshop']) test(`
   test.setTimeout(240_000); const { errors } = await boot(page, 'seed=1');
   for (const id of IDS) {
     const url = await sb(page, async ({ id, place, W, H, CUT }) => {
+      for (const P of [Number, Object]) Object.defineProperty(P.prototype, 'toArray', { configurable: true, value() { throw new Error(`GUILTY ${P.name} ${String(this)} ${JSON.stringify(this)?.slice(0, 300)} ${Object.keys(this)}`); } });
       const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
-      const [{ createScene, loadFile, loadModel, whereIn }, { MODELS, urlOf, whereOf }, { castOf }, { createMotion }, { createMatch }, { STAGE }, { getChar }, { createStage }, { createCamera }, { computeView }, { CLOTHES }, { default: here }] = await Promise.all(
-        ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/view', 'data/clothes', `render/arenas/${place}`].map(at));
+      const [{ createScene, loadFile, loadModel, whereIn }, { MODELS, urlOf, whereOf }, { castOf }, { createMotion }, { createMatch }, { STAGE }, { getChar }, { createStage }, { createCamera }, { computeView }, { DYES }, { default: here }] = await Promise.all(
+        ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/view', 'data/dyes', `render/arenas/${place}`].map(at));
       const mine = window.mine ??= {}; // the stage and the scene are of all six
       if (!mine.scene) {
         const calm = () => true; mine.camera = createCamera({ calm }); mine.stage = createStage({ calm, camera: mine.camera }); mine.canvas = document.createElement('canvas'); mine.scene = createScene(mine.canvas); mine.stage.enter(here); while (!mine.stage.ready) await new Promise((go) => { setTimeout(go, 50); });
@@ -22,7 +23,7 @@ for (const place of ['stable', 'pole', 'golgotha', 'grotto', 'workshop']) test(`
       }
       const { scene, stage, camera } = mine, model = await loadModel(urlOf(id)), where = await whereIn(await loadFile(whereOf(id)), model), state = createMatch({ chars: [id, id], seed: 1 }), motion = createMotion(), char = getChar(id);
       const who = [0, 1, 2, 3].map((k) => ({ ...state.fighters[0], x: 165 + 210 * k })), cast = castOf(state, who, who.map((f) => motion.pose(state, f, char, { win: false })));
-      scene.stand(cast.map((one, k) => ({ model, look: MODELS[id], char, colours: CLOTHES[id][k].parts, where: k ? where : null }))); cast.forEach((one, i) => { for (let n = 0; n < 60; n++) scene.act(i, one, 1); });
+      scene.stand(cast.map((one, k) => ({ model, look: MODELS[id], char, colours: DYES[id][k], where: k ? where : null }))); cast.forEach((one, i) => { for (let n = 0; n < 60; n++) scene.act(i, one, 1); });
       const view = camera.follow(state, state.fighters), out = document.createElement('canvas'), whole = document.createElement('canvas'); Object.assign(whole, { width: W, height: H }); Object.assign(out, { width: W, height: CUT.h });
       const g = whole.getContext('2d'); stage.draw(g, view, state); const lamps = stage.lamps(); scene.light(lamps.of);
       scene.draw({ view: { ...view, floor: STAGE.FLOOR_Y }, w: W, h: H, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle: (W / 2 - view.offX) / view.scale, shown: 4 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The parts of the clothes of the 3D fighters that src/data/clothes.js gives a colour to.
+"""The parts of the clothes of the fighters, to which src/data/dyes.js gives a colour.
   clothes.py [id ...]     assets/clothes/<id>.webp, 512 x 512 on the points of the model's own picture: red, green and blue are his parts 1, 2 and 3 (part 0 is in the
-                          red of the picture of the roughness, docs of scene.js), and prints for each part how light it is today: `own` in models/<id>.js
+                          red of the picture of the roughness), and prints for each part how light it is as it came: `light` in models/<id>.js
 A point belongs to a part by the piece of the mesh it is on, its colour, its bone and where it is on him as he stands in his file: metres, y from the floor, z towards us."""
 import io
 import json

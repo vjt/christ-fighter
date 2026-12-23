@@ -1,6 +1,7 @@
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
-import { CLOTHES, dressed } from '../../data/clothes.js';
+import { dressed } from '../../data/clothes.js';
+import { DYES } from '../../data/dyes.js';
 import { STORED } from '../../data/stored.js';
 import { MODELS, READY, urlOf, whereOf } from './solid/models/index.js';
 import { createScene, dropModel, loadFile, modelIn, readModel, whereIn } from './solid/scene.js';
@@ -71,7 +72,7 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     draw(ctx, view, cast, lamps, state, { doubles = [] } = {}) {
       const who = cast.map(({ char, set }) => `${char.id} ${set}`).join();
       if (who !== standing) {
-        standing = who; scene.stand(cast.map(({ char, set }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, colours: CLOTHES[char.id][set].parts, where: set ? kept.get(char.id).where : null })));
+        standing = who; scene.stand(cast.map(({ char, set }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, colours: DYES[char.id][set], where: set ? kept.get(char.id).where : null })));
         tidy(cast.map(({ char }) => char.id));
       }
       const of = lamps.of ?? null; if (of !== lit) { lit = of; scene.light(of ?? undefined); }
