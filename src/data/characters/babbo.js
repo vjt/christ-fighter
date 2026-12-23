@@ -3,9 +3,8 @@ export default {
   name: 'Babbo Natale',
   stats: { hp: 1150, walkF: 8, walkB: 5, jumpVy: 17, jumpVx: 6, gravity: 1,
            jumpSquat: 4, w: 116, h: 210, crouchH: 140 },
-  ai: { far: ['n', 'n', 'b'], vsProjectile: 'b' },
+  ai: { far: ['n', 'n', 'n', 'f', 'b'], vsProjectile: 'b' },
   carisma: { id: 'pacco', label: 'Pacco Regalo', params: {} },
-  canFinish: true,
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },

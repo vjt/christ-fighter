@@ -1,6 +1,7 @@
 import { getChar } from '../../data/roster.js';
 import { girthOf } from '../body.js';
 import { castShadow, drawSpot, nearest, traceBody } from '../lighting.js';
+import { aboutMiddle } from '../view.js';
 import { createLoose } from '../loose.js';
 import { artCount, artReady, loadArt, paint } from '../skin-cutout.js';
 import { drawFighter, footprint } from '../skin-dummy.js';
@@ -8,13 +9,16 @@ import { drawFighter, footprint } from '../skin-dummy.js';
 // The bodies painted on the canvas, piece by piece (cast.js says what is asked of them). They know one lantern: the one nearer to the middle of the two.
 const lampOf = (lamps, cast) => nearest(lamps, cast.reduce((sum, { f }) => sum + f.x, 0) / cast.length);
 
-// The shadows of `some` of the cast, flat on the floor, and the dark spot under them.
-export function flatShadows(ctx, view, cast, lamps, some = () => true) {
+// The shadows of the cast, flat on the floor, and the dark spot under them.
+export function flatShadows(ctx, view, cast, lamps) {
   const lamp = lampOf(lamps, cast);
-  for (const one of cast.filter((x) => !x.gone && some(x))) {
-    const { f, char, pose, size, bones, body, box } = one, on = footprint(one);
-    castShadow(ctx, view, lamp, f.x, box ? (g) => g.rect(on.l, on.up, on.r - on.l, on.r - on.l) : (g) => traceBody(g, body, bones, girthOf(char, pose, size)));
-    drawSpot(ctx, view, on);
+  for (const one of cast.filter((x) => !x.gone)) {
+    const { f, char, pose, size, bones, body } = one;
+    castShadow(ctx, view, lamp, f.x, (g) => {
+      const trace = () => traceBody(g, body, bones, girthOf(char, pose, size)); if (!f.turn) { trace(); return; }
+      g.save(); aboutMiddle(g, f.x, f.y + char.stats.h / 2, -f.turn * f.facing); trace(); g.restore();
+    }, f.y < 0);
+    drawSpot(ctx, view, footprint(one));
   }
 }
 
@@ -31,8 +35,8 @@ export function createPainted({ calm = () => false } = {}) {
       for (const one of cast) if (one.calls) paint(one.char.id, one.other); // while he calls them, not on the tick when they are there
       for (const one of doubles) drawFighter(ctx, view, one, { swing: swings[one.of] });
       if (cast.length === 1) { show(0); return; }
-      // who strikes is in front: a fist or a tool is not behind the one it lands on
-      const strikes = (i) => cast[i].f.action === 'attack', [back, front] = strikes(0) && !strikes(1) ? [1, 0] : [0, 1];
+      // who strikes is in front: a fist or a tool is not behind the one it lands on; but a scene may say who
+      const strikes = (i) => cast[i].f.action === 'attack', said = cast.findIndex(({ f }) => f.front), front = said >= 0 ? said : strikes(0) && !strikes(1) ? 0 : 1, back = 1 - front;
       const coils = cast[back].f.held && cast[front].pose.tail; // the end of her tail goes round behind him
       if (coils) show(front, 'behind');
       show(back); show(front, coils ? 'front' : 'whole');

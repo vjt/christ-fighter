@@ -395,8 +395,9 @@ test('a tool is in the fist, and it goes as far from the hand as the drawn one, 
     }
   }
   assert.deepEqual([...used].sort(), [...HELD].sort()); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
-  puppet.root.rotation.z = 1; puppet.root.updateMatrixWorld(true); things.put({ halo: true, tool: null }, null, 1, 1 / M); const top = new Vector3().setFromMatrixPosition(puppet.bones.head_top.matrixWorld), { halo } = things.made;
-  assert.ok(halo.visible && Math.abs(halo.position.x - top.x) < 1e-6 && halo.position.y > top.y + 0.05, 'over his head, whichever way it leans');
+  const over = () => { puppet.root.updateMatrixWorld(true); things.put({ halo: true, tool: null }, null, 1, 1 / M); return things.made.halo.position.clone().sub(new Vector3().setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); };
+  puppet.bones.torso.rotateZ(1); const leaning = over(); assert.ok(things.made.halo.visible && Math.abs(leaning.x) < 1e-6 && leaning.y > 0.05, 'over his head, whichever way it leans');
+  puppet.root.rotation.z = Math.PI; const turned = over(); assert.ok(turned.add(leaning).length() < 1e-6, 'and under it, when a scene has turned him upside down');
   things.leave(); assert.deepEqual(stage.children, [puppet.root]);
 });
 // So with Gesù: the poses are his, the body is not yet.

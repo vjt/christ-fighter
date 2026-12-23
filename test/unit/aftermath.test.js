@@ -32,11 +32,10 @@ test('before the finisher he gets up by himself, dazed', () => {
   assert.deepEqual(actions(s, 1), ['knockdown', 'down', 'getup', 'dizzy']);
   assert.equal(s.phase, 'finish'); assert.equal(s.fighters[1].action, 'dizzy');
 });
-test('no finisher, no getting up: Gesu wins the match', () => {
-  const s = place(newFight({ chars: ['gesu', 'babbo'] }), 400, 480);
-  s.wins = [1, 0]; kill(s);
+test('no finisher, no getting up: the last blow of the last round leaves the match even', () => {
+  const s = mirror([0, 1]); s.round = RULES.MAX_ROUNDS; kill(s);
   assert.deepEqual(actions(s, 1), ['knockdown', 'down']);
-  assert.equal(s.phase, 'matchEnd'); assert.equal(s.fighters[1].action, 'down');
+  assert.equal(s.phase, 'matchEnd'); assert.equal(s.result.winner, null); assert.equal(s.fighters[1].action, 'down');
 });
 test('a double KO: both fall and stay down', () => {
   for (const i of [0, 1]) {

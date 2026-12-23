@@ -11,7 +11,7 @@ import { VENOM } from './props.js';
 
 const PX = 2; // pixels a unit in what is painted here, if it is drawn as big as it is painted: more than a phone shows of one
 // Always the same number for the same i, 0..1.
-const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+export const noise = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const part = (v) => Math.max(0, Math.min(1, v));
 
 // A sheet of pictures, `cols` by `rows`, each w by h units. `paint(g, col, row)` draws one, in units from the lower left corner of its own, y up.
@@ -40,7 +40,7 @@ function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
 const PAINTED = { deer: [204, 184, 1.5], coil: [88, 100, 2], apple: [74, 80, 2], clods: [24, 24, 4] };
 const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NONE = [];
 const asked = {};
-const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
+export const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
 const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };
 function line(g, width, ...at) { g.lineWidth = width; g.beginPath(); g.moveTo(at[0], at[1]); for (let i = 2; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.stroke(); }
@@ -154,9 +154,12 @@ let puff = null, bray = null;
 function paintPuff(g) { const soft = g.createRadialGradient(32, 32, 2, 32, 32, 30); soft.addColorStop(0, 'rgba(216, 194, 156, 0.95)'); soft.addColorStop(1, 'rgba(216, 194, 156, 0)'); g.fillStyle = soft; g.fillRect(0, 0, 64, 64); }
 function paintBray(g) { g.strokeStyle = '#fff3b0'; g.lineWidth = 10; g.beginPath(); g.arc(-62, 70, 96, -0.6, 0.6); g.stroke(); } // one wave of it: an arc, open behind
 const WAVES = 3, PITCH = 12, MOUTH = { x: 30, up: 110, far: 110 }; // of the bray: how many; ticks one takes to go; where they start, ahead of him and up, and how far they get: his box is 10 to 130 ahead, 40 to 180 up
+// Painted at the first use. The scenes of the finishers have their dust and his bray from here.
+export const dustOf = () => (puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null }));
+export const brayOf = () => (bray ??= sheetOf(60, 140, 1, 1, paintBray));
 const TRAIL = 2, HANGS = 14, DUSTY = 34; // dust: a puff every two ticks he runs for; ticks it hangs; ticks from when the box opens to the end
 function ihoh(ctx, t, tick, f, move, run) {
-  puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null }); bray ??= sheetOf(60, 140, 1, 1, paintBray);
+  const puff = dustOf(), bray = brayOf();
   const much = part((DUSTY - t) / 6), ran = Math.min(t, move.active); // ticks he has run for
   for (let born = 0; born <= ran; born += TRAIL) { // where he was then
     const a = t - born;
@@ -177,7 +180,7 @@ function ihoh(ctx, t, tick, f, move, run) {
 // --- L'Aratura: he ploughs the stable; the furrow stays open behind him, from where he began, and the clods fly -----------------------------
 const HEAPS = 36, HEAP = 2, FLY = { every: 1.5, lasts: 12, most: 20, size: 1.4 }; // units from one heap of earth to the next beside the furrow; the clods that fly: ticks from one to the next, ticks in the air, how many in all
 function aratura(ctx, t, tick, f, move, run) {
-  const clods = painted('clods'); puff ??= sheetOf(64, 64, 1, 1, paintPuff, { edge: null });
+  const clods = painted('clods'), puff = dustOf();
   const back = (run.from - f.x) * f.facing, ahead = run.far + back; // from him: to where he began, behind, and to where he got to at most, which is before him if he has been pushed back
   ctx.globalAlpha = part((move.active + move.recovery - t) / 10); // it closes when he has done
   ctx.fillStyle = '#1d120a'; ctx.fillRect(back, 4, ahead + 20 - back, 10); // the furrow, in front of the line they stand on
@@ -195,9 +198,10 @@ function aratura(ctx, t, tick, f, move, run) {
 // --- Il Peccato: the coils close on the box, the apple comes down in the middle of it; who is hit has bitten it ------------------------------
 let venom = null;
 function paintVenom(g) { g.fillStyle = VENOM; dot(g, 6, 6, 4.2); g.fillStyle = '#ecdcff'; dot(g, 4.8, 7.4, 1.3); }
+export const venomOf = () => (venom ??= sheetOf(12, 12, 1, 1, paintVenom));
 const COILS = 5, TURN = 2, FIRST_COIL = 40, COIL_GAP = 38, EDEN = { x: 125, up: 118, fall: 26 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens, where the first is and units to the next, each over half of the one before: her box is 20 to 230 ahead; the apple: where it stops, units a tick it falls; ticks to the end
 function peccato(ctx, t, tick, f) {
-  const coil = painted('coil'), apple = painted('apple'); venom ??= sheetOf(12, 12, 1, 1, paintVenom);
+  const coil = painted('coil'), apple = painted('apple'), venom = venomOf();
   const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
   ctx.globalAlpha = much;
   for (let i = 0; i < COILS; i++) {

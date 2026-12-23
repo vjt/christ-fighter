@@ -6,7 +6,11 @@ export const LATE = {
   fight: ['chimney', 'effects', 'glory', 'grab', 'in-croce', 'stars'],
   // its look, which is ornament (look.js)
   impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
-  look: ['comic', 'director', 'impact', 'loaves', 'supers'],
+  look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
+  // the finishers that are a scene (finishers.js)
+  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
+  'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
+  finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there
   'arenas/brushes': [], 'arenas/stage': ['arenas/brushes'], 'arenas/door': ['arenas/stage'],
   'arenas/workshop': ['arenas/brushes', 'arenas/stage'], 'arenas/grotto': ['arenas/brushes', 'arenas/stage'], 'arenas/pole': ['arenas/brushes', 'arenas/stage'], 'arenas/golgotha': ['arenas/brushes', 'arenas/stage'],

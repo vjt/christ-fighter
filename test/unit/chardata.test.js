@@ -45,8 +45,8 @@ for (const [id, c] of Object.entries(ROSTER)) {
   });
   if (c.ai) {
     test(`${id}: what the computer is told`, () => {
-      const { antiAir, vsProjectile, route = [], far = [], near = [], nearSpecial = [] } = c.ai;
-      for (const token of [antiAir, vsProjectile, ...route, ...far, ...near.map(([n]) => n), ...nearSpecial]) {
+      const { antiAir, vsProjectile, route = [], far = [], near = [], close = null, nearSpecial = [] } = c.ai;
+      for (const token of [antiAir, vsProjectile, ...route, ...far, ...near.map(([n]) => n), ...(close?.near ?? []).map(([n]) => n), ...nearSpecial]) {
         if (token !== undefined) assert.ok(TOKENS.includes(token), token);
       }
       if (near.length) assert.equal(near.reduce((sum, [, weight]) => sum + weight, 0), 100);
