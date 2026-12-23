@@ -17,7 +17,7 @@ import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { bannerText } from '../../src/render/hud.js';
 import { framesOf } from '../../tools/sounds.mjs';
-import { browser as fake, settle } from '../helpers/audio.js';
+import { browser as fake, fileOf, settle } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
 
 // The music and the voices, with files that do not exist; those that do have a test of their own at the end.
@@ -96,7 +96,7 @@ test('the file of the place is asked for while the page before the fight is read
   const env = browser(), how = {}, get = env.get; env.get = (url, way) => { how[url.match(/([\w-]+)\.m4a$/)[1]] = way; return get(url, way); };
   const sound = make(env, { music: { ...BOTH, grotto: OTHER, pole: PIECE }, home: ([, he]) => ({ gesu: 'grotto', bue: 'pole' })[he] ?? 'stable' }), caves = () => env.played.filter((p) => p.name === 'cave');
   sound.load(); sound.touch(); await calm(); const [{ node }] = pages(env), two = ['babbo', 'gesu'];
-  sound.meet(two); await calm(); assert.equal(env.asked.at(-1), 'cave', 'after their voices'); assert.deepEqual([how.cave, how.pages], [{ priority: 'low' }, { priority: 'low' }]); const theirs = Object.keys(how).filter((n) => /^(babbo|gesu)_/.test(n)); assert.ok(theirs.length > 0 && theirs.every((n) => how[n] === undefined), `${theirs}`);
+  sound.meet(two); await calm(); assert.equal(env.asked.at(-1), 'cave', 'after their voices'); assert.deepEqual([how.cave.priority, how.pages.priority], ['low', 'low']); const theirs = Object.keys(how).filter((n) => /^(babbo|gesu)_/.test(n)); assert.ok(theirs.length > 0 && theirs.every((n) => !how[n].priority), `${theirs}`);
   assert.ok(!env.read.includes('cave'), 'not read yet'); assert.equal(node.stopped, undefined, 'the piece of the pages goes on');
   sound.meet(null); env.now = 2; sound.scene('fight'); sound.hear(first(two)); await calm(); env.now = 2.4; await calm();
   assert.deepEqual([caves().length, times(env, 'cave'), sound.now.music.piece, caves()[0].node.loopEnd, caves()[0].node.to.gain.value], [1, 1, 'grotto', 3, 0.3]); assert.equal(node.buffer, null);
@@ -295,6 +295,33 @@ test('who leaves the page of how it went does not hear the end of what was said 
   const env = browser(), { sound, s } = await fight(env, { herald: PRIEST }), [, , effects] = env.out; env.now = 10; const n = env.played.length; sound.hear({ ...more(s, { type: 'matchEnd' }), phase: 'matchEnd', result: { winner: 0 } }); sound.scene('quiet');
   const talk = env.played.slice(n).filter((p) => /^(prete|babbo)_/.test(p.name)); assert.equal(talk.length, 4); assert.ok(talk.every((p) => p.node.stopped === undefined), 'he goes on over that page');
   env.now = 11; sound.farewell(); for (const p of talk) { assert.equal(p.node.stopped, 11.03, p.name); assert.equal(p.node.to.gain.at(11.03), 0, 'without a click'); } assert.ok(effects.gain.at(12.5) > 0.99); env.now = 12; sound.farewell(); assert.equal(talk[0].node.stopped, 11.03, 'once');
+});
+// A line on which every file comes piece by piece, when the test says so: `parts(name)` gives the next ones of who asked for it last.
+function slow(env, { ranges = true } = {}) {
+  const asks = [], get = async (url, { signal, headers: { Range } = {} } = {}) => {
+    const name = url.match(/([\w-]+)\.m4a$/)[1], all = fileOf(name, FRAMES[name]), from = ranges && Range ? Number(Range.match(/^bytes=(\d+)-$/)[1]) : 0, one = { name, Range, given: from, wake: null, stopped: false }; asks.push(one);
+    signal?.addEventListener('abort', () => { one.stopped = true; one.wake?.(); });
+    const read = async () => { while (!one.stopped && one.upTo === undefined) await new Promise((r) => { one.wake = r; }); if (one.stopped) throw new DOMException('', 'AbortError'); if (one.given >= all.length) return { done: true }; const value = all.slice(one.given, one.upTo); one.given = one.upTo; if (one.upTo < all.length) one.upTo = undefined; return { done: false, value }; };
+    return { ok: true, status: ranges && Range ? 206 : 200, body: { getReader: () => ({ read }) }, arrayBuffer: async () => all.buffer };
+  };
+  return { asks, get, comes(name, upTo = Infinity) { const one = asks.findLast((x) => x.name === name); one.upTo = Math.min(upTo, fileOf(name, FRAMES[name]).length); one.wake?.(); } };
+}
+const music = (net) => net.asks.filter((x) => [PIECE.file, BOTH.menu.file].includes(x.name)).map((x) => x.name);
+for (const ranges of [true, false]) test(`a match that waits for something has the line: the music that is on its way is given up, and goes on ${ranges ? 'from the byte where it was' : 'from the beginning, if the server gives no part of a file'}`, async () => {
+  const env = browser(), net = slow(env, { ranges }); let free = true; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => 'yes', get: net.get, music: BOTH, voices: {}, herald: {}, free: () => free });
+  sound.load(); sound.touch(); await calm(); assert.deepEqual(music(net), ['pages']); net.comes('pages', 10); await calm(); sound.line(); assert.equal(net.asks.at(-1).stopped, false, 'the line is free');
+  free = false; sound.line(); await calm(); assert.equal(net.asks.findLast((x) => x.name === 'pages').stopped, true); sound.line(); await calm(); assert.deepEqual(music(net), ['pages'], 'nothing more is asked for');
+  free = true; await calm(); sound.line(); await calm(); assert.deepEqual(music(net), ['pages', 'pages']); assert.equal(net.asks.findLast((x) => x.name === 'pages').Range, 'bytes=10-'); assert.equal(sound.now.music, null);
+  net.comes('pages'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.deepEqual(env.read, ['pages'], 'whole, as the browser reads it');
+});
+test('what was given up is asked for again only by who still wants it: a fight has begun, and the music of the pages comes when he is back on one', async () => {
+  const env = browser(), net = slow(env), two = ['babbo', 'gesu']; let free = true, level = 'yes'; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => level, get: net.get, music: BOTH, voices: {}, herald: {}, free: () => free });
+  sound.load(); sound.touch(); await calm(); net.comes('pages', 10); await calm(); free = false; sound.line(); sound.scene('quiet'); await calm();
+  sound.scene('fight'); free = true; sound.line(); sound.hear(first(two)); await calm(); assert.deepEqual(music(net), ['pages', 'tune']); net.comes('tune'); await calm(); assert.equal(sound.now.music.piece, 'stable');
+  sound.scene('menu'); env.now += 1; await calm(); assert.deepEqual(music(net), ['pages', 'tune', 'pages']); assert.equal(net.asks.at(-1).Range, 'bytes=10-'); net.comes('pages'); await calm(); env.now += 1; await calm(); assert.equal(sound.now.music.piece, 'menu');
+  // he wants the effects alone: who waited for the line does not take it
+  const other = browser(), late = slow(other); globalThis.AudioContext = other.Audio; level = 'yes'; free = false; const quiet = createSound({ level: () => level, get: late.get, music: BOTH, voices: {}, herald: {}, free: () => free });
+  quiet.load(); quiet.touch(); await calm(); level = 'effects'; quiet.follow(); free = true; quiet.line(); await calm(); assert.deepEqual(music(late), []);
 });
 test('in the page: the match ends, the winner has his say over that page, and is silent once it is left', async () => {
   const env = browser(), e = await boot({ hash: 'seed=1,cpu=off,p1=babbo,p2=babbo', coarse: false, local: new Map(), audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }) }), wait = async () => { for (let i = 0; i < 3; i++) await e.settle(); }; e.frame(3); await wait();

@@ -88,7 +88,9 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || title() || paints(ids)), next = paints(asked);
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
   }
-  function models() { const ids = asked; solid.load(ids).then(() => { if (asked === ids) dress(true); }); } // painted, if one of them did not come
+  // The code of the fight first: it is little, and asked for beside the models it comes as late as they do. Painted, if one of them did not come.
+  function models() { const ids = asked; Promise.all(holding.map((name) => ask(name))).then(() => asked === ids && solid.load(ids)).then(() => { if (asked === ids) dress(true); }); }
+  const waits = (ids) => !!lacks() || (!paints(ids) && !solid?.has(ids));
   // Who draws the bodies of a match is decided before it begins, and it stays so to its end.
   function choose(state) {
     if (match === state && state.tick > 0) return;
@@ -167,7 +169,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lacks,
     // At a press on the page that waits: what did not come is asked for once more; or he goes on without the models, painted.
     again() { retry(); dress(true); },
-    paint() { plain = true; dress(true); },
+    paint() { plain = true; solid?.stop(); dress(true); },
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
     // it is known whom the first of them fights: at his home, or in the place that was `chosen`; what did not come is asked for again, the look too: here, at a press, and not at every frame.
     load(ids, chosen = null) {
@@ -181,7 +183,9 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },
     // Whether a match between these two cannot begin yet: it lacks what none begins without, or it will be in 3D and is not ready to be. `part`: how much of what it
     // waits for is here, from 0 to 1.
-    waits: (ids) => !!lacks() || (!paints(ids) && !solid?.has(ids)),
+    waits,
+    // Whether something that the match they are asked for waits for is on its way: then the line is for that.
+    needs: () => !title() && lacks() !== 'lost' && waits(asked),
     part: (ids) => (!lacks() ? solid?.part(ids) ?? 0 : paints(asked) ? (late.part(holding) + art.part(asked)) / 2 : late.part(holding)),
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
     artCount: () => art.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: art.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },

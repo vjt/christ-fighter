@@ -15,7 +15,7 @@ export function createSolid() {
   const modelOf = (id) => kept.get(id)?.model;
   function ask(id) {
     const stop = new AbortController(), one = { id, file: null, model: null, part: 0, lost: false, stop };
-    one.file = loadFile(urlOf(id), (bytes, all) => { one.part = Math.min(1, bytes / (all || STORED[id]?.bytes || Infinity)); }, stop.signal); one.file.catch(() => { one.lost = true; });
+    one.file = loadFile(urlOf(id), (bytes, all) => { one.part = Math.min(1, bytes / (STORED[id]?.bytes || all || Infinity)); }, stop.signal); one.file.catch(() => { one.lost = true; });
     return one;
   }
   // Two on the graphics chip and no more, 13 MB each: who is not on the stage is asked for again when he is back, and the browser has kept his file.
@@ -36,6 +36,8 @@ export function createSolid() {
       }
       return Promise.all(ids.map((id) => kept.get(id)?.done));
     },
+    // Who fights has chosen not to wait for them: the line is for what a painted match needs.
+    stop() { for (const [id, { model, part, stop }] of kept) if (!model && part < 1) { stop.abort(); kept.delete(id); } },
     // `me` fights `him` after this match: his file comes meanwhile. Called while nobody fights, again and again. What is waited for goes first: the models of this match,
     // and what else the caller knows of (`busy`). With another one, or with nobody, the one that was coming is given up. A file that did not come is asked for again
     // only by load().
