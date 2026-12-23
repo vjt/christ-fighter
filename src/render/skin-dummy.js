@@ -7,8 +7,8 @@ import { solve } from './rig.js';
 import { drawHeld } from './props.js';
 import './tools.js';
 import { aboutMiddle, worldToScreen } from './view.js';
-import { drawCutout } from './figures/cutout.js';
-import { GILT, headTop, PALE } from './skin-cutout.js';
+import { drawCutout, GILT } from './figures/cutout.js';
+import { headTop, PALE } from './skin-cutout.js';
 
 const WIDTH = { torso: 44, armF_u: 18, armB_u: 18, armF_l: 15, armB_l: 15, legF_u: 18, legB_u: 18, legF_l: 15, legB_l: 15, footF: 12, footB: 12 };
 

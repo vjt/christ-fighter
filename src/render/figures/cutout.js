@@ -1,8 +1,24 @@
 import { ATLAS } from '../../data/atlas/index.js';
 import { rigOf } from '../../data/rigs/index.js';
-import { BACK_TINT, FLASH_ALPHA, gilded, hinge, PALE, PALED, pieceMatrix, tinted, turnedWidth, WOOD } from '../skin-cutout.js';
+import { pieceMatrix } from '../props.js';
+import { BACK_TINT, FLASH_ALPHA, hinge, PALE, PALED, tinted, turnedWidth } from '../skin-cutout.js';
 
 const isBack = (bone) => bone.includes('B');
+
+export const GILT = '#ffc53a';
+const WOOD = '#c08a4e', GILDED = 0.75, SHINE = 0.6;
+// All of him in gold, or carved: the colour is that of the metal, or of the wood, the light and the dark are his own. `back`: the limbs behind him. Made while he stands still to have it.
+function gilded(coat, back, color = GILT) {
+  const key = `${color}${back}`; let cv = coat.tints.get(key);
+  if (!cv) {
+    const from = back ? tinted(coat, ...BACK_TINT) : coat.img; cv = document.createElement('canvas'); cv.width = coat.w; cv.height = coat.h;
+    const g = cv.getContext('2d'); g.drawImage(from, 0, 0);
+    g.fillStyle = color; for (const [how, much] of [['color', GILDED], ['overlay', SHINE]]) { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillRect(0, 0, cv.width, cv.height); } // a red as dark as his coat would only be brown
+    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(from, 0, 0); // it has filled the empty places too
+    coat.tints.set(key, cv);
+  }
+  return cv;
+}
 
 // The light of the lantern on one piece. It is painted beforehand (tools/art/cut.py) for a lantern on each of
 // the four sides of the piece: at the end of the bone, at its start, on the lower side, on the upper one.
