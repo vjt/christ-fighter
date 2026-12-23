@@ -48,10 +48,10 @@ const SCENES = {
 // The arts of a fighter, beside who takes them: the strong kick, the throw, the strong blow. `film`: every tick; `art`: the six that tell it (the start, the wind-up, the blow,
 // what comes of it, the way back, the end), and once more with the boxes of the game over them.
 const ART = { crop: [222, 40, 400, 310], w: 480, h: 372, cols: 3, rows: 2 }, FILM = { id: 'film', crop: [222, 40, 400, 310], w: 300, h: 232, cols: 6, rows: 8 };
-const ARTS = { gesu: { kick: [3, 7, 14, 24, 32, 42], throw: [3, 5, 22, 32, 40, 48], blow: [3, 6, 13, 22, 30, 38] }, asinello: { kick: [3, 6, 13, 22, 30, 38], throw: [3, 5, 22, 32, 40, 48], blow: [3, 5, 12, 21, 28, 34] } };
+const ARTS = { gesu: { kick: [3, 7, 14, 26, 34, 42], throw: [4, 12, 22, 30, 40, 54], blow: [3, 6, 17, 25, 31, 39] }, asinello: { kick: [3, 6, 13, 24, 30, 38], throw: [4, 12, 22, 30, 40, 54], blow: [3, 6, 12, 20, 26, 34] } };
 const PRESS = { kick: ['KeyM'], throw: ['KeyJ', 'KeyN'], blow: ['KeyK'] };
 for (const [id, arts] of Object.entries(ARTS)) for (const [art, six] of Object.entries(arts)) {
-  const scene = { who: [id, 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 512], keys: [[0, ...PRESS[art]]] };
+  const scene = { who: [id, 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 525], keys: [[0, ...PRESS[art]]] };
   SCENES[`film-${id}-${art}`] = { ...scene, plan: [[1, 48, 1]], strips: [FILM] };
   SCENES[`art-${id}-${art}`] = { ...scene, plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }, { ...ART, id: 'box', boxes: true }] };
 }
