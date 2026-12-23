@@ -49,7 +49,7 @@ test('the three poses of the serpent that went wrong at first, enlarged', async 
   await page.setViewportSize({ width: 2400, height: 1350 });
   const { errors } = await boot(page, 'autostart,cpu=off,seed=1,p1=madonna,p2=babbo');
   await ready(page);
-  for (const [name, scene] of [['crouch', { me: { action: 'crouch', crouching: true, x: 480 }, foe: { x: 760 } }], ['squeeze', coils(9)], ['tailWhip', { me: attack('K2', key('K2')), foe: { x: 600 } }], ['idle', { me: { x: 480 } }]]) {
+  for (const [name, scene] of [['crouch', { me: { action: 'crouch', crouching: true, x: 480 }, foe: { x: 760 } }], ['squeeze', coils(9)], ['lash', { me: attack('K2', key('K2')), foe: { x: 600 } }], ['idle', { me: { x: 480 } }]]) {
     await hold(page, scene);
     await shot(page, `madonna-large-${name}`);
   }

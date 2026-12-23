@@ -154,7 +154,6 @@ SERPENT = {
     'spit':        ((12, 86),  70, 22, (-8, 104),   (10, 98),    0.4),
     # the tail
     'tailJab':     ((0, 52),   108, 98, (-44, 104), (36, 118),   (157, 66), {'deep': 40}),
-    'tailWhip':    ((6, 48),  118, 104, (-54, 92),  (28, 116),   (194, 88), {'deep': 25}),
     'ctail':       ((-10, 34), 74, 80, (22, 66),    (46, 92),    (156, 15), {'deep': 50}),
     'csweep':      ((4, 34),  104, 96, (-52, 48),   (34, 90),    (194, 17), {'deep': 30}),
     'tailUp':      ((-14, 48), 156, 112, (-92, 28),  (-72, 24),   (66, 200), {'up': True}),
@@ -178,12 +177,16 @@ SERPENT = {
     'dizzy':       ((0, 90),   94, 68, (-10, 95),   (22, 98),    0.6),
     'dead':        ((-20, 27), 180, 180, (-20, 14), (-40, 40),   (180, 5), {'arms': 0.25, 'deep': 30, 'weight': 0.01}),
     'win':         ((0, 97),   90, 92, (-36, 212),  (36, 212),   0),
+    # kung fu, the way of the snake. Her strong kick: low, the tail gathered behind her; it goes round her and across him, and on up
+    'cocked':      ((-6, 52),  64, 80, (40, 104),   (62, 116),   (-128, 84), {'deep': 50}),
+    'lash':        ((24, 50),  108, 94, (-34, 146), (76, 130),   (194, 90), {'deep': 40, 'near': 40, 'weight': 0.006}),
+    'lashUp':      ((14, 50),  94, 88, (-40, 150), (64, 132),   (150, 112), {'deep': 40, 'near': 30, 'weight': 0.008}),
 }
 
 
-def rod(hip, spine, tip, floor, deep, up, weight):
+def rod(hip, spine, tip, floor, deep, up, weight, near=0):
     """The tail from the hip to the tip, going on from the spine: the least bending, see above. `deep`: what is too long of
-    it bows away from the camera, by about so many degrees, and not up. Returns the end of each bone, from the hip."""
+    it bows away from the camera, by about so many degrees, and not up. `near`: how much nearer to it than she is the tip ends. Returns the end of each bone, from the hip."""
     n = len(THICK) - 1
     stiff = np.sqrt(np.array(THICK[:-1]) / THICK[0])
     stiff[0] = 0.5  # at the hip she bends as a woman does
@@ -202,7 +205,7 @@ def rod(hip, spine, tip, floor, deep, up, weight):
         bend = stiff * np.diff(np.concatenate([[[math.cos(s)], [math.sin(s)], [0]], d], 1), axis=1)
         sunk = np.maximum(0, lie - y) if floor else 0 * y
         down = weight * lie * (y - lie) if floor else 0 * y  # and it is heavy: what can lie on the floor does
-        return np.concatenate([bend.ravel(), down, hard * np.array([x[-1] - tip[0], y[-1] - tip[1], z[-1]]), hard * sunk])
+        return np.concatenate([bend.ravel(), down, hard * np.array([x[-1] - tip[0], y[-1] - tip[1], z[-1] + near]), hard * sunk])
     to = math.atan2(tip[1] - hip[1], tip[0] - hip[0])
     v = np.concatenate([np.linspace(s, to, n + 1)[1:], math.radians(deep) * np.cos(np.linspace(0, math.pi, n))])
     free = np.arange(2 * n if deep else n)
@@ -224,7 +227,7 @@ def rod(hip, spine, tip, floor, deep, up, weight):
         raise ValueError(f'the tail ends at {x[-1]:.0f}, {y[-1]:.0f}, not at {tip}')
     if floor and not up and abs((y - lie).min()) > 2:
         raise ValueError(f'the tail is {(y - lie).min():.1f} over the floor')
-    z = z * (1 if z.sum() > 0 else -1)  # it bends as much to one side as to the other
+    z = z * (1 if near or z.sum() > 0 else -1)  # it bends as much to one side as to the other
     return [[round(float(q), 1) for q in p] for p in zip(x - hip[0], y - hip[1], z)]
 
 
@@ -232,9 +235,9 @@ def planted(hip, spine, tip, asked):
     """The same, and where it touches the floor it is drawn on the line she stands on. What is farther away is drawn higher
     (TILT): a tail that bows away and touches the floor only there would hang over her shadow. So all of her stands nearer
     by as much. Her hip and the tip stay where they are in the picture."""
-    floor, up, nearer = not asked.get('air'), asked.get('up'), 0
+    floor, up, near, nearer = not asked.get('air'), asked.get('up'), asked.get('near', 0), 0
     for _ in range(40):
-        ends = rod((hip[0], hip[1] + nearer), spine, (tip[0], tip[1] + nearer), floor, asked.get('deep', 0), up, asked.get('weight', WEIGHT))
+        ends = rod((hip[0], hip[1] + nearer), spine, (tip[0], tip[1] + TILT * near + nearer), floor, asked.get('deep', 0), up, asked.get('weight', WEIGHT), near)
         touch = min(zip([[0, 0, 0], *ends], THICK), key=lambda e: e[0][1] - e[1] / 2)[0]  # it may be the hip
         if not floor or up or abs(TILT * touch[2] - nearer) < 0.1:
             return ends
