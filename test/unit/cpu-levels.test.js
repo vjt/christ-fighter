@@ -4,6 +4,7 @@ import { IN, IN_DIRS } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
+import { getChar } from '../../src/data/roster.js';
 import { hashState } from '../../src/sim/hash.js';
 import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
 
@@ -111,6 +112,18 @@ test('nobody walks into a blow that he has not seen, however far it gets: who is
     }
     assert.ok(hits > 0 && guards > 0, `${level}: ${hits} and ${guards}`);
   }
+});
+test('who can do nothing at the end of his move is struck before he can guard, as often as the level says, and by nobody who would come too late', () => {
+  const struck = (level, apart, left) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = place(newFight({ chars: ['madonna', 'gesu'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters, m = getChar('madonna').moves.strisciata; b.carisma.used = true;
+      cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; Object.assign(a, { action: 'attack', moveId: 'strisciata', moveConnect: 'block', actionTick: m.startup + m.active + m.recovery - left }); // nothing but the guard and the answer
+      for (let t = 0, hit = null; t < 30 && !hit; t++) { tap(s, IN.LEFT, cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); if (hit) { assert.equal(hit.blocked, false, `${level}, seed ${seed}`); n += 1; } }
+    }
+    return n / 2;
+  };
+  for (const [level, { punishPct }] of Object.entries(CPU_LEVELS)) { near(struck(level, 90, 14), punishPct); near(struck(level, 160, 14), punishPct); assert.deepEqual([struck(level, 90, 4), struck(level, 400, 14)], [0, 0], level); }
 });
 test('an attack from the air is guarded too, as often as one from the ground', () => {
   const jumpIn = (a, b, t) => (t === 0 ? IN.UP | IN.RIGHT

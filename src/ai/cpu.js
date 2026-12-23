@@ -9,11 +9,11 @@ import { doublesOf, doubleX } from '../sim/doubles.js';
 // The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
-                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60, room: 120 },
+                  antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, punishPct: 0, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60, room: 120 },
   parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10, fooledPct: 40, room: 45 },
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, punishPct: 20, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10, fooledPct: 40, room: 45 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
-                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20, fooledPct: 20, room: 20 },
+                  antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, punishPct: 60, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20, fooledPct: 20, room: 20 },
 };
 
 const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
@@ -89,6 +89,12 @@ function threatOf(state, f, o, level) {
   return null;
 }
 
+// For how many ticks more he can do nothing: his move is over, but for the end of it.
+function spentFor(o) {
+  const m = attackOf(o); if (!m || movePhase(o, m) !== 'recovery') return 0;
+  return m.rise ? (o.y === 0 ? o.stun : 0) : m.startup + (m.active || 0) + m.recovery - o.actionTick;
+}
+
 // Whom he goes at: the other one, or a double that he takes for him, until it is gone, or he has it behind him, or the true one has struck him: a double hurts nobody. One roll for each Moltiplicazione, when he sees it.
 function believed(state, f, ai, level) {
   const o = opponentOf(state, f), all = doublesOf(state, o.idx);
@@ -139,7 +145,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, room: 0, busy: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
@@ -172,6 +178,13 @@ export function cpuInput(state, idx) {
     if (ai.blockUntil > 0) ai.blockUntil = Math.max(ai.blockUntil, state.tick + 5);
   } else if (ai.seen !== null && state.tick >= ai.blockUntil) {
     ai.seen = null;
+  }
+  // the other one can do nothing for some ticks more, and the quick punch would still be in time: who is free drops his guard, once for each move as often as his level says, and goes and gives it to him
+  const left = spentFor(o), { moves, commands: { stand }, stats: { walkF } } = getChar(f.charId), jab = moves[stand.light], spare = left - jab.startup - 2;
+  if (!left) ai.takes = null;
+  else if (isActionable(f) && spare >= 0 && inReach(dist - walkF * spare, o, jab.hitbox)) {
+    ai.takes ??= chance(state, level.punishPct);
+    if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
   }
   if (ai.answerAt > 0 && state.tick >= ai.answerAt) { ai.answerAt = 0; return press(state, f, plan.vsProjectile); }
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
