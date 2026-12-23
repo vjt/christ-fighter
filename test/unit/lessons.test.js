@@ -154,11 +154,11 @@ test('a browser that keeps nothing teaches all the same; what was kept by who kn
 test('the dummy bears its name over its bar', async () => {
   const e = await toPage({ local: knows('walk') }); await begin(e, T.resume); e.ticks(3); const texts = e.log.filter((c) => c[0] === 'fillText').map((c) => c[1]); assert.ok(texts.includes(WORDS.dummy), `${texts.slice(-9)}`); assert.ok(!texts.includes(T.chars.giuseppe.name));
 });
-test('it has neither voice nor blood, struck and knocked out as one who has both', () => {
+test('it has neither voice nor blood, struck, knocked out and in a finisher, as one who has both', () => {
   const blow = (wood) => {
     const s = createMatch({ chars: ['babbo', 'giuseppe'], cpu: [null, null], seed: 1 }), fx = createEffects(), voices = []; let blood = 0; Object.assign(s, { phase: 'fight', phaseTicks: 40 }); s.fighters[0].x = 700; Object.assign(s.fighters[1], { x: 800, wood }); fx.watch(s);
     for (let i = 0; i < 160; i++) { if (i === 80) { s.fighters[1].hp = 1; s.fighters[1].x = 800; s.fighters[0].x = 700; } step(s, [i % 80 ? 0 : IN.HEAVY, 0]); fx.watch(s); for (const x of s.events) fx.add(x, s); voices.push(...voicesOf(s).filter((v) => v.idx === 1).map((v) => v.what)); blood = Math.max(blood, fx.count('blood')); }
-    assert.equal(s.fighters[1].hp, 0); if (wood) { s.finish = { winner: 0 }; fx.bleed(s, { x: 800, y: 100, dir: 1 }, 0); blood = Math.max(blood, fx.count('blood')); } // and in a finisher voices.push(...voicesOf({ ...s, events: [{ type: 'fall', loser: 1 }] }).map((v) => v.what)); return { voices, blood };
+    assert.equal(s.fighters[1].hp, 0); if (wood) { s.finish = { winner: 0 }; fx.bleed(s, { x: 800, y: 100, dir: 1 }, 0); blood = Math.max(blood, fx.count('blood')); } voices.push(...voicesOf({ ...s, events: [{ type: 'fall', loser: 1 }] }).map((v) => v.what)); return { voices, blood };
   };
   const man = blow(undefined), wood = blow(WORDS.dummy); assert.ok(man.blood > 0 && man.voices.includes('painHeavy') && man.voices.includes('ko'), JSON.stringify(man)); assert.deepEqual(wood, { voices: [], blood: 0 });
 });
