@@ -9,6 +9,7 @@ export function trialFilm(name) {
     await shot(page, `${name}-begin`); await page.getByRole('button', { name: 'INIZIA' }).tap(); await expect(page.getByText('Il film parte tra')).toBeVisible(); await shot(page, `${name}-wait`);
     await expect.poll(() => page.evaluate(() => document.querySelector('video')?.currentTime ?? 0), { timeout: 30_000 }).toBeGreaterThan(0.5); await page.touchscreen.tap(195, 420);
     await shot(page, `${name}-ask`); await page.getByRole('button', { name: 'SÌ, SI SENTIVA' }).tap(); const said = await page.locator('#bench pre').textContent(); console.log('TRIAL FILM', name, JSON.stringify(said));
-    expect(said).toMatch(/^sentito: sì\nfilm: con l’audio, volume 1, muto no, visto \d/); await shot(page, `${name}-end`); expect(errors).toEqual([]);
+    expect(said).toMatch(/^sentito: sì\nfilm: con l’audio, volume 1, muto no, visto \d/); await shot(page, `${name}-end`);
+    await page.getByRole('button', { name: 'RIFAI' }).tap(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(page.getByText('La pagina è andata in secondo piano: così la prova non vale.')).toBeVisible({ timeout: 15_000 }); expect(errors).toEqual([]);
   });
 }
