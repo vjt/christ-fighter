@@ -5,9 +5,7 @@ import { clampToWalls, keepWithin, separate } from './boxes.js';
 import { isShaken, setStatus } from './status.js';
 import { attackOf, becomesPair, getMove, isOutOfReach, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
-export function isActionable(f) {
-  return f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
-}
+export const isActionable = (f) => ['idle', 'walkF', 'walkB', 'crouch'].includes(f.action);
 
 export function opponentOf(state, f) {
   return state.fighters[1 - f.idx];
@@ -79,7 +77,7 @@ export function wayOut(state, f) {
 // It is over, and he has his feet on the ground: he may do what he wants, or, after a blow, he sees the stars. That is once a round, and not when the round is decided.
 function recover(state, f) {
   const dizzy = state.phase === 'fight' && f.comboHits > 0 && isShaken(f);
-  become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [] });
+  become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [], guarded: f.action === 'blockstun' });
   if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; }
   Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
 }

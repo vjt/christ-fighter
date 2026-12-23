@@ -32,8 +32,8 @@ export function isGuarding(state, f) {
   return (f.held & backBit(state, f)) !== 0;
 }
 
-// A grab takes who guards, not who is in the air, who is reeling or has just been: it never goes on from another blow.
-const slipsGrab = (f) => f.safe > 0 || f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
+// A grab takes who guards, not who is in the air, who is reeling or has just been: it never goes on from another blow. The throw takes who has just guarded: he can get free of it.
+const slipsGrab = (f, { kind }) => (f.safe > 0 && !(f.guarded && kind === 'throw')) || f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
 
 // The contact point: the middle of the overlap (for the sparks).
 function contact(a, b) {
@@ -71,7 +71,7 @@ function collectHits(state) {
     if (!move || !move.hitbox || movePhase(att, move) !== 'active') continue;
     const def = state.fighters[1 - att.idx], box = worldBox(att, move.hitbox);
     strikeDoubles(state, def, box); // and it goes on
-    if (isInvulnerable(def) || (move.grab && slipsGrab(def))) continue;
+    if (isInvulnerable(def) || (move.grab && slipsGrab(def, move))) continue;
     const hb = hurtbox(def, getChar(def.charId));
     if (hb && overlap(box, hb)) {
       hits.push({ att, def, data: move, moveId: att.moveId, ...contact(box, hb) });

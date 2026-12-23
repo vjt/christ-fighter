@@ -24,9 +24,7 @@ export function movePhase(f, move) {
 }
 
 // Thrown, on the ground or getting up: nothing touches him.
-export function isFallen(f) {
-  return f.action === 'knockdown' || f.action === 'down' || f.action === 'getup';
-}
+export const isFallen = (f) => ['knockdown', 'down', 'getup'].includes(f.action);
 
 // A super on him would pass over him: he falls, he lies there, or he is dead and rising. Not in `getup`: by the time the
 // super lands he is on his feet.
@@ -36,7 +34,7 @@ export const isOutOfReach = (f) => f.action === 'knockdown' || f.action === 'dow
 export function isInvulnerable(f) {
   if (f.invuln > 0) return true;
   const m = attackOf(f);
-  return !!(m && m.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
+  return !!(m?.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
 }
 
 // Not on the stage, from a tick of his move to another (`gone`): nobody touches him, he is in nobody's way, and he is not seen.
@@ -48,7 +46,7 @@ export function isGone(f) {
 // In the active ticks of a move that has `flag`.
 export function inActive(f, flag) {
   const m = attackOf(f);
-  return !!(m && m[flag] && movePhase(f, m) === 'active');
+  return !!(m?.[flag] && movePhase(f, m) === 'active');
 }
 
 // Projectiles pass through a fighter during the active ticks of a `projInvuln` move.

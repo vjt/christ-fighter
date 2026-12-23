@@ -6,7 +6,6 @@ import { projectileBox } from './projectiles.js';
 // What a fighter leaves on the floor for the other to step on: { owner, move, x, y, w, h, life }, x the centre of
 // the box and y its bottom, as in a projectile.
 export const hazardBox = projectileBox;
-// Its numbers.
 export const hazardOf = (state, h) => getChar(state.fighters[h.owner].charId).moves[h.move].hazard;
 
 export function spawnHazard(state, owner, moveId) {
@@ -23,6 +22,6 @@ export function updateHazards(state) {
   state.hazards = state.hazards.filter((h) => h.life > 0);
   for (const f of state.fighters) {
     const m = attackOf(f);
-    if (m && m.hazard && f.actionTick === m.startup) spawnHazard(state, f.idx, f.moveId);
+    if (m?.hazard && f.actionTick === m.startup) spawnHazard(state, f.idx, f.moveId);
   }
 }

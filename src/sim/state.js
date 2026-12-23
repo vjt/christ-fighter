@@ -13,7 +13,7 @@ export function freshRound({ idx, charId, meter = 0, carisma = {} }) {
     action: 'idle', actionTick: 0,
     moveId: null, moveConnect: null,
     stun: 0, invuln: 0, crouching: false,
-    safe: 0, // ticks in which nothing takes him that no guard stops: he is up again, and can jump away first
+    safe: 0, guarded: false, // ticks in which he is himself again and nothing that no guard stops takes him, so that he can jump first; and whether he had guarded
     jumpDir: 0, airAttackUsed: false,
     held: 0,
     buf: { light: 0, heavy: 0, lowLight: 0, lowHeavy: 0, special: 0, super: 0, sdir: 'n', lightAt: 0, heavyAt: 0, lowLightAt: 0, lowHeavyAt: 0 },

@@ -45,7 +45,7 @@ function isOut(state, f, token) {
     || (!!moves[id].hazard && state.hazards.some((h) => h.owner === f.idx && h.move === id));
 }
 
-// The next trap of the other fighter ahead of `f`, or null: is it a cloud (`thin`), is it `near`: a cloud where his quick punch gets to it, a nail where he jumps it.
+// The next trap of the other fighter ahead of `f`, or null: is it a cloud (`thin`), and `near`: where his quick punch gets to it, or for a nail where he jumps it.
 function trapAhead(state, f) {
   const { stats: { w }, moves, commands: { stand } } = getChar(f.charId), { hitbox } = moves[stand.light], away = (h) => (h.x - f.x) * f.facing;
   const [next] = state.hazards.filter((h) => h.owner !== f.idx && away(h) > 0).sort((a, b) => away(a) - away(b)); if (!next) return null;
@@ -97,11 +97,8 @@ const isOpen = (f) => !!attackOf(f)?.open && movePhase(f, getMove(f)) === 'recov
 // Who seems to guard, for whoever looks at him: he walks back, he crouches (with his stick away from us or not, it is the same to see), or he has guarded a blow
 // and nothing of it is left when the hands get to him: before that no grab takes him.
 const SHUT = new Set(['walkB', 'crouch']);
-function guards(o, { startup, active }) {
-  const hit = o.action === 'blockstun';
-  return o.y === 0 && (hit || SHUT.has(o.action)) && (hit ? o.stun + getChar(o.charId).stats.jumpSquat + 1 : o.safe) < startup + active;
-}
-const inReach = (dist, o, { x, w }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
+const guards = (o, { startup, active }) => o.y === 0 && (o.action === 'blockstun' ? o.stun < startup + active : SHUT.has(o.action) && (o.guarded || o.safe < startup + active));
+const inReach = (dist, o, { x, w }) => dist < x + (w + getChar(o.charId).stats.w) / 2;
 
 // Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow from near, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
 function roomOf(state, f, o, ai, level) {
@@ -147,7 +144,7 @@ export function cpuInput(state, idx) {
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. Some have an answer of their own
-  // to a projectile: they press it once, when the guard would begin
+  // to a projectile, pressed once, when the guard would begin
   const th = threatOf(state, f, o);
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
@@ -214,7 +211,7 @@ export function cpuInput(state, idx) {
   if (gives && !atWall(f)) {
     return goes(dist > reachOf(o, f) + getChar(f.charId).stats.walkF * level.thinkEvery && !trap?.near ? fwd : back);
   }
-  // 5. far: close the distance
+  // 5. far
   if (dist > plan.melee) {
     if (!trap?.thin && chance(state, level.jumpPct)) { ai.hold = fwd; return IN.UP | fwd; }
     if (chance(state, level.specialPct)) {
