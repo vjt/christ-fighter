@@ -4,6 +4,7 @@
 // and on the slowest line pictures of what stood on the screen, as `===JPG <name> BEGIN===` and base64.
 //   gh workflow run perf.yml -f pages='https://.../' -f script=tools/perf/place.mjs        two pages: both on the same line, one after the other
 import { chromium } from '@playwright/test';
+import { LATE, PICTURES as OF_PLACES } from '../../src/render/late.js';
 
 const [line, ...urls] = process.argv.slice(2), PICTURES = line.startsWith('1.6 '); // more pages than one: each person walks each of them, and is called quick2, reader2 on the second
 const PHONE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
@@ -75,10 +76,11 @@ async function person(browser, who, url, act) {
     await act(me);
   } catch (e) { errors.push(String(e).split('\n')[0]); }
   const seen = await page.evaluate(() => window.__seen).catch(() => []), at = (t) => (t === null ? null : seconds(t - origin));
-  // The code of a place keeps its name when the game is published; its pictures do not say whose they are, but no other picture of the game has their names.
+  // The files of the places are those that late.js says, the door and what the first page has not. Code keeps its name when the game is published; the pictures do not
+  // say whose they are, but no other picture of the game has their names.
   files.sort((a, b) => a.from - b.from); const short = (f) => f.path.split('/').slice(-2).join('/');
-  const door = files.find((f) => f.path.includes('/arenas/'));
-  const place = files.filter((f) => f.path.includes('/arenas/') || /\/(sky|deep|out|yard|mid|floor|wall|front|lantern)\.webp$/.test(f.path));
+  const late = [...Object.keys(LATE).filter((name) => name.startsWith('arenas/')).map((name) => `/${name}.js`), ...new Set(Object.values(OF_PLACES).flat().map((name) => `/${name}.webp`))];
+  const place = files.filter((f) => late.some((end) => f.path.endsWith(end))), door = place[0];
   const beside = door ? files.filter((f) => !place.includes(f) && f.from < door.from && (f.to === null || f.to > door.from)).sort((a, b) => b.bytes - a.bytes) : [];
   say(who, {
     build: await page.evaluate(() => document.querySelector('meta[name="sb-build"]')?.content).catch(() => null),
