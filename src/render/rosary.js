@@ -3,9 +3,9 @@ import { worldToScreen } from './view.js';
 
 // The rosary of la Madonna, a nunchaku while she strikes with it: it whirls round her hand, it is straight at the blow, and it whirls on. Over the bodies, for both of those who draw them.
 export const LASHES = 'flail'; // the pose of a blow that is struck with it
-const BEADS = 7, GAP = 6.6, CROSS = 12, R = 4.1; // units: from one bead to the next, from the last one to the middle of the cross, half a bead
+const BEADS = 8, GAP = 6.6, CROSS = 12, R = 4.1; // units: from one bead to the next, from the last one to the middle of the cross, half a bead
 const BACK = 270, DOWN = 5, ON = 450, STOPS = 18; // degrees: how far it comes, from hanging, over her head; under straight ahead at the blow; how far it goes on, until it hangs; ticks of that
-const LATE = 1.6, SMEAR = 0.55; // ticks: how late its end is on its beginning, on the way; of the way that is seen behind it
+const LATE = 1.6, SMEAR = 0.8; // ticks: how late its end is on its beginning, on the way; of the way that is seen behind it
 const PX = 4, HALF = 11; // of the pictures: points for a unit, half their size
 
 // Where it points at tick `t` of a blow that lands at `lands`: degrees over straight ahead.
@@ -35,9 +35,9 @@ export function drawRosary(ctx, view, cast) {
     const hand = bones.find((b) => b.id === 'armF_l'), k = view.scale, way = f.facing, at = worldToScreen(view, f.x + body.facing * hand.x2, f.y + hand.y2), t = f.actionTick, { beads, a } = beadsOf(t, m.startup), h = HALF * k;
     const { bead, big, cross } = (made ??= paint()), from = (-turned(t - SMEAR, m.startup) * Math.PI) / 180, to = (-turned(t, m.startup) * Math.PI) / 180, far = (GAP * BEADS + CROSS) * k;
     ctx.save(); ctx.translate(at.sx, at.sy); ctx.scale(way, 1);
-    ctx.fillStyle = 'rgba(255, 236, 170, 0.4)'; ctx.beginPath(); ctx.arc(0, 0, far, from, to); ctx.arc(0, 0, 0.45 * far, to, from, true); ctx.fill(); // the way it has just come
+    ctx.strokeStyle = 'rgba(255, 240, 190, 0.5)'; ctx.lineCap = 'round'; for (const [r, w] of [[far, 3], [0.72 * far, 2]]) { ctx.lineWidth = w * k; ctx.beginPath(); ctx.arc(0, 0, r, from, to); ctx.stroke(); } // the way it has just come
     ctx.strokeStyle = '#1c120a'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(0, 0); for (const p of beads) ctx.lineTo(p.x * k, -p.y * k); ctx.stroke();
-    for (let i = 0; i < BEADS; i++) ctx.drawImage(i === 3 ? big : bead, beads[i].x * k - h, -beads[i].y * k - h, 2 * h, 2 * h);
+    for (let i = 0; i < BEADS; i++) ctx.drawImage(i === 4 ? big : bead, beads[i].x * k - h, -beads[i].y * k - h, 2 * h, 2 * h);
     ctx.translate(beads[BEADS].x * k, -beads[BEADS].y * k); ctx.rotate(-a); ctx.drawImage(cross, -h, -h, 2 * h, 2 * h);
     ctx.restore();
   }

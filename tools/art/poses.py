@@ -148,7 +148,6 @@ SERPENT = {
     'slap':        ((8, 88),   76, 82, (88, 142),   (44, 150),   0),
     'slap2':       ((12, 86),  72, 78, (38, 138),   (94, 136),   0.4),
     'backhand':    ((16, 85),  66, 74, (103, 152),  (50, 130),   0.6),
-    'bite':        ((26, 80),  50, 12, (84, 112),   (98, 116),   0.8),
     'cjab':        ((-2, 32),  52, 60, (84, 58),    (64, 84),    0.4),
     'cuppercut':   ((6, 58),   74, 82, (74, 140),   (28, 96),    0.4),
     'spit':        ((12, 86),  70, 22, (-8, 104),   (10, 98),    0.4),
@@ -176,13 +175,14 @@ SERPENT = {
     'win':         ((0, 97),   90, 92, (-36, 212),  (36, 212),   0),
     # kung fu, the way of the snake. Her strong kick: low, the tail gathered behind her; it goes round her and across him, and on up
     'cocked':      ((-6, 52),  64, 80, (40, 104),   (62, 116),   (-128, 84), {'deep': 50}),
-    'lash':        ((24, 50),  108, 94, (-34, 146), (76, 130),   (194, 90), {'deep': 40, 'near': 40, 'weight': 0.006}),
-    'lashUp':      ((14, 50),  94, 88, (-40, 150), (64, 132),   (150, 112), {'deep': 40, 'near': 30, 'weight': 0.008}),
+    'lash':        ((30, 44),  108, 94, (-28, 140), (82, 126),   (194, 104), {'deep': 30, 'near': 22, 'weight': 0.0015}),
+    'lashUp':      ((14, 50),  94, 88, (-40, 150), (64, 132),   (150, 112), {'deep': 40, 'near': 18, 'weight': 0.008}),
     # the rosary is a nunchaku: it whirls over her head, and out with her arm
-    'whirl':       ((-8, 86),  96, 84, (-10, 206),  (52, 146),   -0.5),
-    'flail':       ((12, 87),  78, 80, (50, 152),   (-34, 122),  0.6),
+    'whirl':       ((-8, 86),  92, 84, (-56, 168),  (52, 146),   -0.5),
+    'flail':       ((12, 87),  78, 80, (46, 150),   (-34, 122),  0.6),
+    'follow':      ((16, 86),  74, 78, (36, 104),   (-32, 128),  0.6),
     # her throw: she is on him, and her tail round him from the belly to the feet; then it shuts
-    'mount':       ((50, 116),  98, 70, (-22, 210),  (98, 212),  ('wound', 90, 34, 26)),
+    'mount':       ((50, 116),  98, 70, (-40, 178),  (79, 169),  ('wound', 90, 32, 22)),
     'crush':       ((50, 94),   88, 66, (84, 128),   (72, 120),   ('wound', 90, 28, 20)),
 }
 
@@ -241,9 +241,9 @@ def wound(hip, x, wide, deep):
         ends, t = [(*hip, 0.0)], 0
         while len(ends) < len(THICK) and t < 1:
             t = min(1, t + 0.002)
-            a, thin = math.pi * (1 + 2 * turns * t), 1 - 0.35 * t
+            a, thin = math.pi * (1 + 2 * turns * t), 1 - 0.65 * t
             r = x - hip[0] + (wide - x + hip[0]) * min(1, 4 * turns * t)  # it leaves her hip, and is on him after a quarter
-            p = (x + thin * r * math.cos(a), hip[1] + (floor - hip[1]) * (1 - (1 - t) ** 1.4), thin * deep * math.sin(a))
+            p = (x + thin * r * math.cos(a), hip[1] + (floor - hip[1]) * t, thin * deep * math.sin(a))
             if math.dist(p, ends[-1]) >= BONE:
                 ends.append(p)
         return ends
