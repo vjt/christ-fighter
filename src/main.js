@@ -243,7 +243,7 @@ ui.addEventListener('click', ({ detail }) => { was = seen(); pointed = detail > 
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
-const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); // those that are seen
+function buttons() { return [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); } // those that are seen
 function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]'); }
 const lit = () => buttons().find((b) => b === document.activeElement), pressFocused = () => (lit() || wayOn())?.click();
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
