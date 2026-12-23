@@ -1,20 +1,30 @@
+const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([THREE, 'props'].includes(name) ? name : `${SOLID}/${name}`);
+
 // What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js).
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
-  lighting: [], blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': ['lighting'], stars: [],
-  'skin-dummy': [], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
-  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'stars'],
+  lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], stars: [],
+  'skin-dummy': ['props'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
+  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'stars'],
   // its look, which is ornament (look.js)
-  impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
+  impact: [], supers: ['props'], words: [], comic: ['words'], director: ['words'], loaves: ['effects', 'props'],
   look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
-  'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
+  'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],
   finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
   'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
+  // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
+  [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
+  ...Object.fromEntries(Object.entries({
+    mesh: [THREE], drape: [THREE], things: [THREE, 'props'], search: [], serpent: [], head: [THREE, 'mesh', 'search'], skirt: [THREE, 'mesh'], springs: [THREE, 'drape', 'mesh', 'skirt'],
+    puppet: [THREE, 'head', 'mesh', 'search', 'serpent'], scene: [THREE, 'mesh', 'props', 'puppet', 'springs', 'things'], 'models/parts': [],
+    'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'],
+    'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna'],
+  }).map(([name, needs]) => [solid(name), needs.map(solid)])),
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.

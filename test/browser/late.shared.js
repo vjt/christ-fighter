@@ -23,6 +23,13 @@ export async function theNet(page, name) {
   const asked = n; away = false; await again.click(); await begun(page); expect(n, name).toBe(asked + 1);
 }
 
+// A file of the 3D does not come, once, while the title stands. It is asked for again when a match is, with what waited for it, and that match is in 3D.
+export async function theSolidNet(page, file) {
+  let n = 0; await page.route(`**/src/${file}.js`, (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
+  await boot(page, `${PAIR},figures=3d`); await expect.poll(() => n).toBe(1); await page.waitForFunction(() => window.__sb.artReady); await page.waitForTimeout(500); expect(await sb(page, () => window.__sb.solid)).toBe(null);
+  await toTheMatch(page); await begun(page); expect(await sb(page, () => window.__sb.solid.on), 'the match is in 3D').toBe(true); expect(n).toBe(2);
+}
+
 // `name` is slow: the match waits for it, the page says what for and has no button; it comes, and the match begins by itself.
 export async function theSlowNet(page, name) {
   let come; const slow = new Promise((free) => { come = free; }); await page.route(`**/src/render/${name}.js`, async (r) => { await slow; return r.continue(); });
