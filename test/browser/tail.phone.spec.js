@@ -32,7 +32,7 @@ async function begin(page, a, b, place = null, painted = false) {
   return { errors, stand, see: (name) => shot(page, `tail-${name}`) };
 }
 
-for (const place of ['stable', 'pole']) for (const how of ['painted', 'solid']) test(`tail: ${place}, ${how}`, async ({ page }) => {
+for (const place of ['stable', 'pole', 'golgotha']) for (const how of ['painted', 'solid']) test(`tail: ${place}, ${how}`, async ({ page }) => {
   const { errors, stand } = await begin(page, 'madonna', 'babbo', place, how === 'painted'), clip = { x: 122, y: 120, width: 500, height: 250 }, see = (name) => shot(page, `tail-${place}-${how}-${name}`, clip);
   await stand(480, 760); await see('still');
   await sb(page, () => { const { fighters: [f], } = window.__sb.state; Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); }); await go(page, 15); await see('whip'); await go(page, 60);
@@ -47,4 +47,9 @@ for (const dpr of [1, 3]) test.describe(`x${dpr}`, () => {
     const both = async (name) => { for (const on of [true, false]) { await sb(page, (v) => { window.__scene.shadow = v; }, on); await go(page, 1); await shot(page, `tailcut-x${dpr}-${name}-${on ? 'shadow' : 'none'}`, clip); } await sb(page, () => { window.__scene.shadow = true; }); };
     await stand(480, 760); await both('still'); await stand(480, 760); await page.keyboard.down('KeyS'); await go(page, 20); await both('crouch'); await page.keyboard.up('KeyS'); expect(errors).toEqual([]);
   });
+});
+
+// The second player in his colours, beside the first: painted and in 3D.
+for (const how of ['painted', 'solid']) test(`tailtwo: ${how}`, async ({ page }) => {
+  for (const place of ['stable']) { const { errors, stand } = await begin(page, 'madonna', 'madonna', place, how === 'painted'); await stand(400, 640); await shot(page, `tailtwo-${place}-${how}`, { x: 122, y: 60, width: 600, height: 310 }); expect(errors).toEqual([]); }
 });
