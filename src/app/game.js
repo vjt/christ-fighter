@@ -10,7 +10,7 @@ import { HOME } from '../render/late.js';
 // `ending` is the film of who has won it (ending.js): who asks says whether it is to be shown, and without it he is at the top at once. From there he may see it, again or for the first time.
 // `map` and `rung` are the map of the places (map.js), which comes late: who asks says whether it is here (`map`), and without it a rung goes on to its fight.
 // Before every fight the player is shown the commands (`guide`), until he goes on (`guided`): the models that this match needs may come meanwhile.
-// If they are not all here by then (`wait`) it stops at `loading`, until they are or the player goes on without (`ready`).
+// If they are not all here by then (`wait`) it stops at `loading`, until they are or the player goes on without (`ready`), or goes back (`back`): on the ladder, to the road of his rung, for nobody has lost it.
 const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
 
 const PLACES = new Set(Object.values(HOME));
@@ -60,7 +60,7 @@ export function createGame(flags = {}) {
       place: at, fight(a) { at(a); begin(); }, back: () => go('opponent'),
     },
     guide: { guided: enter },
-    loading: { ready: enter, quit: toSelect },
+    loading: { ready: enter, back({ map }) { if (game.ladder) climb(map); else toSelect(); } },
     fight: { wait: () => go('loading'), pause: ({ reason }) => game.reasons.add(reason), matchEnd, quit: toSelect },
     rung: { climb: meet },
     ending: { filmEnd: () => go('summit') },

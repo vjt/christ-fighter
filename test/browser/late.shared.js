@@ -1,7 +1,7 @@
 import { LATE } from '../../src/render/late.js';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { boot, sb, shot } from './helpers.js';
+import { boot, press, sb, shot } from './helpers.js';
 
 // The files that no match begins without (src/render/late.js), those that others need first.
 const behind = (name) => [...LATE[name].flatMap(behind), name];
@@ -41,13 +41,22 @@ export async function theSolidNet(page, file) {
   await toTheMatch(page); await begun(page); expect(await sb(page, () => window.__sb.solid.on), 'the match is in 3D').toBe(true); expect(n).toBe(2);
 }
 
-// `name` is slow: the match waits for it, the page says what for and has no button; it comes, and the match begins by itself.
+// `name` is slow: the match waits for it, the page says what for and has no way on, only the one back; it comes, and the match begins by itself.
 export async function theSlowNet(page, name) {
   let come; const slow = new Promise((free) => { come = free; }); await page.route(`**/src/render/${name}.js`, async (r) => { await slow; return r.continue(); });
   await boot(page, PAIR); await page.waitForFunction(() => window.__sb.artReady); await toTheMatch(page);
-  await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await expect(page.locator('#ui button')).toBeHidden();
+  await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await expect(page.locator('#ui button:visible')).toHaveText(['INDIETRO']);
   expect(await stands(page)).toEqual(['loading', 0]);
   come(); await begun(page);
+}
+
+// A picture of who fights is asked for, and there is no answer, ever. He goes back; the next match asks for it anew, is answered, and begins.
+export async function theWayBack(page, name) {
+  let n = 0, gone = 0; page.on('requestfailed', (r) => { if (r.url().includes('/assets/gesu.webp')) gone += 1; }); await page.route(/\/assets\/gesu\.webp/, (r) => { n += 1; return n > 1 ? r.continue() : null; });
+  await boot(page, PAIR); await page.waitForFunction(() => window.__sb.artReady); await toTheMatch(page); const back = page.getByRole('button', { name: 'INDIETRO' });
+  await expect(back).toBeVisible(); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await shot(page, `way-back-${name}`); expect(await stands(page)).toEqual(['loading', 0]); expect(n).toBe(1);
+  await back.click(); await expect(page.getByRole('button', { name: 'SFIDA' })).toBeVisible(); await page.waitForTimeout(300); expect(n, 'not before the next match').toBe(1); console.log('WAY BACK', name, 'given up:', gone);
+  await press(page, 'SFIDA', 'BOTTE!', 'BOTTE!'); await begun(page); expect(n).toBe(2);
 }
 
 // A page that begins with a fight waits for `name` too: it has not begun while the file is away, and it begins when a touch has brought it.

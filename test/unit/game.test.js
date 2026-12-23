@@ -154,8 +154,15 @@ test('a match that waits for its models stands before the fight, and begins when
   const g = createGame({}); d(g, 'wait'); assert.equal(g.screen, 'title', 'only from a match'); d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'wait');
   assert.equal(g.screen, 'loading'); d(g, 'matchEnd', { result: won }); d(g, 'pause', { reason: 'user' }); assert.deepEqual([g.screen, g.paused], ['loading', false]);
   d(g, 'ready'); assert.equal(g.screen, 'fight'); d(g, 'ready'); assert.equal(g.screen, 'fight');
-  d(g, 'matchEnd', { result: lost }); d(g, 'rematch'); d(g, 'wait'); d(g, 'quit'); assert.equal(g.screen, 'select');
-  d(g, 'ladder'); d(g, 'climb'); d(g, 'wait'); assert.ok(g.ladder); d(g, 'quit'); assert.deepEqual([g.screen, g.ladder], ['select', null], 'the way back');
+  d(g, 'matchEnd', { result: lost }); d(g, 'rematch'); d(g, 'wait'); d(g, 'back'); assert.equal(g.screen, 'select');
+});
+test('who goes back from the match that waits has all that he had chosen, and on the ladder he stands where he stood: his next match is a new one', () => {
+  const g = createGame({}); d(g, 'start'); d(g, 'pick', { char: 'giuseppe' }); d(g, 'level', { level: 'inquisitore' }); d(g, 'next'); d(g, 'pickOpponent', { char: 'bue' }); d(g, 'fight'); d(g, 'wait'); const chosen = structuredClone(g.config);
+  d(g, 'back'); assert.deepEqual([g.screen, g.mode, g.config], ['select', 'duel', chosen]);
+  for (const map of [true, false]) {
+    d(g, 'ladder'); d(g, 'climb'); d(g, 'matchEnd', { result: won }); d(g, 'climb'); d(g, 'wait'); const was = structuredClone([g.ladder, g.config]), { bout } = g; assert.equal(g.ladder.at, 1);
+    ask(g, 'back', { map }); assert.deepEqual([g.screen, g.mode, g.ladder, g.config], [map ? 'rung' : 'guide', 'ladder', ...was]); if (map) ask(g, 'climb'); assert.deepEqual([g.screen, g.bout], ['guide', bout + 1]); ask(g, 'guided'); d(g, 'quit');
+  }
 });
 test('a new match is asked for by who fights, climbs or tries again, and by nothing else', () => {
   const g = createGame({}), bouts = (...types) => types.map((t) => { ask(g, t, { result: won }); return g.bout; });
