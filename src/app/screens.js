@@ -33,7 +33,7 @@ export function grid(chosen, onPick, open) {
 
 const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
-const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') });
+const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: (lost) => act('filmEnd', { lost }) });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
 const letter = ({ writes, want }) => (writes ? button(T.feedback, () => want('feedback')) : '');

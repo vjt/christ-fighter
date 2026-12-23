@@ -50,14 +50,15 @@ export function createFilm({ file, is, key = '', store = null, spare = false, ra
     // From a touch before the film: the player that will show it may be heard then, though nobody touches it. Safari wants that of each player, Chromium of the page.
     touched() { if (!can || on) return; player ??= document.createElement('video'); player.load(); },
     // The screen with the film on it, already playing. Without a touch now or before it has no sound, and the first touch gives it. `mute`: the player wants none.
+    // `end(lost)`: it is over; `lost`: somebody asked for it, and it did not come.
     show({ fine, end, mute = false }) {
       const waits = !alone; alone = false; if (!here) coming?.stop(); // the line is for the player
       const s = document.createElement('section'), video = player ?? document.createElement('video'), hint = document.createElement('span'); player = null;
       const dumb = (yes) => { video.muted = yes || mute; s.dataset.mute = yes ? 'yes' : 'no'; hint.textContent = yes ? T.forSound : fine ? T.skipKey : T.skipTouch; };
       s.className = 'film'; dumb(false); video.setAttribute('playsinline', ''); video.setAttribute('disablepictureinpicture', '');
-      const over = () => {
+      const over = (lost) => {
         if (!on) return;
-        on = null; video.pause(); end();
+        on = null; video.pause(); end(lost === true);
       };
       video.addEventListener('playing', () => { seen = true; try { store?.setItem(key, 'seen'); } catch { /* as above */ } });
       // From memory, then from its address, then no film. A player may refuse what is in memory, or wait for it forever:
@@ -65,7 +66,7 @@ export function createFilm({ file, is, key = '', store = null, spare = false, ra
       const from = here ? [here, url] : [url];
       const next = () => {
         if (!on) return;
-        if (from.length === 0) { over(); return; }
+        if (from.length === 0) { over(waits); return; }
         on.far = from.length === 1; video.src = from.shift();
         if (!on.still) play();
       };

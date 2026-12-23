@@ -29,6 +29,12 @@ export function endingTests(name, sizes) {
     await press(page, 'CAMBIA SANTO'); await page.waitForFunction(() => window.__sb.screen === 'select' && window.__sb.game.ladder === null); expect(asked.filter((a) => a.startsWith('fetch'))).toEqual(['fetch gesu.mp4']); expect(await page.evaluate(() => localStorage.getItem('sb-won'))).toBe('gesu');
     expect(errors.filter((e) => !e.startsWith('Failed to load resource'))).toEqual([]);
   });
+  test('the film that he asks for does not come: the top says so, and nothing covers anything', async ({ page }) => {
+    const [[width, height]] = sizes; await withSentences(page); await page.route('**/assets/endings/*.mp4', (r) => r.fulfill({ status: 404 })); await page.setViewportSize({ width, height }); await boot(page, 'touch,cpu=off,seed=1,p1=gesu'); await press(page, 'TOCCA PER INIZIARE'); await climb(page); const rungs = await sb(page, () => window.__sb.game.ladder.rungs.length);
+    for (let i = 0; i < rungs; i++) { await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.tick > 0); await endMatch(page, 0); if (i < rungs - 1) await press(page, 'AVANTI', 'BOTTE!'); }
+    await page.waitForFunction(() => window.__sb.screen === 'summit'); await expect(page.locator('.note')).toHaveCount(0); await press(page, 'IL FINALE'); const note = page.locator('.note'); await expect(note).toHaveText('NON ARRIVA. TOCCA PER RIPROVARE.'); await page.waitForTimeout(300); await shot(page, `${name}-lost-${width}`);
+    const said = await note.evaluate((e) => { const range = document.createRange(); range.selectNodeContents(e); return range.getBoundingClientRect().bottom; }); expect((await page.locator('#ui h1').boundingBox()).y).toBeGreaterThanOrEqual(said - 1);
+  });
   // What its code needs is asked for before it: else WebKit does not ask for it again in that visit, and the ladder has no end.
   test('a file that the film of the end needs does not come, once: the next press asks for it again, and then its code comes', async ({ page }) => {
     let n = 0; const ends = []; page.on('request', (r) => { if (r.url().endsWith('/src/app/ending.js')) ends.push(n); }); await page.route('**/src/data/finals.js', (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });

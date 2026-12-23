@@ -205,7 +205,7 @@ function act(type, extra = {}) {
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); } // a thumb still on the stick goes on; a press is dropped by syncUi
   halt();
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next, null, game.config.clothes);
-  sheet = null;
+  sheet = null; if (extra.lost && game.screen === 'summit') note = T.notComing;
   anew(); // the screen may have changed, or only a selection
   if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
   if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
