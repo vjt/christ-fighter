@@ -105,20 +105,20 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
       const thick = inside(t, spot.copy(t.at).multiplyScalar(k).applyQuaternion(world).add(from), k, off);
       if (thick) { way.multiplyScalar(t.at.dot(r.axis) * k).addScaledVector(off, thick / off.length() - 1).normalize(); turn(r); }
     }
-    const ground = Math.min(floor, from.y); // where its joint is on the floor it lies flat
+    const ground = Math.min(floor, from.y); let lies = false; // where its joint is on the floor it lies flat
     if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the end goes up until all of it is out
       for (let i = 0; i < LIFTS; i++) {
         down.copy(Y).applyQuaternion(lean.copy(world).invert());
         let low = 0; for (const p of r.skin) low = Math.min(low, p.dot(down));
-        const under = ground - from.y - k * low; if (under <= 0) break;
+        const under = ground - from.y - k * low; if (under <= 0) break; lies = true;
         const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.hypot(way.x, way.z) || 1e-6);
         way.set(way.x * s, y, way.z * s).normalize(); turn(r);
       }
     }
-    // There it is, and so fast it goes. What stops a flap takes it along and does not throw it: of its own speed what goes into the leg is lost, and none is given.
+    // There it is, and so fast it goes. What stops a flap takes it along and does not throw it: of its own speed what goes into the leg is lost, and none is given. The floor holds what lies on it: it creeps, and does not swing.
     at.copy(from).addScaledVector(way, long); v.subVectors(at, was).sub(held);
     const into = v.dot(held); if (into < 0) v.addScaledVector(held, -into / held.lengthSq());
-    if (fresh) v.set(0, 0, 0);
+    if (fresh || lies) v.set(0, 0, 0);
     b.quaternion.copy(up.invert().multiply(world)); b.updateMatrixWorld(true);
     if (bars[r.id]) place(bars[r.id], bones); // the belly, that holds the beard
   }

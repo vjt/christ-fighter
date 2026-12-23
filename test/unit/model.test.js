@@ -177,6 +177,21 @@ for (const file of FILES) {
     }
   });
 
+  if (file.startsWith('assets/')) test(`${file}: when he lies, the floor holds the cloth that is on it: it does not sweep from side to side`, async () => {
+    const a = await actor(file), U = M / size, p = new Vector3(), joint = new Vector3();
+    for (const facing of [1, -1]) {
+      const { f, next } = scene(a, facing), was = {}, way = {}; next(5); Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      for (let i = 1; i <= 100; i++) {
+        next(); if (f.action === 'down') f.actionTick = 1; // he stays there
+        for (const r of a.springs.rods) {
+          const lies = r.skin.some((q) => p.copy(q).applyMatrix4(r.b.matrixWorld).y * U < 0.3), end = r.at.clone().sub(joint.setFromMatrixPosition(r.b.matrixWorld)).multiplyScalar(U).setY(0);
+          if (i > 35 && lies && was[r.id]) way[r.id] = (way[r.id] ?? 0) + end.distanceTo(was[r.id]); was[r.id] = lies ? end : null;
+        }
+      }
+      for (const [id, d] of Object.entries(way)) assert.ok(d < 60, `facing ${facing}: ${id} goes ${d.toFixed(0)} over the floor`);
+    }
+  });
+
   // In his greatest moments one sees his face: the arm that is nearer goes up behind the ear.
   if (file.startsWith('assets/')) test(`${file}: with his arms up, no arm stands before his face`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, names = []; root.traverse((o) => o.isBone && names.push(o)); root.updateMatrixWorld(true);
