@@ -19,7 +19,7 @@ const FILES = fs.readdirSync('assets/models').map((f) => `assets/models/${f}`);
 function twistsOf({ bones }) {
   const inTrunk = () => bones.torso.getWorldQuaternion(new Quaternion()).invert(), from = (id) => inTrunk().multiply(bones[id].getWorldQuaternion(new Quaternion()));
   const at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld), way = (s) => at(`arm${s}_l`).sub(at(`arm${s}_u`)).normalize().applyQuaternion(inTrunk()), arc = (a, b) => new Quaternion().setFromUnitVectors(a, b);
-  const rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.68 : -0.68, -0.67, 0.30).normalize(); return [s, { home, swung: arc(way(s), home), own: Object.fromEntries([`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => [id, from(id).invert()])) }]; }));
+  const rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.62 : -0.62, -0.75, 0.25).normalize(); return [s, { home, swung: arc(way(s), home), own: Object.fromEntries([`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => [id, from(id).invert()])) }]; }));
   return (where) => ['F', 'B'].map((s) => {
     const line = way(s), swung = arc(rest[s].home, line).multiply(rest[s].swung).invert(), [arm, none, half] = Object.entries(rest[s].own).map(([id, own]) => { const q = from(id).multiply(own).multiply(swung); return 2 * Math.atan2(line.dot(q), q.w); });
     assert.ok(apart(none, 0) < 1e-4, `${where}: twist${s}_1 turns by ${none}`); assert.ok(apart(2 * half, arm) < 1e-4, `${where}: twist${s}_2 turns by ${half}, the arm by ${arm}`);
