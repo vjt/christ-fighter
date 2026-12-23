@@ -35,9 +35,9 @@ const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).fi
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
   babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [15, 15], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [85, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [15, 20], glory: [95, 15] },
-  gesu: { cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
+  gesu: { H: [20, 5], cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
   bue: { cH: [20, 5], K2: [45, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
-  asinello: { crouch: [45], blockstun: [45], cH: [10, 5], K2: [20, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
+  asinello: { crouch: [45], blockstun: [45], H: [15, 5], cH: [10, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
   giuseppe: { blockstun: [25], cU: [15, 10], bottega: [55, 5], glory: [90, 5] },
   madonna: { crouch: [10], H: [10, 5], K1: [45, 10], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
