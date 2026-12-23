@@ -4,7 +4,7 @@ import { boot, press, sb } from './helpers.js';
 // Strips of pictures of a fight, tick by tick: what a blow, a guard, a special, a super, a throw, a K.O. and a win look like, painted and in 3D.
 // They prove nothing, they are to be looked at: so they run only when asked for by name (`gh workflow run one.yml -f test='strip: strong'`), and come out
 // of the log with tools/ci-strips.sh. The page is not left to its own clock: each step here is one tick, or a few, and the picture of the last.
-test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
+test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 2 }); // not to land: two pixels for a point, to see his eyes
 test.skip(!process.env.TEST && !process.env.ONLY, 'only by name');
 
 const SIZE = { width: 844, height: 390 };
@@ -46,6 +46,7 @@ const SCENES = {
 for (const [a, b] of [['babbo', 'gesu'], ['asinello', 'babbo'], ['bue', 'giuseppe'], ['giuseppe', 'bue'], ['gesu', 'asinello'], ['giuseppe', 'gesu']]) SCENES[`six-${a}-${b}`] = { ...FINISHER, solid: true, who: [a, b], taps: true, plan: [[100, 660, 32]], strips: [SIX] };
 // Not to land: the fez in 3D, each way.
 for (const way of ['right', 'left']) SCENES[`fez3d-${way}`] = { ...SCENES[`fez-${way}`], solid: true };
+for (const name of ['fez-right', 'fez-left', 'fez3d-right', 'fez3d-left']) { const [, { crop: [x, y] }] = SCENES[name].strips; SCENES[name] = { ...SCENES[name], plan: [[540, 600, 20]], strips: [{ id: 'eyes', crop: [x + 40, y + 20, 120, 110], w: 720, h: 660, cols: 2, rows: 2 }] }; }
 // The same, painted, to put beside three of them.
 for (const [a, b] of [['asinello', 'babbo'], ['bue', 'giuseppe'], ['gesu', 'asinello']]) SCENES[`flat-${a}-${b}`] = { ...FINISHER, who: [a, b], taps: true, plan: [[196, 612, 32]], strips: [SIX] };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
