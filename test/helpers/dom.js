@@ -92,6 +92,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
       });
     }
     get src() { return this._src; }
+    removeAttribute() {}
     async decode() {}
   }
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
