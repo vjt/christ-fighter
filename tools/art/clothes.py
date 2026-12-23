@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The parts of the clothes of the fighters, to which src/data/dyes.js gives a colour.
+"""The parts of the clothes of the fighters, to which src/render/dyes.js gives a colour.
   clothes.py [id ...]     assets/clothes/<id>.webp, 512 x 512 on the points of the model's own picture: red, green and blue are his parts 1, 2 and 3 (part 0 is in the
                           red of the picture of the roughness), and prints for each part how light it is as it came: `light` in models/<id>.js
 A point belongs to a part by the piece of the mesh it is on, its colour, its bone and where it is on him as he stands in his file: metres, y from the floor, z towards us."""
@@ -98,7 +98,8 @@ def giuseppe(p):
 
 def madonna(p):
     head, tail = p.piece == p.piece[p.of('head')][0], p.piece == p.piece[p.of('tail_5')][0]; pale = (p.s < 0.42) & (p.v > 0.35) | (p.s < 0.22) & (p.v > 0.22)
-    face = (p.x / 0.13) ** 2 + ((p.y - 2) / 0.19) ** 2 + ((p.z - 0.13) / 0.15) ** 2 < 1; face |= (np.abs(p.x) < 0.085) & (p.y > 1.6) & (p.y < 1.85) & (p.z > -0.02) # and her neck
+    face = (p.x / 0.137) ** 2 + ((p.y - 2) / 0.19) ** 2 + ((p.z - 0.13) / 0.15) ** 2 < 1; face |= (np.abs(p.x) < 0.085) & (p.y > 1.6) & (p.y < 1.85) & (p.z > -0.02) # and her neck
+    face |= (np.abs(p.x) < 0.1) & (p.y > 2) & (p.y < 2.175) & (p.z > 0.1) & (p.v < 0.6) # and the hair over her brow
     return tail & (p.dyed > 0.05), pale & (head & ~face | (p.piece == p.piece[p.of('handF')][0]) & ~p.of('handF', 'handB') & (p.y > 1.3)), tail & (p.dyed <= 0.05)
 
 def bue(p):
