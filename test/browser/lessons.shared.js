@@ -13,6 +13,11 @@ export async function learn(page, flags, from = LESSONS[0].id) {
   const { errors } = await boot(page, `cpu=off,seed=1,p1=babbo,${flags}`); await page.waitForFunction(() => window.__sb.artReady);
   await press(page, 'CATECHISMO'); await page.waitForFunction(() => window.__sb.screen === 'lessons'); return errors;
 }
+// A file of it does not come, the first or the one that all the others wait for: the title says so, and the next press has the page.
+export const lost = (file) => test(`lessons: src/${file}.js does not come, and a press asks again`, async ({ page }) => {
+  let away = true; await page.route(`**/src/${file}.js`, (r) => (away ? r.abort() : r.continue())); await boot(page, 'touch,cpu=off,seed=1'); await press(page, 'CATECHISMO'); await expect(page.locator('.note')).toBeVisible(); expect(await sb(page, () => window.__sb.screen)).toBe('title');
+  away = false; await press(page, 'CATECHISMO'); await page.waitForFunction(() => window.__sb.screen === 'lessons');
+});
 export async function begin(page) {
   await page.locator('#ui [data-main]').click(); await page.waitForFunction(() => window.__sb.screen === 'fight' && !window.__sb.paused, null, { timeout: 30_000 }); await expect(page.locator('.lesson .how')).toBeVisible();
 }

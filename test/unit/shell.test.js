@@ -16,3 +16,10 @@ test('the poster is in the page itself, with its words, and the picture that the
   const [, soon, when] = html.match(/<link rel="preload" as="image" href="([^"]+)" media="([^"]+)">/), css = fs.readFileSync('css/style.css', 'utf8');
   assert.ok(css.includes(`url("../${soon}")`)); assert.ok(css.includes(`@media ${when} { #rotate`), 'by the same phones'); assert.ok(html.indexOf('id="rotate"') < html.indexOf('src/main.js'));
 });
+
+// One file of the first page that does not come, and no line of the game runs: only the page itself can say so.
+test('the page has in itself what it says when a file of the game does not come, in the words of the page that waits, and it is not seen before', () => {
+  const html = fs.readFileSync('index.html', 'utf8'), ui = html.match(/<div id="ui">(.*)<\/div>/)[1];
+  assert.match(ui, /^<section class="panel" hidden>/); assert.equal(ui.match(/<h1[^>]*>(.*)<\/h1>/)[1], T.building); assert.match(ui, new RegExp(`<button [^>]*onclick="location\\.reload\\(\\)">${T.notComing}</button>`));
+  assert.match(html, /<script type="module" src="src\/main\.js" onerror="[^"]+">/); assert.match(fs.readFileSync('css/style.css', 'utf8'), /\.panel\[hidden\] \{ display: none; \}/);
+});

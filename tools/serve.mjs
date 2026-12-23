@@ -6,8 +6,8 @@ import path from 'node:path';
 const port = Number(process.argv[2] || 8137);
 const root = path.resolve(process.argv[3] || '.');
 
-// Not in the repository: who has no copy of his own sees the stand-in of the tests.
-const STAND_IN = { [path.join(root, 'assets/intro.mp4')]: path.join(root, 'test/browser/film.mp4') };
+// The films are not in the repository: who has no copy of his own sees the stand-in of the tests.
+const standIn = (file) => { const [, , ext] = /^assets\/(intro|endings\/\w+)\.(mp4|vtt)$/.exec(path.relative(root, file)) ?? []; return ext ? path.join(root, `test/browser/film.${ext}`) : file; }; // what is said in them too
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -22,6 +22,7 @@ const MIME = {
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4',
+  '.vtt': 'text/vtt; charset=utf-8',
   '.m4a': 'audio/mp4',
   '.txt': 'text/plain; charset=utf-8',
   '.glb': 'model/gltf-binary',
@@ -42,7 +43,7 @@ const server = http.createServer((req, res) => {
   let file = path.resolve(root, '.' + rel);
   if (file !== root && !file.startsWith(root + path.sep)) return send404(res);
   fs.stat(file, (err, st) => {
-    if (err && STAND_IN[file]) file = STAND_IN[file];
+    if (err) file = standIn(file);
     if (!err && st.isDirectory()) file = path.join(file, 'index.html');
     fs.readFile(file, (err2, data) => {
       if (err2) return send404(res);

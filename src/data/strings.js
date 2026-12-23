@@ -12,6 +12,7 @@ export const T = {
   pressAny: 'PREMI UN TASTO', // of the keyboard or of the pad: no page is told of a pad before one of its buttons is pressed
   film: 'VIDEO',
   lessons: 'CATECHISMO', // what is said in it: lessons.js
+  radio: 'RADIO',
   skipTouch: 'TOCCA PER SALTARE',
   forSound: 'TOCCA PER L’AUDIO',
   skipKey: 'UN TASTO PER SALTARE',
@@ -94,6 +95,7 @@ export const T = {
   retry: 'RIPROVA',
   summit: 'SEI IN CIMA ALLA SCALA SANTA',
   summitLine: 'Il presepe è tuo. Per ora.',
+  ending: 'IL FINALE',
   chars: { // `line`: what the Carisma does; `story` and `facts`: on the card
     babbo: {
       name: 'BABBO NATALE', nick: 'Il Corriere', carisma: 'Pacco Regalo', line: 'a fine incontro impacchetta chi perde',
@@ -143,7 +145,7 @@ export const T = {
   // The first screen, which is also COMANDI (app/guide.js), and how a thing is done (input/hands.js). No key and no button is named here: they come from the tables of the inputs.
   guide: {
     move: 'MUOVITI', jump: 'SALTA', crouch: 'ABBASSATI', guard: 'PARATA', guardHow: 'tieni indietro, lontano da chi attacca', punches: 'PUGNI', kicks: 'CALCI',
-    special: 'SPECIALE', specialHow: 'anche con una direzione', swipeHow: 'il dito in questa metà: avanti, indietro, su o giù', throw: 'PRESA', throwHow: 'anche per liberarti', super: 'SUPER', superHow: 'a barra blu piena', or: 'Oppure', pause: 'PAUSA',
+    special: 'SPECIALE', specialHow: 'anche con una direzione', swipeHow: 'qui,', swipeToo: 'anche sui tasti', throw: 'PRESA', throwHow: 'anche per liberarti', super: 'SUPER', superHow: 'a barra blu piena', or: 'Oppure', pause: 'PAUSA',
   },
   quick: 'veloce',
   strong: 'forte',
@@ -181,22 +183,14 @@ export const T = {
   no: 'NO',
   back: 'INDIETRO',
   feedback: 'FEEDBACK',
-  feedbackAsk: 'Cosa fa schifo? Cosa manca?',
-  feedbackNick: 'Nick, se vuoi',
-  feedbackWhat: 'Arrivano il testo, il nick, i dati della partita e la misura dello schermo. Nient’altro.',
-  send: 'INVIA',
-  sending: 'PARTE…',
-  sent: 'Arrivato. Dio te ne renda merito.',
-  tooMany: 'Troppi, riprova fra un po’.',
-  notSent: 'Non è partito.',
   resume: 'RIPRENDI',
   creditsHeader: 'Riconoscimenti',
-  // Verbatim: same order, same spelling, lowercase included. The only place where another game is named.
+  // Verbatim: same order, same spelling, lowercase included.
   credits: [
     'dante alighieri per l’idea',
     'camms per il nome',
     'michele s per l’abilità resurrection',
-    'ivoermejo per le barre di street fighter',
+    'IvoErMejo per tutte le musiche e molti altri suggerimenti',
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',

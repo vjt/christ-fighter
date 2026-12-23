@@ -1,5 +1,7 @@
 import { FONT } from '../data/font.js';
 import { T } from '../data/strings.js';
+import { drawSwipe } from './swipe.js';
+import { rounded } from './view.js';
 
 
 function disc(ctx, b, label, sub, D, pressed) {
@@ -32,14 +34,15 @@ const FADES = 12;
 export const shownOf = ({ phase, phaseTicks, result }) => (phase === 'fatality' ? Math.max(0, 1 - phaseTicks / FADES) : phase === 'matchEnd' && result?.fatality ? 0 : 1);
 
 // Drawn in CSS px over the whole canvas. Opacity stays low so a fighter behind a control is visible.
-// `view` is the stage view; the overlay does not use it (controls live in screen space). `shown`: see above; the pause is always there.
-export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick = null, pressed = {}, shown = 1 } = {}) {
+// `view` is the stage view; the overlay does not use it (controls live in screen space). `shown`: see above; the pause is always there. `hint`: how a special is done, for who has not done one yet.
+export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick = null, pressed = {}, shown = 1, hint = false } = {}) {
   void view;
   const { D, R } = layout;
   ctx.save();
   pauseBars(ctx, layout.pause);
   if (shown <= 0) { ctx.restore(); return; }
   if (shown < 1) ctx.globalAlpha = shown;
+  if (hint) drawSwipe(ctx, layout, true);
   const c = layout.stick.center;
   ctx.beginPath(); ctx.arc(c.cx, c.cy, R, 0, Math.PI * 2);
   ctx.lineWidth = 3; ctx.strokeStyle = stick ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.18)'; ctx.stroke();
@@ -58,7 +61,7 @@ export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick 
   const p = b.super;
   const lit = superReady || pressed.super;
   if (!lit) { ctx.restore(); return; } // the SUPER pill only shows up when the FEDE bar is full
-  ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, p.h / 2);
+  rounded(ctx, p.x, p.y, p.w, p.h, p.h / 2);
   ctx.fillStyle = lit ? 'rgba(255,214,90,0.55)' : 'rgba(255,255,255,0.08)'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = lit ? 'rgba(255,214,90,0.95)' : 'rgba(255,255,255,0.25)'; ctx.stroke();
   ctx.fillStyle = lit ? '#fff' : 'rgba(255,255,255,0.5)';

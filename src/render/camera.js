@@ -17,6 +17,7 @@ export const floorShift = (at, y) => (at * (STAGE.FLOOR_Y - y)) / (STAGE.FLOOR_Y
 
 const CLOSE = 350;  // apart: up to here the picture is at its full size
 const EDGE = 65;    // units between each of them and the side of the screen, at least
+const SKY = { ends: 880, goes: 0.85 }; // where the pictures of a place end, in units from the middle of the stage, less what the shake moves them: the farthest of them ends first; and how much of the camera's way it goes
 const between = (low, x, high) => Math.max(low, Math.min(high, x));
 
 // How far up the camera looks at the top of somebody's jump, for a picture of this size: as much as his head needs to be under the bars.
@@ -25,12 +26,12 @@ const needOf = (char, size) => { const { apex, crown } = topsOf(char); return Ma
 const riseOf = ({ charId, y }, size) => { if (!(y > 0)) return 0; const char = getChar(charId); return needOf(char, size) * Math.min(1, y / topsOf(char).apex) ** 2; };
 
 // The camera that moves away as the two do. It reads the match and never touches it; it is moved by the tick, so the frame rate does not matter.
-// `far`: the size at the greatest distance. `calm`: one size, the one that holds them at any distance; only the pan is left.
+// `far`: the size at the greatest distance, where the screen is not so wide that it would show the end of the pictures: there it is nearer. `calm`: one size, the one that holds them at any distance; only the pan is left.
 export function createCamera({ far = 0.75, calm = () => false } = {}) {
   const cut = createCut();
-  let w = FRAME.W, h = FRAME.H, full = 1, zoom = 1, x = STAGE.W / 2, up = 0, fresh = true, last = 0, side = { left: 0, right: 0 }, held = null;
+  let w = FRAME.W, h = FRAME.H, full = 1, zoom = 1, least = far, x = STAGE.W / 2, up = 0, fresh = true, last = 0, side = { left: 0, right: 0 }, held = null;
   const holds = (d) => w / full / (d + 2 * EDGE); // the size at which two so far apart are inside
-  const still = () => Math.min(1, holds(STAGE.APART));
+  const still = () => Math.max(least, Math.min(1, holds(STAGE.APART))), sizeOf = (shot) => Math.max(least, shot.zoom);
   // The ends of the stage win: they come in as far as the picture at its full size does, or as the controls that are over them, so that who fights in a corner is not under a thumb.
   const middle = (size, at) => {
     const low = (w / 2 - side.left) / (full * size), high = STAGE.W - (w / 2 - side.right) / (full * size);
@@ -41,7 +42,7 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     const scale = full * size, floor = (h - FRAME.H * full) / 2 + STAGE.FLOOR_Y * full;
     return { scale, offX: w / 2 - at * scale, offY: floor - (STAGE.FLOOR_Y - rise) * scale, floor: STAGE.FLOOR_Y, zoom: size };
   }
-  const seen = () => (held ? viewOf(held.zoom, middle(held.zoom, held.x), held.rise) : viewOf(zoom, x, up));
+  const seen = () => { if (!held) return viewOf(zoom, x, up); const size = sizeOf(held); return viewOf(size, middle(size, held.x), held.rise); };
   return {
     get zoom() { return zoom; },
     get x() { return x; }, // what is in the middle of the screen
@@ -50,14 +51,15 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     resize(width, height, covered = { left: 0, right: 0 }) {
       w = width; h = height; full = Math.min(w / FRAME.W, h / FRAME.H);
       const band = (w - FRAME.W * full) / 2; side = { left: Math.max(band, covered.left), right: Math.max(band, covered.right) };
+      least = Math.max(far, (SKY.goes * w / 2 + (1 - SKY.goes) * Math.max(side.left, side.right)) / full / (SKY.ends - (1 - SKY.goes) * STAGE.W / 2));
     },
     cut() { fresh = true; }, // a new fight starts in place
     // A shot of its own, `{ zoom, x, rise }`, for as long as it is given; null: where the two are. It goes on following them underneath, so it comes back to the right place.
     hold(shot) { held = shot; },
     tick({ fighters }) {
       const at = fighters.map((f) => f.x), left = Math.min(...at), right = Math.max(...at), apart = right - left;
-      const ease = fresh ? 1 : EASE;
-      const goal = 1 - (1 - far) * between(0, (apart - CLOSE) / (STAGE.APART - CLOSE), 1);
+      const ease = fresh ? 1 : EASE, most = Math.max(1, least);
+      const goal = most - (most - least) * between(0, (apart - CLOSE) / (STAGE.APART - CLOSE), 1);
       zoom = calm() ? still() : Math.min(holds(apart), zoom + (goal - zoom) * ease);
       x += ((left + right) / 2 - x) * ease; fresh = false;
       const half = w / full / zoom / 2;
@@ -71,10 +73,9 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     },
     view: seen,
     // For the painted stable: how far it is from the middle of the stage, and the views at the ends of its way.
-    look: () => (held ? middle(held.zoom, held.x) : x) - STAGE.W / 2,
+    look: () => (held ? middle(sizeOf(held), held.x) : x) - STAGE.W / 2,
     sights() {
-      const least = Math.min(far, still());
-      return [1, least].flatMap((size) => [0, Math.max(...Object.values(ROSTER).map((c) => needOf(c, size)))].flatMap((rise) => [0, STAGE.W].map((end) => {
+      return [Math.max(1, least), least].flatMap((size) => [0, Math.max(...Object.values(ROSTER).map((c) => needOf(c, size)))].flatMap((rise) => [0, STAGE.W].map((end) => {
         const at = middle(size, end); return { view: viewOf(size, at, rise), at: at - STAGE.W / 2 };
       })));
     },
