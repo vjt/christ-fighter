@@ -14,7 +14,7 @@ const changed = (page, file, ...pairs) => page.route(`**/${file}`, async (route)
 async function begin(page, a, b, place, solid) {
   test.setTimeout(500_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install);
   await changed(page, 'render/late.js', ["HOME[ids[1]] ?? 'stable'", `'${place}'`]);
-  if (solid) await changed(page, 'figures/solid.js', ['cut = createCut();', 'cut = createCut(); globalThis.__scene = scene;'], ['lit = of; scene.light(of ?? undefined);', 'lit = of; globalThis.__of = of; scene.light(of ?? undefined);']);
+  if (solid) await changed(page, 'figures/solid.js', ['cut = createCut();', 'cut = createCut(); globalThis.__scene = scene; globalThis.__sheet = sheet;'], ['lit = of; scene.light(of ?? undefined);', 'lit = of; globalThis.__of = of; scene.light(of ?? undefined);']);
   const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch${solid ? ',figures=3d' : ''}`);
   await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
   if (solid) await page.waitForFunction((n) => window.__sb.solid.count >= n, new Set([a, b]).size, { timeout: 90_000 });
@@ -36,6 +36,10 @@ for (const [place, a, b] of PLACES) for (const solid of [true, false]) test(`lam
   await sb(page, () => { const { fighters } = window.__sb.state; fighters[0].x = 380; fighters[1].x = 620; }); await go(page, 60);
   await sb(page, () => { window.__sb.state.hitstop = 1000; }); await go(page, 1);
   if (!solid) await shot(page, `lamp-${place}-painted`);
-  else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await go(page, 1); await shot(page, `lamp-${place}-${name}`); }
+  else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await sb(page, () => window.__clock.go(0)); await shot(page, `lamp-${place}-${name}`); }
+  if (solid) { // the place without them
+    await sb(page, () => { const { prototype: it } = CanvasRenderingContext2D, draw = it.drawImage; it.drawImage = function (im, ...at) { if (im !== globalThis.__sheet) draw.call(this, im, ...at); }; window.__clock.go(0); });
+    await shot(page, `lamp-${place}-bare`);
+  }
   expect(errors).toEqual([]);
 });
