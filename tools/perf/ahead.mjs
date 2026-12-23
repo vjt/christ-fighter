@@ -2,6 +2,7 @@
 //   once    presses as soon as a page is there, on the Scala Santa, two matches          menus   4 s on the title once it is whole, 6 s where the saint is chosen, then at once; two matches
 //   reads   at once, but 15 s on the commands, two matches                                hurry   at once, and GIOCA SUBITO as soon as it is there
 //   just    his saint is not the first; he presses at once 0.3 s after the film and the music of the title are here, when a model that comes ahead has just begun
+//   begun   the same, 0.3 s after the film alone
 //   other   as menus, but then takes two that nobody expected
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ function watch() {
   };
   window.__seen = seen; requestAnimationFrame(look);
 }
-const WHO = { once: {}, menus: { title: 4000, select: 6000 }, reads: { guide: 15_000 }, hurry: { matches: 1 }, just: { matches: 1, hash: 'p1=madonna,' }, other: { title: 4000, select: 6000, matches: 1 } };
+const WHO = { once: {}, menus: { title: 4000, select: 6000 }, reads: { guide: 15_000 }, hurry: { matches: 1 }, just: { matches: 1, hash: 'p1=madonna,' }, begun: { matches: 1, hash: 'p1=madonna,' }, other: { title: 4000, select: 6000, matches: 1 } };
 async function person(code, url, who) {
   const { matches: MATCHES = 2, hash = '', ...waits } = WHO[who];
   const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'who-')), {
@@ -43,8 +44,8 @@ async function person(code, url, who) {
       if (s.screen !== last) { last = s.screen; since = Date.now(); }
       const stood = Date.now() - since;
       if (s.screen === 'title' && s.main) {
-        if (waits.title || who === 'just') { await page.waitForFunction(() => window.__sb.artReady && window.__sb.state); whole ??= Date.now(); }
-        if (who === 'just') { if (!here('intro.mp4') || !here('menu.m4a')) continue; quiet ||= Date.now(); if (Date.now() - quiet < 300) continue; } else if (whole && Date.now() - whole < waits.title) continue;
+        if (waits.title || who === 'just' || who === 'begun') { await page.waitForFunction(() => window.__sb.artReady && window.__sb.state); whole ??= Date.now(); }
+        if (who === 'just' || who === 'begun') { if (!here('intro.mp4') || (who === 'just' && !here('menu.m4a'))) continue; quiet ||= Date.now(); if (Date.now() - quiet < 300) continue; } else if (whole && Date.now() - whole < waits.title) continue;
         await press('title', main);
       } else if (s.screen === 'film') await page.mouse.click(400, 200);
       else if (s.screen === 'select' && stood >= (waits.select ?? 0)) {
@@ -75,4 +76,4 @@ async function person(code, url, who) {
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const who of Object.keys(WHO)) for (const [code, url] of order) await person(code, url, who);
+for (const who of ['just', 'begun', 'hurry', 'other']) for (const [code, url] of order) await person(code, url, who);
