@@ -116,11 +116,11 @@ POSES = {
     'dead':        ((-20, 24), 180, 180, (-20, 14), (-40, 40),   (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
     'win':         ((0, 96),   90, 92, (-36, 212),  (36, 212),   (-18, 0),   (18, 0)),
     # the ox, who does kyokushinkai. The low kick: the knee high and the heel at the thigh, the shin comes down on his leg, and the hoof lands beyond it
-    'chamber':     ((-6, 97),  94, 82, (-42, 120),  (50, 160),   (36, 76, -30), (-12, 0), {'legs': 0}),
+    'chamber':     ((-6, 97),  94, 82, (-42, 120),  (50, 160),   (38, 66, -30), (-12, 0), {'legs': 0}),
     'lowkick':     ((28, 84), 114, 94, (-42, 108),  (28, 152),   (113, 47, 18), (2, 0)),
-    'stamp':       ((34, 74),  72, 74, (14, 88),    (66, 142),   (92, 0),    (-14, 0, -40)),
-    # the cowbell on his fist: drawn back with the other hand before him, then the fist goes out as that hand comes to his hip, and on through him
-    'draw':        ((-14, 84), 98, 84, (-62, 138),  (52, 150),   (-44, 0),   (22, 0)),
+    'stamp':       ((34, 74),  72, 74, (14, 88),    (66, 142),   (92, 0),    (-16, 0, -50)),
+    # the cowbell on his fist: at his hip with the other hand before him, then the fist goes out as that hand comes back, and on through him
+    'draw':        ((-14, 84), 104, 84, (-50, 116), (52, 150),   (-44, 0),   (22, 0)),
     'clang':       ((18, 82),  68, 74, (101, 139),  (8, 104),   (-40, 0, -30), (52, 0)),
     'through':     ((28, 78),  52, 62, (114, 124),  (6, 98),     (-40, 0, -40), (54, 0)),
     # his throw: both hands behind the neck, and the knee comes up as they pull him down on it
