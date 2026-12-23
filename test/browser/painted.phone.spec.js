@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot, endMatch, press, sb } from './helpers.js';
+import { boot, endMatch, press, sb, shot } from './helpers.js';
 
 // The painted pictures: only of who is drawn painted, and no match begins or goes on without them.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
@@ -18,14 +18,14 @@ async function counted(page) {
 const held = async (page, what) => { let free; const until = new Promise((r) => { free = r; }); await page.route(what, async (route) => { await until; await route.continue(); }); return free; };
 
 test('the title asks for the pictures of the two who stand there, then for the faces, and for nobody else', async ({ page }) => {
-  const asked = asks(page), free = await held(page, '**/assets/gesu-light.webp'), { errors } = await boot(page, 'seed=1');
+  const asked = asks(page), free = await held(page, '**/assets/gesu-light.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' });
   await expect.poll(() => [...asked].sort()).toEqual(['babbo', 'babbo-light', 'gesu', 'gesu-light']); await page.waitForTimeout(300); expect(asked.length, 'the title first').toBe(4);
   free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(4).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(10); expect(errors).toEqual([]);
 });
 test('a face that is not here yet: his name on his colour, and it is there when it comes', async ({ page }) => {
-  const free = await held(page, '**/assets/bue-face.webp'), { errors } = await boot(page, 'seed=1'); await whole(page); await press(page, 'TOCCA PER INIZIARE');
+  const free = await held(page, '**/assets/bue-face.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' }); await whole(page); await press(page, 'TOCCA PER INIZIARE');
   const tile = page.getByRole('button', { name: 'IL BUE' }).locator('canvas'), corner = () => tile.evaluate((c) => [...c.getContext('2d').getImageData(4, 4, 1, 1).data]), size = () => tile.boundingBox();
-  expect(await corner()).toEqual([0x6b, 0x4a, 0x3a, 255]); const was = await size(); await page.locator('.tiles').screenshot({ path: 'test-results/shots/painted-tile-name.png' });
+  expect(await corner()).toEqual([0x6b, 0x4a, 0x3a, 255]); const was = await size(); await shot(page, 'painted-tile-name');
   free(); await expect.poll(corner).not.toEqual([0x6b, 0x4a, 0x3a, 255]); expect(await size(), 'nothing jumps').toEqual(was); expect(errors).toEqual([]);
 });
 test('a painted match waits for the two who fight, on the page that waits, and begins by itself; the others are let go, and nobody is a mannequin', async ({ page }) => {
