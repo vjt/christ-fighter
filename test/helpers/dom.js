@@ -77,7 +77,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); const probe = make('div');
   const ids = { game: env.game, ui: env.ui, rotate: env.rotate, 'safe-probe': probe };
   doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null; doc.fonts = { load: fonts };
-  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
+  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
   win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : q.includes('fullscreen') ? env.full : false; } });
   Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });
   win.visualViewport = new Target();

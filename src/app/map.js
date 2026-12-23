@@ -37,7 +37,53 @@ function drawing(stops, at) {
     + '<g class="chest" transform="translate(69 83.6)"><path d="M-6 -.6 2.6 .2 2.6 5 -6 4.2Z"/><path class="shade" d="M2.6 .2 6 -1 6 3.6 2.6 5ZM2.6 .2C2.6 -3.2 3.6 -4.5 5 -4.4C5.9 -4.2 6 -2.4 6 -1Z"/><path class="lid" d="M-6 -.6C-6 -4 -5 -5.8 -3.6 -5.7L5 -4.4C3.6 -4.5 2.6 -3.2 2.6 .2Z"/><path class="fine" d="M-2.5 -5.5C-3.9 -5.6 -4.9 -3.9 -4.9 -.5V4.3M-1.7 -5.4C-3.1 -5.5 -4.1 -3.8 -4.1 -.4V4.4M2.9 -4.7C1.5 -4.8 .5 -3.4 .5 0V4.8M3.7 -4.6C2.3 -4.7 1.3 -3.3 1.3 .1V4.9M-4.1 2 .5 2.4M-3.4-3.6 2-2.9M-3.8-2.2-.8-1.8M3.3 4 5.2.4M4.2 3.8 5.6 1.2M5 3.6 5.7 2.3M3.2 2.2 4-.1M3.3-1.6 4.3-3.6M4.2-1.4 5.2-3.2M5-1.3 5.6-2.4M-8.2 4.6H-6.7M-5.6 5.2-2.6 5.5M-1.6 5.7H1.4M3.4 5.6 6 4.6M6.8 4.2H8.4"/><path class="lock" d="M-2.7-.9-.7-.7V1.5L-2.7 1.3ZM-1.7 0V.7"/></g></svg>';
 }
 
+// How it looks: here and not in css/style.css, which is in the first page.
+const STYLE = `
+/* The map: twice as wide as high, as large as the screen lets it be. What is on it is in hundredths of it; the title is ink, and the buttons stand in the corners of the screen.
+   Until its picture is here, or if it does not come, it is plain parchment. */
+.panel.map { --ink: #3a1a0a; --red: #b3121d; background: radial-gradient(#3a2213, #120a06 75%); }
+.chart { position: relative; flex: none; width: min(98vw, 196vh); aspect-ratio: 2; border-radius: 1.5rem; background: radial-gradient(#efd9a4, #dcb878 60%, #a26a33 95%); }
+.chart.painted { border-radius: 0; background: 50% / 100% 100% no-repeat; }
+.chart .roads, .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart path { fill: none; stroke-width: 1.1; stroke-linecap: round; }
+.chart .ahead { stroke: #5a2a10; opacity: 0.6; }
+.chart .walked { stroke: var(--red); stroke-width: 1.5; }
+.chart .now { animation: drawn 1ms both; }
+@keyframes drawn { from { opacity: 0; } }
+/* drawn by the hand that drew the places: their ink, and the parchment with a little wash */
+.chart .chest path { fill: #d6ba86; stroke: #4a2c10; stroke-width: 0.4; stroke-linejoin: round; }
+.chart .chest .lid { fill: #cbab72; }
+.chart .chest .shade { fill: #b8935a; }
+.chart .chest .fine { fill: none; stroke-width: 0.25; }
+.chart .chest .lock { fill: #a67f45; }
+.panel .stop { position: absolute; box-sizing: border-box; width: 17%; height: 23%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); transform: translate(-50%, -50%); }
+.panel .stop b { position: absolute; left: 50%; top: 92%; transform: translateX(-50%); font: 900 max(var(--small), 3.4vmin)/1.1 var(--font); white-space: nowrap; text-shadow: 0 0 0.2em #ecd9a8, 0 0 0.2em #ecd9a8; }
+/* the name of the one that has a ring stands on a piece of parchment, and the ring stops there */
+.panel .stop:is([aria-pressed="true"], .next, :focus) b { padding: 0 0.2em; border-radius: 0.2em; background: #dcc59a; text-shadow: none; }
+.panel .stop:is([aria-pressed="true"], .next)::before { content: ""; position: absolute; inset: -6% -5% 2%; border: max(0.1875rem, 0.6vmin) solid var(--red); border-radius: 50%; box-shadow: 0 0 1rem 0.25rem rgba(255, 196, 60, 0.85); transform: rotate(-4deg); }
+.panel .stop.next::before { animation: next 1s ease-in-out infinite; }
+@keyframes next { 50% { opacity: 0.1; } }
+@media (prefers-reduced-motion: reduce) { .chart .now, .panel .stop.next::before { animation: none; } }
+.stop .faces { position: absolute; right: -10%; top: 30%; width: 72%; display: flex; flex-direction: row-reverse; }
+.stop .faces span { position: relative; box-sizing: border-box; width: 50%; aspect-ratio: 1; margin-left: -6%; border: max(0.125rem, 0.3vmin) solid var(--ink); border-radius: 50%; background: #ecd9a8; }
+.stop .faces canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.stop .faces .beaten canvas { filter: grayscale(1); opacity: 0.5; }
+.stop .faces .beaten::after { content: ""; position: absolute; inset: -12%; background: linear-gradient(48deg, transparent 43%, #c1121f 44% 56%, transparent 57%), linear-gradient(-42deg, transparent 43%, #c1121f 44% 56%, transparent 57%); }
+/* On parchment the light that moves is seen between two dark lines, and the ring inside it is as straight as they are. */
+#ui:is([data-way="pad"], [data-way="keys"]) .stop:focus::before { inset: 0; transform: none; }
+#ui:is([data-way="pad"], [data-way="keys"]) .stop:focus { box-shadow: 0 0 0 max(0.625rem, 1.5vmin) #1c0f08; }
+.panel.map h1 { position: absolute; left: 50%; top: 3.75%; transform: translateX(-50%); color: var(--ink); line-height: 1; white-space: nowrap; }
+/* The two lines stand close: on the smallest phone they end just above the crosses and the lamp. */
+.panel.map h1 small { display: block; font-size: max(var(--small), 3.4vmin); font-weight: 700; line-height: 1; }
+.map .feet { position: absolute; left: calc(1rem + env(safe-area-inset-left, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); bottom: max(0.875rem, env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; pointer-events: none; }
+.map .feet button { pointer-events: auto; }
+.map .feet [data-main] { margin-left: auto; }
+.map .feet button:not([data-main]) { background: #1c0f08; }
+.map .fps { position: absolute; left: calc(1rem + env(safe-area-inset-left, 0px)); bottom: max(0.875rem, env(safe-area-inset-bottom, 0px)); padding: 0 0.5rem; border-radius: 0.5rem; background: #1c0f08; opacity: 1; }
+`;
+
 export function createMap() {
+  document.head.append(el('style', '', STYLE));
   const picture = loadPicture('assets/map.webp', true); // the page of the road shows it. Untold, the browser would hold it back behind the models that a match asks for
   // The map with its title and these stops on it: `stop(place)` makes each, and `who(place)` says whose faces are there, { id, beaten }.
   function chart(head, stops, at, stop, who) {
