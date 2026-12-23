@@ -327,7 +327,7 @@ test('whether something that is heard in a match of these two is still to come: 
   const env = browser(), net = slow(env), two = ['babbo', 'gesu'], of = (n) => net.asks.filter((x) => x.name === n); let level = 'yes'; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => level, get: net.get, music: { stable: PIECE }, voices: CAST, herald: {} });
   sound.load(); sound.touch(); await calm(); assert.equal(sound.waits(two), true, 'nobody has asked for it yet'); sound.meet(two);
   for (let i = 0; i < 100 && !of('tune').length; i++) { for (const x of net.asks) if (x.upTo === undefined && /^(babbo|gesu)_/.test(x.name)) net.comes(x.name); await settle(); assert.equal(sound.waits(two), true, `${i}: ${net.asks.at(-1).name}`); }
-  assert.equal(of('tune').length, 1); await calm(); assert.equal(sound.waits(two), true, 'its music'); net.comes('tune'); await calm(); assert.equal(sound.waits(two), false); assert.equal(sound.waits(['babbo', 'bue']), true);
+  assert.equal(of('tune').length, 1); await calm(); assert.equal(sound.waits(two), true, 'its music'); net.comes('tune'); await calm(); assert.equal(sound.waits(two), false); assert.equal(sound.waits(['babbo', 'bue']), true); assert.equal(sound.waits(null), false, 'there is no match, and nothing is on its way');
   level = 'effects'; assert.equal(sound.waits(['babbo', 'bue']), false);
 });
 test('in the page: the match ends, the winner has his say over that page, and is silent once it is left', async () => {

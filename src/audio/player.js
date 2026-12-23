@@ -153,8 +153,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
 
   const sound = {
-    // Whether something of what is heard in a match between these two is still to come, asked for or not yet, or something else is on its way.
-    waits: (two) => !broken && level() === 'yes' && (served[0] !== two[0] || served[1] !== two[1] || giveUp.size + queue.length > 0),
+    // Whether something of what is heard in a match between these two (null: there is none) is still to come, asked for or not yet, or something else is on its way.
+    waits: (two) => !broken && level() === 'yes' && ((two && (served[0] !== two[0] || served[1] !== two[1])) || giveUp.size + queue.length > 0),
     // At every frame: who waits for the line has it, once it is free; if it is not, what is on its way is given up.
     line() { if (free()) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
     // Asks for the effects, once.
