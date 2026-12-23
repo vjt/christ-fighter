@@ -88,15 +88,20 @@ function running(rig, f, pose, scale, much) {
 // `turns` rolls that many times in its active ticks, one that `runs` runs. `via`: the pose the start-up goes through, in
 // place of a wind-up; `then`: the one that follows if the move hits.
 const VIA = 0.65, THROW = 8, RAISE = 24; // a share of the start-up; ticks
+// Of who throws with more than his hands (grab.js): `much` 0, the pose of the throw, 1, the one that he lifts him in (`lift`), 2, the last one (`then`).
+export function lifting(rig, m, much) {
+  const at = [m.pose, m.lift, m.then].map((name) => rig.poses[name]); return much < 1 ? blendPlanted(rig, at[0], at[1], much) : blendPlanted(rig, at[1], at[2], much - 1);
+}
 function attackPose(char, f, m, from, stance) {
   const rig = rigOf(char), POSES = rig.poses, pose = POSES[m.pose];
   const force = strikeOf(m).hitstop ?? 0, active = m.active || 0;
   const mix = f.y === 0 ? blendPlanted : blend;
+  if (f.lifted !== undefined) return lifting(rig, m, f.lifted);
   if (m.still) return mix(rig, from, blendPlanted(rig, pose, POSES.breath, 0.08 * (1 - Math.cos(f.actionTick / 11))), easeInOut(clamp01(f.actionTick / RAISE))); // he gets into it, and stays there breathing
   if (movePhase(f, m) === 'startup') {
     const t = f.actionTick / m.startup;
     if (m.via) return t < VIA ? mix(rig, from, POSES[m.via], easeOut(t / VIA)) : mix(rig, POSES[m.via], pose, ((t - VIA) / (1 - VIA)) ** 2);
-    return mix(rig, from, pose, pose.flip ? t : windUp(t, force / 3.5)); // to turn his back is a wind-up already
+    return mix(rig, from, pose, pose.flip ? t : windUp(t, m.lift ? 0 : force / 3.5)); // to turn his back is a wind-up already
   }
   if (m.rise) { // in the air until it lands, then `stun` counts the landing recovery down
     if (f.y > 0 || f.vy > 0) return blend(rig, pose, POSES.jumpDown, easeInOut(clamp01(-f.vy / m.rise)));

@@ -85,5 +85,6 @@ export default {
     comignolo: { kind: 'special', startup: 6, active: 24, recovery: 22, guard: 'mid', hitbox: null, gone: [6, 29], open: true, cancel: [], pose: 'crouch' },
   },
   skin: { type: 'dummy', color: '#c0392b', accent: '#ffffff', fx: '#ff3b30', alt: '#2a62c8', hat: 'santa', bulk: 1.25, body: 'belly' },
+  hold: { lift: 'lug', by: 'sack' },
   rig: 'humanoid',
 };

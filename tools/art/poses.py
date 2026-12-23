@@ -100,6 +100,7 @@ POSES = {
     # judo: the leg goes past his and reaps it, all the way back; the sack over the head, and down with it; who is thrown goes on the back as the sack does, and off it
     'osoto':       ((22, 92),  86, 78, (82, 164),   (84, 140),   (112, 96, 40), (4, 0), {'arms': 0}),
     'reap':        ((22, 94),  40, 44, (88, 92),    (98, 84),   (-58, 92, -100), (32, 0), {'arms': 0}),
+    'lug':         ((-4, 80),  45, 62, (18, 156),   (26, 150),   (-34, 0),   (32, 0)),
     'super':       ((10, 88),  84, 88, (4, 208),    (50, 204),   (-30, 0),   (42, 0)),
     # the throw of everybody: both hands on his shoulders, then a turn of the hips; the donkey takes him by the clothes with his teeth, and up goes the head
     'grip':        ((8, 88),   74, 80, (76, 146),   (86, 156),   (-34, 0),   (40, 0), {'arms': 0.1}),
