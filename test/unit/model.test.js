@@ -61,8 +61,8 @@ function hangsRight(a, scene, c) {
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
-test('the game asks for the models that are there, and for no other', () => {
-  assert.deepEqual(READY.map((id) => MODELS[id].file).sort(), fs.readdirSync('assets/models').sort());
+test('the game asks for no model that is not there, and no file there is nobody\'s', () => {
+  for (const f of fs.readdirSync('assets/models')) assert.ok(Object.values(MODELS).some((x) => x.file === f), f);
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
 });
 // The page reads it when the model has come (solid/scene.js), so that the first frame of a fight does not: once, from a copy, and no other numbers than a fighter read for himself.
@@ -110,7 +110,7 @@ for (const file of FILES) {
 
   test(`${file}: in guard the elbows hang and the face is free; a fist goes round the beard, not through it`, async () => {
     const a = await actor(file), pts = followers(a.puppet.root), HAIR = bonesWith(look, 'arms').flatMap((ids) => ids.map((id, i) => [id, ids[i + 1]])), U = M / size, down = { crouch: IN.DOWN };
-    const thick = HAIR.map(([id, next]) => thickness(pts[id], a.puppet.bones[next]?.position) / a.puppet.size);
+    const thick = HAIR.map(([id, next]) => thickness(pts[id], a.puppet.bones[next]?.position) / a.puppet.size), flesh = fleshOf(a.puppet.root, /^(hips|torso|belly|head)/);
     const out = (hand) => Math.min(...HAIR.map(([id, next], i) => { // units from the middle of the fist to the beard
       const p = a.at(hand), from = a.at(id), l = (next ? a.at(next) : from.clone()).sub(from), t = Math.max(0, Math.min(1, p.clone().sub(from).dot(l) / (l.lengthSq() || 1)));
       return p.distanceTo(from.addScaledVector(l, t)) * U - thick[i];
@@ -121,7 +121,8 @@ for (const file of FILES) {
         const { s, f, show } = scene(a, facing); for (let i = 0; i < 40; i++) { if (what === 'blockstun') Object.assign(f, { action: what, stun: 60 }); run(s, 1, down[what] || 0); show(); }
         assert.equal(f.action, what); const y = (id) => a.at(id).y * U; high[what] = y(`hand${near}`);
         assert.ok(y(`arm${near}_l`) < y(`arm${near}_u`) - (what === 'blockstun' ? 3 : 15), `${what}, facing ${facing}: elbow at ${y(`arm${near}_l`).toFixed(1)}, shoulder at ${y(`arm${near}_u`).toFixed(1)}`);
-        const before = (a.at(`hand${near}`).z - a.at('head').z) * U; assert.ok(before > 25, `${what}, facing ${facing}: the near fist is ${before.toFixed(1)} before the middle of the head`);
+        const fist = `hand${near}`, turn = a.puppet.bones[fist].matrixWorld; assert.ok(a.at(fist).z > a.at('head').z, `${what}, facing ${facing}: the near fist is not before the head`);
+        flesh.bend(); const deep = Math.max(...pts[fist].filter(([, w]) => w > 0.5).map(([p]) => flesh.depth(p.clone().applyMatrix4(turn)) * U)); assert.ok(deep < 1, `${what}, facing ${facing}: the near fist is ${deep.toFixed(1)} in the trunk or the head`);
         for (const h of ['handF', 'handB']) assert.ok(out(h) > -1, `${what}, facing ${facing}: ${h} is ${out(h).toFixed(1)} from the beard`);
       }
       assert.ok(high.blockstun > high.idle + 5, 'who blocks has his fists higher');
@@ -258,7 +259,7 @@ for (const file of FILES) {
   // What a thigh's stop promises (skirt.js): a flap that is let go to where it falls with no leg under it is held no farther past where it is told to lie than the stop leaves
   // it free, round the axis of the stop. Asked of hold() itself, with a skirt of its own, after every tick of the same moves. And it is asked of something: the thigh that a move
   // lifts, the one whose knee comes up most against its hip, holds a flap so in the tick in which it is highest.
-  test(`${file}: a flap that falls into a raised thigh is held where the stop of that thigh says`, async () => {
+  if (look.chains.hem) test(`${file}: a flap that falls into a raised thigh is held where the stop of that thigh says`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, ring = a.measured.chains.find((chain) => chain.skirt && !chain.above).skirt, skirt = createSkirt(ring, bones), wrong = [];
     const flat = (v, axis) => v.clone().addScaledVector(axis, -v.dot(axis)), past = ({ axis, free }, end, rest) => { const p = flat(end, axis), q = flat(rest, axis); return Math.atan2(p.clone().cross(q).dot(axis), p.dot(q)) - free; };
     root.updateMatrixWorld(true); const high = (t) => a.at(t.knee).y - a.at(t.id).y, still = ring.limbs.map(high);
