@@ -8,8 +8,9 @@ import { createSupers } from './supers.js';
 // How a fight looks and feels, beyond the bodies and the stage: the stop and the shake of a blow, the moment of a super and what it is made of, what a double goes away in, the K.O., the words.
 // All of it is behind this one door, and none of it is in the first page: renderer.js asks for it when the title stands, and draws a fight without it
 // until it is here. What is given here is what PLAIN has in renderer.js, which does nothing: a thing added here is added there.
-export function createLook({ calm }) {
-  const impact = createImpact({ calm }), director = createDirector({ calm }), supers = createSupers(), loaves = createLoaves({ calm }), comic = createComic({ calm }), finishers = createFinishers({ calm });
+// `solid()`: whether the bodies are in 3D now, for what is made of the skin of one of them.
+export function createLook({ calm, solid = () => false }) {
+  const impact = createImpact({ calm }), director = createDirector({ calm }), supers = createSupers({ solid }), loaves = createLoaves({ calm }), comic = createComic({ calm }), finishers = createFinishers({ calm, solid });
   return {
     // every event of the fight, in the frame it comes with. `things`: those of the fight (fight.js), for the blood a scene asks for
     note(ev, state, things) { impact.note(ev, state); director.note(ev, state); supers.note(ev, state); loaves.note(ev, state); comic.note(ev, state); finishers.note(ev, state, things); },

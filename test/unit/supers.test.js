@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
+import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { getMove } from '../../src/sim/moves.js';
 import { createSupers } from '../../src/render/supers.js';
@@ -46,9 +47,9 @@ function watch(chars, at = [380, 580], second = 0, bare = false, solid = () => f
   return seen;
 }
 
-test('the paintings are asked for with the fighter whose super is made of them, at the first frame he is in, once; they are in the repository', () => {
+test('the paintings are asked for with the fighter whose super is made of them, at the first tick of a match, once; they are in the repository', () => {
   const s = place(newFight({ chars: ['madonna', 'bue'] }), 380, 580), p = paper(), supers = createSupers();
-  assert.deepEqual(files(), []); supers.draw(p.ctx, VIEW, s, []);
+  supers.draw(p.ctx, VIEW, createMatch({ chars: ['madonna', 'bue'] }), []); assert.deepEqual(files(), [], 'it stands behind a page'); supers.draw(p.ctx, VIEW, s, []);
   assert.deepEqual(files(), ['assets/supers/coil.webp', 'assets/supers/apple.webp', 'assets/supers/clods.webp']);
   assert.equal(p.said.length, 0, 'and nothing is drawn');
   for (let i = 0; i < 3; i++) { step(s, [0, 0]); supers.draw(p.ctx, VIEW, s, []); createSupers().draw(p.ctx, VIEW, s, []); }

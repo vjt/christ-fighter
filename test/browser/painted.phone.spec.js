@@ -58,6 +58,13 @@ test('in 3D nothing painted is asked for after the title; who goes on without th
   bue(); await inFight(page); expect(await sb(page, () => [window.__sb.solid.on, window.mannequins])).toEqual([false, 0]);
   models(); await endMatch(page, 0); await page.waitForFunction(() => window.__sb.solid.count > 0, null, { timeout: 30_000 }); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(bodies().length).toBe(4); expect(errors).toEqual([]);
 });
+for (const [figures, skin] of [['3d', '-3d'], ['painted', '']]) test(`the coils of la Madonna, ${figures}: those of the skin she has are asked for, when the match has begun, and the others never`, async ({ page }) => {
+  const asked = []; page.on('request', (r) => { const m = r.url().match(/assets\/(?:supers|finishers)\/((?:coil|conversione)[a-z0-9-]*)\.webp/); if (m) asked.push(m[1]); });
+  const free = await held(page, figures === '3d' ? '**/*.glb' : '**/assets/madonna.webp'), { errors } = await boot(page, `seed=1,p1=madonna,p2=babbo,cpu=off,figures=${figures}`); await whole(page);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'loading'); await sb(page, () => window.__sb.look); await page.waitForTimeout(500); expect(asked, 'behind the page that waits').toEqual([]);
+  free(); await inFight(page); expect(await sb(page, () => !!window.__sb.solid?.on)).toBe(figures === '3d'); await expect.poll(() => [...asked].sort()).toEqual([`coil${skin}`, `conversione${skin}`]);
+  await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); await page.waitForTimeout(300); expect(asked.length, 'once').toBe(2); expect(errors).toEqual([]);
+});
 test('the graphics chip is taken away in a match, and the pictures of the two are slow: it stands still until they are here, and nobody is a mannequin', async ({ page }) => {
   await counted(page); await boot(page, 'seed=1,p1=babbo,p2=babbo,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
   expect(await sb(page, () => window.__sb.solid.on)).toBe(true); let away = true; await page.route('**/assets/babbo-alt.webp*', (route) => (away ? route.abort() : route.continue())); await sb(page, () => { window.mannequins = 0; });
