@@ -2,6 +2,7 @@ import { STAGE } from '../../sim/constants.js';
 import { floorShift } from '../camera.js';
 import { dice } from '../dice.js';
 import { loadPicture } from '../picture.js';
+import { gustOf, sinceOf, swingOf } from '../lights.js';
 import { glow } from './brushes.js';
 
 // Where a fight is: one place at a time, drawn from its data (arenas/<id>.js); none of them is named here. Coordinates are view
@@ -21,11 +22,14 @@ import { glow } from './brushes.js';
 //     through   [from, to]: it is seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there.
 //     sealed    and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows now
 //     front     it is before the bodies, not behind them
-//     alive(ctx, t, glow)   what moves on it, drawn over it every frame, with it: a few calls. `glow` is the picture of the light of a lamp, for a small flame
+//     alive(ctx, t, glow, gust)   what moves on it, drawn over it every frame, with it: a few calls. `glow` is the picture of the light of a lamp, for a small flame;
+//               `gust(x)`: how much of its strength a flame at x has now, 1 if no blow shook the stage
 //   lamps       the two that light the bodies, at BACK. One that stands is in the picture of its plane, and is here only for its light: `x`, `y`. One that hangs: `hook` [x, y] and
 //               `cord`, how far under the hook its light is; it swings, so it is in no plane: it is drawn every frame, turned round its hook. `late`: how many ticks its flame is behind the other's
 //   lamp        what they are: `color` on the bodies; on the picture `glow` (from the middle out), `reach` units wide, as strong as `steady` and the `waves` [how much, how slowly] added to it;
-//               and of those that hang, the picture: `paint(g)` or `picture`, and its `box`, both in units from the hook
+//               and of those that hang, the picture: `paint(g)` or `picture`, and its `box`, both in units from the hook. What a blow that shakes the stage does to them
+//               (lights.js): `sway`, to those that hang, and `gutter`, to the flame of each, with a third number: how wide the flame is, in units, for the shade that
+//               lies on it while it is low; without them, nothing
 //   night       the light that is everywhere, on the bodies: `sky` from above, and `bounce`, how much of the lamps the floor sends back
 export const FAR = 396;                    // where the floor begins; the fighters stand at STAGE.FLOOR_Y, nearer to us
 export const BACK = floorShift(1, FAR);    // what stands there goes this much of the camera's way
@@ -33,6 +37,8 @@ const MARGIN = 12;    // units painted beyond the screen, for the shake
 const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is all behind the fighters, soft and dark, and a large sharp screen would ask for four, 154 MB of them
 const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
 const TRIES = 3;      // a picture that fails so many times does not come
+const NONE = [];      // no blow
+const SHADE = [[0, 'rgba(4, 3, 10, 1)'], [0.45, 'rgba(4, 3, 10, 0.72)'], [1, 'rgba(4, 3, 10, 0)']]; // the dark that lies on a flame a blow blew at, from its middle out
 
 // The corners go dark, so the eye stays on the fight.
 function paintDark(g, b) {
@@ -46,24 +52,29 @@ const arrived = (img) => new Promise((done) => {
   if (img.complete && img.naturalWidth) read(); else { img.addEventListener('load', read, { once: true }); img.addEventListener('error', lost); lost(); }
 });
 
-// `camera`: `look()` is how far it is from the middle of the stage, `sights()` the views at the ends of its way. `get(file)`: a picture. `swing(i)`: how far from straight down lamp `i` hangs now, in radians,
-// to our right if more than 0.
-export function createStage({ calm = () => false, camera, get = loadPicture, swing = () => 0 }) {
+// `camera`: `look()` is how far it is from the middle of the stage, `sights()` the views at the ends of its way. `get(file)`: a picture. `blows(state)`: the blows that shake
+// the stage now (impact.js): the lights of the place answer them. With less motion they answer none.
+export function createStage({ calm = () => false, camera, get = loadPicture, blows = () => NONE }) {
   const canvas = () => document.createElement('canvas');
-  const light = canvas(), dark = canvas();
+  const light = canvas(), dark = canvas(), shade = canvas();
   let place = null, planes = [], hung = [], pictures = {}, asked = null, ready = false, screen = null, nearer = false; // `asked`: the place whose pictures were asked for before one goes there; `hung`: the picture of each lamp that hangs; `screen`: what resize() was last asked; `nearer`: something is before the bodies
   const held = () => [...planes.flatMap((p) => p.bits), ...hung.filter(Boolean)].map((x) => x.cv); // the canvases of the place
   const picturesOf = (p) => Object.fromEntries([...p.planes, p.lamp].filter((x) => x.picture).map((x) => [x.picture, get(`assets/arenas/${p.id}/${x.picture}.webp`)]));
   const quit = (all) => { for (const img of all) img.onerror = null; }; // one that has not come is not asked for again
-  let key = null, all = null, still = null, at = 0, tick = 0; // `all`: what the screen shows at the full size, `still`: that view
+  let key = null, all = null, still = null, at = 0, tick = 0, struck = NONE; // `all`: what the screen shows at the full size, `still`: that view; `struck`: the blows of the frame that is drawn
   const range = ({ offX, offY, scale }, cssW, cssH) => {
     const l = -offX / scale - MARGIN, t = -offY / scale - MARGIN;
     return { l, t, r: l + cssW / scale + 2 * MARGIN, b: t + cssH / scale + 2 * MARGIN };
   };
   const strength = ({ steady, waves }, t) => waves.reduce((sum, [much, slow]) => sum + much * Math.sin(t / slow), steady);
-  const angle = (i) => (calm() ? 0 : swing(i));
+  // What the blows do to the lights (lights.js). How far from straight down a lamp that hangs at `x` is now, in radians, to our right if more than 0: each blow adds its
+  // swing, as it does to a thing that hangs. And how much of its strength a flame at `x` has: the blow that takes most of it.
+  const angle = (x) => { const { sway } = place.lamp; let a = 0; if (sway) for (const b of struck) a += swingOf(sinceOf(tick, b, x), b, sway); return a; };
+  const gust = (x) => { const { gutter } = place.lamp; let left = 1; if (gutter) for (const b of struck) left = Math.min(left, gustOf(sinceOf(tick, b, x), b, gutter)); return left; };
+  const xOf = (lamp) => (lamp.hook ? lamp.hook[0] : lamp.x);
+  const flame = (lamp) => strength(place.lamp, tick - (lamp.late ?? 0)) * gust(xOf(lamp));
   // Where the light of a lamp is now, on its plane: one that hangs is at the end of its cord.
-  const lightOf = (lamp, i) => { if (!lamp.hook) return lamp; const a = angle(i), [x, y] = lamp.hook; return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
+  const lightOf = (lamp) => { if (!lamp.hook) return lamp; const [x, y] = lamp.hook, a = angle(x); return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
   // The planes on one side of the bodies, each moved by its distance. From here on, view units.
   function show(ctx, scene, t, front) {
     const k = scene.scale;
@@ -80,7 +91,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
         const px = w / cv.width, from = at * (BACK - p.far) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
         if (c1 > c0) ctx.drawImage(cv, c0, 0, c1 - c0, cv.height, x + c0 * px, y, (c1 - c0) * px, h);
       }
-      p.alive?.(ctx, t, light);
+      p.alive?.(ctx, t, light, gust);
       ctx.restore();
     }
   }
@@ -110,7 +121,8 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       if (!next) return;
       planes = place.planes.map((p) => ({ ...p, bits: [], cut: null }));
       hung = place.lamps.map(({ hook }) => (hook ? { cv: canvas() } : null));
-      light.width = light.height = 256;
+      light.width = light.height = 256; shade.width = shade.height = 64;
+      glow(shade.getContext('2d'), 32, 32, 32, SHADE);
       glow(light.getContext('2d'), 128, 128, 128, place.lamp.glow);
       pictures = mine?.got ?? picturesOf(next);
       const all = Object.values(pictures), here = () => { if (place !== next) return; ready = true; if (screen) this.resize(...screen); };
@@ -119,7 +131,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
     get ready() { return ready; },
     get place() { return place; },
     // what the planes take, once painted: counted, as wide and high as they are
-    get memory() { return [light, dark, ...held()].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
+    get memory() { return [light, dark, shade, ...held()].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
     // paints everything that stands still, for this size of the screen
     resize(cssW, cssH, dpr, view) {
       screen = [cssW, cssH, dpr, view];
@@ -182,16 +194,16 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       paintDark(g, all);
     },
     // where the lamps hang now, in view units, and how strong each is against its usual
-    lamps: () => place.lamps.map((lamp, i) => { const { x, y } = lightOf(lamp, i); return { x: x + floorShift(at, FAR), y, power: strength(place.lamp, tick - (lamp.late ?? 0)) / place.lamp.steady }; }),
+    lamps: () => place.lamps.map((lamp) => { const { x, y } = lightOf(lamp); return { x: x + floorShift(at, FAR), y, power: flame(lamp) / place.lamp.steady }; }),
     // What is behind the bodies. `scene` is the view with the shake in it.
     draw(ctx, scene, state) {
       if (!key) return;
-      at = camera.look(); tick = calm() ? 0 : state.tick;
+      at = camera.look(); tick = calm() ? 0 : state.tick; struck = calm() ? NONE : blows(state);
       const k = scene.scale, l = -scene.offX / k, r = (screen[0] - scene.offX) / k, shift = at * BACK; // the screen from side to side; where the plane at BACK is
       show(ctx, scene, tick, false);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
-        const { cv, x, y, w, h, far } = hung[i], a = angle(i);
+        const { cv, x, y, w, h, far } = hung[i], a = angle(hook[0]);
         if (hook[0] + shift + far < l || hook[0] + shift - far > r) return;
         ctx.save();
         ctx.translate(hook[0] + shift, hook[1]); if (a) ctx.rotate(-a);
@@ -200,12 +212,21 @@ export function createStage({ calm = () => false, camera, get = loadPicture, swi
       });
       const of = still.scale / k; // the dark is of the screen: it neither pans nor gets smaller
       ctx.drawImage(dark, (still.offX - scene.offX) / k + all.l * of, (still.offY - scene.offY) / k + all.t * of, (all.r - all.l) * of, (all.b - all.t) * of);
+      // A flame that a blow blew at is dark by as much as it has lost: a shade on it, as wide as the place says that it burns.
+      const wide = place.lamp.gutter?.[2];
+      if (wide) place.lamps.forEach((lamp) => {
+        const lost = 1 - gust(xOf(lamp));
+        if (!(lost > 0)) return;
+        const spot = lightOf(lamp), x = spot.x + floorShift(at, FAR);
+        if (x + wide < l || x - wide > r) return;
+        ctx.globalAlpha = lost; ctx.drawImage(shade, x - wide / 2, spot.y - wide / 2, wide, wide);
+      });
       // The pool of each lamp, added, if any of it is on the screen.
       const reach = place.lamp.reach;
       ctx.globalCompositeOperation = 'lighter';
       let lit = null;
-      place.lamps.forEach((lamp, i) => {
-        const spot = lightOf(lamp, i), x = spot.x + floorShift(at, FAR), now = strength(place.lamp, tick - (lamp.late ?? 0));
+      place.lamps.forEach((lamp) => {
+        const spot = lightOf(lamp), x = spot.x + floorShift(at, FAR), now = flame(lamp);
         if (x + reach < l || x - reach > r) return;
         if (now !== lit) ctx.globalAlpha = lit = now;
         ctx.drawImage(light, x - reach, spot.y - reach, 2 * reach, 2 * reach);
