@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { boot, climb, endMatch, press, sb, shot, toTop, touchDriver } from './helpers.js';
 import { gallery, theLowScreen } from './menus.shared.js';
 
-const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
+const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui :is(button, a)')]
   .map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, main: !!b.dataset.main, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(b).fontSize) }; })
   .filter((b) => b.w > 0));
 
@@ -37,6 +37,17 @@ test('the credits are all on the screen, each on one line, with the way back', a
     expect(tall, `${width}x${height}`).toEqual([1, 1, 1, 1, 1, 1, 1]);
     await shot(page, `credits-${width}x${height}`); await page.getByRole('button', { name: 'INDIETRO' }).tap();
   }
+});
+
+test('the link of the credits: a finger that is not quite on the word opens it in a page of its own, and the game stays where it is', async ({ page, context }) => {
+  await context.route('https://allmylinks.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>his</title>' })); // nobody is asked for anything from here
+  await page.setViewportSize({ width: 568, height: 320 }); const { errors } = await boot(page, 'touch,seed=3'); await page.getByRole('button', { name: 'RICONOSCIMENTI' }).tap(); const a = page.locator('.credits a'), back = page.getByRole('button', { name: 'INDIETRO' });
+  await noSmallButtons(page); const [box, under] = [await a.boundingBox(), await back.boundingBox()]; expect(box.y + box.height, 'they do not touch').toBeLessThanOrEqual(under.y);
+  for (const y of [box.y + 2, box.y + box.height - 2]) expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).tagName, [box.x + box.width / 2, y]), 'over the lines beside it').toBe('A');
+  const [other] = await Promise.all([page.waitForEvent('popup'), page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 3)]); await other.waitForLoadState(); expect(other.url()).toBe('https://allmylinks.com/ivo-grimaldi'); expect(await other.evaluate(() => [window.opener, document.referrer])).toEqual([null, '']);
+  await other.close(); await expect(a).toBeVisible(); await back.tap(); await expect(page.locator('.credits')).toBeHidden(); expect(errors).toEqual([]);
+  await page.getByRole('button', { name: 'RICONOSCIMENTI' }).press('Enter'); await page.keyboard.press('ArrowUp'); await expect(back).toBeFocused(); await page.keyboard.press('Shift+Tab'); await expect(a).toBeFocused(); expect(await a.evaluate((x) => getComputedStyle(x).outlineStyle)).not.toBe('none'); await shot(page, 'credits-link-568');
+  const [again] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')]); await again.close(); await expect(a).toBeVisible();
 });
 
 test('title, select, fight, result, rematch, pause', async ({ page }) => {
