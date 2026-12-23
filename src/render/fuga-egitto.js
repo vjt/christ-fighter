@@ -100,7 +100,13 @@ export function createScene() {
         const x = one.f.x, y = one.f.y, dx = head.x2 - head.x1, dy = head.y2 - head.y1;
         const past = (FEZ.past * one.size) / Math.hypot(dx, dy);
         turned(ctx, view, sheet, AT.fez, x + side * (head.x2 + past * dx), y + head.y2 + past * dy, FEZ.size, side * (Math.atan2(dx, dy) - FEZ.back), 1, side, FEZ.rim);
-        put(ctx, view, sheet, AT.pyramid, x + side * (head.x1 + HEAD.jaw * dx + HEAD.teeth), y + head.y1 + HEAD.jaw * dy - 20 - HEAD.bite * stir(t - RULES.FATALITY_TICKS, HEAD.chews), 1.2);
+        { // not to land: marks from his neck, along the bone of his head (-10 red, 0 yellow, 10 green, 20 cyan) and ahead of it (0, 10, 20, 30, 40, 50 units)
+          const long = Math.hypot(dx, dy), ux = dx / long, uy = dy / long, k = view.scale, inks = ['#f00', '#ff0', '#0f0', '#0ff'];
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) {
+            const along = (-10 + 10 * j) * one.size, ahead = 10 * i * one.size, mx = x + side * (head.x1 + along * ux + ahead * uy), my = y + head.y1 + along * uy - ahead * ux;
+            ctx.fillStyle = inks[j]; ctx.fillRect(view.offX + mx * k - 1, view.offY + (STAGE.FLOOR_Y - my) * k - 1, 2, 2);
+          }
+        }
       }
     },
   };
