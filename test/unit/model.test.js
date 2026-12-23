@@ -14,7 +14,8 @@ import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
 import { FATALITIES } from '../../src/data/fatalities.js';
 import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
-import { CROSS, HELD } from '../../src/render/props.js';
+import { CROSS } from '../../src/render/props.js';
+import { HELD } from '../../src/render/tools.js';
 import { tipOfTool } from '../helpers/tool.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
@@ -34,9 +35,9 @@ const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).fi
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
   babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [15, 15], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [85, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [15, 20], glory: [95, 15] },
-  gesu: { cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
+  gesu: { H: [20, 5], cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
   bue: { cH: [20, 5], K2: [45, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
-  asinello: { crouch: [45], blockstun: [45], cH: [10, 5], K2: [20, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
+  asinello: { crouch: [45], blockstun: [45], H: [15, 5], cH: [10, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
   giuseppe: { blockstun: [25], cU: [15, 10], bottega: [55, 5], glory: [90, 5] },
   madonna: { crouch: [10], H: [10, 5], K1: [45, 10], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
@@ -576,21 +577,20 @@ test('what he may have in a match is made when he comes on the stage: all that t
     }
     things.leave(); assert.deepEqual(stage.children, []);
   }
-  assert.deepEqual(thingsOf(getChar('giuseppe')).tools.sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
+  assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
 });
-// San Giuseppe, before his file is there: his poses and his tools with the body of Babbo.
-test('a tool is in the fist, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways', async () => {
-  const c = getChar('giuseppe'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
+for (const c of Object.values(ROSTER).filter((x) => thingsOf(x).tools.length)) test(`a tool is in the fist of ${c.id}, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
+  const size = c.stats.h / 200, puppet = createPuppet(await loadBare(`assets/models/${c.id}.glb`), MODELS[c.id], rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
   puppet.root.scale.setScalar(size / M / puppet.size); stage.add(puppet.root);
   for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves).filter(([, x]) => x.prop)) {
-    const s = place(newFight({ chars: ['giuseppe', 'babbo'] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion(); run(s, 1);
+    const s = place(newFight({ chars: [c.id, 'babbo'] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion(); run(s, 1);
     Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
     for (let i = 0; i < m.startup + 1; i++) {
       run(s, 1); const [one] = castOf(s, [f], [motion.pose(s, f, c)]), segs = bonesOf(c, one.pose, 1, f.y / size), way = one.body.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(segs, one.pose, way, { cut: true }); things.put(one, segs, way, size / M); if (i < 3) continue;
-      const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => t.visible === (k === m.prop)), `${id}: one tool at a time`);
+      const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => k === 'halo' || t.visible === (k === m.prop)), `${id}: one tool at a time`);
       const its = []; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) its.push(new Vector3().fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld)); });
-      const front = Math.max(...its.map((p) => way * p.x));
+      const flat = its.map((p) => tool.worldToLocal(p.clone())), ends = (k) => [Math.min(...flat.map((p) => p[k])), Math.max(...flat.map((p) => p[k]))], front = Math.max(...ends('x').flatMap((x) => ends('y').map((y) => way * tool.localToWorld(new Vector3(x, y, 0)).x))); // of its box, as `tipOfTool`: a fish has nothing in the corners
       for (const x of [0, 2, 9]) {
         const lamp = new Vector3(f.x / M + x, 2.44, 1.1), axis = new Vector3(), open = coneOf(lamp, [puppet.root, tool], axis), out = Math.max(...its.map((p) => p.clone().sub(lamp).angleTo(axis))) - open;
         assert.ok(out < 1e-3, `${id}, facing ${facing}, tick ${f.actionTick}, lantern at ${x}: the ${m.prop} is ${(out * 180 / Math.PI).toFixed(1)} degrees out of the cone`);
@@ -599,7 +599,7 @@ test('a tool is in the fist, it goes as far from the hand as the drawn one, and 
       assert.ok(Math.abs(off) < 10, `${id}, facing ${facing}, tick ${f.actionTick}: the front of the ${m.prop} is ${off.toFixed(1)} off`); // the drawn one is held at the wrist, this one in the fist
     }
   }
-  assert.deepEqual([...used].sort(), [...HELD].sort()); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
+  assert.deepEqual([...used, ...Object.values(c.moves).flatMap((m) => m.snaps ?? [])].sort(), thingsOf(c).tools.sort(), 'and what is left of one that broke'); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
   const over = () => { puppet.root.updateMatrixWorld(true); things.put({ halo: true, tool: null }, null, 1, 1 / M); return things.made.halo.position.clone().sub(new Vector3().setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); };
   puppet.bones.torso.rotateZ(1); const leaning = over(); assert.ok(things.made.halo.visible && Math.abs(leaning.x) < 1e-6 && leaning.y > 0.05, 'over his head, whichever way it leans');
   puppet.root.rotation.z = Math.PI; const turned = over(); assert.ok(turned.add(leaning).length() < 1e-6, 'and under it, when a scene has turned him upside down');

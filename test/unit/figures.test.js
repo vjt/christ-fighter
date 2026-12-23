@@ -31,7 +31,7 @@ test('what is to be seen of each: the colour of a hit, a halo, a tool, and nothi
   assert.equal(castOf(s, [{ ...j, charId: 'madonna' }], [shown(s)[1].pose])[0].halo, true, 'she always has it');
   const tools = Object.fromEntries(Object.keys(getChar('giuseppe').moves).map((id) => { Object.assign(j, { action: 'attack', moveId: id, actionTick: 5 }); return [id, seen().b.tool]; }));
   assert.deepEqual([tools.H, tools.pialla.prop, tools.sega.prop, tools.L1], [{ prop: 'hammer', pose: 'bash' }, 'plane', 'saw', null]);
-  Object.assign(j, { action: 'idle' }); assert.equal(seen().b.tool, null); j.holds = 'hammer'; assert.deepEqual(seen().b.tool, { prop: 'hammer', pose: 'idle' });
+  Object.assign(j, { action: 'idle', moveConnect: null }); assert.equal(seen().b.tool, null); j.holds = 'hammer'; assert.deepEqual(seen().b.tool, { prop: 'hammer', pose: 'idle' });
   assert.equal(seen().b.gone, false); assert.equal(castOf(s, [{ ...j, hidden: true }], [seen().b.pose])[0].gone, true, 'a scene has him');
   const { ctx, calls } = paper(), painted = createPainted(), both = shown(s, [g, { ...j, hidden: true }]); painted.floor(ctx, view, both, LAMPS); painted.draw(ctx, view, both, LAMPS, s); assert.ok(calls.length > 20); assert.equal(calls.filter(([k]) => k === 'transform').length, 1, 'one shadow, his own');
 });

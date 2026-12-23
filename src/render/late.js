@@ -5,11 +5,11 @@ const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([TH
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
   lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], stars: [],
-  'skin-dummy': ['props'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
+  tools: ['props'], 'skin-dummy': ['props', 'tools'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'stars'],
   // its look, which is ornament (look.js)
-  impact: [], supers: ['props'], words: [], comic: ['words'], director: ['words'], loaves: ['effects', 'props'],
-  look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
+  impact: [], supers: ['props'], words: [], comic: ['words'], director: ['words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'],
+  look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],

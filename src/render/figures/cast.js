@@ -37,7 +37,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it
       halo: !!(skin.halo || (skin.hat === 'halo' && (f.carisma?.used === false || doublesOf(state, f.idx).length))), // she always has it; for him it is the Resurrezione still to be spent, and among his doubles it says who is true
-      tool: move ? (move.prop ? { prop: move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
+      tool: move ? (move.prop ? { prop: (f.moveConnect === 'hit' && move.snaps) || move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
     };
   });
 }

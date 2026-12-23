@@ -4,6 +4,7 @@ import { getMove } from '../sim/moves.js';
 import { bonesOf } from './body.js';
 import { solve } from './rig.js';
 import { drawHeld } from './props.js';
+import './tools.js';
 import { aboutMiddle, worldToScreen } from './view.js';
 import { drawCutout, GILT, headTop, PALE } from './skin-cutout.js';
 
