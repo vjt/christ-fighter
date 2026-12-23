@@ -8,8 +8,8 @@ import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { createMotion } from '../../src/render/motion.js';
+import { inEveryMove } from '../helpers/cuts.js';
 import { loadBare } from '../helpers/model.js';
-import { RULES } from '../../src/sim/constants.js';
 import { newFight, place, run } from '../helpers/sim.js';
 
 // The twist bones of the upper arms (docs/model.md). In a file of their own because they are asked for much, and the files are tested side by side.
@@ -19,7 +19,7 @@ const FILES = fs.readdirSync('assets/models').map((f) => `assets/models/${f}`);
 function twistsOf({ bones }) {
   const inTrunk = () => bones.torso.getWorldQuaternion(new Quaternion()).invert(), from = (id) => inTrunk().multiply(bones[id].getWorldQuaternion(new Quaternion()));
   const at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld), way = (s) => at(`arm${s}_l`).sub(at(`arm${s}_u`)).normalize().applyQuaternion(inTrunk()), arc = (a, b) => new Quaternion().setFromUnitVectors(a, b);
-  const rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.93 : -0.93, -0.36, 0.09).normalize(); return [s, { home, swung: arc(way(s), home), own: Object.fromEntries([`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => [id, from(id).invert()])) }]; }));
+  const rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.62 : -0.62, -0.75, 0.25).normalize(); return [s, { home, swung: arc(way(s), home), own: Object.fromEntries([`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => [id, from(id).invert()])) }]; }));
   return (where) => ['F', 'B'].map((s) => {
     const line = way(s), swung = arc(rest[s].home, line).multiply(rest[s].swung).invert(), [arm, none, half] = Object.entries(rest[s].own).map(([id, own]) => { const q = from(id).multiply(own).multiply(swung); return 2 * Math.atan2(line.dot(q), q.w); });
     assert.ok(apart(none, 0) < 1e-4, `${where}: twist${s}_1 turns by ${none}`); assert.ok(apart(2 * half, arm) < 1e-4, `${where}: twist${s}_2 turns by ${half}, the arm by ${arm}`);
@@ -49,35 +49,20 @@ test('twist bones: the first takes no turn of the upper arm round its line, the 
 });
 // Skin between two bones that are turned against each other closes: at a right angle it has seven tenths of its width, at half a turn it is a point. And where the second bone goes to the other side of
 // the arm from one tick to the next, the skin jumps: it lies between the first one and the arm, so it never moves farther than those two together. So with the bone of the swing, which lies between the trunk and the first one. Asked of those who have the bones, in their own
-// moves: to the end, and cut at every tick by a hit, by one that throws him down, and by a throw. What comes after a cut is the same whenever it was: it is looked at to the end once.
-// Every blow here starts from standing. One tick is known to be over the 120: il Bue, when he throws out of a walk (125 degrees, 1 of 317394 arms in whole matches); his arm turns by 80 in a tick there.
-const CUTS = {
-  hit: [20, (f) => Object.assign(f, { action: 'hitstun', actionTick: 0, moveId: null, stun: 20 })],
-  fall: [20, (f) => Object.assign(f, { action: 'knockdown', actionTick: 0, moveId: null, vy: 9, vx: -4 * f.facing, y: f.y || 1 })],
-  throw: [20 + RULES.HOLD_TICKS, (f, o) => { for (const [x, moveId] of [[f, null], [o, 'throw']]) Object.assign(x, { action: 'held', actionTick: 0, moveId, vx: 0 }); }],
-};
+// moves: to the end, and cut at every tick by a hit, by one that throws him down, and by a throw. Every blow here starts from
+// standing. In whole matches, where it starts from anything, no arm of il Bue or l'Asinello is over 97 degrees, and La Madonna is over the 120 in 14 ticks of 152812 arms, 164 at most, in `coda` and `peccato`: four times, for 3 to 5 ticks.
 for (const file of FILES) test(`${file}: the skin of an upper arm is never wrung to a point and never jumps, whenever a blow is cut`, async (t) => {
-  const who = modelOf(file), c = getChar(who), model = await loadBare(file), wrong = new Set(); if (!model.getObjectByName('twistF_1')) { t.skip('he has no twist bones'); return; }
-  const { bones, pose } = createPuppet(model, MODELS[who]), three = () => [0, 1, 2].map(() => new Quaternion());
+  const who = modelOf(file), model = await loadBare(file), wrong = new Set(); if (!model.getObjectByName('twistF_1')) { t.skip('he has no twist bones'); return; }
+  const { puppet: { bones }, play } = inEveryMove(who, model), three = () => [0, 1, 2].map(() => new Quaternion());
   const arms = ['F', 'B'].map((x) => { const [arm, none, half] = [`arm${x}_u`, `twist${x}_1`, `twist${x}_2`].map((b) => bones[b]); return { arm, none, half, swing: bones[`swing${x}`], hung: new Quaternion(), rest: half.quaternion.clone(), was: three(), now: three() }; });
-  // One more blow of his, to the end or cut in its tick `at`. Whether it was there to be cut.
-  function fight(id, facing, how, at) {
-    const s = place(newFight({ chars: [who, who] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f, o] = s.fighters, motion = createMotion();
-    const show = (where) => {
-      run(s, 1); const p = motion.pose(s, f, c); pose(bonesOf(c, p, 1, f.y / (c.stats.h / 200)), p, (p.flip ? -1 : 1) * f.facing, { cut: !FREE.has(f.action), held: guardOf(f.action) });
-      for (const { arm, none, half, swing, hung, rest, was, now } of arms) {
-        const hangs = swing?.quaternion.clone().normalize(), by = swing ? (hangs.angleTo(hung) * 180) / Math.PI : 0; if (swing) hung.copy(hangs); // the angle of two that are not of length 1 by a hundred millionth is wrong by 0.02 degrees
-        now.forEach((q, i) => was[i].copy(q)); now[0].copy(arm.quaternion); now[1].multiplyQuaternions(arm.quaternion, none.quaternion); now[2].multiplyQuaternions(arm.quaternion, half.quaternion); if (!where) continue;
-        const [a, n, h] = now.map((q, i) => (q.angleTo(was[i]) * 180) / Math.PI), twist = (half.quaternion.angleTo(rest) * 180) / Math.PI;
-        if (!(twist < 120)) wrong.add(`${where}: ${twist.toFixed(0)} degrees between two neighbours`); if (!(h < a + n + 0.01)) wrong.add(`${where}: the second moves ${h.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)} and the arm ${a.toFixed(0)}`);
-        if (!(by < n + 0.01)) wrong.add(`${where}: the bone of the swing moves ${by.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)}`);
-      }
-    };
-    show(); show(); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: c.moves[id].air ? 90 : 0 });
-    for (let i = 1; i <= at; i++) show(`${id}, facing ${facing}, tick ${i}`); if (!how || f.action !== 'attack') return false;
-    const [ticks, cut] = CUTS[how]; cut(f, o); for (let i = 1; i <= (at === 1 ? 160 : ticks); i++) show(`${id}, facing ${facing}, ${how} at ${at}, ${i} later`);
-    return true;
-  }
-  for (const facing of [1, -1]) for (const id of Object.keys(c.moves)) { fight(id, facing, null, 120); for (const how of Object.keys(CUTS)) for (let at = 1; fight(id, facing, how, at);) at++; }
-  assert.equal(wrong.size, 0, `${wrong.size}: ${[...wrong].slice(0, 12).join('; ')}`);
+  play((where) => {
+    for (const { arm, none, half, swing, hung, rest, was, now } of arms) {
+      const hangs = swing?.quaternion.clone().normalize(), by = swing ? (hangs.angleTo(hung) * 180) / Math.PI : 0; if (swing) hung.copy(hangs); // the angle of two that are not of length 1 by a hundred millionth is wrong by 0.02 degrees
+      now.forEach((q, i) => was[i].copy(q)); now[0].copy(arm.quaternion); now[1].multiplyQuaternions(arm.quaternion, none.quaternion); now[2].multiplyQuaternions(arm.quaternion, half.quaternion); if (!where) continue;
+      const [a, n, h] = now.map((q, i) => (q.angleTo(was[i]) * 180) / Math.PI), twist = (half.quaternion.angleTo(rest) * 180) / Math.PI;
+      if (!(twist < 120)) wrong.add(`${where}: ${twist.toFixed(0)} degrees between two neighbours`); if (!(h < a + n + 0.01)) wrong.add(`${where}: the second moves ${h.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)} and the arm ${a.toFixed(0)}`);
+      if (!(by < n + 0.01)) wrong.add(`${where}: the bone of the swing moves ${by.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)}`);
+    }
+  });
+  assert.equal(wrong.size, 0, `${wrong.size}: ${[...wrong].slice(0, 12).join('; ')}. For another HOME: node tools/ways-home.mjs`);
 });
