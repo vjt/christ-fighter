@@ -1,7 +1,7 @@
 import { row, THIGHS, TRUNK } from './parts.js';
 
-// What hangs from his belt is one ring, cut in six places. The leather apron is in front: one stiff piece, of which hem_8, _1 and _2 each carry a share, so that
-// the three lift it as one. Each of the others carries one thing, alone: the ends of two straps on his left hip (hem_3, _4), the ends of the apron's ties behind
+// What hangs from his belt is one ring, cut in six places. The leather apron is in front, on hem_8, _1 and _2: each carries the leather under it, and three
+// tenths of all of it are shared by the three alike, which keeps it one stiff piece. Each of the others carries one thing, alone: the ends of two straps on his left hip (hem_3, _4), the ends of the apron's ties behind
 // (hem_5), a long strap (hem_6) and the mallet in its loop (hem_7).
 // The apron is thick leather: it lies on a thigh that lifts it and comes down with it, never far from where it lies. What else hangs from the belt is limp.
 const LEATHER = { period: 16, damping: 0.3, follow: 0.35, limit: 25 }, STRAP = { period: 38, damping: 0.4, follow: 0.35, limit: 80 };
