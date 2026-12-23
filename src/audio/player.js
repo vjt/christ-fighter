@@ -37,7 +37,7 @@ export function begin(ctx, into, buffer, { loop: [from, to], gain }) {
 }
 
 // `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address, asked for as `how` says.
-// `free(begun)`: whether the line is, for what is only heard: to begin, or to go on if it has `begun`. `home(chars)`: where these two fight, a name of the table of the music: the stable, until the game says where.
+// `free(begun)`: whether the line is, for what is only heard: to begin, or to go on if it has `begun`. `home(chars)`: where these two fight, a name of the table of the music.
 export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable', free = () => true }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
@@ -76,7 +76,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     }
   }
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
-  // The file of a piece stays, a megabyte: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
+  // The file of a piece stays, a megabyte and a half: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
   const fileOf = (piece) => { const { file } = piece, wanted = () => piece === music[place()] || (!!waiting && piece === music[home(waiting)]); if (!files.has(file)) files.set(file, patient(`music/${file}`, wanted, LATER).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
   // The encoder puts a frame of silence before the sound, and the file says to skip it. Who obeys gives back at least a frame less than the file has; who does not, all of them, and we skip it.
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);
@@ -133,7 +133,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
   // What is heard, and what of it was still to come, ends here: all but the music.
   function silence() { for (const node of live) node.stop(); live.clear(); speech?.hush(); }
-  // For the two who fight, once they do: first their voices, then the music, which is ten times as big. Nobody waits for either.
+  // For the two who fight, once they do: first their voices, then the music, which is as big as they are twice and more. Nobody waits for either.
   async function bring() {
     const mine = match; if (level() !== 'yes') return;
     if (!mine) { tuneIn(); return; }

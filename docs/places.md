@@ -14,7 +14,7 @@ that which stands at `FAR` goes.
 | field | what it is |
 | --- | --- |
 | `id` | its name in `assets/arenas/` and in the data |
-| `music` | its piece of `data/music.js`, or `null`: then the piece of the stable plays |
+| `music` | its piece of `data/music.js`, which has the name of the place |
 | `planes` | from the farthest to the nearest, each painted once and then moved by its distance |
 | `lamps` | the two that light the bodies, at `BACK` |
 | `lamp` | what they are |

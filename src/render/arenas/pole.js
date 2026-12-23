@@ -12,7 +12,7 @@ function sign(g, b, rnd) {
 }
 
 export default {
-  id: 'pole', music: null,
+  id: 'pole', music: 'pole',
   planes: [
     { id: 'sky', far: 0.85, clear: false, picture: 'sky', box: [-92, -280.0, 1692, 396.0] },
     { id: 'mid', far: 0.55, clear: true, picture: 'mid', box: [-236.0, 52.0, 1812.0, 396.0] },

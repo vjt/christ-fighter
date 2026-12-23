@@ -22,4 +22,4 @@ Not ours: `src/vendor/three.js` is [MIT](src/vendor/three.LICENSE).
 The letters, `assets/fonts/`, are [Barlow Condensed](https://github.com/jpt/barlow), cut to what the game writes ([SIL OFL 1.1](assets/fonts/OFL.txt)).
 `assets/poster.webp`, what a phone held upright shows, is ours, painted with [Z-Image](https://github.com/Tongyi-MAI/Z-Image) (Apache 2.0).
 `assets/voices/` are ours: voices of nobody, invented with [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Apache 2.0).
-`assets/music/menu.m4a` is not GPL: non-commercial use only ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).
+The six pieces in `assets/music/` are not GPL: made with the model YuE2, non-commercial use only ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)).

@@ -22,7 +22,7 @@ function sign(g, b, rnd) {
 }
 
 export default {
-  id: 'workshop', music: null,
+  id: 'workshop', music: 'workshop',
   planes: [
     { id: 'out', far: 0.9, clear: false, picture: 'out', box: [306, 92, 1294, 388], through: GATE, sealed: true },
     { id: 'yard', far: 0.55, clear: true, picture: 'yard', box: [529, 197, 1071, 378], through: GATE, sealed: true },

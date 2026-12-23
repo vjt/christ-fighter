@@ -26,7 +26,7 @@ function sign(g, b, rnd) {
 }
 
 export default {
-  id: 'grotto', music: null,
+  id: 'grotto', music: 'grotto',
   planes: [
     { id: 'deep', far: 0.85, clear: false, picture: 'deep', box: [-92, -8.22, 1692, 400.32] },
     { id: 'mid', far: 0.55, clear: true, picture: 'mid', box: [-236, -8.0, 1812, 400.0], parts: [[-236, -8.0, 1812, 312.0], [-236, 392.0, -196, 400.0], [1804, 392.0, 1812, 400.0]] },

@@ -19,7 +19,7 @@ function sign(g, b, rnd) {
 }
 
 export default {
-  id: 'golgotha', music: null,
+  id: 'golgotha', music: 'golgotha',
   planes: [
     { id: 'sky', far: 0.85, clear: false, picture: 'sky', box: [-92, -280.0, 1692, 404.0] },
     { id: 'mid', far: 0.55, clear: true, picture: 'mid', box: [-236.0, 67.11, 1812.0, 404.44] },
