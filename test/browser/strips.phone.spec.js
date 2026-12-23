@@ -10,6 +10,7 @@ test.skip(!process.env.TEST && !process.env.ONLY, 'only by name');
 const SIZE = { width: 844, height: 390 };
 const PAIRS = { painted: 'p1=babbo,p2=gesu,cpu=off,seed=1,touch', solid: 'p1=babbo,p2=babbo,cpu=off,seed=1,touch,figures=3d' };
 const WIDE = { id: 'wide', crop: null, w: 520, h: 240, cols: 3, rows: 6 }, CLOSE = { id: 'close', crop: [212, 50, 420, 300], w: 420, h: 300, cols: 3, rows: 5 };
+const SIX = { id: 'six', crop: null, w: 520, h: 240, cols: 2, rows: 3 }; // of the branch six
 const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the words are read
 const LAMP = { id: 'lamp', crop: [180, 20, 240, 200], w: 240, h: 200, cols: 6, rows: 4 }; // the lamp of a place at 400, with the two of them at 420 and 510
 
@@ -45,6 +46,8 @@ const SCENES = {
   ...Object.fromEntries(Object.entries({ workshop: 'giuseppe', grotto: 'madonna', pole: 'babbo', golgotha: 'gesu' }).flatMap(([place, host]) => [['strong', false], ['ko', true]].map(([blow, weak]) =>
     [`lights-${place}-${blow}`, { who: ['babbo', host], place, at: [420, 510], weak, keys: [[0, 'KeyK']], plan: [[4, 164, 4]], strips: [WIDE, LAMP] }]))),
 };
+// Of the branch six: every finisher with a winner and a loser in 3D, each at the home of who loses.
+for (const [a, b] of [['babbo', 'gesu'], ['asinello', 'babbo'], ['bue', 'giuseppe'], ['giuseppe', 'bue'], ['gesu', 'asinello'], ['giuseppe', 'gesu']]) SCENES[`six-${a}-${b}`] = { ...FINISHER, solid: true, who: [a, b], taps: true, plan: [[100, 660, 32]], strips: [SIX] };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
 // In the page, before anything else: the frames come when they are asked for.
@@ -87,7 +90,7 @@ function install() {
 const step = (page, n, label) => page.evaluate(([n, label]) => window.__strip.step(n, label), [n, label ?? null]);
 async function keys(page, all) { for (const k of all) await page.keyboard.down(k); for (const k of [...all].reverse()) await page.keyboard.up(k); }
 
-for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === 'painted') test(`strip: ${name}, ${kind}`, async ({ page }) => {
+for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Object.entries(SCENES)) if (!scene.who || kind === (scene.solid ? 'solid' : 'painted')) test(`strip: ${name}, ${kind}`, async ({ page }) => {
   const flags = scene.who ? pair.replace(/p1=\w+,p2=\w+/, `p1=${scene.who[0]},p2=${scene.who[1]}`) : pair;
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
