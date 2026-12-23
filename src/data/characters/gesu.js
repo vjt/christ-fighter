@@ -9,7 +9,7 @@ export default {
   carisma: { id: 'resurrezione', label: 'Resurrezione', params: {} },
   forgives: true, // who he does not finish
   hold: { pose: 'bless', then: 'heal' }, // his palms on him: rise, and walk
-  ai: { melee: 134, far: ['n', 'n', 'n', 'b'], flurry: 'L' },
+  ai: { melee: 134, far: ['n', 'n', 'n', 'b'], flurry: 'L', near: [['L', 75], ['H', 20], ['KH', 5]] },
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },

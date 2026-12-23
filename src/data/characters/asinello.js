@@ -16,7 +16,7 @@ export default {
     super:   'ihoh',
   },
   ai: { melee: 134, antiAir: 'u', far: ['f', 'n'], vsProjectile: 'f', route: ['L', 'L', 'L', 'b'], flurry: 'K',
-        near: [['L', 70], ['K', 15], ['H', 15]], nearSpecial: ['n'] },
+        near: [['L', 70], ['K', 10], ['H', 20]], nearSpecial: ['n'] },
   moves: {
     L1: { kind: 'normal', startup: 3, active: 2, recovery: 6, damage: 25, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 4, push: 3, guard: 'mid',
