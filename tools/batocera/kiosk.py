@@ -55,6 +55,7 @@ if os.getuid() == 0:
         except PermissionError:    # exFAT has no owners: nothing is kept from a game to the next
             env[key] = env['XDG_RUNTIME_DIR']
     passable(os.getcwd())
+    os.chmod('/var/tmp', 0o1777)    # WebKit's player keeps a film there while it comes, and on Batocera only root may write in it
     passable('/run/pulse/native')
     os.initgroups(user.pw_name, user.pw_gid)
     os.setgid(user.pw_gid)
