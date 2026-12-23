@@ -264,9 +264,9 @@ html, body {
 #ui > .lesson { pointer-events: none; }
 .lesson button { pointer-events: auto; }
 .lesson :is(.lines, button) { background: rgba(11, 16, 38, 0.72); }
-.lesson .lines { box-sizing: border-box; padding: 0.25rem 0.5rem; border-radius: 0.75rem; }
-.lesson[hidden], .lesson[data-quiet="true"] .lines { display: none; }
-.panel.lesson p { font-size: clamp(18px, 30 * var(--k), var(--small)); line-height: 1.2; opacity: 1; }
+.lesson .lines { box-sizing: border-box; width: 21.5em; padding: 0.25rem 0.5rem; border-radius: 0.75rem; font-size: clamp(18px, 30 * var(--k), var(--small)); } /* as wide as the longest line: the button stays where it is */
+.lesson[hidden] { display: none; }
+.panel.lesson p { font-size: inherit; line-height: 1.2; opacity: 1; }
 .lesson .head { font-weight: 900; }
 .lesson .dots i { display: inline-block; box-sizing: border-box; width: 0.7em; height: 0.7em; margin-left: 0.3em; border: 0.125rem solid; border-radius: 50%; }
 .lesson .on { background: #f2e6c0; }
