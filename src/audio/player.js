@@ -49,7 +49,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let moved = null; // the last sound of a move on a page: { nodes, volume }
   const song = { id: null, piece: null, turn: 0, coming: null, reading: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `reading`: until the browser has read the last one; `on`: while it is heard; `silent`: when the last one has ended
   const files = new Map(); // the files of the music, as they came: by name
-  let dial = null; // the radio, from the first press on its page until that is left: { piece, over }, as `tune` was told, and whether the piece is `lost`: it did not come
+  let dial = null; // the radio, from the first press on its page until that is left: { piece, over }, as `tune` was told, and `lost`: it did not come
   const begun = new Map(), queue = [], onWay = new Map(); // of the voices and the music: what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way, with whether it is wanted still
   let due = 0; // how many of those files are wanted and not here
 
@@ -77,8 +77,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     }
   }
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
-  // The file of a piece stays, a megabyte and a half: when the piece comes back it is read again without the net. One that did not come is asked for again the next time, and so is one of the radio, where
-  // they are many; and that one is not what comes last on the line: he waits for it.
+  // The file of a piece stays, a megabyte and a half: when the piece comes back it is read again without the net. One that did not come is asked for again the next time, and so is one of the radio: they are
+  // many. And that one is not what comes last on the line.
   const fileOf = (piece) => { const { file } = piece, wanted = () => piece === asks() || (!!waiting && piece === music[home(waiting)]), passing = !!dial; if (!files.has(file)) files.set(file, patient(`music/${file}`, wanted, passing ? {} : LATER).then((data) => { if (!data || passing) files.delete(file); return data; })); return files.get(file); };
   // The encoder puts a frame of silence before the sound, and the file says to skip it. Who obeys gives back at least a frame less than the file has; who does not, all of them, and we skip it.
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);
@@ -138,7 +138,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     if (asks() !== piece || song.on || level() !== 'yes') return;
     song.on = { ...begin(ctx, tune, buffer, piece), since: ctx.currentTime }; if (dial) once(song.on, piece, buffer, dial.over);
   }
-  // On the radio a piece is heard once. One that goes round has no end: it is heard up to its second point, which is all of it, and goes away while it begins again, as with a match.
+  // On the radio a piece is heard once. One that goes round has no end: up to its second point it has been heard whole, and goes away while it begins again, as with a match.
   function once(on, { loop, gain }, { duration }, over) {
     const { node, volume, since } = on; on.lasts = loop ? loop[1] + FADE : duration;
     if (loop) { volume.gain.setValueAtTime(gain, since + loop[1]); volume.gain.linearRampToValueAtTime(0, since + on.lasts); node.stop(since + on.lasts); }
@@ -205,9 +205,9 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
       if (ctx && level() !== 'no') settle();
       if (name === 'menu' && asked) bring();
     },
-    // On the page of the radio: this piece from its beginning, once, and then `over()`. Without a piece, silence.
+    // For the radio: this piece from its beginning, once, and then `over()`. Without one, silence.
     tune(piece, over) { endMusic(LEAVE); dial = { piece, over, lost: false }; tuneIn(); },
-    // What that page shows, null while nothing is chosen: the piece, whether the music is `off` or the piece `lost`, and once it is heard, where it is and how long it lasts, in seconds.
+    // What its page shows, null while nothing is chosen: the piece, whether the music is `off` or the piece `lost`, and once it is heard, where it is and how long it lasts, in seconds.
     get radio() { return dial?.piece ? { piece: dial.piece, off: level() !== 'yes', lost: broken || dial.lost, ...(song.on && { at: ctx.currentTime - song.on.since, lasts: song.on.lasts }) } : null; },
     // Nobody can see the page (true), or somebody can again.
     hold(on) { if (on !== held) { held = on; if (ctx && level() !== 'no') settle(); } },

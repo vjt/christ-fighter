@@ -165,9 +165,9 @@ html, body {
 #ui .panel .pill:focus { position: relative; z-index: 1; } /* its ring is over the two beside it */
 .panel [aria-pressed="true"] { background: #f2e6c0; color: #1b1b3a; }
 .panel .credits { list-style: none; margin: 0; padding: 0; font-size: max(var(--small), 3.2vmin); line-height: 1.5; }
-/* The radio: the list moves under the finger, not the page. The row that plays fills with cream as far as its piece has been heard, and its sign is that of a stop. */
+/* The radio. Where its list goes on there is a glow, which is covered at the two ends of it. The row that plays fills as its piece is heard. */
 .panel.radio { padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom, 0px)); gap: 0.375rem; }
-.panel .list { display: flex; flex-direction: column; gap: 0.5rem; box-sizing: border-box; width: min(var(--broad), 40rem); min-height: 0; padding: 0.5rem; scroll-padding: 0.5rem; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(242, 230, 192, 0.55) transparent; }
+.panel .list { display: flex; flex-direction: column; gap: 0.5rem; box-sizing: border-box; width: min(var(--broad), 40rem); min-height: 0; padding: 0.5rem; scroll-padding: 0.5rem; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-color: #f2e6c08c #0000; background: linear-gradient(#0b1026 1rem, #0000 3rem calc(100% - 3rem), #0b1026 calc(100% - 1rem)) local, linear-gradient(#f2e6c059, #0000 1.5rem calc(100% - 1.5rem), #f2e6c059); }
 .panel .tune { flex: none; display: flex; align-items: center; gap: 0.75rem; }
 .panel .tune::before { content: ""; width: 0.7em; height: 0.7em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .panel .tune span + span { margin-left: auto; }

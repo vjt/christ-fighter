@@ -5,7 +5,7 @@ import { button, choice, el } from './elements.js';
 // The page of the radio: the pieces of the game, one a row. It is not in the first page: main.js asks for it at the press that opens it.
 // What is chosen, and how far it is, only the player knows (audio/player.js, `radio`): the page asks at every frame, and keeps nothing of it.
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const says = ({ off, lost, at, lasts }) => (off ? WORDS.off : lost ? WORDS.lost : lasts ? `${clock(at)} / ${clock(lasts)}` : WORDS.coming);
+const says = ({ off, lost, at, lasts }) => (off ? WORDS.off : lost ? WORDS.lost : lasts ? `${clock(at)} / ${clock(Math.round(lasts))}` : WORDS.coming);
 
 export function createRadio(sound) {
   let rows = [], shown = ''; // what the rows say now

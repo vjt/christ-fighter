@@ -163,7 +163,7 @@ function syncUi() {
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
-// The radio comes at the press that opens it: its table first, by itself (audio/player.js, `learn`, says why). If it does not come, the title says so.
+// The radio comes at the press that opens it: its table first, by itself (`learn` in audio/player.js says why).
 let radio = null;
 async function listen() {
   try { await import('./data/radio.js'); radio ??= (await import('./app/radio.js')).createRadio(sound); } catch { /* at the next press */ }

@@ -70,9 +70,9 @@ test('the page: from the title and back; every piece has its row, and the light 
 });
 test('a press plays, and another stops; the row says how far it is and is as full; the next one comes by itself, and after the last the first', async () => {
   const { e, env, wait } = await open(); let let_go; env.slow = () => new Promise((r) => { let_go = r; }); rows(e)[1].click(); e.frame(); assert.deepEqual([lit(e), says(e)[1]], [[1], WORDS.coming]); assert.equal(e.inSight, rows(e)[1]); env.now = 1; await wait(); let_go(); env.slow = null; await wait();
-  const [, to] = RADIO[1].piece.loop, clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; env.now = 62; e.frame(); assert.deepEqual([lit(e), says(e)[1]], [[1], `1:01 / ${clock(to + 2)}`]); assert.ok(Math.abs(full(e, 1) - (100 * 61) / (to + 2)) < 0.1);
+  const [, to] = RADIO[1].piece.loop, clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; env.now = 62; e.frame(); assert.deepEqual([lit(e), says(e)[1]], [[1], `1:01 / ${clock(Math.round(to + 2))}`]); assert.ok(Math.abs(full(e, 1) - (100 * 61) / (to + 2)) < 0.1);
   rows(e)[1].click(); e.frame(); assert.deepEqual([lit(e), says(e).join(''), full(e, 1)], [[], '', NaN]); env.now = 70; await wait(); assert.equal(e.sb.sound.music, null);
-  const last = RADIO.length - 1; rows(e)[last].click(); await wait(); env.now = 75; e.frame(); assert.equal(says(e)[last], '0:05 / 2:02'); env.played.at(-1).node.onended(); await wait(); assert.deepEqual([lit(e), env.played.at(-1).name], [[0], RADIO[0].piece.file]);
+  const last = RADIO.length - 1; rows(e)[last].click(); await wait(); env.now = 75; e.frame(); assert.equal(says(e)[last], '0:05 / 2:03'); env.played.at(-1).node.onended(); await wait(); assert.deepEqual([lit(e), env.played.at(-1).name], [[0], RADIO[0].piece.file]);
   env.now += MUSIC.menu.loop[1] + 2; await wait(); assert.deepEqual([lit(e), env.played.at(-1).name], [[1], RADIO[1].piece.file]);
 });
 test('a piece that does not come says so on its row, and the page goes on; a press asks for it again', async () => {
