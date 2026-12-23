@@ -3,10 +3,10 @@ import { FADE } from './player.js';
 // The radio in the player: one piece at a time, in the place of the music of the pages, which is back when the page of the radio is left. This file comes with that page (app/radio.js).
 // What it is given is `radio` in player.js: the piece that is here or on its way (`song`), the files that the game has, and the way to bring one.
 export function createTuner({ song, files, patient, asks, chosen, off, time, dial }) {
-  // The file of a piece: the one that the game has, or else it is brought and is not kept, for they are many. He waits for it, so it is not what comes last on the line.
+  // The file of a piece: the one that the game has, or else it is brought, and nothing of it is kept, for they are many. He waits for it, so it is not what comes last on the line.
   const fileOf = (piece) => {
     const { file } = piece;
-    if (!files.has(file)) files.set(file, patient(`music/${file}`, () => asks() === piece, {}).then((data) => { files.delete(file); return data; }));
+    if (!files.has(file)) files.set(file, patient(`music/${file}`, () => asks() === piece, {}, false).then((data) => { files.delete(file); return data; }));
     return files.get(file);
   };
   return {

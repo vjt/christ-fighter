@@ -44,6 +44,17 @@ test('a piece that does not come is said to be lost, and is asked for again at t
   let let_go; const gate = new Promise((r) => { let_go = r; }), slow = browser(); slow.slow = (n) => (n === 'round' ? gate : null); const { tuner: second } = await radio(slow); second.tune(ROUND, () => {}); await calm(); second.tune(STRAIGHT, () => {}); slow.now = 1; await calm(); assert.equal(second.now.at, 0, 'it does not wait for the first');
   let_go(); await calm(); assert.deepEqual([of(slow, 'round').length, second.now.piece], [0, STRAIGHT]);
 });
+test('nothing stays of a piece that is given up for another one, and it is given up at once; one that is stopped too', async () => {
+  const env = browser(), asks = [], get = env.get; // of these two come ten bytes, and then nothing
+  env.get = async (url, how) => {
+    const [, name] = url.match(/([\w-]+)\.m4a$/); if (!['round', 'straight'].includes(name)) return get(url, how);
+    const one = { name, from: how.headers.Range ?? 'the beginning', gone: false }; let n = 0; asks.push(one);
+    return { ok: true, status: 200, body: { getReader: () => ({ read: () => (n++ ? new Promise((_, no) => { how.signal.addEventListener('abort', () => { one.gone = true; no(new Error('given up')); }); }) : Promise.resolve({ done: false, value: new Uint8Array(10) })) }) } };
+  };
+  const { sound, tuner } = await radio(env), press = async (piece) => { tuner.tune(piece, () => {}); await calm(); sound.line(); await calm(); }; env.now = 1;
+  for (const piece of [ROUND, STRAIGHT, ROUND, null]) await press(piece); assert.deepEqual(asks, ['round', 'straight', 'round'].map((name) => ({ name, from: 'the beginning', gone: true }))); assert.equal(sound.waits(null), false);
+  await press(STRAIGHT); env.now = 2; sound.scene('menu'); await calm(); sound.line(); await calm(); assert.deepEqual([asks.length, asks[3].gone, sound.now.music?.piece], [4, true, 'menu']);
+});
 test('SUONO: without the music nothing is asked for and the radio says so; with it on again what was chosen begins; what was heard goes on', async () => {
   for (const without of ['effects', 'no']) {
     let level = without; const env = browser(), { sound, tuner } = await radio(env, () => level); tuner.tune(ROUND, () => {}); await calm(); assert.deepEqual([tuner.now, times(env, 'round')], [{ piece: ROUND, off: true, lost: false }, 0], without);
