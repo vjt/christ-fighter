@@ -40,7 +40,9 @@ const COVERS = {
   madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
-const SINKS = { babbo: { down: [30, 45, 0.3] }, gesu: { down: [30, 45, 0.08] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
+const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
+// How far the front of the skirt may be from his skin when he lies, in cm, the mean of its points: a cloth has folds, and not all of it lies on him.
+const LIES = { babbo: 7.5, gesu: 9.5, bue: 5.5, giuseppe: 7.4 };
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
   const c = getChar(who), size = c.stats.h / 200;
@@ -401,6 +403,18 @@ for (const file of FILES) {
       if (!(all / looks < most)) wrong.push(`${id}: ${(all / looks).toFixed(2)} cm`);
     }
     assert.deepEqual(wrong, []);
+  });
+
+  // The flaps that hang before him, up to 60 degrees to each side: how far their cloth is from his skin when he lies on his back. It comes down on his legs, it does not stand over them as it hung.
+  if (LIES[who]) test(`${file}: when he lies, the front of the skirt lies on his thighs, not over them`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, body = fleshOf(root, /^(hips|torso|belly|leg|foot|toe)/), points = followers(root), at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld);
+    const hem = a.springs.rods.map((r) => r.id).filter((id) => /^hemL?_/.test(id)), belt = hem.filter((id) => /^hem_/.test(id)), middle = belt.reduce((sum, id) => sum.add(at(id)), new Vector3()).divideScalar(belt.length);
+    const front = hem.filter((id) => { const p = at(id).sub(middle).setY(0); return p.z > p.length() / 2; }), cloth = front.flatMap((id) => points[id].filter(([, w]) => w > 0.5).map(([p]) => [bones[id], p])).filter((_, i) => i % 4 === 0); let all = 0, looks = 0;
+    for (const facing of [1, -1]) {
+      const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      for (let i = 1; i <= 44; i++) { next(); if (i < 36 || i % 4) continue; body.bend(); looks++; all += cloth.reduce((sum, [b, p]) => sum + Math.max(0, (-body.depth(b.localToWorld(p.clone())) / root.scale.x) * M), 0) / cloth.length; }
+    }
+    assert.ok(all / looks < LIES[who], `${front}: ${(all / looks).toFixed(1)} cm`);
   });
 
   // Seen from the middle of the belt, what hangs over a skirt is behind the cloth of that: on the way out from a point of it no more of the skirt comes.

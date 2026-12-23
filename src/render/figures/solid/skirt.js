@@ -86,7 +86,7 @@ export function createSkirt(measured, bones, above = null) {
   // hangs before, `upward` the trunk over it, and each leg, on the side on which it hangs of it: it swings round `axis` as far as `free` from where it lies. `stands`: how its bone stands there.
   const flaps = measured.flaps.map((f) => {
     const [inward, upward, ...under] = [null, null, ...measured.limbs].map(() => ({ axis: vector(), free: 0 }));
-    return { ...f, at: f.home.clone(), seam: f.seam && { ...f.seam, span: f.seam.span.clone() }, falls: vector(), rest: vector(), stands: new Quaternion(), inward, upward, under, stops: above ? under : [inward, upward, ...under] };
+    return { ...f, at: f.home.clone(), seam: f.seam && { ...f.seam, span: f.seam.span.clone() }, falls: vector(), fell: new Quaternion(), rest: vector(), stands: new Quaternion(), inward, upward, under, stops: above ? under : [inward, upward, ...under] };
   });
   // A limb: from `base` along `line`, and seen from where the cloth lies on it: `face` toward the cloth, `side` across.
   const limb = () => ({ base: vector(), line: vector(), face: vector(), side: vector(), toSkin: new Matrix4(), way: vector(), angle: 0 }); // `way`: its `face`, in the place of its bone
@@ -142,11 +142,13 @@ export function createSkirt(measured, bones, above = null) {
     const skin = height(t, Math.max(0, from), cloth.dot(t.side)) - under(t, home), pushed = above ? bare : Math.max(bare, skin);
     laid.out = pushed - bare; laid.clear = Math.max(0, pushed - skin);
     // Seen from the joint, how far the thigh lifts a place of the cloth from where it is with no leg under it: so far the flap goes up. `far`: how far from the joint that place is.
-    hinge.copy(laid.hinge).sub(t.base); from = along(hinge.dot(t.toward), hinge.y, t.angle); bare = over(hinge.dot(t.toward), hinge.y, t.angle);
+    // `before`: so much farther up than that place the flap is. A piece of its own goes with it as it fell. Of the cloth between two it is as at rest, however far each of them has fallen: on the thigh they lie side by side again.
+    if (own) aside.applyQuaternion(f.fell); hinge.copy(laid.hinge).sub(t.base); from = along(hinge.dot(t.toward), hinge.y, t.angle); bare = over(hinge.dot(t.toward), hinge.y, t.angle);
     for (let s = reach / 2; s <= reach; s += reach / 2) {
       const deep = under(t, cloth.copy(home).addScaledVector(hang, s)); cloth.copy(aside).addScaledVector(down, s);
+      const before = own ? tilt(f.falls, t.toward) - tilt(cloth, t.toward) : tilt(f.hang, t.toward) - tilt(hang, t.toward);
       const ahead = cloth.dot(t.toward), far = Math.sqrt(ahead * ahead + cloth.y * cloth.y), skin = height(t, from + far, hinge.dot(t.side) + cloth.dot(t.side)) - deep;
-      laid.up = Math.max(laid.up, tilt(f.falls, t.toward) + t.angle + Math.atan2(skin - bare - laid.out, far) - tilt(cloth, t.toward));
+      laid.up = Math.max(laid.up, t.angle + Math.atan2(skin - bare - laid.out, far) + before);
     }
   }
 
@@ -243,7 +245,7 @@ export function createSkirt(measured, bones, above = null) {
   }
 
   // One flap: what it gets from both limbs, and what stops it.
-  const first = vector(), leant = new Quaternion(), moved = new Quaternion(), hung = vector(), told = vector(), slide = vector(), outward = vector(), facing = vector();
+  const first = vector(), moved = new Quaternion(), hung = vector(), told = vector(), slide = vector(), outward = vector(), facing = vector();
   function put(f, i, floor, k) {
     none(); for (const t of limbs) count(t.axis, t.lift[i] * t.share[i]);
     const by = told.addVectors(plus, minus).length(); told.normalize();
@@ -251,7 +253,7 @@ export function createSkirt(measured, bones, above = null) {
     beside(f, i); f.rest.copy(lies).applyQuaternion(turned);
     if (above || f.bends) foldOnFloor(f, floor, k);
     // Its cloth goes with what lifts it, as if it were a piece of it: it falls as the belt leans, the thigh takes it up, and from there it goes aside the shortest way. Turned the shortest way from where it hung, it stood on its edge.
-    if (!above) f.stands.setFromAxisAngle(told, by).multiply(levelTurn(f.hang, f.falls, leant)).premultiply(turned).multiply(f.stood).premultiply(moved.setFromUnitVectors(first, f.rest));
+    if (!above) f.stands.setFromAxisAngle(told, by).multiply(f.fell).premultiply(turned).multiply(f.stood).premultiply(moved.setFromUnitVectors(first, f.rest));
     // Each leg stops it, on the side on which it hangs of it, as far from where it lies as there is room.
     for (let j = 0; j < limbs.length; j++) {
       const t = limbs[j], stop = f.under[j]; stop.axis.crossVectors(lies, t.ways[i]); const turns = stop.axis.length();
@@ -315,14 +317,17 @@ export function createSkirt(measured, bones, above = null) {
   }
   // Where the flaps fall with no leg under them: between where the belt takes them and straight down. Inward only what hangs lower than the trunk falls, the rest of it stays before that as it hung at rest: the flap is one piece, so it goes in by so much of the way.
   // Behind a thigh that goes forward there is room, and before one that goes back: where both have gone away from it, it goes after them.
+  // What the trunk stops lies on it, and does not slide off to the side of it either: the more it presses, the less it slides.
   function fall() {
     lean.copy(turned).invert(); upright.copy(Y).applyQuaternion(lean); lean.setFromUnitVectors(Y, upright);
-    for (const f of flaps) {
-      f.falls.copy(f.hang).applyQuaternion(lean).lerp(f.hang, f.follow).normalize(); if (!f.held) continue;
-      one.set(-f.home.z, 0, f.home.x).normalize(); const into = angleTo(one, f.falls, f.hang); if (into <= 0) continue;
-      outward.copy(f.home).setY(0).normalize(); let room = Infinity; for (const t of limbs) room = Math.min(room, tilt(t.rest, outward) - tilt(t.line, outward));
-      f.falls.applyAxisAngle(one, Math.max(0, into * f.held - Math.max(0, room)));
-    }
+    for (const f of flaps) { f.falls.copy(f.hang).applyQuaternion(lean).lerp(f.hang, f.follow).normalize(); if (f.held) stopFall(f); if (!above) levelTurn(f.hang, f.falls, f.fell); }
+  }
+  function stopFall(f) {
+    one.set(-f.home.z, 0, f.home.x).normalize(); const into = angleTo(one, f.falls, f.hang); if (into <= 0) return;
+    outward.copy(f.home).setY(0).normalize(); let room = Infinity; for (const t of limbs) room = Math.min(room, tilt(t.rest, outward) - tilt(t.line, outward));
+    const stop = Math.max(0, into * f.held - Math.max(0, room)), press = Math.max(0, f.falls.dot(aside.crossVectors(f.hang, one)));
+    aside.crossVectors(f.falls, f.hang).normalize(); f.falls.applyAxisAngle(aside, (f.falls.angleTo(f.hang) * press * stop) / into);
+    f.falls.applyAxisAngle(one, Math.max(0, angleTo(one, f.falls, f.hang) - into + stop));
   }
   // The second ring hangs where the first one has left its ends, and there is so much cloth between two flaps as there is from the end of one to the end of the other.
   function follow() {

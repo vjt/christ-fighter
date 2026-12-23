@@ -130,11 +130,15 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
       held.addScaledVector(way, long).addScaledVector(free, -long);
     }
     const ground = Math.min(floor, from.y); let lies = false; // where its joint is on the floor it lies flat
-    if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the floor lifts it where it is lowest until all of it is out, so its cloth comes to lie flat
+    if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the end goes up until all of it is out. A flap, that keeps how it stands from tick to tick, is lifted where it is lowest: its cloth comes to lie flat
       for (let i = 0; i < LIFTS; i++) {
         down.copy(Y).applyQuaternion(roll.copy(world).invert());
         let low = 0; for (const p of r.skin) { const y = p.dot(down); if (y < low) { low = y; spot.copy(p); } }
         const under = ground - from.y - k * low; if (under <= 0) break; lies = true;
+        if (!flap) {
+          const y = Math.min(1, way.y + under / (long * r.reach)), s = Math.sqrt(1 - y * y) / (Math.sqrt(way.x * way.x + way.z * way.z) || 1e-6);
+          way.set(way.x * s, y, way.z * s).normalize(); stand(r); continue;
+        }
         const far = spot.length(), at = Math.max(-1, low / far), by = Math.asin(at + under / (k * far)) - Math.asin(at);
         hinge.crossVectors(spot.applyQuaternion(world), Y); if (!hinge.lengthSq()) hinge.set(0, 0, 1); hinge.normalize(); // a place straight under the joint goes up on any side
         world.premultiply(roll.setFromAxisAngle(hinge, by)); way.applyAxisAngle(hinge, by);
