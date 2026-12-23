@@ -6,7 +6,7 @@ import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js
 import { hazardOf } from '../sim/hazards.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
 
-// The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
+// The parameters of each level. `punishPct`: how often he strikes who can do nothing at the end of a move. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
                   antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, punishPct: 0, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60, room: 120 },
