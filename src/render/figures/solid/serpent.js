@@ -81,23 +81,18 @@ export function createSerpent({ lens, deep }) {
       }
     }
   }
-  // The joints of the model on that line, each one bone from the last as the crow flies (tail.js, walk); past its end, straight on.
+  // The joints of the model on that line, each one bone from the last as the crow flies (tail.js, walk). Past its end the line goes straight on. (A bone aimed at the end itself
+  // jumped where the line is as long as the tail: the nearer the end, the less it says where to.)
   function walk() {
-    const m = SPANS * STEPS + 1;
-    let x = L[0], y = L[1], z = L[2], i = 1, dx = 0, dy = -1, dz = 0;
+    const m = SPANS * STEPS;
+    let x = L[0], y = L[1], z = L[2], i = 1;
     Q[0] = x; Q[1] = y; Q[2] = z;
     for (let j = 0; j < n; j++) {
       const len = lens[j];
       while (i < m && Math.sqrt((L[3 * i] - x) ** 2 + (L[3 * i + 1] - y) ** 2 + (L[3 * i + 2] - z) ** 2) < len) i += 1;
-      if (i < m) {
-        const p = 3 * i - 3, ax = L[p + 3] - L[p], ay = L[p + 4] - L[p + 1], az = L[p + 5] - L[p + 2], ex = L[p] - x, ey = L[p + 1] - y, ez = L[p + 2] - z;
-        const a = ax * ax + ay * ay + az * az, b = ax * ex + ay * ey + az * ez, c = ex * ex + ey * ey + ez * ez - len * len, t = Math.max(0, Math.min(1, (Math.sqrt(Math.max(0, b * b - a * c)) - b) / a));
-        dx = L[p] + t * ax - x; dy = L[p + 1] + t * ay - y; dz = L[p + 2] + t * az - z;
-      } else if (i === m) { // the first one that does not get there: toward the end of the line, and the others after it
-        const p = 3 * m - 3, far = Math.sqrt((L[p] - x) ** 2 + (L[p + 1] - y) ** 2 + (L[p + 2] - z) ** 2), q = far > 1e-9 ? p : p - 3, k = far > 1e-9 ? 1 : 0;
-        dx = L[p] - k * x - (1 - k) * L[q]; dy = L[p + 1] - k * y - (1 - k) * L[q + 1]; dz = L[p + 2] - k * z - (1 - k) * L[q + 2]; i += 1;
-      }
-      const k = len / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+      const p = 3 * i - 3, ax = L[p + 3] - L[p], ay = L[p + 4] - L[p + 1], az = L[p + 5] - L[p + 2], ex = L[p] - x, ey = L[p + 1] - y, ez = L[p + 2] - z;
+      const a = ax * ax + ay * ay + az * az, b = ax * ex + ay * ey + az * ez, c = ex * ex + ey * ey + ez * ez - len * len, t = Math.max(0, Math.min(i < m ? 1 : Infinity, (Math.sqrt(Math.max(0, b * b - a * c)) - b) / a));
+      const dx = ex + t * ax, dy = ey + t * ay, dz = ez + t * az, k = len / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
       x += dx * k; y += dy * k; z += dz * k; Q[3 * j + 3] = x; Q[3 * j + 4] = y; Q[3 * j + 5] = z;
     }
   }
