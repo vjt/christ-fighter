@@ -270,6 +270,7 @@ function moveFocus(d, across) {
 window.addEventListener('keydown', (e) => {
   const button = ['Enter', 'NumpadEnter', 'Space'].includes(e.code), writes = e.key?.length === 1 && !(e.ctrlKey || e.metaKey || e.altKey);
   if (holds('keys')) { if (button) e.preventDefault(); return; } // the browser would press the button that comes out
+  if (button && document.activeElement?.tagName === 'A') return; // the browser opens it
   const page = here(), back = e.code === 'Escape' || e.code === 'KeyP';
   if (page.plays) { if (back) goBack(page); return; }
   if (button || (writes && (page.any || page.calls)) || (e.code === 'Escape' && page.any)) {
