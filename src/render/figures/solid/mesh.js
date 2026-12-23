@@ -117,3 +117,30 @@ export function clothRound(model, ids, middle) {
     return sum;
   };
 }
+
+// A ball round what each bone carries, read once for each body. A point that follows more than one bone is between the places where each of them alone would take it: so what
+// holds the balls holds the skin, wherever the bones are. `way`, `wide`: how the ball is seen from the lantern, its middle and its half.
+const read = new WeakMap();
+function ballsOf(body) {
+  if (!read.has(body)) {
+    const bones = named(body);
+    read.set(body, Object.entries(followers(body)).map(([id, list]) => {
+      const low = new Vector3(Infinity, Infinity, Infinity), high = low.clone().negate(); for (const [p] of list) { low.min(p); high.max(p); }
+      const at = low.add(high).divideScalar(2); return { bone: bones[id], at, r: list.reduce((m, [p]) => Math.max(m, p.distanceTo(at)), 0), way: new Vector3(), wide: 0 };
+    }));
+  }
+  return read.get(body);
+}
+
+// Where a lantern at `from` looks for shadows: a cone that holds all the skin of `bodies` in the pose they have now. Its line goes into `axis`, and how far it opens from that line is returned. The line is between the two balls that are
+// farthest from each other, as far from the edge of one as of the other.
+export function coneOf(from, bodies, axis) {
+  const all = bodies.flatMap(ballsOf), edge = (b, line) => line.angleTo(b.way) + b.wide, farthest = (line) => all.reduce((a, b) => (edge(b, line) > edge(a, line) ? b : a));
+  axis.set(0, 0, 0);
+  for (const b of all) {
+    b.way.copy(b.at).applyMatrix4(b.bone.matrixWorld).sub(from); b.wide = Math.asin(Math.min(1, (b.r * b.bone.matrixWorld.getMaxScaleOnAxis()) / b.way.length())); axis.add(b.way.normalize());
+  }
+  const a = farthest(axis), b = farthest(a.way), apart = a.way.angleTo(b.way);
+  axis.copy(a.way).lerp(b.way, Math.max(0, Math.min(1, 0.5 + (b.wide - a.wide) / (2 * apart || 1)))).normalize();
+  return edge(farthest(axis), axis);
+}
