@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { expect } from '@playwright/test';
-import { boot, sb, shot } from './helpers.js';
+import { boot, endMatch, press, sb, shot } from './helpers.js';
+import { MUSIC } from '../../src/data/music.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
 import { framesOf } from '../../tools/sounds.mjs';
 
@@ -73,6 +74,19 @@ export async function theFight(page, name, { tap }) {
   if (reads) { await expect.poll(state).toBe('suspended'); const { at } = await music(); await page.waitForTimeout(400); expect((await music()).at, 'time stands still').toBe(at); }
   await button('RIPRENDI')[tap](); if (reads) { const { at } = await music(); await expect.poll(state).toBe('running'); await expect.poll(async () => (await music()).at).toBeGreaterThan(at); }
   await page.keyboard.press('Escape'); await button('ESCI')[tap](); expect(await music()).toBeNull(); expect(asked.length).toBe(new Set(asked).size); expect(errors).toEqual([]);
+}
+
+// The files of the music, those that the game has. That of the place is asked for on the page before the fight, after the voices of the two, while the piece of the pages goes on;
+// and they stay: the fight, and the pages after it, ask the net for nothing.
+export async function theFiles(page) {
+  const asked = [], file = (place) => `assets/music/${MUSIC[place].file}.m4a`, pieces = () => asked.filter((a) => a.startsWith('assets/music/')); page.on('request', (r) => { const m = r.url().match(/assets\/(music|voices)\/.*/); if (m) asked.push(m[0]); });
+  const { errors } = await boot(page, 'p1=babbo,p2=gesu,cpu=off,seed=1,touch'), music = () => sb(page, () => window.__sb.sound.music), heard = { timeout: 20_000 };
+  await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible();
+  await expect.poll(pieces).toEqual([file('menu'), file('stable')]); expect(asked.indexOf(file('stable')), 'after their voices').toBeGreaterThan(asked.findLastIndex((a) => /voices\/(babbo|gesu)\//.test(a))); expect(asked.some((a) => a.includes('voices/babbo/'))).toBe(true);
+  await expect.poll(async () => (await music())?.piece, heard).toBe('menu'); const { at } = await music(); await expect.poll(async () => (await music())?.at).toBeGreaterThan(at); // it goes on while the other file comes
+  await press(page, 'BOTTE!'); await expect.poll(async () => (await music())?.piece, heard).toBe('stable');
+  await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'result'); await press(page, 'CAMBIA SANTO'); await expect.poll(async () => (await music())?.piece, heard).toBe('menu');
+  expect(pieces()).toEqual([file('menu'), file('stable')]); expect(errors).toEqual([]);
 }
 
 // The voices that the game has: this browser reads every one of them, and none is longer than its file says; those of two fighters come on the page before the fight. Both browsers of CI read AAC: one that did not would prove nothing here.

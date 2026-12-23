@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IN } from '../../src/sim/constants.js';
+import { T } from '../../src/data/strings.js';
 import { boot } from '../helpers/dom.js';
 
 // The real main.js on a fake browser: nothing is drawn, every canvas call is written down in `log`.
@@ -138,6 +139,16 @@ test('who has lost to the computer goes on with a press once its finisher is don
   };
   assert.deepEqual(await after(',cpu=parroco', 1, 'fatality'), ['matchEnd', 1, 'pacco_regalo']);
   for (const [why, ...how] of [['no press', ',cpu=parroco', 1, 'fatality', false], ['the three beats', ',cpu=parroco', 1, 'finish'], ['he has won', ',cpu=parroco', 0, 'fatality'], ['two people', '', 1, 'fatality'], ['two computers', ',cpu=parroco,cpu1=parroco', 1, 'fatality']]) assert.deepEqual(await after(...how), [how[2], 0, null], why);
+});
+
+test('on the glass the buttons go in the last picture of a finisher, and any finger skips it for who has lost to the computer: where a button was, on the stick, on the wall', async () => {
+  const words = (e) => { e.log.length = 0; e.ticks(1); return e.log.filter(([k, text]) => k === 'fillText' && [T.btnPunch, T.btnKick].includes(text)).length; };
+  for (const where of [(L) => [L.buttons.heavy.cx, L.buttons.heavy.cy], (L) => [L.stick.center.cx, L.stick.center.cy], (L) => [L.swipeZone.x + 2, L.swipeZone.y + 2]]) {
+    const e = await inFight(',cpu=parroco,touch'), s = e.sb.state; assert.equal(words(e), 4);
+    Object.assign(s, { phase: 'fatality', phaseTicks: 20, finish: { fatality: 'pacco_regalo', winner: 1, beat: 3, results: [] } });
+    assert.equal(words(e), 0); assert.equal(s.phase, 'fatality', 'nobody has pressed');
+    const [x, y] = where(e.sb.layout); e.down(1, x, y); e.ticks(2); assert.equal(s.phase, 'matchEnd'); e.up(1, x, y); assert.equal(words(e), 0, 'nor are they back before the next match');
+  }
 });
 
 // What P9 cannot say, because it depends on the machine: how much the game asks of the canvas. The fight of P9, a

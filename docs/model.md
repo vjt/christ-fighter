@@ -82,7 +82,7 @@ that is not his. If a lock of hair comes out fused with the head, its bones go a
 
 | | besides trunk and limbs | not there |
 |---|---|---|
-| **Gesù** | `hem_1` to `_8` from the rope belt (the tunic, down to the knee, with a slit on each side: `hem_7`, `_8`, `_1`, `_2`, `_3` carry the front panel, `_4`, `_5`, `_6` the back one; the slits are between `_3` and `_4` and between `_6` and `_7`, and no cloth joins those); `hairF_1` to `_3`, `hairB_1` to `_3` (the locks at the sides of the face, down to the chest), `hairN_1` to `_3` (the nape), from `head`; `mantle_1`, `_2` from `hips` (the loose corner of the mantle on his right hip, and only that: the band goes with `torso` and `hips`) | `belly`, `beard`, `hat`, `pompom`: the beard goes with `head`; the halo is drawn. The mask of the cloth is on tunic and trousers, not on the mantle |
+| **Gesù** | `hem_1` to `_10` from the rope belt, and `hemL_1` to `_10`, each from the end of its `hem` at the knee (the tunic, down to the ankles). They are not even: 15, 45, 75, 112.5, 157.5, 202.5, 247.5, 285, 315 and 345 degrees from the front toward his left. It is open in front, between `_10` and `_1`, and has a slit on each side, between `_3` and `_4` and between `_7` and `_8`; no cloth joins those. The joints lie on the inside of the cloth. `hairF_1` to `_3`, `hairB_1` to `_3` (the locks at the sides of the face), `hairN_1` to `_3` (the nape), from `head`; `mantle_1` to `_4` from `torso` (the free end of the cloak, behind his left shoulder); `sleeveF_1`, `sleeveB_1` from the forearms | `belly`, `beard`, `hat`, `pompom`: the beard goes with `head`; the halo is drawn. The mask of the cloth is on tunic and trousers, not on the mantle |
 | **San Giuseppe** | `hem_1` to `_8` (the leather apron, longer in front), `beard_1`, `_2` | `belly`, `hat`; the tools in his hands |
 | **Il Bue** | `belly`; `hem_1` to `_8` (the fur); `earF_1`, `earB_1` | `hat`, `beard`; horns and ring go with `head` |
 | **L'Asinello** | `earF_1`, `_2`, `earB_1`, `_2`; `tail_1` to `_3` from `hips`; `hem_1` to `_8` (the end of the waistcoat, from `torso`) only if it is loose | `belly`, `hat`, `beard`. He stands on his hooves: `foot` is the ankle, `toe` the front of the hoof on the floor |
@@ -131,7 +131,10 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
   what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
   slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. A flap hangs from the middle of its cloth. The skirt is a ring: when the hips turn round their axis all of it goes round.
-  Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it.
+  Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it. A flap stays on the side of a leg on which it hangs at rest: a leg that does not lift it pushes it out there, and
+  stops it there when it swings. What the floor lifts is the half of a piece that is far from its joint, and what the next piece carries round the joint between them: near its own joint the cloth is where the body, or the piece
+  before, has left it, and to lift that would take a turn of the whole piece. A skirt that goes on under the knee has a second ring, that hangs from the ends of the first and has the shins for its thighs; its
+  cloth bends round the knee by degrees, and on the floor it lies in a heap.
   **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
   How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
 - **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.
