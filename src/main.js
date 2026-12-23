@@ -9,7 +9,7 @@ import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
 import { paceOf } from './render/pace.js';
 import { shownOf } from './render/touch-overlay.js';
-import { placeOf } from './render/late.js';
+import { createLate, placeOf } from './render/late.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
@@ -74,7 +74,7 @@ const options = createOptions(kept, (name) => { if (name === 'sound') sound.foll
   { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes', swiped: 'no' }); // `swiped`: a special was done on this glass. 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
 // Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
 const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
-const hungry = () => !spare && renderer.hungry(); // the first two models go before the music of the pages; the others come after it
+const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, not before the radio; the others come after it
 const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
@@ -105,13 +105,13 @@ let loopCtl = null;
 let uiKey = null, shown = null; // the page that is there, or null: it has to be made again; and which one was made last
 let moving = false, pointed = false; // the last click on a page: it comes from a move of the focus, or from a pointer
 let wasRunning = false;
-let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card' or 'feedback'
+let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card', 'radio' or 'feedback'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, lookForNew, write: writes && write, letter, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, lookForNew, writes, want, pages, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -122,7 +122,7 @@ const fresh = createFresh({
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
 function renew(may = SCREENS[game.page].renews) {
-  if (!may || !fresh.next || letter?.text) return; // what somebody is writing is not thrown away
+  if (!may || !fresh.next || pages.feedback?.text) return; // what somebody is writing is not thrown away
   if (fresh.asked()) location.reload();
 }
 // `may()`: whether it may be loaded from here, when it is known that there is one.
@@ -137,14 +137,15 @@ function about() {
   if (screen === 'title') return { build: version, screen, size };
   return { build: version, screen, chars: game.config.chars.join('-'), level: game.config.cpu[1] ?? undefined, fps: f ? `${f.mean}/${f.worst}` : undefined, size };
 }
-// The page to write on comes at the first press that wants it, and opens if one is still where one pressed. If it did not come, that is said, and the next press asks again.
-let letter = null;
-function write() {
+// What comes late (render/late.js), and of it the pages that come at the first press that wants them. One opens if one is still where one pressed; if it did not come, that is said, and the next press asks again.
+const { ask } = createLate(), pages = {}, MAKES = {
+  feedback: (file) => file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }),
+  radio: (file) => file.createRadio(sound),
+};
+function want(name) {
   const at = uiKey;
-  if (letter) open('feedback');
-  else import('./app/feedback.js').then((file) => {
-    letter ??= file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }); if (uiKey === at) open('feedback');
-  }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
+  if (pages[name]) open(name);
+  else ask(`../app/${name}`).then((file) => { pages[name] ??= MAKES[name](file); if (uiKey === at) open(name); }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
 }
 
 const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
@@ -152,7 +153,7 @@ const rate = () => rateOf(performance.getEntriesByType('resource')), film = crea
 let ending = null, asksEnding = false;
 function askEnding() {
   if (ending || asksEnding || !game.ladder) return;
-  asksEnding = true; import('./app/ending.js').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
+  asksEnding = true; ask('../app/ending').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
 }
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
@@ -166,7 +167,7 @@ function syncUi() {
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
-  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
+  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : sheet === 'radio' ? 'radio' : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
   if (key === uiKey) return;
   // Who chooses with a key, or with what reads the page to him, stays on what he has chosen; when that was chosen already, he goes on. A finger and a mouse have no place of theirs.
   const at = key === shown && !pointed ? buttons().findIndex((b) => b === document.activeElement && (moving || b.getAttribute('aria-pressed') === 'false')) : -1;
@@ -184,7 +185,7 @@ function syncUi() {
 let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
 function askMap(again = false) {
   if (mapAt && !(again && mapAt === 'lost')) return;
-  mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
+  mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
@@ -353,7 +354,7 @@ function onFrame() {
     else pressFocused();
   }
   roll();
-  if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
+  if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') film.leave();
   ending?.frame();
