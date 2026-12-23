@@ -8,7 +8,8 @@ export const gesu = {
   file: 'gesu.glb',
   dye: { own: '#d9ceb6', other: '#27458f' }, // tunic and trousers; the mantle keeps its red
   shown: 27, waist: 50,
-  holds: { guard: { bent: 1, lower: 0 }, cover: { bent: 1, lower: 0 }, hurt: { bent: 0.8, lower: 0 } },
+  // His shoulders are those of the drawing, so the guard is the one of the game. Who blocks has his fists 8 units lower: the elbows hang and the eyes are in sight.
+  holds: { guard: { bent: 1, lower: 0 }, cover: { bent: 1, lower: 8 }, hurt: { bent: 0.8, lower: 0 } },
   chains: {
     hairF: { bones: row('hairF', 3), ...LOCK }, hairB: { bones: row('hairB', 3), ...LOCK }, hairN: { bones: row('hairN', 3), ...LOCK },
     // the tunic, down to the ankles: open in front, and a slit on each side. The thighs push the upper half of a flap, the shins the lower one, that hangs from it at the knee
