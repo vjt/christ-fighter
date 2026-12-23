@@ -36,7 +36,8 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
   return {
     sheet,
     // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`), and nobody's file is asked for. A file that
-    // ahead() has asked for already is taken as it is, whole or not. `picked`: the sets that they wear. A promise, kept when each of them is here or did not come.
+    // ahead() has asked for already is taken as it is, whole or not. `picked`: the sets that they wear. A promise, kept when each of them is here or did not come; it does not
+    // wait for the clothes, which may never answer: then who is painted, because the other did not come, would wait for his pictures too.
     load(ids, picked) {
       const sets = dressed(ids, picked);
       if (ids.every((id) => READY.includes(id))) for (const [i, id] of ids.entries()) {
@@ -45,7 +46,7 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
         one.done = fileOf(id).file.then(async (file) => { await quiet(); return modelIn(file); }).then((model) => { readModel(model, MODELS[id]); one.model = model; }).catch(() => { one.lost = true; });
         if (sets[i]) dress(id, one);
       }
-      return Promise.all(ids.flatMap((id) => [kept.get(id)?.done, kept.get(id)?.dress]));
+      return Promise.all(ids.map((id) => kept.get(id)?.done));
     },
     // Whoever may be needed later, the likeliest first (`likely()`): their files come meanwhile, one at a time, and only the bytes, which are read when their match is made. Called at every frame. None
     // begins while something is on its way that is waited for: the files of this match, or what else the caller knows of (`busy`). One that has begun goes on, whatever is wanted then: it is asked for as
@@ -64,7 +65,7 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
       tidy([]); kept.clear(); files.clear();
     },
     count: () => [...kept.values()].filter((x) => x.model).length,
-    has: (ids) => ids.every((id) => modelOf(id) && !kept.get(id).dress),
+    has: (ids, sets = []) => ids.every((id, i) => modelOf(id) && !(sets[i] && kept.get(id).dress)), // who has gone back to the first ones waits for no clothes
     lost: (ids) => ids.some((id) => !READY.includes(id) || kept.get(id)?.lost), // he stays painted, and who fights him too
     part: (ids) => ids.reduce((sum, id) => sum + (files.get(id)?.part ?? 0), 0) / ids.length,
     resize(width, height, dpr) { w = width; h = height; scene.resize(w, h, dpr); },

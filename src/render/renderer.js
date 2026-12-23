@@ -96,7 +96,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   }
   if (wants) bring();
   const title = () => asked.length < 2, first = () => title() && !(match?.tick > 0); // no match has been asked for; and none has been fought, which would still be there behind the pages
-  const skips = (ids) => !paints(ids) && !solid?.has(ids);
+  const skips = (ids) => !paints(ids) && !solid?.has(ids, sets);
   // The pictures of who is drawn painted, now and in the next match, and no others: not of a match that had not begun when another one was asked for, as that of the title never does. `now`: a match waits for them, and what did not come is asked for again.
   function dress(now = false) {
     const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (asked === fought && !title() && paints(ids))), next = paints(asked);
@@ -115,7 +115,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   function choose(state) {
     if (match === state && state.tick > 0) return;
     if (match !== state) fought = asked;
-    match = state; if (solid) { by(wants && !broken && !plain && solid.has(charsOf(state)) ? solid : painted); if (!wants) solid.rest(); }
+    match = state; if (solid) { by(wants && !broken && !plain && solid.has(charsOf(state), setsOf(state)) ? solid : painted); if (!wants) solid.rest(); }
     dress();
   }
   function by(who) { figures = who; under.hidden = solid.sheet.hidden = who === painted; }
@@ -184,7 +184,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     // Asks for what no match begins without. A promise that says whether it is here: a page that begins with a fight waits for it (main.js), and so does whoever
     // draws a fight with a renderer of his own. `ids`: who fights in it, painted if their models are not here; the promise does not wait for their pictures.
     things(ids = null, picked = []) {
-      if (ids) { asked = [...ids]; sets = dressed(ids, picked); plain = !solid?.has(ids); dress(true); }
+      if (ids) { asked = [...ids]; sets = dressed(ids, picked); plain = !solid?.has(ids, sets); dress(true); }
       return Promise.all(holding.map((name) => ask(name))).then((all) => all.every(Boolean));
     },
     lacks,
