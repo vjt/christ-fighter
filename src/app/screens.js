@@ -13,11 +13,6 @@ function explained(label, line, onClick) {
   return b;
 }
 
-function strip(id) {
-  const { name, carisma, line } = T.chars[id], s = el('div', 'strip');
-  s.append(el('strong', '', name), el('span', '', `${carisma} — ${line}`));
-  return s;
-}
 // The name plate of the chosen one: who he is, and the button of his card.
 function plate(id, open) {
   const { name, nick } = T.chars[id], p = el('div', 'plate'), who = el('div', 'strip');
@@ -37,16 +32,6 @@ function grid(chosen, onPick, open) {
   return [tiles, plate(chosen, open)];
 }
 
-// The ladder as a flight of steps, one saint on each: who is beaten, who is next, who waits.
-function stairs({ rungs, at }) {
-  const s = el('div', 'stairs');
-  rungs.forEach((id, i) => {
-    const step = el('div', `step ${i < at ? 'beaten' : i === at ? 'next' : 'waiting'}`), riser = el('i');
-    riser.style.height = `${(i + 1) * 0.5625}rem`;
-    step.append(face(id), riser); s.append(step);
-  });
-  return s;
-}
 const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
 // The page to write to us. `send()` sends it, and says how it went. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
@@ -86,7 +71,8 @@ function commands(s, { hands, layout, open, game }, label, onward) {
   s.append(...guidePage({ hands, layout, out, rules })); return out;
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
-const skipGuide = ({ act }) => act('guided');
+const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
+const STAY = 4000; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed
 // What the page that waits says now, and how much is here.
 function waiting({ game, renderer }, s) {
   const lacks = renderer.lacks(), [title, bar, hint, main] = s.children, words = lacks ? T.building : T.loading;
@@ -102,7 +88,7 @@ function waiting({ game, renderer }, s) {
 //   any(app)       every key and every button, where they all do the same
 //   calls          a letter and any button do what Enter does: it says so
 //   start(app)     Start on the pad, where it does not press the button that has the focus
-//   frame(app, s)  once a frame, while it is there, also under a sheet
+//   frame(app, s)  once a frame, while it is there, also under a sheet. `app.seen`: for how many milliseconds it has been in sight
 //   wants(game)    the fighters whose models will be needed next
 //   card(game)     whose card MOSSE opens, and which page of it first
 //   hands          it speaks of what the player has in his hands: it is made again when that changes
@@ -111,7 +97,7 @@ function waiting({ game, renderer }, s) {
 //   plays          the ticks run, and the commands go to the fight
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
-//   music          the piece of the pages plays; it does not after a fight, until the player goes on from there
+//   music          the piece of the pages plays, but not when a fight has just ended, until the player goes on from there
 //   listens        what is heard goes on as it was, music or silence
 export const SCREENS = {
   title: {
@@ -148,12 +134,13 @@ export const SCREENS = {
     back: ({ act }) => act('back'),
     wants: ({ config: { chars } }) => [chars[0]],
     card: ({ config: { chars } }) => [chars[1], 'who'],
-    page(s, { game, act, open }) {
-      const main = button(T.go, () => act('fight'));
-      s.append(el('h1', 'compact', T.chooseOpponent), ...grid(game.config.chars[1], (char) => act('pickOpponent', { char }), open), row(button(T.back, () => act('back')), main));
+    page(s, { game, act, open, map }) {
+      const main = button(T.go, () => act('fight')), where = map ? [button(T.place, () => act('map'))] : [];
+      s.append(el('h1', 'compact', T.chooseOpponent), ...grid(game.config.chars[1], (char) => act('pickOpponent', { char }), open), row(button(T.back, () => act('back')), ...where, main));
       return main;
     },
   },
+  map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   // The match waits (renderer.waits). For the saints in 3D, and the player may go on without them; or for what no match begins without (renderer.lacks): then there is
   // nothing to skip, and when it did not come a touch asks for it again.
@@ -191,14 +178,12 @@ export const SCREENS = {
       return main;
     },
   },
+  // The road to the next match (map.js). It goes on by itself, or at once with any key, any button and any touch.
   rung: {
-    fps: true,
+    fps: true, music: true, any: climb,
     wants: ({ config: { chars }, ladder: { rungs, at } }) => [chars[0], rungs[at]],
-    page(s, { game: { ladder }, act }) {
-      const main = button(T.next, () => act('climb'));
-      s.append(el('h1', 'compact', rungLine(ladder)), stairs(ladder), strip(ladder.rungs[ladder.at]), main);
-      return main;
-    },
+    frame(app) { if (app.seen >= STAY) climb(app); },
+    page(s, app) { s.addEventListener('click', () => climb(app)); return app.map.road(s, { ...app, title: rungLine(app.game.ladder) }); },
   },
   summit: {
     fps: true,

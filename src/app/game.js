@@ -1,15 +1,18 @@
 import { CPU_LEVELS } from '../ai/cpu.js';
 import { ladderOf, ROSTER_ORDER } from '../data/roster.js';
+import { HOME } from '../render/late.js';
 
 // The screen flow of the app as a small state machine: for each screen, what can be asked of it. No DOM, no clock: screens.js
 // says how each of them looks, and the seed of every match comes from outside.
 // The film, once or when asked for: title -> film -> select | title
-// Sfida:       title -> select -> opponent -> fight -> result -> (rematch -> fight | change -> select)
-// Scala Santa: select -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same rung again)
+// Sfida:       title -> select -> opponent (-> map, to choose where) -> fight -> result -> (rematch -> fight | change -> select)
+// Scala Santa: select -> rung -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same fight again)
+// `map` and `rung` are the map of the places (map.js), which comes late: who asks says whether it is here (`map`), and without it a rung goes on to its fight.
 // Before every fight the player is shown the commands (`guide`), until he goes on (`guided`): the models that this match needs may come meanwhile.
 // If they are not all here by then (`wait`) it stops at `loading`, until they are or the player goes on without (`ready`).
 const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
 
+const PLACES = new Set(Object.values(HOME));
 const otherOf = (id) => ROSTER_ORDER.find((c) => c !== id) || id;
 
 export function createGame(flags = {}) {
@@ -28,13 +31,15 @@ export function createGame(flags = {}) {
     if (game.ladder) { game.config.chars = [game.config.chars[0], rival]; game.ladder = null; game.mode = 'duel'; }
     go('select'); game.result = null; forgetPause();
   };
-  const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; begin(); };
+  const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.place = null; begin(); };
+  const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
+  const climb = (map) => { if (map) go('rung'); else meet(); };
   // A draw is not a win: the rung is played again.
-  const matchEnd = ({ result }) => {
+  const matchEnd = ({ result, map }) => {
     game.result = result; forgetPause();
     if (!game.ladder || result.winner !== 0) { go('result'); return; }
     game.ladder.at += 1;
-    go(game.ladder.at < game.ladder.rungs.length ? 'rung' : 'summit');
+    if (game.ladder.at < game.ladder.rungs.length) climb(map); else go('summit');
   };
   const FLOW = {
     title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); } },
@@ -43,11 +48,14 @@ export function createGame(flags = {}) {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
       level({ level: l }) { if (l in CPU_LEVELS) game.config.cpu = [game.config.cpu[0], l]; },
       next: () => go('opponent'),
-      ladder() { rival = game.config.chars[1]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; meet(); },
+      ladder({ map }) { rival = game.config.chars[1]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
     },
     opponent: {
       pickOpponent({ char }) { if (ROSTER_ORDER.includes(char)) { game.config.chars = [game.config.chars[0], char]; chosen = true; } },
-      back: () => go('select'), fight: begin,
+      back: () => go('select'), map() { game.config.place = null; go('map'); }, fight() { game.config.place = null; begin(); },
+    },
+    map: {
+      place: at, fight(a) { at(a); begin(); }, back: () => go('opponent'),
     },
     guide: { guided: enter },
     loading: { ready: enter, quit: toSelect },
@@ -64,6 +72,7 @@ export function createGame(flags = {}) {
       chars: [p1, chosen ? flags.p2 : otherOf(p1)],
       cpu: [level(flags.cpu1), flags.cpu === 'off' ? null : (level(flags.cpu) || 'parroco')],
       seed: Number(flags.seed || 1),
+      place: null, // where the match is fought, if it was chosen; else at the home of who is fought
     },
     bout: 0, // how many have been asked for: a new number is a new match
     result: null,

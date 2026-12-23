@@ -7,30 +7,7 @@ import { glow } from './brushes.js';
 
 // Where a fight is: one place at a time, drawn from its data (arenas/<id>.js); none of them is named here. Coordinates are view
 // units with y down; the picture is 960x540 of them at its full size, more at the sides or above and below.
-//
-// A place:
-//   id, music   its name in assets/arenas/ and in the data; its piece of data/music.js, or null: then the piece of the stable plays
-//   planes      from the farthest to the nearest, each painted once and then moved by its distance:
-//     far       how much of the camera's way it goes: 1 is as far as the sky, BACK is what stands where the floor begins, 0 is where they fight, less than 0 is nearer
-//               than they are; null is the floor, which lies from BACK to under our feet
-//     clear     whether what is behind it is seen through it
-//     paint(g, b, rnd)   paints it in view units: `b` is what of it must be there, { l, t, r, b }, `rnd` its dice (`seed`); or
-//     picture   a file of the place, `<picture>.webp`, which is at `box`
-//     box       [l, t, r, b]: no more than this of it exists; where a side is null, it goes as far as is seen
-//     parts     [[l, t, r, b], ...]: where in it there is something: the rest is empty, and is neither kept nor drawn. Without it, all of it. No two of them touch: the edge
-//               of a part is not made of the same pixels as its middle, and where two met on a thing a line could show
-//     through   [from, to]: it is seen through an opening of the plane at BACK, so no more of it is made than the camera can ever show there.
-//     sealed    and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows now
-//     front     it is before the bodies, not behind them
-//     alive(ctx, t, glow, gust)   what moves on it, drawn over it every frame, with it: a few calls. `glow` is the picture of the light of a lamp, for a small flame;
-//               `gust(x)`: how much of its strength a flame at x has now, 1 if no blow shook the stage
-//   lamps       the two that light the bodies, at BACK. One that stands is in the picture of its plane, and is here only for its light: `x`, `y`. One that hangs: `hook` [x, y] and
-//               `cord`, how far under the hook its light is; it swings, so it is in no plane: it is drawn every frame, turned round its hook. `late`: how many ticks its flame is behind the other's
-//   lamp        what they are: `color` on the bodies; on the picture `glow` (from the middle out), `reach` units wide, as strong as `steady` and the `waves` [how much, how slowly] added to it;
-//               and of those that hang, the picture: `paint(g)` or `picture`, and its `box`, both in units from the hook. What a blow that shakes the stage does to them
-//               (lights.js): `sway`, to those that hang, and `gutter`, to the flame of each, with a third number: how wide the flame is, in units, for the shade that
-//               lies on it while it is low; without them, nothing
-//   night       the light that is everywhere, on the bodies: `sky` from above, and `bounce`, how much of the lamps the floor sends back
+// What the data of a place are: docs/places.md.
 export const FAR = 396;                    // where the floor begins; the fighters stand at STAGE.FLOOR_Y, nearer to us
 export const BACK = floorShift(1, FAR);    // what stands there goes this much of the camera's way
 export const WALL = STAGE.FLOOR_Y - FAR;   // and is so many units behind the line of the fighters

@@ -15,11 +15,11 @@ export function followers(model) {
   model.traverse((m) => {
     if (!m.isSkinnedMesh) return;
     const { position, skinIndex, skinWeight } = m.geometry.attributes, into = m.skeleton.boneInverses.map((inv) => new Matrix4().multiplyMatrices(inv, m.bindMatrix));
+    const { bones } = m.skeleton, named = (id) => bones.findIndex((b) => b.name === id), halves = bones.map(({ name }) => (/^swing/.test(name) ? ['torso', `twist${name.at(-1)}_1`].map(named) : null)); // what follows half of the swing of an arm is half of the trunk, half of the arm
     for (let i = 0; i < position.count; i++) {
-      for (let k = 0; k < 4; k++) {
-        const w = skinWeight.getComponent(i, k), j = skinIndex.getComponent(i, k);
-        if (w > 0) (out[m.skeleton.bones[j].name] ??= []).push([new Vector3().fromBufferAttribute(position, i).applyMatrix4(into[j]), w]);
-      }
+      const on = new Map(), add = (j, w) => on.set(j, (on.get(j) ?? 0) + w);
+      for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k), j = skinIndex.getComponent(i, k); if (w > 0) { if (halves[j]) halves[j].forEach((x) => add(x, w / 2)); else add(j, w); } }
+      for (const [j, w] of on) (out[bones[j].name] ??= []).push([new Vector3().fromBufferAttribute(position, i).applyMatrix4(into[j]), w]);
     }
   });
   return out;
@@ -116,4 +116,38 @@ export function clothRound(model, ids, middle) {
     }
     return sum;
   };
+}
+
+// A ball round what each bone of a mesh carries, in the place of that bone: { at, r }, by the number of the bone. A point that follows more than one bone is between the places
+// where each of them alone would take it: so what holds the balls holds the skin, wherever the bones are. Read once for each mesh, however many are made of it.
+const balls = new WeakMap(), bodies = new WeakMap(), once = (kept, key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); };
+function ballsOf({ geometry: { attributes: { position, skinIndex, skinWeight } }, skeleton, bindMatrix }) {
+  const into = skeleton.boneInverses.map((inv) => new Matrix4().multiplyMatrices(inv, bindMatrix)), out = into.map(() => null), p = new Vector3();
+  const each = (f) => { for (let i = 0; i < position.count; i++) for (let k = 0; k < 4; k++) if (skinWeight.getComponent(i, k) > 0) { const j = skinIndex.getComponent(i, k); f(j, p.fromBufferAttribute(position, i).applyMatrix4(into[j])); } };
+  each((j) => { const b = (out[j] ??= { low: p.clone(), high: p.clone(), r: 0 }); b.low.min(p); b.high.max(p); });
+  for (const b of out) if (b) b.at = b.low.add(b.high).divideScalar(2);
+  each((j) => { out[j].r = Math.max(out[j].r, p.distanceTo(out[j].at)); });
+  return out;
+}
+// Those of one body, each with its bone; of a thing that gives shadow, one round each part of it. `way`, `wide`: how it is seen from a lantern, the way to its middle and half of how wide it is.
+const seenOf = (body) => once(bodies, body, () => {
+  const all = [], add = (at, r, bone) => all.push({ at, r, bone, way: new Vector3(), wide: 0 });
+  body.traverse((m) => {
+    if (m.isSkinnedMesh) once(balls, m.geometry, () => ballsOf(m)).forEach((b, j) => { if (b) add(b.at, b.r, m.skeleton.bones[j]); });
+    else if (m.isMesh && m.castShadow) { m.geometry.computeBoundingSphere(); const { center, radius } = m.geometry.boundingSphere; add(center, radius, m); }
+  });
+  return all;
+});
+
+// Where a lantern at `from` looks for shadows: a cone that holds all of `those`, bodies and things, as they are now. Its line goes into `axis`, and how far it opens
+// from that line is returned. The line is between the two balls that are farthest from each other, as far from the edge of one as of the other.
+export function coneOf(from, those, axis) {
+  const all = those.flatMap(seenOf), edge = (b, line) => line.angleTo(b.way) + b.wide, farthest = (line) => all.reduce((a, b) => (edge(b, line) > edge(a, line) ? b : a));
+  axis.set(0, 0, 0);
+  for (const b of all) {
+    b.way.copy(b.at).applyMatrix4(b.bone.matrixWorld).sub(from); b.wide = Math.asin(Math.min(1, (b.r * b.bone.matrixWorld.getMaxScaleOnAxis()) / b.way.length())); axis.add(b.way.normalize());
+  }
+  const a = farthest(axis), b = farthest(a.way), apart = a.way.angleTo(b.way);
+  axis.copy(a.way).lerp(b.way, Math.max(0, Math.min(1, 0.5 + (b.wide - a.wide) / (2 * apart || 1)))).normalize();
+  return edge(farthest(axis), axis);
 }

@@ -2,7 +2,7 @@
 // nothing is kept here, and nothing is made.
 // A blow (impact.js keeps the last few): `born`, the tick it landed at; `much`, how hard it was, from 0 to 1, the blow that ends a round; `way`, 1 if it went to our
 // right and -1 if to our left; `at`, where it landed, in view units.
-// What a light does with it is of its place (arenas/stage.js): `sway` [radians it goes out to at the hardest blow, ticks of one swing, ticks until it hangs still],
+// What a light does with it is of its place (docs/places.md): `sway` [radians it goes out to at the hardest blow, ticks of one swing, ticks until it hangs still],
 // `gutter` [how much of its strength the hardest blow takes from its flame, ticks until it burns as before; the stage has a third number of its own there].
 const RUNS = 40;   // units a tick: how fast a blow goes through the beams and the ground, so that a light farther from it answers later
 const WAVER = 1.9; // radians a tick: how fast a flame that was blown at trembles

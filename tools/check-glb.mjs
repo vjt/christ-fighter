@@ -15,8 +15,8 @@ export const parentsOf = ({ chains, tail }) => ({
   ...(tail ? Object.fromEntries(tail.map((id, i) => [id, i ? tail[i - 1] : 'hips'])) : { ...leg('F'), ...leg('B') }),
   ...Object.fromEntries(Object.values(chains).flatMap(({ bones, from, ring, end }) => [...bones.map((id, i) => [id, ring ? chains[from]?.bones[i] ?? from : i ? bones[i - 1] : from]), ...(end ? [[end, bones.at(-1)]] : [])])),
 });
-// The bones that keep the shoulders from being wrung: a model has all four, or none.
-const TWIST = Object.fromEntries(['F', 'B'].flatMap((s) => [1, 2].map((i) => [`twist${s}_${i}`, `arm${s}_u`])));
+// The bones that keep the shoulders from being wrung, and those that keep them from falling in when an arm is up, which go with the first: a model has all of a kind, or none.
+const TWIST = Object.fromEntries(['F', 'B'].flatMap((s) => [1, 2].map((i) => [`twist${s}_${i}`, `arm${s}_u`]))), SWING = { swingF: 'torso', swingB: 'torso' };
 const EMPTY = ['head_top', 'toeF', 'toeB', 'handF', 'handB']; // the others must carry something
 const ARM = 0.64, LEG = 0.86, SOLE = 0.02; // of the height of the hips: a limb that is shorter ends a blow before its hitbox; how far from the floor the ball of the foot may be
 const LONG = (TAIL.bone * (TAIL.thick.length - 1)) / SERPENT.root.y; // and a tail: as long as the game lays it
@@ -29,7 +29,7 @@ function local({ matrix, translation: [x, y, z] = [0, 0, 0], rotation: [a, b, c,
 
 // `look`: the file of the character in src/render/figures/solid/models/. His chains are all there, whole, and no other bone is but those of the shoulders.
 export function checkGlb(bytes, look) {
-  const wrong = [], { json, rows, image } = readGlb(bytes), { nodes } = json, parents = { ...parentsOf(look), ...(nodes.some((n) => n.name in TWIST) && TWIST) }, say = (ok, text) => { if (!ok) wrong.push(text); };
+  const wrong = [], { json, rows, image } = readGlb(bytes), { nodes } = json, parents = { ...parentsOf(look), ...(nodes.some((n) => n.name in TWIST || n.name in SWING) && TWIST), ...(nodes.some((n) => n.name in SWING) && SWING) }, say = (ok, text) => { if (!ok) wrong.push(text); };
   const parent = new Map(nodes.flatMap((n, i) => (n.children || []).map((c) => [c, i]))), world = (i) => (parent.has(i) ? times(world(parent.get(i)), local(nodes[i])) : local(nodes[i]));
   const byName = new Map(nodes.map((n, i) => [n.name, i])), at = {};
   for (const [id, up] of Object.entries(parents)) {

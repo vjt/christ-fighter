@@ -46,6 +46,7 @@ the joints follow the body: the page puts hands and feet where the game says, wi
 | `beard_1`, `_2`, `_3` | `head`, then a chain | from the chin down |
 | `hat_1`, `_2`, `_3`, `pompom` | `head`, then a chain | from where the hat bends to the middle of the ball |
 | `twistF_1`, `_2`, `twistB_1`, `_2` | `armF_u`, `armB_u`, each | at the shoulder, as the upper arm; all four or none |
+| `swingF`, `swingB` | `torso` | at the shoulder, as the upper arm; both or none, and only with the twist bones |
 | `hem_1` … `hem_8` | `hips`, each | around the belt, one every 45 degrees; the skirt of the coat hangs from them |
 
 `head_top` only says where a bone ends. `toeF` and `toeB` should have the weights of what is in front of the ball: the page bends the boot there, so that the toes stay flat on the floor while
@@ -57,6 +58,10 @@ a bone swings around its joint with the middle of what it carries.
 shoulder that takes all of it is wrung like a rag. The first twist bone goes
 with the arm but takes none of that turn, the second takes half of it. The skin goes from the first to the second to
 the arm itself from the shoulder down to the elbow, and what the trunk shares with the arm it shares with the first one.
+
+A bare arm that goes up over the head swings by 150 degrees and more from how it hangs. Skin that is half of the trunk and half of the arm is then drawn in to the joint, and the shoulder
+ends in a stump over a hole. `swingF` and `swingB` take half of the swing. Not all of the shared skin goes to them, or the shoulder swells: as much as keeps the volume it had with the arm down
+(for L'Asinello 0.27 of what both could give).
 
 ### The others
 
@@ -85,7 +90,7 @@ that is not his. If a lock of hair comes out fused with the head, its bones go a
 | **Gesù** | `hem_1` to `_10` from the rope belt, and `hemL_1` to `_10`, each from the end of its `hem` at the knee (the tunic, down to the ankles). They are not even: 15, 45, 75, 112.5, 157.5, 202.5, 247.5, 285, 315 and 345 degrees from the front toward his left. It is open in front, between `_10` and `_1`, and has a slit on each side, between `_3` and `_4` and between `_7` and `_8`; no cloth joins those. The joints lie on the inside of the cloth. `hairF_1` to `_3`, `hairB_1` to `_3` (the locks at the sides of the face), `hairN_1` to `_3` (the nape), from `head`; `mantle_1` to `_4` from `torso` (the free end of the cloak, behind his left shoulder); `sleeveF_1`, `sleeveB_1` from the forearms | `belly`, `beard`, `hat`, `pompom`: the beard goes with `head`; the halo is drawn. The mask of the cloth is on tunic and trousers, not on the mantle |
 | **San Giuseppe** | `hem_1` to `_8` (the leather apron, longer in front), `beard_1`, `_2` | `belly`, `hat`; the tools in his hands |
 | **Il Bue** | `belly`; `hem_1` to `_8` (the fur, in four panels of two bones each: front, left, back, right); `earF_1`, `earB_1`; the twist bones, because his shoulders are bare | `hat`, `beard`; horns, ring and the rope at his neck go with `head` or `torso`. The mask is on the whole hide: his double is grey |
-| **L'Asinello** | `earF_1`, `_2`, `earB_1`, `_2`; `tail_1` to `_3` from `hips`; the twist bones, because his shoulders are bare | `belly`, `hat`, `beard`; the waistcoat is tight and has the weights of the skin under it, its armholes are cut where the arm begins to move that skin. The mask is on the whole hide: his double is white, and he is the golden ass. Muzzle, eyes, mane, tuft, hooves, waistcoat and trousers keep their colours. He stands on his hooves: `foot` is the ankle, `toe` the front of the hoof on the floor |
+| **L'Asinello** | `earF_1`, `_2`, `earB_1`, `_2`; `tail_1` to `_3` from `hips`; the twist bones and those of the swing, because his shoulders are bare | `belly`, `hat`, `beard`; the waistcoat is tight and has the weights of the skin under it, its armholes are cut where the arm begins to move that skin. The mask is on the whole hide: his double is white, and he is the golden ass. Muzzle, eyes, mane, tuft, hooves, waistcoat and trousers keep their colours. He stands on his hooves: `foot` is the ankle, `toe` the front of the hoof on the floor |
 | **La Madonna** | no legs, feet or toes. `tail_1` to `tail_16` from `hips`, one every 0.14 m, straight down in the rest pose: the hips stay at 1.00, so the tip is at -1.24. The tail is 0.54 wide at the hips, 0.58 at 0.28 m from there, then 0.44, 0.31, 0.27, 0.21, 0.17, 0.13 and 0.07 every 0.28. `veilF_1`, `_2`, `veilB_1`, `_2`, `veilN_1` to `_3` from `head` | `belly`, `hem`; the halo is drawn |
 
 The skirt of a tunic and the coils of a tail bend a lot: rings of points close together there (0.03 m) and few on what never bends.
@@ -118,7 +123,8 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   in: from one tick to the next it goes at most 12 units farther than the drawing or his own hand do. So one that is deep in a belly gets out of it as far as that is worth the way, and
   not always all of it. An arm that points up would pass where the head is: it opens outward from the shoulder, from nothing when the hand is at the foot of the head to all of it when it is
   at the top, by as much as the skin of the head, its hair and the sleeve need to pass beside each other (`head.js` measures them on the mesh once for each model). On the screen the hand stays where
-  the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Who faces left is the same man turned round, not a mirror image.
+  the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Nor does a raised arm stand before the face: when the hand is up on the arm's own side of the head,
+  the elbow goes round to that side too, as far as the outline of the head asks. So the near arm goes up behind the ear. Who faces left is the same man turned round, not a mirror image.
 - **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
@@ -134,7 +140,7 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it. A flap stays on the side of a leg on which it hangs at rest: a leg that does not lift it pushes it out there, and
   stops it there when it swings. What the floor lifts is the half of a piece that is far from its joint, and what the next piece carries round the joint between them: near its own joint the cloth is where the body, or the piece
   before, has left it, and to lift that would take a turn of the whole piece. A skirt that goes on under the knee has a second ring, that hangs from the ends of the first and has the shins for its thighs; its
-  cloth bends round the knee by degrees, and on the floor it lies in a heap.
+  cloth bends round the knee by degrees, and on the floor it lies in a heap. The floor holds what lies on it: that creeps, and does not swing like what hangs.
   **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
   How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
 - **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.
