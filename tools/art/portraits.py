@@ -19,7 +19,7 @@ def new(folder, name):
 def sheet(folder, out):
     small, large, gap = 74, FACE, 12 # a tile of the page of the saints at 844x390 is 74 points
     rows = [('oggi', lambda i: Image.open(f'{ROOT}/assets/{i}-face.webp').convert('RGBA'))]
-    rows += [(what, lambda i, end=end: new(folder, f'face-{i}{end}')) for what, end in (('calda', ''), ('bianca', '-near'))]
+    rows.append(('nuova', lambda i: new(folder, f'face-{i}')))
     width, high = 80 + len(IDS) * (large + gap), len(rows) * (large + gap) + len(rows) * (small + gap)
     page = Image.new('RGB', (width, high + gap), (11, 16, 38)); draw = ImageDraw.Draw(page)
     for n, (what, of) in enumerate(rows):
