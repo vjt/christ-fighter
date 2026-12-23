@@ -5,12 +5,12 @@ import { loadAhead, loadPicture } from '../../src/render/picture.js';
 test('a picture that fails is asked for again, later and later, until it is there', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const asked = [];
-  globalThis.Image = class { set src(v) { asked.push(v); } };
+  globalThis.Image = class { removeAttribute(what) { this.emptied = what; } set src(v) { assert.equal(this.emptied, asked.length ? 'src' : undefined, 'WebKit asks for nothing if it is told the same address again'); this.emptied = undefined; asked.push(v); } };
   try {
     const img = loadPicture('assets/x.webp');
     assert.equal(asked.length, 1); assert.match(asked[0], /\/assets\/x\.webp$/);
     img.onerror(); t.mock.timers.tick(999); assert.equal(asked.length, 1); t.mock.timers.tick(1); assert.equal(asked.length, 2);
-    img.onerror(); t.mock.timers.tick(1999); assert.equal(asked.length, 2); t.mock.timers.tick(1); assert.equal(asked.length, 3);
+    img.onerror(); t.mock.timers.tick(1999); assert.equal(asked.length, 2); t.mock.timers.tick(1); assert.equal(asked.length, 3); assert.equal(img.fails, 2, 'who asks counts them');
     t.mock.timers.tick(60_000); assert.equal(asked.length, 3); // it came
     assert.equal(new Set(asked).size, 1);
   } finally { delete globalThis.Image; }
