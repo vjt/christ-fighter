@@ -10,8 +10,8 @@ import { createStage } from './stage.js';
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
 export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
 
-export function createPlaces(stable, ask, calm, camera, ...screen) {
-  const stage = createStage({ calm, camera }); stage.resize(...screen);
+export function createPlaces(stable, ask, calm, camera, blows, ...screen) {
+  const stage = createStage({ calm, camera, blows }); stage.resize(...screen);
   let trip = 0, busy = false, next = null, turns = 0; // the last match that was asked for; whether its place is still on its way; the place, once all of it is here; and how many times that was another than the one that is drawn
   let match = null, chosen = false, fixed = false, here = stable; // the match that is drawn; whether where it is fought was chosen, and whether that can still change; who draws it
   // The match is fought in `place`, or in the stable (null). Only one of the two holds what it has painted.

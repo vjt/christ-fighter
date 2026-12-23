@@ -12,7 +12,7 @@ export const LATE = {
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
   finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there
-  'arenas/brushes': [], 'arenas/stage': ['arenas/brushes'], 'arenas/door': ['arenas/stage'],
+  'arenas/brushes': [], lights: [], 'arenas/stage': ['arenas/brushes', 'lights'], 'arenas/door': ['arenas/stage'],
   'arenas/workshop': ['arenas/brushes', 'arenas/stage'], 'arenas/grotto': ['arenas/brushes', 'arenas/stage'], 'arenas/pole': ['arenas/brushes', 'arenas/stage'], 'arenas/golgotha': ['arenas/brushes', 'arenas/stage'],
 };
 

@@ -35,7 +35,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
-    'arenas/door': { holds: false, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, cssW, cssH, dpr, view); stage.go(asked); } },
+    'arenas/door': { holds: false, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, (state) => look.blows(state), cssW, cssH, dpr, view); stage.go(asked); } },
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.

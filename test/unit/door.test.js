@@ -24,7 +24,7 @@ function world({ real = false } = {}) {
   const camera = createCamera(), view = computeView(844, 390); camera.resize(844, 390);
   const stable = real ? createStage({ camera }) : { draw: () => said.push('drawn'), lamps: () => [{ x: 400, y: 196 }, { x: 1200, y: 196 }], resize: () => said.push('painted'), rest: () => said.push('rests') };
   stable.resize(844, 390, 2, view); said.length = 0; // as the renderer does, long before
-  const door = createPlaces(stable, createLate().ask, () => false, camera, 844, 390, 2, view), ctx = sheet();
+  const door = createPlaces(stable, createLate().ask, () => false, camera, () => [], 844, 390, 2, view), ctx = sheet();
   return Object.assign(w, {
     door, asked,
     held: () => made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0),

@@ -32,6 +32,6 @@ export default {
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[276, 452, 540, 548], [-276, 476, -36, 548], [1164, 476, 1260, 548], [1668, 476, 1812, 548]] },
   ],
   lamps: LAMPS.map((x) => ({ hook: [x, 28], cord: 162 })),
-  lamp: { color: 0xffa448, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.8, waves: [[0.06, 9], [0.04, 3.1]], picture: 'lantern', box: [-13.2, -1, 14.4, 181.7] },
+  lamp: { color: 0xffa448, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.8, waves: [[0.06, 9], [0.04, 3.1]], picture: 'lantern', box: [-13.2, -1, 14.4, 181.7], sway: [0.2, 64, 150], gutter: [0.25, 30] }, // oil lanterns on a long cord, the flame behind glass
   night: { sky: 0x7f9be0, bounce: 0.32 },
 };
