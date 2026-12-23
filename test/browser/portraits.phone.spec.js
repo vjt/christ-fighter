@@ -21,7 +21,7 @@ test('portraits', async ({ page }) => {
   const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, ARMS, LIGHT, BY, TITLE }) => {
     const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
     const [{ createScene, loadFile, loadModel, whereIn }, { MODELS, urlOf, whereOf }, { DYES }, { castOf }, { createMotion }, { createMatch }, { step }, { STAGE }, { getChar }, { createStage }, { createCamera }, { default: stable }] = await Promise.all(
-      ['render/figures/solid/scene', 'render/figures/solid/models/index', 'data/dyes', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
+      ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/dyes', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
     const calm = () => true, camera = createCamera({ calm }), stage = createStage({ calm, camera }); stage.enter(stable);
     const M = 100, canvas = document.createElement('canvas'), scene = createScene(canvas), models = {}, masks = {}, out = {}, lamps = stage.lamps(), said = { lamps };
     // These two on the stage as they stand before a match, long enough for hair and cloth to hang still.

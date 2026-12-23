@@ -54,6 +54,7 @@ export function createScene({ calm, solid }) {
 
   return {
     sheet,
+    wear(state) { for (const f of state.fighters) if (f.charId === 'madonna') tailOf(sheet, setOf(state, f.idx), AT.shepherd[0]); },
     cast(state, actors, play) {
       places(state, play);
       const { side, a0, a1, a2 } = at, w = state.fighters[state.finish.winner];

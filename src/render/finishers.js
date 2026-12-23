@@ -14,6 +14,7 @@ import { createScene as ultimaCena } from './ultima-cena.js';
 // A scene keeps nothing: what it shows is told by the state and by the ticks of the taps that were good, which are kept here. So who skips the last picture
 // finds the same end.
 //   sheet                                      its pictures
+//   wear(state)                                if it has one: in every frame before its finisher, for what is made of its pictures by what they wear
 //   cast(state, actors, play)                  the two as it wants them drawn: its own copies. `hidden`: not drawn; a `y` under zero: cut at the floor (figures/cast.js)
 //   behind(ctx, view, state, play)             under the bodies, `view`: of the stage
 //   over(ctx, view, state, cast, play, screen) before the bodies; `cast`: as figures/cast.js made them, `screen`: the view of the screen
@@ -50,7 +51,7 @@ export function createFinishers({ calm = () => false, solid = () => false } = {}
       taps[e.beat] = state.tick; if (scene.tap) scene.tap(state, e.beat, things);
     },
     cast(state, actors) { return sceneOf(state) ? scene.cast(state, actors, play) : actors; },
-    behind(ctx, view, state) { if (sceneOf(state)) scene.behind(ctx, view, state, play); },
+    behind(ctx, view, state) { if (sceneOf(state)) scene.behind(ctx, view, state, play); else if (state.tick > 0) for (const made of Object.values(scenes[way])) made.wear?.(state); },
     over(ctx, view, state, cast, screen) { if (sceneOf(state)) scene.over(ctx, view, state, cast, play, screen); },
   };
 }

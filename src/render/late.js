@@ -12,6 +12,8 @@ export const LATE = {
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
   finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
+  // the clothes that are not those one came in, which who wears them asks for (skin-cutout.js, supers.js, figures/solid.js)
+  dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
   'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
@@ -45,3 +47,4 @@ export function createLate(get = (name) => import(`./${name}.js`), needs = LATE)
   function part(names) { const all = names.reduce((into, name) => withAll(name, into), new Set()); return [...all].filter((name) => here.has(name)).length / all.size; }
   return { ask, part };
 }
+export const late = createLate(); // that of the page: whoever asks, a file is asked for once

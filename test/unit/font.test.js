@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { FAMILY, FONT, WEIGHTS } from '../../src/data/font.js';
 import { T } from '../../src/data/strings.js';
+import { NAMES } from '../../src/render/dyes.js';
 import { boot } from '../helpers/dom.js';
 
 const css = fs.readFileSync('css/style.css', 'utf8'), near = [...css.matchAll(/@font-face \{ font-family: (Near\w*); font-weight: (\d+ \d+); src: local\([^;]+; size-adjust: (\d+)%; ascent-override: (\d+)%; descent-override: (\d+)%; line-gap-override: 0%; \}/g)], faces = [...css.matchAll(/@font-face \{ font-family: (\w+); font-weight: (\d+) (\d+); font-display: (\w+); src: url\(\.\.\/([^)]+)\)/g)].map(([, family, from, to, display, file]) => ({ family, from: +from, to: +to, display, file }));
@@ -25,7 +26,7 @@ const words = (o) => (typeof o === 'string' ? o : o && typeof o === 'object' ? O
 
 test('every letter that the game writes is in our files, but for the arrows', () => {
   assert.equal(faces.length, WEIGHTS.length); const page = fs.readFileSync('index.html', 'utf8').split('<body>')[1].replace(/<!--.*?-->|<[^>]+>/gs, '');
-  for (const { file } of faces) { const has = lettersOf(file); assert.ok(has.size > 100, file); assert.deepEqual([...new Set(words(T) + page + '0123456789')].filter((c) => c.trim() && !has.has(c) && !'←→↑↓'.includes(c)), [], file); assert.ok(fs.statSync(file).size < 12_000, file); }
+  for (const { file } of faces) { const has = lettersOf(file); assert.ok(has.size > 100, file); assert.deepEqual([...new Set(words([T, NAMES]) + page + '0123456789')].filter((c) => c.trim() && !has.has(c) && !'←→↑↓'.includes(c)), [], file); assert.ok(fs.statSync(file).size < 12_000, file); }
 });
 test('the pages and the canvas have the same letters, for every weight, and nobody waits for them', () => {
   for (const [i, w] of WEIGHTS.entries()) { const { family, from, to, display } = faces[i]; assert.equal(family, FAMILY); assert.ok(from <= w && w <= to); assert.equal(display, 'swap'); }

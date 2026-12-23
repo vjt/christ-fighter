@@ -4,7 +4,7 @@ import { castDoubles, castOf } from './figures/cast.js';
 import { createStill } from './figures/still.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
-import { createLate, PICTURES, placeOf } from './late.js';
+import { late, PICTURES, placeOf } from './late.js';
 import { createMotion } from './motion.js';
 import { loadFaces } from './face.js';
 import { loadAhead } from './picture.js';
@@ -43,7 +43,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     look: { holds: false, open(file) { look = file.createLook({ calm, solid: () => figures !== painted }); } },
     'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, stable, late.ask); if (bound) stage.go(asked, wish); } }, // a page that begins with a fight is in the stable
   };
-  const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
+  const holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.
   function ask(name, again = false) {
     if (!at[name] || (again && at[name] === 'lost')) {

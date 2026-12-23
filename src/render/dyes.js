@@ -1,4 +1,10 @@
-// The colours of the cloth of each set (clothes.js), one for each part of his clothes: as light or as dark as the cloth is in that point; null: as it came. The first set is none, he is as he came.
+// What each of them can wear (data/clothes.js). Asked for by who wears one of the other sets, or chooses it (late.js).
+export const NAMES = {
+  babbo: ['CON LO SPONSOR', 'PRIMA DELLO SPONSOR', 'LAVATO A NOVANTA', 'SOLO CARBONE'], gesu: ['BUONO DELLA DOMENICA', 'VENERDÌ SANTO', 'NOZZE DI CANA', 'IN ATTESA DI GIUDIZIO'],
+  giuseppe: ['DA BOTTEGA', 'IN CASSA INTEGRAZIONE', 'A NORMA DI LEGGE', 'CAMERIERE ALL’ULTIMA CENA'], madonna: ['DELLA PARROCCHIA', 'LUTTO STRETTO', 'FRUTTO PROIBITO', 'BOMBONIERA'],
+  bue: ['DA TIRO', 'PARZIALMENTE SCREMATO', 'SAGGIO DI DANZA', 'SCAPPATO DA PAMPLONA'], asinello: ['DA SOMA', 'EVASO DALL’ASINARA', 'ZEBRA, LO GIURO', 'TAXI PER L’EGITTO'],
+};
+// The colours of the cloth of each set, one for each part of his clothes: as light or as dark as the cloth is in that point; null: as it came. The first set is none, he is as he came.
 // The first part is where the red of the picture of the roughness of his model is. Of assets/clothes/<id>.webp (tools/art/clothes.py) the red is the second, the green the third, and the blue
 // the last two: what of it is on the first part, and off it.
 export const DYES = {

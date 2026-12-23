@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import { createGame } from '../../src/app/game.js';
 import { ATLAS } from '../../src/data/atlas/index.js';
 import { CLOTHES, dressed, SETS } from '../../src/data/clothes.js';
-import { DYES } from '../../src/data/dyes.js';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
-import { T } from '../../src/data/strings.js';
-import { dye } from '../../src/render/dyed.js';
+import { dye, STEP } from '../../src/render/dyed.js';
+import { DYES, NAMES } from '../../src/render/dyes.js';
 import { MODELS } from '../../src/render/figures/solid/models/index.js';
+import { late } from '../../src/render/late.js';
 import { createArt } from '../../src/render/skin-cutout.js';
 
 const HEX = /^#[0-9a-f]{6}$/, linear = (hex) => [1, 3, 5].map((at) => { const v = parseInt(hex.slice(at, at + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -22,7 +22,7 @@ const apart = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
 
 test('each of the six has four sets, the first as he came, each with a name of its own and a colour that is read under white and told from his others', () => {
   assert.deepEqual(Object.keys(CLOTHES).sort(), [...ROSTER_ORDER].sort()); assert.deepEqual(Object.keys(DYES).sort(), [...ROSTER_ORDER].sort());
-  const names = ROSTER_ORDER.flatMap((id) => T.clothes[id]); assert.equal(names.length, SETS * ROSTER_ORDER.length); assert.equal(new Set(names).size, names.length); for (const name of names) assert.ok(name.length <= 26 && name === name.toUpperCase(), name);
+  const names = ROSTER_ORDER.flatMap((id) => NAMES[id]); assert.equal(names.length, SETS * ROSTER_ORDER.length); assert.equal(new Set(names).size, names.length); for (const name of names) assert.ok(name.length <= 26 && name === name.toUpperCase(), name);
   for (const id of ROSTER_ORDER) {
     assert.equal(CLOTHES[id].length, SETS); assert.equal(DYES[id].length, SETS); assert.equal(CLOTHES[id][0], ROSTER[id].skin.color); assert.equal(DYES[id][0], null);
     for (const [set, color] of CLOTHES[id].entries()) { assert.match(color, HEX); if (set) assert.ok(1.05 / (luma(color) + 0.05) >= 3, `white on ${id} ${set}`); }
@@ -38,7 +38,7 @@ test('two of the same in the same set would be one: the second wears another, ne
   const once = dressed(['bue', 'bue'], [1, 1]); assert.deepEqual(dressed(['bue', 'bue'], once), once, 'said twice it is the same');
 });
 test('the address of the page says what they wear, for who tries it', () => {
-  const worn = (flags) => createGame({ flags }).config.clothes;
+  const worn = (flags) => createGame(flags).config.clothes;
   assert.deepEqual(worn({}), [0, 0]); assert.deepEqual(worn({ clothes: '2' }), [2, 0]); assert.deepEqual(worn({ clothes: '2-1' }), [2, 1]); assert.deepEqual(worn({ clothes: 'nuda' }), [0, 0]);
 });
 
@@ -53,19 +53,26 @@ test('where the parts of the clothes are, on the models and on the painted piece
     assert.deepEqual([model.w, model.h], [512, 512]); assert.deepEqual([painted.w, painted.h], [w, 2 * h]); assert.ok(Math.max(model.bytes, painted.bytes) <= 32 * 1024, id); all += model.bytes + painted.bytes;
   }
   assert.ok(all <= 200 * 1024, `${all} bytes`);
+  for (const id of ROSTER_ORDER) for (let set = 1; set < SETS; set++) { const { size } = fs.statSync(`assets/clothes/${id}-face-${set}.webp`); assert.ok(size > 5000 && size < 24 * 1024, `his portrait in it, which face.js asks for: ${id} ${set}, ${size}`); }
+  assert.equal(fs.readdirSync('assets/clothes').length, ROSTER_ORDER.length * (2 + SETS - 1), 'and no other');
 });
 
-const grey = (v) => [v, v, v, 255];
+const grey = (v) => [v, v, v, 255], done = (steps) => { let stops = 0; while (!steps.next().done) stops += 1; return stops; };
 test('a cloth takes its colour, as light and as dark as it was in each point; what is no cloth stays as it is, and so does who is not there', () => {
   const px = new Uint8ClampedArray([...grey(60), ...grey(120), ...grey(180), 200, 150, 120, 255, 9, 9, 9, 0]), was = [...px];
-  dye(px, ['#26242b', null, null], (i, w) => { w.fill(0); if (i < 3 || i === 4) w[0] = 1; });
+  done(dye(px, ['#26242b', null, null], (i, w) => { w.fill(0); if (i < 3 || i === 4) w[0] = 1; }));
   const of = (i) => [...px.slice(4 * i, 4 * i + 3)]; assert.deepEqual(of(3), was.slice(12, 15)); assert.deepEqual(of(4), [9, 9, 9]);
   assert.ok(of(0)[0] < of(1)[0] && of(1)[0] < of(2)[0], 'the folds are there'); assert.ok(of(1)[2] >= of(1)[0] && of(1)[0] >= of(1)[1], 'and it is of that colour'); assert.ok(of(2)[0] < 90, 'and dark');
-  const half = new Uint8ClampedArray([...grey(120), ...grey(120)]); dye(half, ['#ff0000'], (i, w) => { w.fill(0); w[0] = i ? 0.5 : 1; }); assert.ok(half[0] > half[4] && half[4] > 120 && half[5] > half[1], 'at a rim it is a little of both');
+  const half = new Uint8ClampedArray([...grey(120), ...grey(120)]); done(dye(half, ['#ff0000'], (i, w) => { w.fill(0); w[0] = i ? 0.5 : 1; })); assert.ok(half[0] > half[4] && half[4] > 120 && half[5] > half[1], 'at a rim it is a little of both');
 });
 test('a stripe lies over the cloth under it and has its folds', () => {
-  const px = new Uint8ClampedArray([...grey(60), ...grey(180), ...grey(120)]); dye(px, ['#ffffff', null, null, '#33363d'], (i, w) => { w.fill(0); w[0] = 1; w[3] = i < 2 ? 1 : 0; });
+  const px = new Uint8ClampedArray([...grey(60), ...grey(180), ...grey(120)]); done(dye(px, ['#ffffff', null, null, '#33363d'], (i, w) => { w.fill(0); w[0] = 1; w[3] = i < 2 ? 1 : 0; }));
   assert.ok(px[0] < px[4]); assert.ok(px[4] < 120); assert.ok(px[8] > 200);
+});
+
+test('a large picture is dyed a little at a time: whoever has something else to do may do it in between', () => {
+  const px = new Uint8ClampedArray(4 * 3 * STEP).fill(120); let most = 0, now = 0; const steps = dye(px, ['#ff0000'], (i, w) => { now += 1; w.fill(0); w[0] = 1; });
+  while (!steps.next().done) { most = Math.max(most, now); now = 0; } assert.ok(most > 0 && most <= STEP); assert.equal(done(dye(px, ['#ff0000'], (i, w) => { w.fill(0); })), 6, 'to measure it, and to dye it');
 });
 
 // Of the painted ones, what is asked for and what is made.
@@ -74,8 +81,9 @@ async function painter(run) {
   class Image { constructor() { this.naturalWidth = 0; } get complete() { return this.naturalWidth > 0; } removeAttribute() {} set src(v) { this.name = v.replace(/^.*\/assets\//, ''); asked.push(this.name); made.push(this); } }
   const document = { createElement: () => { const cv = { width: 0, height: 0, getContext: () => ({ drawImage() {}, fillRect() {}, putImageData() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }) }) }; return cv; } };
   Object.assign(globalThis, { Image, document });
-  const come = async (but = '') => { for (const img of made) if (!img.naturalWidth && img.name !== but) { Object.assign(img, { naturalWidth: 4, naturalHeight: img.name.includes('painted') ? 8 : 4 }); img.onload?.(); } for (let i = 0; i < 20; i++) await new Promise((go) => { setImmediate(go); }); };
-  try { await run({ asked, come }); } finally { delete globalThis.Image; delete globalThis.document; }
+  const lose = async (name) => { for (const img of made) if (img.name === name && !img.naturalWidth) img.onerror?.(); await settle(); }, settle = async () => { for (let i = 0; i < 40; i++) await new Promise((go) => { setImmediate(go); }); };
+  const come = async (but = '') => { for (const img of made) if (!img.naturalWidth && img.name !== but) { Object.assign(img, { naturalWidth: 4, naturalHeight: img.name.includes('painted') ? 8 : 4 }); img.onload?.(); } await settle(); };
+  try { await run({ asked, come, lose }); } finally { for (const img of made) img.stop?.(); delete globalThis.Image; delete globalThis.document; }
 }
 test('who comes as he is asks for no clothes; who wears others asks for where they are, and is not drawn before they are on him', () => painter(async ({ asked, come }) => {
   const art = createArt(); art.draws([['babbo', 'gesu']], true, [[0, 0]]); assert.deepEqual([...asked].sort(), ['babbo-light.webp', 'babbo.webp', 'gesu-light.webp', 'gesu.webp']);
@@ -84,4 +92,18 @@ test('who comes as he is asks for no clothes; who wears others asks for where th
   await come(); assert.equal(art.has(['babbo', 'gesu'], [2, 0]), true); const { coats } = art.get('babbo', 2); assert.notEqual(coats[2].img, coats[0].img);
   art.draws([['babbo', 'babbo']], true, [[2, 3]]); await come(); assert.equal(art.has(['babbo', 'babbo'], [2, 3]), true); assert.equal(asked.length, 5, 'one picture for all his sets');
   art.draws([['babbo', 'babbo']], true, [[0, 1]]); await come(); const now = art.get('babbo', 1).coats; assert.deepEqual([!!now[0], !!now[1], !!now[2], !!now[3]], [true, true, false, false], 'what nobody wears is let go');
+}));
+test('his clothes do not come: no match waits for them, he goes on in the first ones, and at the next match they are asked for again and are on him', (t) => painter(async ({ asked, come, lose }) => {
+  const art = createArt(), pair = [['babbo', 'gesu']], sets = [[2, 0]], parts = 'clothes/babbo-painted.webp', wears = () => art.get('babbo', 2).coats[2] !== art.get('babbo', 2).coats[0];
+  art.draws(pair, true, sets); await come(parts); assert.equal(art.has(...pair, sets[0]), false, 'it is on its way'); assert.equal(art.lost(pair[0]), false);
+  await lose(parts); assert.equal(art.has(...pair, sets[0]), true); assert.equal(art.lost(pair[0]), false); assert.equal(wears(), false); assert.equal(art.ready(), true);
+  art.draws(pair, true, sets); art.again(pair[0]); assert.equal(asked.filter((name) => name === parts).length, 2); assert.equal(art.has(...pair, sets[0]), true, 'and nobody waits for that either');
+  await come(); assert.equal(wears(), false, 'not in the middle of a match'); art.draws(pair, true, sets); await come(); assert.equal(wears(), true);
+  // the picture is here, and what makes his coat is not
+  t.mock.method(late, 'ask', async () => { throw new Error('away'); }); art.draws([['bue', 'gesu']], true, [[1, 0]]); await come(); assert.equal(art.has(['bue', 'gesu'], [1, 0]), true); assert.equal(art.get('bue', 1).coats[1], art.get('bue', 1).coats[0]);
+  t.mock.restoreAll(); art.draws([['bue', 'gesu']], true, [[1, 0]]); await come(); assert.notEqual(art.get('bue', 1).coats[1], art.get('bue', 1).coats[0]);
+}));
+test('a coat that nobody wants any more when it is done is not put on; one that is being made is not begun twice', () => painter(async ({ come }) => {
+  const art = createArt(); art.draws([['bue', 'gesu']], true, [[1, 0]]); const was = art.count(), coming = come(); art.draws([['bue', 'gesu']], true, [[1, 0]]); art.draws([['bue', 'gesu']], true, [[3, 0]]); await coming; await come();
+  assert.deepEqual([1, 3].map((set) => !!art.get('bue', set)), [false, true]); assert.ok(art.count() > was); assert.equal(art.ready(), true);
 }));

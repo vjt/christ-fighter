@@ -1,5 +1,6 @@
 import { getMove } from '../sim/moves.js';
 import { STAGE } from '../sim/constants.js';
+import { late } from './late.js';
 import { setOf } from './palette.js';
 import { isHere, loadPicture } from './picture.js';
 import { VENOM } from './props.js';
@@ -43,11 +44,12 @@ const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NO
 const SOLID = { coil: 'coil-3d' }; // a painting that is of a fighter's own body has another beside it, in the skin of the model: a match in 3D asks for that one and draws it, and not for the first
 const asked = {};
 export const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
-// Those of la Madonna's own tail, in the set that she wears (dyed.js): made once, when it is here; until then, and if that file does not come, as it was painted. `wide`: how much of the picture is of her.
+// Those of la Madonna's own tail, in the set that she wears (dyed.js): made once, when it is here; until then, and if that file does not come, as it was painted: so who draws it later asks as soon as
+// the picture is here. `wide`: how much of it is of her.
 const dyes = new Map(); // by picture, what is made of it, by set
 export function tailOf(img, set, wide) {
   if (!set) return img; if (!dyes.has(img)) dyes.set(img, []); const made = dyes.get(img); if (made[set] || !isHere(img)) return made[set] ?? img;
-  made[set] = img; import('./dyed.js').then(({ coilsOf }) => { made[set] = coilsOf(img, set, wide); }).catch(() => {}); return img;
+  made[set] = img; late.ask('dyed').then(({ coilsOf }) => coilsOf(img, set, wide)).then((cv) => { made[set] = cv; }).catch(() => {}); return img;
 }
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
 const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };

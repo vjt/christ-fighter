@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { CLOTHES } from '../../src/data/clothes.js';
 import { boot, press, sb, shot } from './helpers.js';
 
-// The four sets of clothes of each of the six (src/data/dyes.js), to be looked at.
+// The four sets of clothes of each of the six (src/render/dyes.js), to be looked at.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const IDS = Object.keys(CLOTHES), W = 1280, H = 720, CUT = { y: 215, h: 505 };
 
@@ -14,7 +14,7 @@ for (const place of ['stable', 'pole', 'golgotha', 'grotto', 'workshop']) test(`
     const url = await sb(page, async ({ id, place, W, H, CUT }) => {
       const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
       const [{ createScene, loadFile, loadModel, whereIn }, { MODELS, urlOf, whereOf }, { castOf }, { createMotion }, { createMatch }, { STAGE }, { getChar }, { createStage }, { createCamera }, { computeView }, { DYES }, { default: here }] = await Promise.all(
-        ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/view', 'data/dyes', `render/arenas/${place}`].map(at));
+        ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/view', 'render/dyes', `render/arenas/${place}`].map(at));
       const mine = window.mine ??= {}; // the stage and the scene are of all six
       if (!mine.scene) {
         const calm = () => true; mine.camera = createCamera({ calm }); mine.stage = createStage({ calm, camera: mine.camera }); mine.canvas = document.createElement('canvas'); mine.scene = createScene(mine.canvas); mine.stage.enter(here); while (!mine.stage.ready) await new Promise((go) => { setTimeout(go, 50); });
@@ -58,7 +58,7 @@ test('the twenty-four, painted', async ({ page }) => {
   fs.mkdirSync('test-results/screens', { recursive: true }); fs.writeFileSync('test-results/screens/clothes-painted.png', Buffer.from(url.split(',')[1], 'base64')); expect(errors).toEqual([]);
 });
 
-// What it costs, each fighter: bytes and time of his model and of the picture of his parts, what that is on the chip, and the time to paint one coat.
+// What it costs, each fighter: bytes and time of his model and of the picture of his parts, what that is on the chip, and the time to paint one coat, all of it and the longest that the page stands still for it.
 test('what a set of clothes costs', async ({ page }) => {
   test.setTimeout(120_000); const { errors } = await boot(page, 'seed=1');
   const all = await sb(page, async ({ IDS }) => {
@@ -66,7 +66,7 @@ test('what a set of clothes costs', async ({ page }) => {
     const timed = async (what) => { const t = performance.now(), made = await what(); return [made, Math.round((performance.now() - t) * 10) / 10]; }, until = async (is) => { while (!is()) await new Promise((go) => { setTimeout(go, 20); }); };
     for (const id of IDS) {
       const file = await loadFile(urlOf(id)), bytes = file.byteLength, [model, read] = await timed(() => modelIn(file)), little = await loadFile(whereOf(id)), size = little.byteLength, [where, more] = await timed(() => whereIn(little, model));
-      const img = loadPicture(`assets/${id}.webp`), parts = loadPicture(`assets/clothes/${id}-painted.webp`); await until(() => isHere(img) && isHere(parts)); const [, coat] = await timed(() => coatOf(img, id, 1, parts));
+      const img = loadPicture(`assets/${id}.webp`), parts = loadPicture(`assets/clothes/${id}-painted.webp`); await until(() => isHere(img) && isHere(parts)); let last = performance.now(), held = 0, goes = true; const beat = () => { const now = performance.now(); held = Math.max(held, now - last); last = now; if (goes) setTimeout(beat); }; beat(); const [, all] = await timed(() => coatOf(img, id, 1, parts)); goes = false; const coat = [all, Math.round(held * 10) / 10];
       said[id] = { model: [bytes, read], parts: [size, more, Math.round((where.image.width * where.image.height * 4 * 4) / 3)], coat };
     }
     return said;

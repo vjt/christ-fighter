@@ -43,6 +43,11 @@ test('a picture of who fights does not come: the page says so, a touch asks for 
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE', 'BOTTE!', 'BOTTE!'); const again = page.getByRole('button', { name: AGAIN }); await expect(again).toBeVisible(); expect(await at(page)).toEqual(['loading', 0]);
   away = false; await again.click(); await inFight(page);
 });
+for (const [what, file] of [['the picture that says where they are', '**/assets/clothes/*'], ['the file that makes them', '**/src/render/dyed.js'], ['their colours', '**/src/render/dyes.js']]) for (const figures of ['painted', '3d']) test(`the clothes do not come, ${figures}: ${what}. The match begins and goes on, in the first ones`, async ({ page }) => {
+  let away = 0; await counted(page); await page.route(file, (route) => { away += 1; return route.abort(); }); await boot(page, `seed=1,p1=babbo,p2=babbo,cpu=off,clothes=2-3,figures=${figures}`); await whole(page); if (figures === '3d') await page.waitForFunction(() => window.__sb.solid);
+  await sb(page, () => { window.mannequins = 0; }); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page); const [, tick] = await at(page); await page.waitForFunction((t) => window.__sb.screen === 'fight' && window.__sb.state.tick > t + 60, tick, { timeout: 30_000 });
+  expect(await sb(page, () => [!!window.__sb.solid?.on, window.mannequins])).toEqual([figures === '3d', 0]); expect(away).toBeGreaterThan(file.includes('dyed') && figures === '3d' ? -1 : 0); await shot(page, `painted-no-clothes-${figures}`);
+});
 test('no copy of a sheet is made after the first tick: nor by a hit, nor by the doubles', async ({ page }) => {
   await counted(page); const { errors } = await boot(page, 'seed=1,p1=gesu,p2=gesu,cpu=off'); await whole(page); await sb(page, () => { window.mannequins = 0; }); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
   const made = await sb(page, () => window.copies), does = (moveId) => sb(page, (moveId) => { const [a, b] = window.__sb.state.fighters; Object.assign(a, { x: 600, action: 'attack', moveId, moveConnect: null, actionTick: 0 }); b.x = 680; }, moveId);
@@ -67,7 +72,7 @@ for (const [figures, skin] of [['3d', '-3d'], ['painted', '']]) test(`the coils 
 });
 test('the graphics chip is taken away in a match, and the pictures of the two are slow: it stands still until they are here, and nobody is a mannequin', async ({ page }) => {
   await counted(page); await boot(page, 'seed=1,p1=babbo,p2=babbo,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
-  expect(await sb(page, () => window.__sb.solid.on)).toBe(true); let away = true; await page.route('**/assets/clothes/babbo-painted.webp*', (route) => (away ? route.abort() : route.continue())); await sb(page, () => { window.mannequins = 0; });
+  expect(await sb(page, () => window.__sb.solid.on)).toBe(true); let away = true; await page.route('**/assets/babbo-light.webp*', (route) => (away ? route.abort() : route.continue())); await sb(page, () => { window.mannequins = 0; });
   const cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await page.evaluate(() => document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await page.waitForFunction(() => window.__sb.paused); const { tick } = await sb(page, () => ({ tick: window.__sb.state.tick }));
   const again = page.getByRole('button', { name: AGAIN }); await expect(again, 'three seconds, and then the page that waits').toBeVisible({ timeout: 10_000 }); expect(await at(page)).toEqual(['loading', tick]);

@@ -30,7 +30,7 @@ The json:
           in another place than the side view needs it (the donkey's tail, between his legs): `size` against the
           picture, `at` along and across the bone in rig units, `rest` in degrees, `before` the bone it is drawn before
   face    [x, y, side]: the square of the picture, head and shoulders, that is his portrait in the menus
-  dye     the parts of his clothes, to which src/data/dyes.js gives a colour: up to four of
+  dye     the parts of his clothes, to which src/render/dyes.js gives a colour: up to four of
           { <piece>: { hue?, sat?, val?, along?, lean?, inside?, rings?, patches? } }, or a list of those: what is in any of them.
           A point of a piece is of that part if its hue (degrees, -180 to 180), saturation and value (0 to 1), and where it
           is along the piece (0 to 1; `lean`: farther by so much of its height, from its upper side to its lower), are inside:

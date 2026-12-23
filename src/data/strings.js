@@ -57,12 +57,6 @@ export const T = {
     sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'CODATA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
     throw: 'PRESA', glory: 'TRASFIGURAZIONE',
   },
-  // What each of them can wear (clothes.js).
-  clothes: {
-    babbo: ['CON LO SPONSOR', 'PRIMA DELLO SPONSOR', 'LAVATO A NOVANTA', 'SOLO CARBONE'], gesu: ['BUONO DELLA DOMENICA', 'VENERDÌ SANTO', 'NOZZE DI CANA', 'IN ATTESA DI GIUDIZIO'],
-    giuseppe: ['DA BOTTEGA', 'IN CASSA INTEGRAZIONE', 'A NORMA DI LEGGE', 'CAMERIERE ALL’ULTIMA CENA'], madonna: ['DELLA PARROCCHIA', 'LUTTO STRETTO', 'FRUTTO PROIBITO', 'BOMBONIERA'],
-    bue: ['DA TIRO', 'PARZIALMENTE SCREMATO', 'SAGGIO DI DANZA', 'SCAPPATO DA PAMPLONA'], asinello: ['DA SOMA', 'EVASO DALL’ASINARA', 'ZEBRA, LO GIURO', 'TAXI PER L’EGITTO'],
-  },
   poisoned: 'VELENO',
   hits: 'COLPI!',
   combo3: 'BENEDETTO!',
