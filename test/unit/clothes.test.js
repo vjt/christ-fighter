@@ -9,7 +9,7 @@ import { dye, STEP } from '../../src/render/dyed.js';
 import { DYES, NAMES } from '../../src/render/dyes.js';
 import { MODELS } from '../../src/render/figures/solid/models/index.js';
 import { late } from '../../src/render/late.js';
-import { wear } from '../../src/render/palette.js';
+import { settle, wear } from '../../src/render/palette.js';
 import { createArt, FLASH_ALPHA } from '../../src/render/skin-cutout.js';
 import { tailOf } from '../../src/render/supers.js';
 
@@ -108,8 +108,8 @@ test('his clothes do not come: no match waits for them, he goes on in the first 
 test('a file of his clothes that never answers: who does not wait for it goes on in the first ones, to the end of that match, and has the others on at the next; when they are all here he waits for the making', (t) => painter(async ({ come }) => {
   const art = createArt(), pair = ['babbo', 'gesu'], sets = [2, 0], wears = (id = 'babbo', set = 2) => art.get(id, set).coats[set] !== art.get(id, set).coats[0], draws = (...more) => art.draws([pair], true, [sets], ...more);
   draws(); await come('clothes/babbo-painted.webp'); assert.equal(art.has(pair, sets), false); assert.equal(art.has(pair), true, 'nothing else is missing');
-  draws(true); assert.equal(art.has(pair, sets), true); assert.equal(art.ready(), true); assert.equal(wears(), false); art.begins();
-  await come(); draws(true); await come(); assert.equal(wears(), false, 'it is here, and the match has begun'); draws(); art.begins(); assert.equal(wears(), true); assert.equal(art.has(pair, sets), true);
+  assert.equal(art.wears('babbo', 2), true, 'nobody is seen yet'); draws(true); assert.equal(art.has(pair, sets), true); assert.equal(art.ready(), true); assert.equal(wears(), false); assert.deepEqual([art.wears('babbo', 2), art.wears('gesu', 0)], [false, true]); art.begins();
+  await come(); draws(true); await come(); assert.equal(wears(), false, 'it is here, and the match has begun'); draws(); art.begins(); assert.equal(wears(), true); assert.equal(art.wears('babbo', 2), true); assert.equal(art.has(pair, sets), true);
   // the picture is here, and what makes his coat never answers
   t.mock.method(late, 'ask', () => new Promise(() => {})); t.mock.method(late, 'part', () => 0); const bue = [['bue', 'gesu']]; art.draws(bue, true, [[1, 0]]); await come(); assert.equal(art.has(bue[0], [1, 0]), false);
   art.draws(bue, true, [[1, 0]], true); assert.equal(art.has(bue[0], [1, 0]), true); assert.equal(wears('bue', 1), false); assert.equal(art.ready(), true);
@@ -126,7 +126,7 @@ test('what dyes the coils of la Madonna does not come: they stay as they were pa
   const asks = t.mock.method(late, 'ask', async () => { if (away) throw new Error('away'); return { coilsOf: async () => cv }; }), one = match(), two = match();
   for (let i = 0; i < 3; i++) { assert.equal(tailOf(img, one, 0), img); await settle(); } assert.equal(asks.mock.callCount(), 1);
   away = false; assert.equal(tailOf(img, one, 0), img); await settle(); assert.equal(asks.mock.callCount(), 1, 'not in that one'); assert.equal(tailOf(img, two, 0), img); await settle(); assert.equal(tailOf(img, two, 0), cv); assert.equal(tailOf(img, match(), 0), cv);
-  assert.equal(asks.mock.callCount(), 2); assert.equal(tailOf(img, two, 1), img, 'who is as he came');
+  assert.equal(asks.mock.callCount(), 2); assert.equal(tailOf(img, two, 1), img, 'who is as he came'); settle(two, () => false); assert.equal(tailOf(img, two, 0), img, 'she goes without her clothes: the coils are of the body she has');
 });
 test('a coat that nobody wants any more when it is done is not put on; one that is being made is not begun twice', () => painter(async ({ come }) => {
   const art = createArt(); art.draws([['bue', 'gesu']], true, [[1, 0]]); const was = art.count(), coming = come(); art.draws([['bue', 'gesu']], true, [[1, 0]]); art.draws([['bue', 'gesu']], true, [[3, 0]]); await coming; await come();

@@ -12,7 +12,7 @@ import stable from './arenas/stable.js';
 import { createStage } from './arenas/stage.js';
 import { getChar } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
-import { colorOf, setsOf } from './palette.js';
+import { colorOf, pickedOf, settle } from './palette.js';
 import { dressed } from '../data/clothes.js';
 import { createArt } from './skin-cutout.js';
 
@@ -100,7 +100,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // The pictures of who is drawn painted, now and in the next match, and no others: not of a match that had not begun when another one was asked for, as that of the title never does. `now`: a match waits for them, and what did not come is asked for again.
   function dress(now = false) {
     const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (asked === fought && !title() && paints(ids))), next = paints(asked);
-    art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now, [...(here ? [setsOf(match)] : []), ...(next ? [sets] : [])], bare); if (now && next) art.again(asked);
+    art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now, [...(here ? [pickedOf(match)] : []), ...(next ? [sets] : [])], bare); if (now && next) art.again(asked);
     if (match && first()) still ??= createStill(faces);
   }
   // The code of the fight first: it is little, and asked for beside the models it comes as late as they do. Painted, if one of them did not come.
@@ -115,7 +115,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   function choose(state) {
     if (match === state && state.tick > 0) return;
     if (match !== state) fought = asked;
-    match = state; if (solid) { by(wants && !broken && !plain && solid.has(charsOf(state), setsOf(state)) ? solid : painted); if (!wants) solid.rest(); }
+    match = state; if (solid) { by(wants && !broken && !plain && solid.has(charsOf(state), pickedOf(state)) ? solid : painted); if (!wants) solid.rest(); }
     art.begins(); dress();
   }
   function by(who) { figures = who; under.hidden = solid.sheet.hidden = who === painted; }
@@ -145,7 +145,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
       if (sheet) sheet.drawPoseSheet(ctx, view, { only: id, debug: !!flags.debug, art }); else import('./pose-sheet.js').then((file) => { sheet = file; art.draws([[id]]); });
       return;
     }
-    choose(state); let back = ctx; // what is behind the bodies
+    choose(state); settle(state, (figures === painted ? art : solid).wears); let back = ctx; // what is behind the bodies
     if (figures !== painted) { ctx.clearRect(0, 0, cssW, cssH); back = under.getContext('2d'); }
     // the scene is seen by the camera, and it shakes; the HUD and the buttons do not
     const placed = things.placed(state), { dx, dy } = look.shake(state);
@@ -157,7 +157,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     const actors = look.struck(state, things.held(state, placed)); // who is drawn: the fighters, but for one who is held, one who trembles under a blow, and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
     const cast = castOf(state, actors, poses, { wins, flash: look.flash }), lamps = stage.lamps();
-    const shown = figures !== painted || art.has(charsOf(state), setsOf(state)); // no mannequin in a match, which waits: the stage is empty
+    const shown = figures !== painted || art.has(charsOf(state), pickedOf(state)); // no mannequin in a match, which waits: the stage is empty
     if (first()) still?.draw(ctx, scene);
     else if (shown) figures.floor(back, scene, cast, lamps);
     things.floor(back, scene, state);

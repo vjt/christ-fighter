@@ -106,6 +106,8 @@ export function createArt(then = () => {}) {
     begins() { for (const art of kept.values()) for (const set of art.sets) art.coats[set] = art.sewn[set] ?? art.coats[set]; },
     // His, if they are all here, with the coat that he wears.
     get(id, set = 0) { const art = kept.get(id); return art && stands(art) && art.coats[set] ? art : null; },
+    // Whether he has that set on, and not the first in its stead.
+    wears(id, set) { const coats = kept.get(id)?.coats; return !set || !coats || coats[set] !== coats[0]; },
     // Of these two: whether all is here, whether something did not come that no match goes on without, how much is here, from 0 to 1. again(): what did not come is asked for at once.
     has(ids, worn = []) { return ids.every((id, i) => !ATLAS[id] || this.get(id, worn[i])); },
     lost: (ids) => of(ids, needed).some((img) => img.fails && !isHere(img)), part: (ids) => of(ids).filter(isHere).length / (of(ids).length || 1),

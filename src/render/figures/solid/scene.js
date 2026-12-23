@@ -43,7 +43,7 @@ const depth = (y) => FAR - FAR / (1 - y / EYE);
 // has. In the same way he is of gold after a Trasfigurazione, where the first part is.
 // `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.
 const FLASH = 0.4, GILT = 0xffc53a, PALED = 0.26, BEHIND = -0.3; // the doubles: how much of their colour, and metres behind the plane
-// For skinOf: `wear(gold)` changes it. `colours`: of the parts, none for who is dressed as he came; `where`: that picture of his, null if it did not come: then the first part alone is dyed.
+// For skinOf: `wear(gold)` changes it. `colours`: of the parts, none for who is dressed as he came; `where`: that picture of his.
 function clothesOf({ light }, colours = null, where = null) {
   const gold = new Color(GILT).multiplyScalar(1 / light[0]), golden = { value: 0 }, wear = (on) => { golden.value = on ? 1 : 0; };
   const dyes = PARTS.map((k) => (colours?.[k] ? [...new Color(colours[k]), stretchOf(light[k], colours[k])] : [0, 0, 0, 0]));
