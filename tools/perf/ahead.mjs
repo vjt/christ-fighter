@@ -3,6 +3,7 @@
 //   reads   at once, but 15 s on the commands, two matches                                hurry   at once, and GIOCA SUBITO as soon as it is there
 //   just    his saint is not the first; he presses at once 0.3 s after the film and the music of the title are here, when a model that comes ahead has just begun
 //   begun   the same, 0.3 s after the film alone
+//   picks   as people do: 3 s where the saint is chosen, takes one who is not lit, and 5 s where the opponent is
 //   other   as menus, but then takes two that nobody expected
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ function watch() {
   };
   window.__seen = seen; requestAnimationFrame(look);
 }
-const WHO = { once: {}, menus: { title: 4000, select: 6000 }, reads: { guide: 15_000 }, hurry: { matches: 1 }, just: { matches: 1, hash: 'p1=madonna,' }, begun: { matches: 1, hash: 'p1=madonna,' }, other: { title: 4000, select: 6000, matches: 1 } };
+const WHO = { once: {}, picks: { select: 3000, opponent: 5000, matches: 1 }, menus: { title: 4000, select: 6000 }, reads: { guide: 15_000 }, hurry: { matches: 1 }, just: { matches: 1, hash: 'p1=madonna,' }, begun: { matches: 1, hash: 'p1=madonna,' }, other: { title: 4000, select: 6000, matches: 1 } };
 async function person(code, url, who) {
   const { matches: MATCHES = 2, hash = '', ...waits } = WHO[who];
   const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'who-')), {
@@ -49,8 +50,8 @@ async function person(code, url, who) {
         await press('title', main);
       } else if (s.screen === 'film') await page.mouse.click(400, 200);
       else if (s.screen === 'select' && stood >= (waits.select ?? 0)) {
-        if (who === 'other') { await page.getByRole('button', { name: 'IL BUE', exact: true }).click(); await press('the duel', '#ui button:has-text("SFIDA")'); } else await press('the Scala Santa', '#ui button:has-text("SCALA SANTA")');
-      } else if (s.screen === 'opponent') { await page.getByRole('button', { name: 'LA MADONNA SERPENTE', exact: true }).click(); await press('the opponent', main); }
+        if (who === 'other' || who === 'picks') { await page.getByRole('button', { name: 'IL BUE', exact: true }).click(); await press('the duel', '#ui button:has-text("SFIDA")'); } else await press('the Scala Santa', '#ui button:has-text("SCALA SANTA")');
+      } else if (s.screen === 'opponent' && stood >= (waits.opponent ?? 0)) { await page.getByRole('button', { name: 'LA MADONNA SERPENTE', exact: true }).click(); await press('the opponent', main); }
       else if (s.screen === 'rung') await press('the road', '#ui > *');
       else if (s.screen === 'guide' && s.main && stood >= (waits.guide ?? 0)) await press('the commands', main);
       else if (s.screen === 'loading' && who === 'hurry' && await page.evaluate(() => [...document.querySelectorAll('#ui button')].some((b) => !b.disabled && b.textContent.startsWith('GIOCA SUBITO')))) await press('painted', '#ui button:has-text("GIOCA SUBITO")');
@@ -76,4 +77,4 @@ async function person(code, url, who) {
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const who of ['just', 'begun', 'menus', 'once', 'hurry', 'other', 'reads']) for (const [code, url] of order) await person(code, url, who);
+for (const who of ['picks', 'just', 'begun', 'menus', 'once', 'hurry', 'other', 'reads']) for (const [code, url] of order) await person(code, url, who);
