@@ -138,7 +138,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     if (asks() !== piece || song.on || level() !== 'yes') return;
     song.on = { ...begin(ctx, tune, buffer, piece), since: ctx.currentTime }; if (dial) once(song.on, piece, buffer, dial.over);
   }
-  // On the radio a piece is heard once. One that goes round has no end: up to its second point it has been heard whole, and goes away while it begins again, as with a match.
+  // On the radio a piece is heard once. One that goes round is whole at its second point, and goes away while it begins again, as with a match.
   function once(on, { loop, gain }, { duration }, over) {
     const { node, volume, since } = on; on.lasts = loop ? loop[1] + FADE : duration;
     if (loop) { volume.gain.setValueAtTime(gain, since + loop[1]); volume.gain.linearRampToValueAtTime(0, since + on.lasts); node.stop(since + on.lasts); }
@@ -195,7 +195,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
       }
       settle();
     },
-    // Where the player is: 'fight', 'pause', 'menu', 'radio', where the music of the menu goes on until he chooses, or 'quiet', a page without music.
+    // Where the player is: 'fight', 'pause', 'menu', 'radio', with the music of the menu until he chooses, or 'quiet', a page without music.
     scene(name) {
       if (name === where) return;
       const away = name === 'menu' || name === 'quiet', left = where === 'pause' && away, tuned = !!dial; where = name; dial = null;

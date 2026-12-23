@@ -68,6 +68,10 @@ test('the page: from the title and back; every piece has its row, and the light 
   const { e } = await open(); assert.equal(e.sb.screen, 'title'); assert.deepEqual(rows(e).map((b) => b.children[0].textContent), RADIO.map((r) => r.name)); assert.equal(e.doc.activeElement, rows(e)[0]); assert.deepEqual([lit(e), says(e).join('')], [[], '']);
   assert.ok(e.ui.all().some((x) => x.textContent.includes('IvoErMejo'))); assert.ok(e.ui.all().find((x) => x.textContent === WORDS.hush).hidden); e.button(T.back).click(); assert.equal(rows(e).length, 0); assert.ok(e.buttons().includes(T.radio));
 });
+test('the list fades away where it goes on, and nowhere else', async () => {
+  const { e } = await open(), list = e.ui.all().find((x) => x.className === 'list'), at = (scrollTop) => { Object.assign(list, { scrollTop, scrollHeight: 700, clientHeight: 200 }); e.frame(); return list.style.maskImage.match(/#0+(?=[,)])/g).map((c) => c === '#0000'); };
+  assert.deepEqual([at(0), at(250), at(499.6)], [[false, true], [true, true], [true, false]]);
+});
 test('a press plays, and another stops; the row says how far it is and is as full; the next one comes by itself, and after the last the first', async () => {
   const { e, env, wait } = await open(); let let_go; env.slow = () => new Promise((r) => { let_go = r; }); rows(e)[1].click(); e.frame(); assert.deepEqual([lit(e), says(e)[1]], [[1], WORDS.coming]); assert.equal(e.inSight, rows(e)[1]); env.now = 1; await wait(); let_go(); env.slow = null; await wait();
   const [, to] = RADIO[1].piece.loop, clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; env.now = 62; e.frame(); assert.deepEqual([lit(e), says(e)[1]], [[1], `1:01 / ${clock(Math.round(to + 2))}`]); assert.ok(Math.abs(full(e, 1) - (100 * 61) / (to + 2)) < 0.1);
