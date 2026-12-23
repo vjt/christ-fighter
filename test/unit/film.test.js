@@ -54,6 +54,11 @@ test('the game does not wait: not here yet, not found, broken or refused, it is 
     await e.settle(); assert.equal(e.sees(), 'select', how); assert.ok(!e.local.has('sb-film'), 'nobody has seen it');
   }
 });
+test('who goes on before it is here has the line: the download stops, and a page later it is not asked for again', async () => {
+  const signals = [], e = await page('plays', { answer: (o) => { signals.push(o.signal); return new Promise((r, no) => { o.signal.addEventListener('abort', () => no(new Error('stopped'))); }); } });
+  e.frame(5); assert.equal(signals[0].aborted, false, 'on the title it comes'); start(e); assert.equal(e.sees(), 'select'); e.frame(2); await e.settle(); assert.equal(signals[0].aborted, true);
+  e.button('SFIDA').click(); e.frame(5); await e.settle(); assert.equal(signals.length, 1);
+});
 test('a player that refuses it from memory has it from the server', async () => {
   const e = start(await page('no blob')), video = last(e);
   await e.settle(); assert.equal(e.sees(), 'film'); assert.match(video.src, /\/assets\/intro\.mp4$/); assert.equal(video.running, true);

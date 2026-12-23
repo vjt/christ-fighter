@@ -334,7 +334,7 @@ function onFrame() {
   roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
-  sound.line();
+  sound.line(); if (game.page !== 'title') film.leave();
   renderer.more(game.config.chars[0], game.ladder?.rungs[game.ladder.at + 1], sound.waits); // on the Scala Santa it is known who comes after this one; in a duel nobody is until he is chosen
   fps.frame(t0, !still);
   const gv = gestures.view();

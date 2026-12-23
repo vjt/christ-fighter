@@ -43,6 +43,8 @@ export function createFilm({ store, spare = false, rate = () => 0 }) {
         .then((data) => { if (data) here = URL.createObjectURL(new Blob([data], { type: TYPE })); })
         .catch(() => { /* no film today */ }).finally(() => { coming = null; });
     },
+    // He has gone on without it, and nothing in the game goes back to the title: the line is for his match.
+    leave() { coming?.abort(); },
     // From a touch before the film: the player that will show it may be heard then, though nobody touches it. Safari wants that of each player, Chromium of the page.
     touched() { if (!can || on) return; player ??= document.createElement('video'); player.load(); },
     // The screen with the film on it, already playing. Without a touch now or before it has no sound, and the first touch gives it. `mute`: the player wants none.
