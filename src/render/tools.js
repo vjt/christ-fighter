@@ -28,8 +28,8 @@ Object.assign(TOOLS, {
     timber(g, 24, -8, 6, 8, 2.5); timber(g, -13, -9, 6, 9, 2.5); // the two grips
     g.fillStyle = shades(g, 0, 8, 0, 10.6, STEEL); g.fillRect(-18, 8.4, 56, 2);
   } },
-  fish: { box: [-10, -17, 60, 34], paint(g) { g.translate(-10, -17); g.scale(1 / T, 1 / T); paintFish(g); } },
-  load: { box: [-7, -23, 66, 42], paint(g) {
+  fish: { box: [-10, -15.5, 58.5, 31], paint(g) { g.translate(-10, -17); g.scale(1 / T, 1 / T); paintFish(g); } },
+  load: { box: [-7, -22.5, 67.5, 41.5], paint(g) {
     g.scale(1.15, 1.15); g.fillStyle = shades(g, 0, -20, 0, -8, COPPER); g.beginPath(); g.roundRect(4, -19, 15, 10, 3); g.fill(); edge(g);
     bag(g, 15); g.translate(39, 0); anvil(g);
   } },
