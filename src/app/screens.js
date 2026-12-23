@@ -111,7 +111,7 @@ export const SCREENS = {
     page(s, app) {
       const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.lessons, () => { app.study(); immersive(); }), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.lessons, () => { app.study(); immersive(); }), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), write(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
