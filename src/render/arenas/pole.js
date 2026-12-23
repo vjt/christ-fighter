@@ -1,5 +1,5 @@
 import { T } from '../../data/strings.js';
-import { board, hung, lines } from './brushes.js';
+import { board, hung, lines } from './boards.js';
 import { BACK } from './stage.js';
 
 // The North Pole, at night under the lights of the sky: the house where the toys are made, with its sleigh, its sacks and its woodpile, firs and huts far away, two

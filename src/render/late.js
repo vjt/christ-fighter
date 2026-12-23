@@ -21,7 +21,7 @@ export const LATE = {
   dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
-  'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
+  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha'].map((id) => [`arenas/${id}`, ['arenas/boards']])),
   // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
   [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
   ...Object.fromEntries(Object.entries({

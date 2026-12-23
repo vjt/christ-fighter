@@ -1,5 +1,6 @@
 import { T } from '../../data/strings.js';
-import { board, lines, wood } from './brushes.js';
+import { board, lines } from './boards.js';
+import { wood } from './brushes.js';
 import { BACK } from './stage.js';
 
 // Golgotha, at night under a storm: the top of the hill, a low ridge of rock with two crosses, the walled city behind it, two torches on their poles. All of it is
