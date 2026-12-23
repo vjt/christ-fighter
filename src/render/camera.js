@@ -31,6 +31,8 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
   const cut = createCut();
   let w = FRAME.W, h = FRAME.H, full = 1, zoom = 1, least = far, x = STAGE.W / 2, up = 0, fresh = true, last = 0, side = { left: 0, right: 0 }, held = null;
   const holds = (d) => w / full / (d + 2 * EDGE); // the size at which two so far apart are inside
+  // As near to `at` as it may look, at this size, with both of them inside.
+  const holding = (size, at, left, right) => { const half = w / full / size / 2; return between(right + EDGE - half, at, left - EDGE + half); };
   const still = () => Math.max(least, Math.min(1, holds(STAGE.APART))), sizeOf = (shot) => Math.max(least, shot.zoom);
   // The ends of the stage win: they come in as far as the picture at its full size does, or as the controls that are over them, so that who fights in a corner is not under a thumb.
   const middle = (size, at) => {
@@ -56,14 +58,15 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     cut() { fresh = true; }, // a new fight starts in place
     // A shot of its own, `{ zoom, x, rise }`, for as long as it is given; null: where the two are. It goes on following them underneath, so it comes back to the right place.
     hold(shot) { held = shot; },
+    // A shot that goes in on one of the two, only as far as the other one stays inside.
+    keep(shot, { fighters: [{ x: a }, { x: b }] }) { shot.zoom = Math.min(shot.zoom, holds(Math.abs(a - b))); shot.x = holding(shot.zoom, shot.x, Math.min(a, b), Math.max(a, b)); return shot; },
     tick({ fighters }) {
       const at = fighters.map((f) => f.x), left = Math.min(...at), right = Math.max(...at), apart = right - left;
       const ease = fresh ? 1 : EASE, most = Math.max(1, least);
       const goal = most - (most - least) * between(0, (apart - CLOSE) / (STAGE.APART - CLOSE), 1);
       zoom = calm() ? still() : Math.min(holds(apart), zoom + (goal - zoom) * ease);
       x += ((left + right) / 2 - x) * ease; fresh = false;
-      const half = w / full / zoom / 2;
-      x = middle(zoom, between(right + EDGE - half, x, left - EDGE + half));
+      x = middle(zoom, holding(zoom, x, left, right));
       up = Math.max(...fighters.map((f) => riseOf(f, zoom)));
     },
     // The view of the stage for this state of the match, after all the ticks since the last one it was asked for. `fighters`: where they are shown, if it is not where they are.

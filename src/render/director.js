@@ -72,7 +72,7 @@ export function createDirector({ calm = () => false } = {}) {
       }
       if (state.phase !== 'ko' || state.roundWinner === null || t >= KO_SLOW + KO.out) return null; // two who go down at once: it stays on both
       const near = Math.min(1, t / KO.in, (KO_SLOW + KO.out - t) / KO.out), by = near * near * (3 - 2 * near), down = state.fighters[1 - state.roundWinner];
-      shot.zoom = camera.zoom + (KO.zoom - camera.zoom) * by; shot.x = camera.x + (down.x - camera.x) * by; shot.rise = camera.rise * (1 - by); return shot;
+      shot.zoom = camera.zoom + (KO.zoom - camera.zoom) * by; shot.x = camera.x + (down.x - camera.x) * by; shot.rise = camera.rise * (1 - by); return camera.keep(shot, state);
     },
     // Over the stage and behind the bodies. `view`: that of the stage.
     behind(ctx, view, state) {

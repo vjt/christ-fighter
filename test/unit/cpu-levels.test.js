@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, IN_DIRS } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { CPU_LEVELS } from '../../src/ai/levels.js';
+import { getChar } from '../../src/data/roster.js';
 import { hashState } from '../../src/sim/hash.js';
 import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
 
@@ -90,6 +91,40 @@ test('one attack, one roll: a super is guarded as often as the level says, whate
   for (const level of ['parroco', 'inquisitore']) {
     near(guarded(level, 560, (a, b, t) => (t === 0 ? IN.SUPER : 0), (a) => { a.meter = 1000; }), CPU_LEVELS[level].blockPct);
   }
+});
+test('who has chosen to guard begins nothing of his own before his guard is up, also when he has just to decide what to do', () => {
+  for (const level of Object.keys(CPU_LEVELS)) {
+    let n = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const s = place(newFight({ cpu: [null, level], seed }), 400, 480), [, b] = s.fighters;
+      cpuInput(s, 1); tap(s, IN.HEAVY); b.ai.until = 0; let bits = cpuInput(s, 1); if (b.ai.caught) continue;
+      n += 1; while (s.tick < b.ai.blockFrom) { assert.equal(bits & ~IN_DIRS, 0, `${level}, seed ${seed}`); tap(s, 0, bits); bits = cpuInput(s, 1); }
+      assert.ok(bits & IN.RIGHT, 'the guard');
+    }
+    assert.ok(n > 0, level);
+  }
+});
+test('nobody walks into a blow that he has not seen, however far it gets: who is hit by a Raglio has seen it, and has not guarded', () => {
+  for (const level of Object.keys(CPU_LEVELS)) {
+    let hits = 0, guards = 0;
+    for (let apart = 200; apart <= 300; apart += 5) for (let seed = 1; seed <= 30; seed++) {
+      const s = place(newFight({ chars: ['asinello', 'babbo'], cpu: [null, level], seed }), 400, 400 + apart), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = IN.LEFT; // he only walks at him
+      for (let t = 0, hit = null; t < 20 && !hit; t++) { tap(s, t ? 0 : IN.SPECIAL, cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); if (hit?.blocked) guards += 1; else if (hit) { hits += 1; assert.ok(b.ai.seen === 'raglio' && b.ai.caught, `${level}, ${apart}`); } }
+    }
+    assert.ok(hits > 0 && guards > 0, `${level}: ${hits} and ${guards}`);
+  }
+});
+test('who can do nothing at the end of his move is struck before he can guard, as often as the level says, and by nobody who would come too late', () => {
+  const struck = (level, apart, left) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = place(newFight({ chars: ['madonna', 'gesu'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters, m = getChar('madonna').moves.strisciata; b.carisma.used = true;
+      cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; Object.assign(a, { action: 'attack', moveId: 'strisciata', moveConnect: 'block', actionTick: m.startup + m.active + m.recovery - left }); // nothing but the guard and the answer
+      for (let t = 0, hit = null; t < 30 && !hit; t++) { tap(s, IN.LEFT, cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); if (hit) { assert.equal(hit.blocked, false, `${level}, seed ${seed}`); n += 1; } }
+    }
+    return n / 2;
+  };
+  for (const [level, { punishPct }] of Object.entries(CPU_LEVELS)) { near(struck(level, 90, 14), punishPct); near(struck(level, 160, 14), punishPct); assert.deepEqual([struck(level, 90, 4), struck(level, 400, 14)], [0, 0], level); }
 });
 test('an attack from the air is guarded too, as often as one from the ground', () => {
   const jumpIn = (a, b, t) => (t === 0 ? IN.UP | IN.RIGHT

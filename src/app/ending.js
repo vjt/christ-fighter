@@ -1,4 +1,3 @@
-import { SAYS } from '../data/endings.js';
 import { ENDINGS } from '../data/finals.js';
 import { urlOf } from '../data/url.js';
 import { el } from './elements.js';
@@ -27,7 +26,7 @@ export function createEnding({ game, spare, rate, free, store = null, films = EN
   };
   return {
     get film() { return film; }, // null: he is not there yet, or there is none for him
-    says: (id) => SAYS[id],
+    says: (id) => films[id]?.says, // of who has no film the same is said as of everybody (T.summitLine), and so it is when this file has not come
     // At every frame.
     frame() {
       const { ladder, config: { chars: [id] } } = game, near = !!ladder && ladder.at >= ladder.rungs.length - RUNGS && !!films[id];
@@ -41,7 +40,7 @@ export function createEnding({ game, spare, rate, free, store = null, films = EN
         if (film.can && !spare) listen(id);
       } else if (!near && film) { film.leave(); film = patient = shown = null; }
       patient?.line();
-      if (shown && lines) { const line = lineAt(lines, shown.video.currentTime); if (shown.says.textContent !== line) shown.says.textContent = line; } // by the time of the film: it may wait, or begin late
+      if (shown && lines) { const line = shown.video.readyState < 2 ? '' : lineAt(lines, shown.video.currentTime); if (shown.says.textContent !== line) shown.says.textContent = line; } // by the time of the film: it may wait, or begin late, and before it has a picture (2) nothing is said
     },
   };
 }

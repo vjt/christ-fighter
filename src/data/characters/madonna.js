@@ -14,7 +14,7 @@ export default {
     special: { n: 'sputo', f: 'strisciata', u: 'coda', b: 'spire' },
     super:   'peccato',
   },
-  ai: { melee: 180, antiAir: 'u', far: ['n'], vsProjectile: 'f', route: ['L', 'H', 'f'],
+  ai: { melee: 177, antiAir: 'u', far: ['n'], vsProjectile: 'f', route: ['L', 'H', 'f'],
         near: [['K', 40], ['L', 20], ['KH', 25], ['H', 15]], close: { within: 72, near: [['L', 50], ['K', 25], ['KH', 15], ['H', 10]] }, nearSpecial: ['b', 'b', 'f'] },
   moves: {
     L1: { kind: 'normal', startup: 5, active: 3, recovery: 9, damage: 25, chip: 0,

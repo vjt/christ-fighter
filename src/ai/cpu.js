@@ -37,16 +37,24 @@ function trapAhead(state, f) {
   return { thin, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
 
+// How late he does what he has chosen to do about what he sees.
+const lateOf = (level) => Math.floor(level.thinkEvery / 4);
+// From how far this move of `o` gets to `f`: with the way that `o` goes in it, and what `f` may still walk at him, on this tick and until his guard is up.
+function dangerOf(o, m, f, level) {
+  const { w, walkF } = getChar(f.charId).stats, { hitbox, advance = 0, lunge = 0, startup, active } = m; if (!hitbox) return THREAT_RANGE;
+  return hitbox.x + (hitbox.w + w) / 2 + advance * active + lunge * startup + (m.air ? Math.abs(o.vx) * (startup + active) : 0) + walkF * (1 + lateOf(level));
+}
+
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
 // coming toward us. Returns { key, at, low, jump, proj } or null (`jump`: no guard stops it). It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 // Who gets up on a trap, or in reach of a grab, does not wait for more.
-function threatOf(state, f, o) {
+function threatOf(state, f, o, level) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && !isOpen(o)) {
     const m = getMove(o);
-    if (m.kind !== 'throw' && strikes(m) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist <= THREAT_RANGE)) {
+    if (m.kind !== 'throw' && strikes(m) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist < dangerOf(o, m, f, level))) {
       return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || m.hazard?.unblockable };
     }
   }
@@ -63,6 +71,12 @@ function threatOf(state, f, o) {
     if (isActionable(o) && Object.values(getChar(o.charId).moves).some((m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m.hitbox))) return { key: 'grab', at: 0, jump: true };
   }
   return null;
+}
+
+// For how many ticks more he can do nothing: his move is over, but for the end of it.
+function spentFor(o) {
+  const m = attackOf(o); if (!m || movePhase(o, m) !== 'recovery') return 0;
+  return m.rise ? (o.y === 0 ? o.stun : 0) : m.startup + (m.active || 0) + m.recovery - o.actionTick;
 }
 
 // Whom he goes at: the other one, or a double that he takes for him, until it is gone, or he has it behind him, or the true one has struck him: a double hurts nobody. One roll for each Moltiplicazione, when he sees it.
@@ -115,7 +129,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, room: 0, busy: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answerAt: 0, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
@@ -129,14 +143,14 @@ export function cpuInput(state, idx) {
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. Some have an answer of their own
   // to a projectile, pressed once, when the guard would begin
-  const th = threatOf(state, f, o);
+  const th = threatOf(state, f, o, level);
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
       ai.seen = th.key; ai.caught = !chance(state, level.blockPct);
       if (!ai.caught) {
-        const from = state.tick + Math.floor(level.thinkEvery / 4);
+        const from = state.tick + lateOf(level);
         if (th.proj && plan.vsProjectile) ai.answerAt = from;
         else {
           ai.blockFrom = from;
@@ -149,12 +163,19 @@ export function cpuInput(state, idx) {
   } else if (ai.seen !== null && state.tick >= ai.blockUntil) {
     ai.seen = null;
   }
+  // the other one can do nothing for some ticks more, the quick punch would still be in time, and nothing flies or lies between them: who is free drops his guard, once for each move as often as his level says, and goes and gives it to him
+  const left = spentFor(o), { moves, commands: { stand }, stats: { walkF } } = getChar(f.charId), jab = moves[stand.light], spare = left - jab.startup - 2, trap = trapAhead(state, f);
+  if (!left) ai.takes = null;
+  else if (isActionable(f) && !trap && !state.projectiles.some((p) => p.owner === o.idx) && spare >= 0 && inReach(dist - walkF * spare, o, jab.hitbox)) {
+    ai.takes ??= chance(state, level.punishPct);
+    if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
+  }
   if (ai.answerAt > 0 && state.tick >= ai.answerAt) { ai.answerAt = 0; return press(state, f, plan.vsProjectile); }
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
   // nobody to strike: he waits, and sees him come up as soon as he sees anything
-  if (isGone(o)) { ai.until = state.tick + Math.floor(level.thinkEvery / 4); ai.hold = 0; return 0; }
+  if (isGone(o)) { ai.until = state.tick + lateOf(level); ai.hold = 0; return 0; }
 
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
   // are short would lose his at the next decision. A blow that the armor of the other took is one too, though it begins no combo: the next one breaks it
@@ -166,9 +187,9 @@ export function cpuInput(state, idx) {
   const easy = o.action === 'dizzy' || isStill(o) || isOpen(o);
   const gives = roomOf(state, f, o, ai, level) && !easy, back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
 
-  const trap = trapAhead(state, f), fwd = forwardBit(f);
+  const fwd = forwardBit(f);
   if (trap?.thin && trap.near && ai.hold === fwd) ai.until = state.tick; // he does not walk into a cloud
-  if (state.tick < ai.until) return goes(ai.hold);
+  if (state.tick < ai.until || state.tick < ai.blockFrom) return goes(ai.hold); // who has chosen to guard begins nothing before his guard is up
   ai.until = state.tick + level.thinkEvery;
   ai.hold = 0;
 

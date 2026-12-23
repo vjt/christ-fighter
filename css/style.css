@@ -158,6 +158,7 @@ html, body {
 @media (hover: hover) { .panel .tile:not([aria-pressed="true"]):hover canvas { filter: brightness(0.8); } }
 .panel .summit { width: clamp(5rem, 36vh, 16.25rem); }
 .panel .summit canvas { display: block; width: 100%; box-sizing: border-box; border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
+.panel .summit + p { padding: 0 max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); text-wrap: balance; } /* what is said of him, which may be long */
 .panel .strip { display: flex; flex-direction: column; min-height: 2.875rem; line-height: 1.2; }
 .panel .strip strong { font-size: max(1.1 * var(--small), 4.4vmin); }
 .panel .strip span { font-size: max(var(--small), 2.8vmin); }
@@ -212,7 +213,8 @@ html, body {
 .panel .plate { display: flex; gap: 1rem; align-items: center; justify-content: center; }
 .panel .plate .strip { width: max(10.3 * var(--small), 37.4vmin); white-space: nowrap; } /* the longest name of a set, or of a saint: nothing moves */
 .panel .wear { flex: none; width: 8.625rem; height: 2.75rem; }
-.panel .note { position: absolute; top: max(0.625rem, 4vh); left: 0; right: 0; font-weight: 900; opacity: 1; }
+.panel .note { position: absolute; inset: 0 0 auto; margin-top: max(0.625rem, 4vh); font-weight: 900; opacity: 1; } /* over the page: nothing moves when it comes */
+.panel .summit ~ .note { position: static; order: -1; } /* a sentence of two rows leaves it no room there on the smallest phone: it takes its own */
 .panel ::placeholder { color: #f2e6c0; opacity: 0.6; }
 .film { position: fixed; inset: 0; background: #000; }
 .film video { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -227,7 +229,7 @@ html, body {
   .panel { --gap: 0.5rem; }
   .panel h1 { font-size: 7vmin; }
   .panel .credits { line-height: 1.3; }
-  .panel .note { top: 0.625rem; }
+  .panel .note { margin-top: 0.625rem; }
   .panel .keys { line-height: 1.15; }
   .panel h1.compact { font-size: max(1.375rem, 5.5vmin); }
   .panel.guide .keys { row-gap: 0.25rem; }

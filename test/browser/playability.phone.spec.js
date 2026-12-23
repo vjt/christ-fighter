@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, climb, endMatch, mapHere, press, sb, shot, toTop, touchDriver, withSentences } from './helpers.js';
+import { boot, climb, endMatch, mapHere, press, sb, shot, toTop, touchDriver } from './helpers.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
 const touchHash = 'autostart,cpu=off,seed=1,touch';
@@ -113,7 +113,7 @@ async function menuFits(page, v) {
 
 for (const v of VIEWPORTS) {
   test(`P12 ${v.w}x${v.h}: the menus fit`, async ({ page }) => {
-    await withSentences(page); await boot(page, 'touch,seed=1');
+    await boot(page, 'touch,seed=1');
     await page.setViewportSize({ width: v.w, height: v.h });
     await page.waitForFunction(() => window.__sb.artReady);
     await menuFits(page, v);
