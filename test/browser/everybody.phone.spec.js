@@ -50,6 +50,7 @@ test('a line where neither the models nor the code of a fight have come: after a
     const t0 = performance.now(), look = () => { const b = of(name); first ??= document.querySelector('#ui progress') && high(); if (b && !b.disabled) done([performance.now() - t0, first, high()]); else requestAnimationFrame(look); }; of('BOTTE!').click(); look();
   }), NOW);
   expect(took).toBeGreaterThanOrEqual(1000); expect(after, 'the bar stays where it was').toBe(before); await expect(now).toBeVisible(); await expect(now).not.toBeFocused(); expect(await page.locator('#ui [data-main]').count()).toBe(0); await expect(page.getByRole('progressbar', { name: 'ARRIVANO…' })).toBeVisible();
+  await page.setViewportSize({ width: 800, height: 380 }); await page.waitForTimeout(400); expect(await now.isVisible(), 'a window that changes its size does not begin the second again').toBe(true);
   await everySize(page, 'waits'); await page.setViewportSize({ width: 844, height: 390 }); code(); await page.waitForTimeout(1500); expect(await where(page), 'nobody goes on for him').toEqual(['loading', 0]); await expect(now).toBeVisible();
   await now.click(); await inFight(page); expect((await solid(page)).on).toBe(false); expect(errors).toEqual([]);
 });

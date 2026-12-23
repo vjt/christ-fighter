@@ -137,8 +137,8 @@ async function send() {
 
 const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData, rate: () => rateOf(performance.getEntriesByType('resource')) });
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
-let since = 0; // when the page that is open came in sight, the last time
-function hold() { film.hold(away()); sound.hold(away()); since = performance.now(); }
+let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
+function hold() { const out = away(); film.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
