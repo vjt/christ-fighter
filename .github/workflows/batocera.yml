@@ -8,12 +8,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - run: tools/batocera/build.sh Christ-Fighter.squashfs
       - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release view batocera > /dev/null 2>&1 || gh release create batocera --target "$GITHUB_SHA" --latest=false --title 'Christ Fighter for Batocera' --notes-file tools/batocera/RELEASE.md
           gh release edit batocera --notes-file tools/batocera/RELEASE.md

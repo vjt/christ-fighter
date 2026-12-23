@@ -7,7 +7,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$(dirname "$1")"; OUT=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
-docker run --rm -i --platform linux/amd64 --network host -v "$HERE:/src:ro" debian:trixie bash -s > "$OUT" <<'END'
+docker run --rm -i --platform linux/amd64 -v "$HERE:/src:ro" debian:trixie bash -s > "$OUT" <<'END'
 set -euo pipefail
 exec 3>&1 >&2
 export DEBIAN_FRONTEND=noninteractive
