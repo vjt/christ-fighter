@@ -50,7 +50,7 @@ function drawDummy(ctx, frame, segs, char, { sc, color, held, shows }) {
 }
 
 // The head of a mannequin, with the hat and the beard.
-export function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
+function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
   ctx.fillStyle = '#f0c9a0'; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, 2 * k);
   ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   if (char.skin.hat !== 'santa') return;
@@ -69,7 +69,7 @@ export function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
 // is that of a man who faces the other way. `part`: see PARTS.
 function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, gold = false, glow = 0, pale = false, move = null, part = 'whole' }) {
   if (pose.flip) { const { P } = frame; frame = { ...frame, facing: -frame.facing, P: (x, y) => P(-x, y) }; }
-  const painted = hasArt(char.id), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
+  const painted = hasArt(char.id, alt), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
   if (painted) drawCutout(ctx, frame, segs, char, { scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, gold, glow, pale, held, shows: PARTS[part] });
   else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : alt ? char.skin.alt : char.skin.color), held, shows: PARTS[part] });

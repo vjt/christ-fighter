@@ -165,13 +165,15 @@ function askMap(again = false) {
   mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 let bout = game.bout;
+// No match goes on without what it needs: the page that waits comes, at its beginning, and in the middle if the graphics chip is gone and he is not painted yet.
+const halt = () => { if (game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
   game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
-  if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // what this match needs and is not here yet
+  halt();
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
@@ -186,7 +188,7 @@ function roll() {
   poster = false; if (game.page === 'title' && !sheet && film.rolls()) act('film');
 }
 function onResume(r) {
-  game.dispatch({ type: 'resume', reason: r }); syncUi(); hold();
+  game.dispatch({ type: 'resume', reason: r }); halt(); syncUi(); hold();
   roll();
 }
 
@@ -350,7 +352,7 @@ function onFrame() {
 }
 
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
-if (game.screen === 'fight' && !flags.poses && !(await renderer.things())) game.dispatch({ type: 'wait' });
+if (game.screen === 'fight' && !flags.poses && !(await renderer.things(game.config.chars))) game.dispatch({ type: 'wait' });
 loopCtl = startLoop({ onTick, onFrame, acc });
 syncUi();
 lookForNew();

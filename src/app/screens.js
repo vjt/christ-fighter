@@ -149,7 +149,7 @@ export const SCREENS = {
     back: ({ act }) => act('quit'),
     frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
     page(s, app) {
-      const { game, act, renderer } = app, main = button('', () => (renderer.lacks() ? renderer.load(game.config.chars) : act('ready')));
+      const { game, act, renderer } = app, main = button('', () => (renderer.lacks() ? renderer.again() : renderer.paint()));
       s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), main); waiting(app, s);
       return main;
     },

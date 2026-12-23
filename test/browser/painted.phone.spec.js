@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import { boot, endMatch, press, sb } from './helpers.js';
+
+// The painted pictures: only of who is drawn painted, and no match begins or goes on without them.
+test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
+const WAITS = 'STANNO MONTANDO LA STALLA', AGAIN = 'NON ARRIVA. TOCCA PER RIPROVARE.';
+const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 30_000 });
+const whole = (page) => page.waitForFunction(() => window.__sb.artReady), at = (page) => sb(page, () => [window.__sb.screen, window.__sb.state.tick]);
+// Every picture of a saint that is asked for, by its name, as it is asked for.
+const SAINT = /assets\/((?:babbo|gesu|giuseppe|asinello|bue|madonna)[a-z-]*)\.webp/, asks = (page) => { const all = []; page.on('request', (r) => { const m = r.url().match(SAINT); if (m) all.push(m[1]); }); return all; };
+const FACES = ['asinello-face', 'babbo-face', 'bue-face', 'gesu-face', 'giuseppe-face', 'madonna-face'];
+// Counts what is not to be seen or not to be made: `mannequins`, how many were drawn, and `copies`, how many tinted sheets were made.
+async function counted(page) {
+  for (const [file, what, name] of [['skin-dummy.js', 'const { P, k, facing } = frame, bulk', 'mannequins'], ['skin-cutout.js', "cv = document.createElement('canvas');", 'copies']]) await page.route(`**/src/render/${file}`, async (route) => {
+    const r = await route.fetch(), body = await r.text(); expect(body, file).toContain(what); await route.fulfill({ response: r, body: `globalThis.${name} = 0;\n${body.replaceAll(what, `globalThis.${name} += 1; ${what}`)}` });
+  });
+}
+const held = async (page, what) => { let free; const until = new Promise((r) => { free = r; }); await page.route(what, async (route) => { await until; await route.continue(); }); return free; };
+
+test('the title asks for the pictures of the two who stand there, then for the faces, and for nobody else', async ({ page }) => {
+  const asked = asks(page), free = await held(page, '**/assets/gesu-light.webp'), { errors } = await boot(page, 'seed=1');
+  await expect.poll(() => [...asked].sort()).toEqual(['babbo', 'babbo-light', 'gesu', 'gesu-light']); await page.waitForTimeout(300); expect(asked.length, 'the title first').toBe(4);
+  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(4).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(10); expect(errors).toEqual([]);
+});
+test('a face that is not here yet: his name on his colour, and it is there when it comes', async ({ page }) => {
+  const free = await held(page, '**/assets/bue-face.webp'), { errors } = await boot(page, 'seed=1'); await whole(page); await press(page, 'TOCCA PER INIZIARE');
+  const tile = page.getByRole('button', { name: 'IL BUE' }).locator('canvas'), corner = () => tile.evaluate((c) => [...c.getContext('2d').getImageData(4, 4, 1, 1).data]), size = () => tile.boundingBox();
+  expect(await corner()).toEqual([0x6b, 0x4a, 0x3a, 255]); const was = await size(); await page.locator('.tiles').screenshot({ path: 'test-results/shots/painted-tile-name.png' });
+  free(); await expect.poll(corner).not.toEqual([0x6b, 0x4a, 0x3a, 255]); expect(await size(), 'nothing jumps').toEqual(was); expect(errors).toEqual([]);
+});
+test('a painted match waits for the two who fight, on the page that waits, and begins by itself; the others are let go, and nobody is a mannequin', async ({ page }) => {
+  await counted(page); const asked = asks(page), free = await held(page, '**/assets/bue.webp'), { errors } = await boot(page, 'seed=1,cpu=off'); await whole(page);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE'); await sb(page, () => { window.mannequins = 0; }); await press(page, 'BOTTE!');
+  await expect.poll(() => asked.filter((a) => !a.endsWith('-face')).slice(4).sort(), 'only his').toEqual(['bue', 'bue-light']);
+  await press(page, 'BOTTE!'); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(500); expect(await at(page)).toEqual(['loading', 0]); await expect(page.locator('#ui button')).toBeHidden();
+  free(); await inFight(page); await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page);
+  expect(asked.filter((a) => !a.endsWith('-face')).length, 'nothing more for a rematch').toBe(6); expect(await sb(page, () => window.mannequins)).toBe(0); expect(errors).toEqual([]);
+});
+test('a picture of who fights does not come: the page says so, a touch asks for it at once, and the match begins', async ({ page }) => {
+  let away = true; await page.route('**/assets/bue-light.webp', (route) => (away ? route.abort() : route.continue())); await boot(page, 'seed=1,cpu=off'); await whole(page);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE', 'BOTTE!', 'BOTTE!'); const again = page.getByRole('button', { name: AGAIN }); await expect(again).toBeVisible(); expect(await at(page)).toEqual(['loading', 0]);
+  away = false; await again.click(); await inFight(page);
+});
+test('no copy of a sheet is made after the first tick: nor by a hit, nor by the doubles', async ({ page }) => {
+  await counted(page); const { errors } = await boot(page, 'seed=1,p1=gesu,p2=gesu,cpu=parroco,cpu1=parroco'); await whole(page); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
+  const made = await sb(page, () => window.copies), blow = async (more) => { await sb(page, (more) => { const [f] = window.__sb.state.fighters; Object.assign(f, { action: 'attack', moveConnect: null, actionTick: 0, meter: 1000 }, more); }, more); await page.waitForTimeout(700); };
+  expect(made, 'two coats: the limbs behind, the colour of his hits, the doubles').toBe(6); await blow({ moveId: 'moltiplica' }); expect(await sb(page, () => window.__sb.state.doubles.length)).toBeGreaterThan(0);
+  await page.waitForFunction(() => window.__sb.state.fighters.some((f) => f.hp < 900), null, { timeout: 60_000 }); expect(await sb(page, () => window.copies)).toBe(made); expect(errors).toEqual([]);
+});
+test('in 3D nothing painted is asked for after the title; who goes on without the models waits for the pictures of the two', async ({ page }) => {
+  await counted(page); await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nMODELS.bue = babbo; if (!READY.includes('bue')) READY.push('bue');\n` }); });
+  const asked = asks(page), models = await held(page, '**/*.glb'), bue = await held(page, '**/assets/bue.webp'), bodies = () => asked.filter((a) => !a.endsWith('-face')).slice(4).sort(), { errors } = await boot(page, 'seed=1,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE'); await sb(page, () => { window.mannequins = 0; }); await press(page, 'BOTTE!', 'BOTTE!'); await expect(page.getByRole('progressbar', { name: 'ARRIVANO…' })).toBeVisible(); await page.waitForTimeout(300); expect(bodies()).toEqual([]);
+  await press(page, 'GIOCA SUBITO, DIPINTI'); await expect.poll(bodies).toEqual(['bue', 'bue-light']); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(300); expect(await at(page)).toEqual(['loading', 0]);
+  bue(); await inFight(page); expect(await sb(page, () => [window.__sb.solid.on, window.mannequins])).toEqual([false, 0]);
+  models(); await page.waitForFunction(() => window.__sb.solid.count > 0, null, { timeout: 30_000 }); await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(bodies().length).toBe(2); expect(errors).toEqual([]);
+});
+test('the graphics chip is taken away in a match, and the pictures of the two are slow: it stands still until they are here, and nobody is a mannequin', async ({ page }) => {
+  await counted(page); await boot(page, 'seed=1,p1=babbo,p2=babbo,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
+  expect(await sb(page, () => window.__sb.solid.on)).toBe(true); let away = true; await page.route('**/assets/babbo-alt.webp*', (route) => (away ? route.abort() : route.continue())); await sb(page, () => { window.mannequins = 0; });
+  const cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await page.evaluate(() => document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await page.waitForFunction(() => window.__sb.paused); const { tick } = await sb(page, () => ({ tick: window.__sb.state.tick }));
+  const again = page.getByRole('button', { name: AGAIN }); await expect(again, 'three seconds, and then the page that waits').toBeVisible({ timeout: 10_000 }); expect(await at(page)).toEqual(['loading', tick]);
+  away = false; await again.click(); await page.waitForFunction((t) => window.__sb.screen === 'fight' && window.__sb.state.tick > t + 20, tick, { timeout: 30_000 }); expect(await sb(page, () => [window.__sb.solid.on, window.mannequins])).toEqual([false, 0]);
+});
