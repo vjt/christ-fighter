@@ -4,6 +4,9 @@ import { placesOf } from '../../src/app/guide.js';
 import { comboOf, rowsOf } from '../../src/app/card.js';
 import { press } from '../../src/ai/cpu.js';
 import { FATALITIES } from '../../src/data/fatalities.js';
+import { createGestures, swipeDist } from '../../src/input/gesture.js';
+import { swipeMark, WAYS as ARROWS } from '../../src/render/swipe.js';
+import { specialDir } from '../../src/sim/moves.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
 import { createHands } from '../../src/input/hands.js';
@@ -102,8 +105,24 @@ test('REGOLE, from the commands: the five rules with who has them, in the words 
 test('the words on the glass stand by their buttons, in the screen, and never on a button', () => {
   for (const v of VIEWPORTS) {
     const L = computeLayout(v), P = placesOf(L), b = L.buttons;
-    for (const [name, p] of Object.entries(P)) { assert.ok(p.x >= L.left && p.x + p.w <= L.right && p.y >= 0 && p.y <= v.h, `${v.w}x${v.h} ${name}`); if (!['move', 'jump', 'crouch', 'left', 'right'].includes(name)) assert.ok(p.w >= 170, `${v.w}x${v.h} ${name}: ${p.w}`); }
-    assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.quick.cy, 'its line goes in between'); assert.ok(P.super.x + P.super.w < b.super.x); assert.ok(P.throw.x > L.stick.center.cx + L.R);
+    for (const [name, p] of Object.entries(P)) { assert.ok(p.x >= L.left && p.x + p.w <= L.right && p.y >= 0 && p.y <= v.h, `${v.w}x${v.h} ${name}`); if (!['move', 'jump', 'crouch', 'left', 'right', 'f'].includes(name)) assert.ok(p.w >= 170, `${v.w}x${v.h} ${name}: ${p.w}`); }
+    assert.ok(P.throw.x + P.throw.w < b.light.cx - b.light.r && P.throw.y > b.quick.cy, 'its line goes in between'); assert.ok(P.f.w >= 140 && P.f.y < b.super.y, 'over the SUPER'); assert.ok(P.throw.x > L.stick.center.cx + L.R);
+  }
+});
+test('the box that is drawn is where a swipe begins, the buttons too, and nowhere else; the finger is in it, and where its arrows end the special is out', () => {
+  for (const v of VIEWPORTS) {
+    const L = computeLayout(v), { x, y, w, h } = L.swipeZone, { cx, cy, arm } = swipeMark(L), far = swipeDist(L.D);
+    const swipe = (from, [dx, dy], long) => { const g = createGestures(() => L); g.down(1, ...from, 0); g.move(1, from[0] + dx * long, from[1] + dy * long, 100); return g.poll().pulses; };
+    for (let px = 1; px < v.w; px += 12) for (let py = 1; py < v.h; py += 12) assert.equal(!!(swipe([px, py], [0, -1], far) & IN.SPECIAL), px >= x && px < x + w && py >= y && py < y + h, `${v.w}x${v.h}: ${px},${py}`);
+    for (const [d, way] of Object.entries(ARROWS)) { const bits = swipe([cx, cy], way, arm); assert.ok(bits & IN.SPECIAL); assert.equal(specialDir(bits), d === 'n' ? 'd' : { u: 'u', f: 'r', b: 'l' }[d] ?? d, `${v.w}x${v.h} ${d}`); assert.equal(swipe([cx, cy], way, far - 1), 0, 'not before'); }
+  }
+});
+test('on the glass each arrow has the name of the special that it gives, of whoever plays; on the title, where nobody is chosen, only its direction', async () => {
+  for (const id of ROSTER_ORDER) {
+    const e = await boot({ hash: `seed=1,cpu=off,touch,p1=${id}` }), { special } = getChar(id).commands, at = (d) => text(page(e).all().find((x) => x.className === `at ${d}`)); finger(e);
+    e.button('COMANDI').click(); assert.equal(way(e), 'touch'); assert.deepEqual(['u', 'f', 'n', 'b'].map(at), ['su', 'avanti', 'giù', 'indietro']); page(e).click();
+    e.button('TOCCA PER INIZIARE').click(); await e.map(); e.button('SCALA SANTA').click(); e.button('AVANTI').click(); assert.equal(e.sb.screen, 'guide');
+    assert.deepEqual(['u', 'f', 'n', 'b'].map(at), [T.moves[special.u], `avanti${T.moves[special.f]}`, T.moves[special.n], `indietro${T.moves[special.b]}`], id);
   }
 });
 
