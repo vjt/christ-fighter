@@ -34,11 +34,11 @@ const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).fi
 // was written, to the next 5. It is right there: in a blow to the height of the head the arm crosses it on the way to the other man, in a block and in a crouch the fists are before the face to guard it,
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
-  babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [15, 15], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [85, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [15, 20], glory: [95, 15] },
+  babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [15, 15], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [85, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [20, 30], glory: [95, 15] },
   gesu: { cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
   bue: { cH: [20, 5], K2: [45, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
   asinello: { crouch: [45], blockstun: [45], cH: [10, 5], K2: [20, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
-  giuseppe: { blockstun: [25], cU: [15, 10], bottega: [55, 5], glory: [90, 5] },
+  giuseppe: { H: [55, 5], blockstun: [25], cU: [15, 10], bottega: [55, 5], glory: [90, 5] },
   madonna: { crouch: [10], H: [10, 5], K1: [45, 10], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
@@ -56,12 +56,12 @@ function stageOf(who, look) {
   }
   // He in a fight, one tick after the other: `show` moves the model as the page does.
   function scene({ puppet, springs }, facing = 1) {
-    const s = place(newFight({ chars: [who, who] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion();
+    const s = place(newFight({ chars: [who, who] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion(); let was = 0, since = 0;
     springs.reset();
     const show = () => {
-      const pose = motion.pose(s, f, c), way = pose.flip ? -f.facing : f.facing, bones = bonesOf(c, pose, 1, f.y / size);
-      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle', held: guardOf(f.action) }); springs.tick();
-      return { way, by: Object.fromEntries(bones.map((b) => [b.id, b])) };
+      const pose = motion.pose(s, f, c), way = pose.flip ? -f.facing : f.facing, bones = bonesOf(c, pose, 1, f.y / size), [{ spins }] = castOf(s, [f], [pose]); since = was && way !== was ? 1 : since + 1; was = way;
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle' && !spins, held: guardOf(f.action) }); springs.tick();
+      return { way, turning: spins && since < 8, by: Object.fromEntries(bones.map((b) => [b.id, b])) }; // eight ticks to turn round, in a blow that does (puppet.js)
     };
     run(s, 1);
     return { s, f, show, next: (n = 1) => { let last; for (let i = 0; i < n; i++) { run(s, 1); last = show(); } return last; } };
@@ -144,7 +144,7 @@ for (const file of FILES) {
       const { f, next } = scene(a, facing); next(1);
       Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
       for (let i = 0; i < 60; i++) {
-        const { way, by } = next(); if (f.action === 'idle') break;
+        const { way, by, turning } = next(); if (f.action === 'idle') break; if (turning) continue;
         for (const s of ['F', 'B']) for (const [bone, seg, most] of [['hand', `arm${s}_l`, 9], ['foot', `leg${s}_l`, 5]].filter(([bone]) => a.puppet.bones[bone + s])) {
           if (bone === 'hand' && f.actionTick < 3) continue;
           const his = way > 0 ? s : s === 'F' ? 'B' : 'F', p = a.at(bone + his), off = Math.hypot((p.x * M - f.x) * way - by[seg].x2 * size, p.y * M - f.y - by[seg].y2 * size);

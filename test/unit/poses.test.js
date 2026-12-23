@@ -115,7 +115,7 @@ test('the pose sheet has room for every pose of a fighter', () => {
 const HER = getChar('madonna'), K = HER.stats.h / 200;
 const hers = (name, up = 0) => Object.fromEntries(solve(SERPENT, lay(SERPENT, SERPENT.poses[name], { floor: -up / K }), K).map((s) => [s.id, s]));
 test('the serpent has every pose the game asks a skeleton for', () => {
-  const moves = new Set(Object.values(ROSTER).flatMap((c) => Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.then])));
+  const moves = new Set(Object.values(ROSTER).flatMap((c) => Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then])));
   const nails = ['nail1', 'nail2', 'onCross']; // In Croce is done to Gesù alone
   for (const name of KEY_POSES) if (!moves.has(name) && !nails.includes(name)) assert.ok(SERPENT.poses[name], name);
 });

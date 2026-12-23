@@ -69,7 +69,7 @@ test('the painted bodies know one lantern, the nearer: their shadows fall away f
 test('who strikes is drawn after the other; one alone is drawn too', () => {
   const painted = createPainted(), s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), first = () => { const { ctx, calls } = paper(); painted.draw(ctx, view, shown(s), LAMPS, s); return calls.find(([k]) => k === 'moveTo')[1]; };
   const middle = view.offX + 360 * view.scale; assert.ok(first() < middle);
-  Object.assign(s.fighters[0], { action: 'attack', moveId: 'H', actionTick: 10 }); assert.ok(first() > middle);
+  Object.assign(s.fighters[0], { action: 'attack', moveId: 'L3', actionTick: 8 }); assert.ok(first() > middle);
   for (const i of [0, 1]) { for (const f of s.fighters) f.front = f.idx === i; assert.equal(first() < middle, i === 1, 'or whom a scene says'); }
   const { ctx, calls } = paper(); painted.draw(ctx, view, shown(s, [s.fighters[0]]), LAMPS, s); assert.ok(calls.length > 20);
 });
