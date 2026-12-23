@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IN } from '../../src/sim/constants.js';
+import { T } from '../../src/data/strings.js';
 import { boot } from '../helpers/dom.js';
 
 // The real main.js on a fake browser: nothing is drawn, every canvas call is written down in `log`.
@@ -131,14 +132,34 @@ test('a screen that stands still is drawn once, and again when something changes
   g.key('KeyP'); g.frame(1); assert.ok(calls(g, 1) > 0);
 });
 
+test('who has lost to the computer goes on with a press once its finisher is done; not in its three beats, not when a person has won, and not without a press', async () => {
+  const after = async (cpu, winner, phase, press = true) => {
+    const e = await inFight(cpu), s = e.sb.state; Object.assign(s, { phase, phaseTicks: 10, finish: { fatality: 'pacco_regalo', winner, beat: phase === 'finish' ? 0 : 3, results: [] } }); const n = e.sb.log.length;
+    if (press) e.key('KeyJ'); e.ticks(3); return [s.phase, e.sb.log.slice(n).filter((x) => x.type === 'matchEnd').length, s.result?.fatality ?? null];
+  };
+  assert.deepEqual(await after(',cpu=parroco', 1, 'fatality'), ['matchEnd', 1, 'pacco_regalo']);
+  for (const [why, ...how] of [['no press', ',cpu=parroco', 1, 'fatality', false], ['the three beats', ',cpu=parroco', 1, 'finish'], ['he has won', ',cpu=parroco', 0, 'fatality'], ['two people', '', 1, 'fatality'], ['two computers', ',cpu=parroco,cpu1=parroco', 1, 'fatality']]) assert.deepEqual(await after(...how), [how[2], 0, null], why);
+});
+
+test('on the glass the buttons go in the last picture of a finisher, and any finger skips it for who has lost to the computer: where a button was, on the stick, on the wall', async () => {
+  const words = (e) => { e.log.length = 0; e.ticks(1); return e.log.filter(([k, text]) => k === 'fillText' && [T.btnPunch, T.btnKick].includes(text)).length; };
+  for (const where of [(L) => [L.buttons.heavy.cx, L.buttons.heavy.cy], (L) => [L.stick.center.cx, L.stick.center.cy], (L) => [L.swipeZone.x + 2, L.swipeZone.y + 2]]) {
+    const e = await inFight(',cpu=parroco,touch'), s = e.sb.state; assert.equal(words(e), 4);
+    Object.assign(s, { phase: 'fatality', phaseTicks: 20, finish: { fatality: 'pacco_regalo', winner: 1, beat: 3, results: [] } });
+    assert.equal(words(e), 0); assert.equal(s.phase, 'fatality', 'nobody has pressed');
+    const [x, y] = where(e.sb.layout); e.down(1, x, y); e.ticks(2); assert.equal(s.phase, 'matchEnd'); e.up(1, x, y); assert.equal(words(e), 0, 'nor are they back before the next match');
+  }
+});
+
 // What P9 cannot say, because it depends on the machine: how much the game asks of the canvas. The fight of P9, a
 // frame every 5 ticks, calls and settings together. It goes up only in a commit that says why. Another fight (new
 // numbers, another computer) moves it a little either way: look at the same fight before and after the drawing.
 // 611.6 on the narrow stage. More: 23 for the wider sky, which has more stars that twinkle, 4 for the spot of the throw, 21 for the effects of
 // another fight, with 24 hits in place of 19 (three calls for a drop of blood in the air, one for a stain).
 // It was 661.6 until the rules of 2026-12: with them the same seed gives another fight, and what they draw is drawn only while it happens.
-// 627.2 with them; less since a quick blow and a blow of a combo have no number of their own: 625.8. 2.9 more for the words of a blow that closes and of a body that comes down.
-const CALLS = 628.7;
+// 627.2 with them; less since a quick blow and a blow of a combo have no number of their own: 625.8. 2.9 more for the words of a blow that closes and of a body that comes down: 628.7.
+// 23.2 more with a computer that goes on with its string: the drawing is the same, the fight has 21 hits in place of 13; the quietest frames and the fullest ask for as much as before.
+const CALLS = 651.9;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
   await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls

@@ -4,8 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createMatch } from '../../src/sim/match.js';
 import { createFight } from '../../src/render/fight.js';
-import { HOME } from '../../src/render/arenas/door.js';
-import { createLate, LATE } from '../../src/render/late.js';
+import { createLate, HOME, LATE } from '../../src/render/late.js';
 import { createLook } from '../../src/render/look.js';
 
 const fileOf = (name) => path.join('src', 'render', `${name}.js`), nameOf = (file) => path.relative(path.join('src', 'render'), file).replace(/\.js$/, ''); // from late.js, which asks for it by that
@@ -26,9 +25,11 @@ test('what comes late is not in the first page, and the table has for each file 
   }
 });
 
-test('the doors of the renderer are lines of the table, and every line is behind one of them, or is a place, which the door of the places asks for; the things of a fight hold a match, its look and the places do not', () => {
-  const doors = new Map([...renderer.matchAll(/^ {4}'?([\w/]+)'?: \{ holds: (true|false), open\(file\) /gm)].map(([, name, holds]) => [name, holds === 'true']));
+test('the doors of the renderer are lines of the table, and every line is behind one of them, or is a place, which the door of the places asks for; the things of a fight hold a match, its look and the places do not; the places are asked for when a match is made, its look is not', () => {
+  const lines = [...renderer.matchAll(/^ {4}'?([\w/]+)'?: \{ holds: (true|false), (early: true, )?open\(file\) /gm)];
+  const doors = new Map(lines.map(([, name, holds]) => [name, holds === 'true'])), early = lines.filter(([, , , soon]) => soon).map(([, name]) => name);
   assert.ok(doors.size >= 3); assert.equal(doors.get('fight'), true); assert.equal(doors.get('look'), false); assert.equal(doors.get('arenas/door'), false);
+  assert.deepEqual(early, ['arenas/door']); assert.match(renderer, /if \(DOORS\[name\]\.holds \|\| DOORS\[name\]\.early \|\| at\[name\]\) ask\(name, true\);/);
   const homes = [...new Set(Object.values(HOME))].filter((id) => id !== 'stable').map((id) => `arenas/${id}`); assert.equal(homes.length, 4);
   for (const name of doors.keys()) assert.ok(name in LATE, name);
   assert.deepEqual([...new Set([...doors.keys(), ...homes].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
@@ -46,7 +47,7 @@ test('a file is asked for when those that it needs are here; one that does not c
 test('a scene at rest is asked the same things as a fight, and answers as one that has not begun; a fight without its look, the same as one with it', () => {
   const names = (what) => [...renderer.match(new RegExp(`^const ${what} = \\{ (.*) \\};$`, 'm'))[1].matchAll(/(\w+)(?:\(\) \{\}|: \()/g)].map((m) => m[1]).sort();
   const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'gesu'], seed: 1 });
-  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 8);
+  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 9);
   assert.equal(fight.placed(state), state.fighters); assert.deepEqual(fight.held(state, state.fighters).map((f, i) => f === state.fighters[i]), [true, true]);
   assert.deepEqual(names('PLAIN'), Object.keys(createLook({ calm: () => false })).sort()); assert.equal(names('PLAIN').length, 9);
 });

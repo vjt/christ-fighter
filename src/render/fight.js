@@ -14,6 +14,7 @@ export function createFight({ calm, reach }) {
     // Before a frame is drawn, and for each thing that happened since the last one.
     watch(state) { effects.watch(state); },
     note(e, state) { effects.add(e, state); cross.note(e, state, effects); },
+    bleed: effects.bleed, // a little blood where a scene of the look asks for it (finishers.js)
     // The fighters as the scene wants them; and of those, who is drawn where while one is in the hands of the other.
     placed: (state) => cross.cast(state),
     held: (state, placed) => hands(state, placed),

@@ -73,9 +73,6 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       const [a, b] = state.fighters; list.push({ kind: 'block', born, x: (a.x + b.x) / 2, y: 130, dir: a.facing, force: 7, color: BLOCK_COLOR });
     } else if (ev.type === 'ko' && struck[ev.loser]) {
       blood.spray(born, struck[ev.loser], KO);
-    } else if (ev.type === 'fatality' && ev.id === 'pacco_regalo') { // the parcel is pulled tight, and a little comes out at both sides
-      const { x } = state.fighters[1 - state.finish.winner];
-      for (const dir of [-1, 1]) blood.spray(born + dir, { x: x + 20 * dir, y: 24, dir }, { count: 5, force: 7, wait: 48 });
     }
   }
 

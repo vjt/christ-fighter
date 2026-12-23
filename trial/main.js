@@ -11,7 +11,7 @@ import { createMeter } from './meter.js';
 import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
 import { parseFlags } from '../src/app/flags.js';
-import { HOME } from '../src/render/arenas/door.js';
+import { HOME } from '../src/render/late.js';
 import { createAccumulator, startLoop } from '../src/app/loop.js';
 import { createShell } from '../src/app/shell.js';
 import { getChar } from '../src/data/roster.js';

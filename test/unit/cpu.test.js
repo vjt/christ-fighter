@@ -48,8 +48,17 @@ test('a list of one takes no roll', () => {
   assert.ok(['n', 'b'].includes(pick(s, ['n', 'b']))); assert.notEqual(JSON.stringify(s.rng), before);
 });
 test('who has no plan of his own has the plan of all', () => {
-  assert.deepEqual(Object.keys(getChar('gesu').ai), ['far', 'flurry']);
-  assert.deepEqual(AI_DEFAULT.near.map(([, share]) => share).reduce((a, b) => a + b), 100);
+  assert.deepEqual(Object.keys(getChar('gesu').ai), ['melee', 'far', 'flurry']);
+  const plans = [AI_DEFAULT, ...ROSTER_ORDER.map((id) => getChar(id).ai)].flatMap((ai) => [ai.near, ai.close?.near]).filter(Boolean); assert.ok(plans.length > 5);
+  for (const near of plans) assert.equal(near.reduce((sum, [, share]) => sum + share, 0), 100);
+});
+test('La Madonna: body to body she punches more than she kicks, from farther she kicks', () => {
+  const { close } = getChar('madonna').ai, punches = (apart) => {
+    let punch = 0, kick = 0;
+    for (let seed = 1; seed <= 600; seed++) { const s = place(newFight({ chars: ['madonna', 'asinello'], cpu: ['parroco', null], seed }), 400, 400 + apart), bits = cpuInput(s, 0) & IN_ACTIONS; if (bits === IN.LIGHT) punch += 1; if (bits === IN.LOW_LIGHT || bits === IN.LOW_HEAVY) kick += 1; }
+    assert.ok(punch + kick > 100, `${punch} and ${kick}`); return punch / (punch + kick);
+  };
+  const near = punches(close.within - 1), far = punches(close.within + 40); assert.ok(near > 0.45, `${near}`); assert.ok(far < 0.35, `${far}`);
 });
 test('Giuseppe plays with his tools, and his matches end', () => {
   const started = {};

@@ -6,10 +6,22 @@ export const LATE = {
   fight: ['chimney', 'effects', 'glory', 'grab', 'in-croce', 'stars'],
   // its look, which is ornament (look.js)
   impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
-  look: ['comic', 'director', 'impact', 'loaves', 'supers'],
+  look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
+  // the finishers that are a scene (finishers.js)
+  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
+  'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
+  finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there
   'arenas/brushes': [], 'arenas/stage': ['arenas/brushes'], 'arenas/door': ['arenas/stage'],
   'arenas/workshop': ['arenas/brushes', 'arenas/stage'], 'arenas/grotto': ['arenas/brushes', 'arenas/stage'], 'arenas/pole': ['arenas/brushes', 'arenas/stage'], 'arenas/golgotha': ['arenas/brushes', 'arenas/stage'],
+};
+
+// Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
+export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
+// The pictures of each place (assets/arenas/<place>/), as its file names them: here too, so that they are asked for beside the code of the place, not after it.
+export const PICTURES = {
+  workshop: ['out', 'yard', 'floor', 'wall', 'front', 'lantern'], grotto: ['deep', 'mid', 'floor', 'wall', 'front'],
+  pole: ['sky', 'mid', 'floor', 'wall', 'front'], golgotha: ['sky', 'mid', 'floor', 'wall', 'front'],
 };
 
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again
