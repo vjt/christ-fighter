@@ -110,7 +110,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, write: writes && write, letter, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, lookForNew, write: writes && write, letter, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -120,11 +120,12 @@ const fresh = createFresh({
   version, store,
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
-function renew() {
-  if (!fresh.next || letter?.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
+function renew(may = SCREENS[game.page].renews) {
+  if (!may || !fresh.next || letter?.text) return; // what somebody is writing is not thrown away
   if (fresh.asked()) location.reload();
 }
-const lookForNew = () => fresh.check().then(renew);
+// `may()`: whether it may be loaded from here, when it is known that there is one.
+const lookForNew = (may) => fresh.check().then(() => renew(may?.()));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lookForNew(); });
 
 // The canonical address, and no other, has the server that takes what players write.

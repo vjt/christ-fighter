@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IN } from '../../src/sim/constants.js';
 import { T } from '../../src/data/strings.js';
+import { SCREENS } from '../../src/app/screens.js';
 import { boot } from '../helpers/dom.js';
 
 // The real main.js on a fake browser: nothing is drawn, every canvas call is written down in `log`.
@@ -25,6 +26,15 @@ test('a browser that keeps nothing still plays, and does not reload for ever for
   await e.settle(); assert.equal(e.reloads, 1); // and the others do get it
 });
 
+test('what a match waits for does not come: asked for twice, a newer build is loaded in place of this one, and not before, nor for a build that is the same', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); let served = 'aaa';
+  const e = await boot({ build: 'aaa', hash: 'seed=1,cpu=off,p1=babbo,p2=gesu', image: (file) => (/gesu(-light|-alt)?\.webp/.test(file) ? 'error' : 'load'), fetch: async () => ({ ok: true, text: async () => `<meta name="sb-build" content="${served}">` }) });
+  const again = async () => { e.button(T.notComing).click(); await e.settle(); e.frame(3); await e.settle(); return [e.sb.screen, e.reloads]; };
+  for (const button of ['TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!']) e.button(button).click(); e.frame(3); assert.equal(e.sb.screen, 'loading');
+  for (let i = 0; i < 3; i++) assert.deepEqual(await again(), ['loading', 0], 'the same build'); e.button(T.notComing);
+  served = 'bbb'; assert.deepEqual(await again(), ['loading', 1]); assert.deepEqual(await again(), ['loading', 1], 'once: the page is still the old one');
+  assert.deepEqual(Object.keys(SCREENS).filter((page) => SCREENS[page].renews), ['title', 'select'], 'unasked, only where nothing is lost: not at the top of the ladder, nor in the film there');
+});
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
   const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
   e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2);
