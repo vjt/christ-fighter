@@ -125,6 +125,16 @@ test('on the glass each arrow has the name of the special that it gives, of whoe
     assert.deepEqual(['u', 'f', 'n', 'b'].map(at), [T.moves[special.u], `avanti${T.moves[special.f]}`, T.moves[special.n], `indietro${T.moves[special.b]}`], id);
   }
 });
+test('the fight shows how a special is done until one is done with a swipe on this device, and never again; not to who has keys, nor to who only looks', async () => {
+  const start = async (hash, more) => { const e = await boot({ hash: `autostart,seed=1,${hash}`, ...more }); e.until(() => e.sb.state.phase === 'fight'); return e; };
+  const shown = (e) => { e.log.length = 0; e.frame(2); return e.log.some(([k]) => k === 'setLineDash'); }, me = (e) => e.sb.state.fighters[0];
+  const local = new Map(), e = await start('cpu=off,touch', { local }), { cx, cy, arm } = swipeMark(e.sb.layout); assert.equal(shown(e), true);
+  const { light } = e.sb.layout.buttons; e.down(1, light.cx, light.cy); e.ticks(2); e.up(1); assert.equal(me(e).moveId, 'L1'); assert.equal(shown(e), true, 'a punch is no special'); e.until(() => me(e).action === 'idle');
+  e.down(2, cx, cy); e.frame(2); e.move(2, cx + arm, cy); e.ticks(3); e.up(2); assert.equal(me(e).moveId, 'slitta'); assert.equal(shown(e), false); assert.equal(local.get('sb-swiped'), 'yes');
+  e.until(() => me(e).action === 'idle'); assert.equal(shown(e), false); assert.equal(shown(await start('cpu=off,touch', { local })), false, 'nor in the next fight');
+  const keys = await start('cpu=off', { coarse: false, local: new Map() }); keys.key('KeyL'); keys.ticks(3); assert.equal(keys.sb.state.fighters[0].moveId, 'regalo'); assert.equal(shown(keys), false);
+  assert.equal(shown(await start('cpu=parroco,cpu1=parroco,touch', { local: new Map() })), false);
+});
 
 test('MOSSE: the card of who is chosen, of his opponent, and one\'s own from the pause', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }), name = () => text(page(e).children[0]), first = () => page(e).children[1].dataset.page;

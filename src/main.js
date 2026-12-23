@@ -26,6 +26,7 @@ import { createFilm } from './app/film.js';
 import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
 import { FAMILY, WEIGHTS } from './data/font.js';
+import { getChar } from './data/roster.js';
 import { T } from './data/strings.js';
 import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
@@ -70,7 +71,9 @@ const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id);
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const spare = !!navigator.connection?.saveData; // who pays for what comes, and says so, gets nothing that he may not need. Safari does not say it
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
-  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
+  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes', swiped: 'no' }); // `swiped`: a special was done on this glass. 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
+// Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
+const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
 const hungry = () => !spare && renderer.hungry(); // the first two models go before the music of the pages; the others come after it
 const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
@@ -290,6 +293,8 @@ function onTick() {
     step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
     sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
+  // on the glass there is one way to a special, the swipe: who has found it is not shown it any more
+  if (hinted() && happened.some((e) => e.type === 'swing' && !cpu[e.idx] && getChar(state.fighters[e.idx].charId).moves[e.move].kind === 'special')) options.toggle('swiped');
   const dt = performance.now() - t0;
   // for the eye only: the match does not know of a tap that came too soon
   const early = tapped && !happened.some((e) => e.type === 'finishBeat') ? [{ type: 'finishEarly' }] : [];
@@ -348,7 +353,7 @@ function onFrame() {
   drawn = now;
   renderer.draw(state, {
     flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events: frameEvents,
-    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state) } : null,
+    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() } : null,
   });
   frameEvents.length = 0;
   const dt = performance.now() - t0;

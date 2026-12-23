@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { boot, sb, shot, touchDriver } from './helpers.js';
+import { swipeMark } from '../../src/render/swipe.js';
 
 const HASH = 'autostart,cpu=off,seed=1,touch';
 const layout = (page) => sb(page, () => JSON.parse(JSON.stringify(window.__sb.layout)));
@@ -52,4 +53,10 @@ test('COLPO then a swipe toward the opponent is a cancel into slitta (combo 2)',
   await td.up(id);
   await page.waitForFunction(() => window.__sb.log.some((h) => h.type === 'hit' && h.move === 'slitta'), null, { timeout: 5000 });
   expect(await page.evaluate(() => window.__sb.log.find((h) => h.type === 'hit' && h.move === 'slitta').combo)).toBe(2);
+});
+
+for (const [width, height] of [[568, 320], [844, 390]]) test(`the first fight on ${width}x${height} shows where to swipe, until a special has been done there`, async ({ page }) => {
+  await page.setViewportSize({ width, height }); await boot(page, HASH); await sb(page, () => window.__sb.look); await page.waitForFunction(() => window.__sb.state.phase === 'fight' && window.__sb.artReady);
+  const kept = () => page.evaluate(() => localStorage.getItem('sb-swiped')), { cx, cy, arm } = swipeMark(await layout(page)); await page.waitForTimeout(500); await shot(page, `hint-${width}`); expect(await kept()).toBe(null);
+  await touchDriver(page).swipe(cx, cy, cx + arm, cy, 90); await expect.poll(kept).toBe('yes'); await page.waitForFunction(() => window.__sb.state.fighters[0].action === 'idle'); await shot(page, `hint-${width}-after`);
 });

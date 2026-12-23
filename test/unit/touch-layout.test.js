@@ -112,3 +112,9 @@ test('in the last picture of a finisher the stick and the buttons go, and stay a
   for (const { bars } of [whole, half, none]) assert.deepEqual(bars, [['fillRect', 1], ['fillRect', 1]]);
   assert.ok(whole.rest.length > 10 && whole.rest.every(([, a]) => a === 1)); assert.deepEqual(half.rest.map(([k]) => k), whole.rest.map(([k]) => k)); assert.ok(half.rest.every(([, a]) => a === 0.5)); assert.deepEqual(none.rest, []);
 });
+
+test('how a special is done, over the fight: only for who is told so, nearly not there, and gone with the controls', () => {
+  const L = computeLayout(VIEWPORTS[0]), draw = (how) => { const said = [], own = { globalAlpha: 1 }, ctx = new Proxy(own, { get: (t, k) => t[k] ?? (() => { said.push([k, own.globalAlpha]); }) }); own.save = () => { own.kept = [...(own.kept ?? []), own.globalAlpha]; }; own.restore = () => { own.globalAlpha = own.kept.pop(); }; drawTouchOverlay(ctx, L, null, how); return said; };
+  const without = draw({}), told = draw({ hint: true }), faint = told.filter(([, a]) => a !== 1); assert.ok(faint.length > 10 && faint.every(([, a]) => a === 0.3)); assert.deepEqual(told.filter(([, a]) => a === 1), without);
+  assert.ok(draw({ hint: true, shown: 0.5 }).filter(([k]) => k === 'stroke').every(([, a]) => a <= 0.5)); assert.deepEqual(draw({ hint: true, shown: 0 }), draw({ shown: 0 }));
+});
