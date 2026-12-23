@@ -2,7 +2,7 @@
 // A lesson: `name`; `how`: what to do, with the commands in braces; `says`: when it begins; `good`: at each time that it is done, one after the other, and round again;
 // `bad`: at what is done in its place. The order here is that of the lessons, and what each of them is, by its `id`, is in src/app/course.js.
 // In braces: {walk} {up} {down} {back} {punch} {kick} {throw} {special} {super} {hit} {pause}: how that is done with what the player has in his hands. {name}: the move that is asked for;
-// {did}: the one that he did in its place. A line of up to 52 letters stands on one line of the smallest phone (test/unit/lessons.test.js).
+// {did}: the one that he did in its place. Each stands on one line of the smallest phone, which is about 50 letters: test/browser/lessons.shared.js measures them all.
 export const LESSONS = [
   {
     id: 'walk', name: 'ALZATI E CAMMINA', how: 'Avanti e indietro: {walk}',
@@ -11,7 +11,7 @@ export const LESSONS = [
   },
   {
     id: 'jump', name: 'ASCENDI', how: 'Salta: {up}',
-    says: 'Gesù ci ha messo quaranta giorni. Tu hai meno tempo.',
+    says: 'Gesù ci ha messo quaranta giorni. Tu sbrigati.',
     good: ['Lassù hai visto qualcuno? Appunto.', 'Ogni volta che salti, un angelo bestemmia.', 'Scendi, che il paradiso è al completo.'],
   },
   {

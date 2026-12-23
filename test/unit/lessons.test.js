@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCourse, markOf, TIMES } from '../../src/app/course.js';
+import { rowsOf } from '../../src/app/card.js';
 import { commandsOf, partsOf } from '../../src/app/lessons.js';
 import { LESSONS, WORDS } from '../../src/data/lessons.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
@@ -27,7 +28,7 @@ function lesson(ids, char = 'babbo') {
 
 test('every lesson has its words, and every lesson of the data is one that the course knows', () => {
   assert.equal(LESSONS.length, 10); assert.equal(new Set(IDS).size, 10);
-  for (const l of [...LESSONS, WORDS.free]) { for (const k of ['name', 'how', 'says']) assert.ok(l[k], `${l.id} ${k}`); for (const list of [l.good, l.bad]) assert.ok(!list || (list.length && list.every(Boolean)), l.id); for (const line of [l.says, l.good ?? [], l.bad ?? []].flat()) assert.ok(line.length <= 52, line); }
+  for (const l of [...LESSONS, WORDS.free]) { for (const k of ['name', 'how', 'says']) assert.ok(l[k], `${l.id} ${k}`); for (const list of [l.good, l.bad]) assert.ok(!list || (list.length && list.every(Boolean)), l.id); }
   for (const { id, good } of LESSONS) { assert.ok(good.length >= TIMES, id); assert.equal(lesson(id).c.now.id, id); assert.ok(markOf(id, 'bue')); }
   assert.deepEqual(IDS.filter((id) => markOf(id, 'bue') !== id), ['special', 'super', 'fatality'], 'those of one fighter');
 });
@@ -77,6 +78,7 @@ test('special: all of the fighter\'s, one after the other, three times each; ano
     const l = lesson('special', id), { special } = getChar(id).commands, press = { n: () => IN.SPECIAL, f: () => IN.SPECIAL | l.f(), u: () => IN.SPECIAL | IN.UP, b: () => IN.SPECIAL | l.b() }, all = Object.keys(special); assert.equal(l.c.now.parts, all.length);
     for (const [i, ask] of all.entries()) {
       assert.deepEqual([l.c.now.ask, l.c.now.move, l.c.now.part, l.c.now.count], [ask, special[ask], i, 0], id); const wrong = all.find((x) => x !== ask); l.close(); l.tap(press[wrong]()); l.press(0, GAP); assert.deepEqual([l.c.now.say, l.c.now.did, l.c.now.count], ['bad', special[wrong], 0], id);
+      const named = [ask, wrong].map((d) => T.moves[special[d]]), card = rowsOf(id, createHands('touch')).map(([name]) => name); assert.ok(named.every((name) => card.includes(name)), id); assert.equal(partsOf(l.c.now.words.bad[0], commandsOf(createHands('touch'), 1, l.c.now)).join(''), `Ho detto ${named[0]}, non ${named[1]}.`, 'both by the names on his card');
       for (let n = 1; n <= TIMES; n++) { l.close(); l.tap(press[ask]()); l.press(0, GAP); if (n < TIMES) assert.deepEqual([l.c.now.count, l.c.now.say], [n, 'good'], `${id} ${special[ask]}`); }
     }
     assert.deepEqual(l.learned, ['special'], id);
@@ -138,11 +140,11 @@ test('the page comes at the press; one picks who learns and begins, against the 
 });
 test('over the fight stand the lesson, what to do and the priest; three jumps are three dots, and then it is the next one; what is learned stays on the device', async () => {
   const local = knows('walk'), e = await toPage({ local }); assert.ok(e.buttons().some((b) => b.startsWith(T.resume))); assert.ok(words(e).includes('II. ASCENDI')); await begin(e, T.resume); const on = () => strip(e).all().filter((x) => x.className === 'on').length, jump = () => { e.key('KeyW'); e.ticks(4); e.keyup('KeyW'); e.ticks(70); };
-  assert.ok(said(e).includes('Salta: ') && said(e).includes(LESSONS[1].says), said(e)); assert.equal(on(), 0); const same = strip(e).children[1]; jump(); assert.equal(on(), 1); assert.ok(said(e).includes(LESSONS[1].good[0])); assert.equal(strip(e).children[1], same, 'the button stays under the finger'); jump(); assert.equal(on(), 2); assert.equal(local.get('sb-lessons'), 'walk'); jump(); assert.equal(on(), 3); assert.equal(local.get('sb-lessons'), 'walk jump'); e.ticks(110); assert.ok(said(e).startsWith('III. ')); assert.equal(on(), 0);
+  assert.ok(said(e).includes('Salta: ') && said(e).includes(LESSONS[1].says), said(e)); assert.equal(on(), 0); const same = strip(e).children[0]; jump(); assert.equal(on(), 1); assert.ok(said(e).includes(LESSONS[1].good[0])); assert.equal(strip(e).children[0], same, 'the button stays under the finger'); jump(); assert.equal(on(), 2); assert.equal(local.get('sb-lessons'), 'walk'); jump(); assert.equal(on(), 3); assert.equal(local.get('sb-lessons'), 'walk jump'); e.ticks(110); assert.ok(said(e).startsWith('III. ')); assert.equal(on(), 0);
 });
 test('SALTA goes on, over the fight and in the pause, and nothing is learned by it; after the last one there is no button, for who presses it once too often, and the words go', async () => {
   const local = knows(...ALL.filter((m) => !['walk', 'kick', 'super:babbo'].includes(m))), e = await toPage({ local }), was = local.get('sb-lessons'); await begin(e, T.resume); assert.ok(said(e).startsWith('I. ')); e.button(WORDS.skip).click(); assert.ok(said(e).startsWith('VI. ')); e.key('Escape'); e.button(WORDS.skip).click(); assert.equal(e.sb.screen, 'fight'); assert.ok(!e.sb.paused); assert.ok(said(e).startsWith('IX. '));
-  e.ticks(5); assert.equal(e.sb.state.fighters[0].meter, RULES.METER_MAX); e.button(WORDS.skip).click(); assert.ok(said(e).includes(WORDS.free.name)); assert.deepEqual([strip(e).hidden, strip(e).children[1].disabled], [false, true]); e.ticks(500); assert.equal(strip(e).hidden, true); assert.equal(local.get('sb-lessons'), was);
+  e.ticks(5); assert.equal(e.sb.state.fighters[0].meter, RULES.METER_MAX); e.button(WORDS.skip).click(); assert.ok(said(e).includes(WORDS.free.name)); assert.deepEqual([strip(e).hidden, strip(e).children[0].disabled], [false, true]); e.ticks(500); assert.equal(strip(e).hidden, true); assert.equal(local.get('sb-lessons'), was);
   e.key('Escape'); assert.ok(!e.buttons().includes(WORDS.skip)); e.button(T.quit).click(); assert.equal(e.sb.screen, 'lessons');
 });
 test('who knows them all practises, or does them again; the special of one fighter is not that of another', async () => {
