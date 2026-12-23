@@ -24,7 +24,8 @@ for (const [w, h] of [[568, 320], [932, 430]]) test(`the menus, one by one, ${w}
 });
 
 test('a page higher than the screen begins with its first line, and a finger scrolls it to the last', async ({ page }) => {
-  const cdp = await page.context().newCDPSession(page); await theLowScreen(page, 'phone', (dy) => cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 200, yDistance: -dy, speed: 4000, gestureSourceType: 'touch' }));
+  const finger = touchDriver(page);
+  await theLowScreen(page, 'phone', async (from, to) => { await finger.down(1, 100, from); for (let i = 1; i <= 8; i++) { await finger.move(1, 100, from + ((to - from) * i) / 8); await page.waitForTimeout(16); } await finger.up(1); });
 });
 
 test('the credits are all on the screen, each on one line, with the way back', async ({ page }) => {

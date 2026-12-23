@@ -17,17 +17,17 @@ export async function theSpaceBar(page) {
 }
 // By how much a page is higher than the screen.
 const over = (page) => page.locator('#ui .panel').evaluate((p) => p.scrollHeight - p.clientHeight);
-// A screen as low as the bars of a browser may leave it, and lower: a page that is higher begins with its first line, and can be scrolled to its last. `drag(dy)`: a finger does it.
-export async function theLowScreen(page, name, drag = (dy) => page.locator('#ui .panel').evaluate((p, by) => p.scrollBy(0, by), dy)) {
+// A screen as low as the bars of a browser may leave it, and lower: a page that is higher begins with its first line, and can be scrolled to its last. `drag(from, to)`: a finger goes up the page.
+export async function theLowScreen(page, name, drag = (from, to) => page.locator('#ui .panel').evaluate((p, by) => p.scrollBy(0, by), from - to)) {
   await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); await page.setViewportSize({ width: 844, height: 390 }); const { errors } = await boot(page, 'touch,seed=1');
   await page.waitForFunction(() => window.__sb.artReady); const press = (label) => page.getByRole('button', { name: label }).click(); let higher = 0;
   const ends = () => page.locator('#ui .panel').evaluate((p) => { const all = [...p.querySelectorAll('h1, h2, p, li, dt, dd, button, strong')].map((e) => e.getBoundingClientRect()).filter((r) => r.height); return [Math.min(...all.map((r) => r.top)), Math.max(...all.map((r) => r.bottom))]; });
   const at = async (what) => {
     expect(await over(page), `${what} at 844x390`).toBe(0);
     for (const [w, h] of [[844, 300], [568, 240]]) {
-      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200); const by = await over(page), [top, end] = await ends(), said = `${what} at ${w}x${h}, ${by} too high`; expect(top, said).toBeGreaterThanOrEqual(-0.5);
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200); await page.locator('#ui .panel').evaluate((p) => { p.scrollTop = 0; }); const by = await over(page), [top, end] = await ends(), said = `${what} at ${w}x${h}, ${by} too high`; expect(top, said).toBeGreaterThanOrEqual(-0.5);
       if (!by) { expect(end, said).toBeLessThanOrEqual(h + 0.5); continue; }
-      higher += 1; if (h === 240) await shot(page, `low-${what}-${name}`); await drag(400); await expect.poll(async () => (await ends())[1], said).toBeLessThanOrEqual(h + 0.5);
+      higher += 1; if (h === 240) await shot(page, `low-${what}-${name}`); await expect.poll(async () => { await drag(h - 20, 20); await page.waitForTimeout(300); return (await ends())[1]; }, { message: said, timeout: 8000 }).toBeLessThanOrEqual(h + 0.5);
     }
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
   };
