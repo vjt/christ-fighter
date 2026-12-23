@@ -118,24 +118,27 @@ export function clothRound(model, ids, middle) {
   };
 }
 
-// A ball round what each bone carries, read once for each body. A point that follows more than one bone is between the places where each of them alone would take it: so what
-// holds the balls holds the skin, wherever the bones are. `way`, `wide`: how the ball is seen from the lantern, its middle and its half.
-const read = new WeakMap();
-function ballsOf(body) {
-  if (!read.has(body)) {
-    const bones = named(body);
-    read.set(body, Object.entries(followers(body)).map(([id, list]) => {
-      const low = new Vector3(Infinity, Infinity, Infinity), high = low.clone().negate(); for (const [p] of list) { low.min(p); high.max(p); }
-      const at = low.add(high).divideScalar(2); return { bone: bones[id], at, r: list.reduce((m, [p]) => Math.max(m, p.distanceTo(at)), 0), way: new Vector3(), wide: 0 };
-    }));
-  }
-  return read.get(body);
+// A ball round what each bone of a mesh carries, in the place of that bone: { at, r }, by the number of the bone. A point that follows more than one bone is between the places
+// where each of them alone would take it: so what holds the balls holds the skin, wherever the bones are. Read once for each mesh, however many are made of it.
+const balls = new WeakMap(), bodies = new WeakMap(), once = (kept, key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); };
+function ballsOf({ geometry: { attributes: { position, skinIndex, skinWeight } }, skeleton, bindMatrix }) {
+  const into = skeleton.boneInverses.map((inv) => new Matrix4().multiplyMatrices(inv, bindMatrix)), out = into.map(() => null), p = new Vector3();
+  const each = (f) => { for (let i = 0; i < position.count; i++) for (let k = 0; k < 4; k++) if (skinWeight.getComponent(i, k) > 0) { const j = skinIndex.getComponent(i, k); f(j, p.fromBufferAttribute(position, i).applyMatrix4(into[j])); } };
+  each((j) => { const b = (out[j] ??= { low: p.clone(), high: p.clone(), r: 0 }); b.low.min(p); b.high.max(p); });
+  for (const b of out) if (b) b.at = b.low.add(b.high).divideScalar(2);
+  each((j) => { out[j].r = Math.max(out[j].r, p.distanceTo(out[j].at)); });
+  return out;
 }
+// Those of one body, each with its bone. `way`, `wide`: how it is seen from a lantern, the way to its middle and half of how wide it is.
+const seenOf = (body) => once(bodies, body, () => {
+  const all = []; body.traverse((m) => { if (m.isSkinnedMesh) once(balls, m.geometry, () => ballsOf(m)).forEach((b, j) => { if (b) all.push({ ...b, bone: m.skeleton.bones[j], way: new Vector3(), wide: 0 }); }); });
+  return all;
+});
 
-// Where a lantern at `from` looks for shadows: a cone that holds all the skin of `bodies` in the pose they have now. Its line goes into `axis`, and how far it opens from that line is returned. The line is between the two balls that are
-// farthest from each other, as far from the edge of one as of the other.
-export function coneOf(from, bodies, axis) {
-  const all = bodies.flatMap(ballsOf), edge = (b, line) => line.angleTo(b.way) + b.wide, farthest = (line) => all.reduce((a, b) => (edge(b, line) > edge(a, line) ? b : a));
+// Where a lantern at `from` looks for shadows: a cone that holds all the skin of `those` in the pose they have now. Its line goes into `axis`, and how far it opens
+// from that line is returned. The line is between the two balls that are farthest from each other, as far from the edge of one as of the other.
+export function coneOf(from, those, axis) {
+  const all = those.flatMap(seenOf), edge = (b, line) => line.angleTo(b.way) + b.wide, farthest = (line) => all.reduce((a, b) => (edge(b, line) > edge(a, line) ? b : a));
   axis.set(0, 0, 0);
   for (const b of all) {
     b.way.copy(b.at).applyMatrix4(b.bone.matrixWorld).sub(from); b.wide = Math.asin(Math.min(1, (b.r * b.bone.matrixWorld.getMaxScaleOnAxis()) / b.way.length())); axis.add(b.way.normalize());
