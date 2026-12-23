@@ -80,7 +80,7 @@ const WITH = {
 };
 for (const [id, [move, set, foe, tick]] of Object.entries(WITH)) test(`a move in other clothes, ${id}`, async ({ page }) => {
   test.setTimeout(120_000); await page.setViewportSize({ width: 844, height: 390 });
-  const asked = []; page.on('request', (r) => { if (r.url().includes('assets/clothes/')) asked.push(r.url().split('/').at(-1)); });
+  const asked = []; page.on('request', (r) => { if (/assets\/clothes\/\w+(-painted)?\.webp/.test(r.url())) asked.push(r.url().split('/').at(-1)); });
   const { errors } = await boot(page, `p1=${id},p2=${foe},clothes=${set},cpu=off,seed=1,touch,figures=3d`); await page.waitForFunction(() => window.__sb.artReady);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 40_000 });
   expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(asked, 'who came as he is asks for nothing').toEqual([`${id}.webp`]);

@@ -30,18 +30,6 @@ const STYLE = `
 .wear .on svg { width: 1.75rem; }
 .wear .on .line { stroke: #1b1b3a; }`;
 
-// The portrait of somebody in one of his sets, over what is on the canvas (render/face.js): when it is here, if he still wears that. The one he came in may come after it, and is drawn over then.
-const portraits = new Map(), last = new WeakMap(); // by file; by canvas, the portrait it was asked for last
-function faceOf(id, set) {
-  if (!set) return portrait(id);
-  const file = `assets/clothes/${id}-face-${set}.webp`; if (!portraits.has(file)) portraits.set(file, loadPicture(file));
-  return portraits.get(file);
-}
-function wearing(cv, id, set) {
-  const img = faceOf(id, set), first = portrait(id), show = () => { if (last.get(cv) === img && isHere(img)) { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); } };
-  last.set(cv, img); show(); for (const one of new Set([img, first])) if (!isHere(one)) one.addEventListener('load', show, { once: true });
-}
-
 const KEY = 'sb-clothes', PAGES = new Set(['select', 'opponent', 'lessons']); // where one chooses who fights
 // `ui`: where the pages are; `store`: where the device keeps things, or null; `spare`: nothing is asked for that he may not need; `said`: what the address of the page says that they wear, if it does, which goes before what is remembered.
 export function createWardrobe({ game, ui, store, spare, said }) {
@@ -65,6 +53,17 @@ export function createWardrobe({ game, ui, store, spare, said }) {
     dress();
   }
 
+  // The portrait of somebody in one of his sets, over what is on the canvas (render/face.js): when it is here, if he still wears that. The one he came in may come after it, and is drawn over then.
+  const portraits = new Map(), last = new WeakMap(); // by file; by canvas, the portrait it was asked for last
+  function faceOf(id, set) {
+    if (!set) return portrait(id);
+    const file = `assets/clothes/${id}-face-${set}.webp`; if (!portraits.has(file)) portraits.set(file, loadPicture(file));
+    return portraits.get(file);
+  }
+  function wearing(cv, id, set) {
+    const img = faceOf(id, set), first = portrait(id), show = () => { if (last.get(cv) === img && isHere(img)) { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); } };
+    last.set(cv, img); show(); for (const one of new Set([img, first])) if (!isHere(one)) one.addEventListener('load', show, { once: true });
+  }
   // Puts the button in its place on the page that is there, if it has one. A press changes what is on the page, not the page: the focus stays where it is. It waits for nothing: a portrait that is not here yet comes
   // in the place of the one before it, which stays if it never comes.
   function put() {
