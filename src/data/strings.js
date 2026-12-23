@@ -169,6 +169,7 @@ export const T = {
   high: 'ALTA',
   low: 'LEGGERA',
   painted: 'DIPINTA',
+  fromNext: '(DAL PROSSIMO)',
   slow: 'Va a scatti? Prova',
   loading: 'ARRIVANO…',
   loadingLine: 'I santi in 3D pesano. La prossima volta sono già qui.',

@@ -7,7 +7,7 @@ const PARTS = [
   [/\/render\/stage\.js$/, 'stage'], [/\/render\/(camera|crown)\.js$/, 'camera'],
   [/\/render\/(effects|blood)\.js$/, 'effects'], [/\/render\/(hud|touch-overlay)\.js$/, 'HUD'], [/\/render\/props\.js$/, 'props'],
   [/\/solid\/springs\.js$/, 'springs'], [/\/solid\/(puppet|things)\.js$/, 'bodies 3D: pose'], [/\/figures\/solid\.js$/, 'bodies 3D: pose'],
-  [/\/render\/(skin-cutout|skin-dummy|lighting|loose|tail|grab|in-croce|face)\.js$/, 'bodies 2D: drawing'], [/\/figures\/painted\.js$/, 'bodies 2D: drawing'],
+  [/\/render\/(skin-cutout|skin-dummy|lighting|loose|tail|grab|in-croce|face)\.js$/, 'bodies 2D: drawing'], [/\/figures\/(painted|shadows)\.js$/, 'bodies 2D: drawing'],
   [/\/render\/(poses|motion|rigs|rig|body)\.js$/, 'pose of the game'], [/\/figures\/cast\.js$/, 'pose of the game'],
   [/\/render\/renderer\.js$/, 'renderer'], [/\/src\/main\.js$/, 'loop'], [/\/app\//, 'pages'], [/\/trial\//, 'trial page'],
 ];

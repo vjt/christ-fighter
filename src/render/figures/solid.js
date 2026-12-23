@@ -1,6 +1,6 @@
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
-import { flatShadows } from './painted.js';
+import { flatShadows } from './shadows.js';
 import { STORED } from '../../data/stored.js';
 import { MODELS, READY, urlOf } from './solid/models/index.js';
 import { createScene, dropModel, loadFile, modelIn, readModel } from './solid/scene.js';

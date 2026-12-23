@@ -1,31 +1,12 @@
-import { girthOf } from '../body.js';
-import { castShadow, drawSpot, nearest, traceBody } from '../lighting.js';
-import { aboutMiddle } from '../view.js';
 import { createLoose } from '../loose.js';
-import { createArt } from '../skin-cutout.js';
-import { drawFighter, footprint } from '../skin-dummy.js';
+import { drawFighter } from '../skin-dummy.js';
+import { flatShadows, lampOf } from './shadows.js';
 
-// The bodies painted on the canvas, piece by piece (cast.js says what is asked of them). They know one lantern: the one nearer to the middle of the two.
-const lampOf = (lamps, cast) => nearest(lamps, cast.reduce((sum, { f }) => sum + f.x, 0) / cast.length);
-
-// The shadows of the cast, flat on the floor, and the dark spot under them.
-export function flatShadows(ctx, view, cast, lamps) {
-  const lamp = lampOf(lamps, cast);
-  for (const one of cast.filter((x) => !x.gone)) {
-    const { f, char, pose, size, bones, body } = one;
-    castShadow(ctx, view, lamp, f.x, (g) => {
-      const trace = () => traceBody(g, body, bones, girthOf(char, pose, size)); if (!f.turn) { trace(); return; }
-      g.save(); aboutMiddle(g, f.x, f.y + char.stats.h / 2, -f.turn * f.facing); trace(); g.restore();
-    }, f.y < 0);
-    drawSpot(ctx, view, footprint(one));
-  }
-}
-
-// `then()`: see createArt().
-export function createPainted({ calm = () => false, then = () => {} } = {}) {
-  const loose = createLoose({ calm }), art = createArt(then);
+// The bodies painted on the canvas, piece by piece (cast.js says what is asked of them). They are of a fight: the title has a picture of its two. `art`: the pieces (createArt()), mannequins without.
+export function createPainted({ calm = () => false, art = null } = {}) {
+  const loose = createLoose({ calm });
   return {
-    art, floor: flatShadows,
+    floor: flatShadows,
     draw(ctx, view, cast, lamps, state, { debug = false, doubles = [] } = {}) {
       const { x, y } = lampOf(lamps, cast), lamp = { sx: view.offX + x * view.scale, sy: view.offY + y * view.scale };
       const swings = cast.map(({ body, bones, size }) => loose.swing(state, body, bones, size));

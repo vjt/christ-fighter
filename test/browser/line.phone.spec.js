@@ -16,7 +16,7 @@ test('the code of the fight, then the models, then the voices and the music: the
   await page.waitForFunction(() => window.__sb.artReady); await expect.poll(() => times('music/menu'), 'who stays on the title hears it as ever').toBe(1); expect(left).toEqual([]);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => left).toEqual(['music/menu']);
   await page.waitForTimeout(700); expect([times('models/babbo.glb'), times('assets/voices'), times('music/menu')], 'nothing but the code').toEqual([0, 0, 1]);
-  fight(); await expect.poll(() => times('models/babbo.glb')).toBe(1); await press(page, 'BOTTE!'); await expect(page.getByRole('button', { name: NOW }), 'he may go on without them at once').toBeVisible();
+  fight(); await expect.poll(() => times('models/babbo.glb')).toBe(1); await press(page, 'BOTTE!'); await expect(page.getByRole('button', { name: NOW }), 'he may go on without them').toBeVisible();
   await page.waitForTimeout(700); expect([times('assets/voices'), asked.filter((a) => a.startsWith('music')).length]).toEqual([0, 1]);
   model(); await page.waitForFunction(() => window.__sb.state.tick > 1); expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
   await expect.poll(() => asked.filter((a) => a.startsWith('music')).length).toBe(2); expect(asked.at(-1)).not.toBe('music/menu'); expect(asked.indexOf('assets/voices')).toBeLessThan(asked.findLastIndex((a) => a.startsWith('music')));

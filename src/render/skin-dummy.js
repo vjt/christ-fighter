@@ -78,13 +78,6 @@ export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swi
 // farther from the camera than he is.
 const PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0) };
 
-// What one of the cast covers of the floor, for his shadow: the body and the feet, not the arms.
-export function footprint({ f, char, body, bones }) {
-  const a = (f.turn ?? 0) * f.facing * body.facing, sin = Math.sin(a), cos = Math.cos(a), over = (x, y) => body.x + body.facing * (x * cos + (y - char.stats.h / 2) * sin); // where it is when he is turned over
-  const xs = bones.filter((s) => !s.id.startsWith('arm')).flatMap((s) => [over(s.x1, s.y1), over(s.x2, s.y2)]);
-  return { l: Math.min(...xs), r: Math.max(...xs), up: Math.max(0, f.y) };
-}
-
 // One of the cast (figures/cast.js).
 export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool }, opts = {}) {
   const m = f.action === 'attack' ? getMove(f) : null;

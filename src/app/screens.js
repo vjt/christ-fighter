@@ -60,8 +60,9 @@ function letter({ feedback, send, open }) {
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
 const write = ({ feedback, open }) => (feedback?.can ? button(T.feedback, () => open('feedback')) : '');
-const noise = ({ options }) => choice(T.sound, 'sound', options, T.sounds);
-const detail = ({ renderer, options }) => (renderer.able ? choice(T.detail, 'detail', options, [T.high, T.low, T.painted]) : '');
+const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
+// 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
+const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');
 // The line with the last two, where there is one of them.
 const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.renderer.able && !app.feedback?.can; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
@@ -73,13 +74,15 @@ function commands(s, { hands, layout, open, game }, label, onward) {
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
 const STAY = 4000; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed
+const PATIENCE = 1000; // milliseconds: who waits for less is not told that he may go on painted
 // What the page that waits says now, and how much is here.
-function waiting({ game, renderer }, s) {
-  const { chars } = game.config, lacks = renderer.lacks(), lost = lacks === 'lost', saints = !lost && (!lacks || renderer.skips(chars)), [title, bar, hint, main] = s.children;
-  const words = saints ? T.loading : T.building, way = lost ? T.notComing : T.playNow;
+function waiting({ game, renderer, seen }, s) {
+  const { chars } = game.config, lacks = renderer.lacks(), lost = lacks === 'lost', saints = !lost && (!lacks || renderer.skips(chars)), [title, bar, hint, way] = s.children;
+  const words = saints ? T.loading : T.building, says = lost ? T.notComing : T.playNow;
   if (title.textContent !== words) { title.textContent = words; bar.setAttribute('aria-label', words); }
-  if (main.textContent !== way) main.textContent = way;
-  hint.hidden = !saints; main.hidden = !saints && !lost;
+  if (way.textContent !== says) way.textContent = says;
+  if (lost) way.dataset.main = '1'; else delete way.dataset.main; // to go on without the models is not what one came for: it has to be looked for
+  hint.hidden = !saints; way.disabled = !lost && !(saints && seen >= PATIENCE); // its place is kept: nothing moves when it comes
   bar.value = renderer.part(chars);
 }
 
@@ -144,16 +147,17 @@ export const SCREENS = {
   },
   map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
-  // The match waits (renderer.waits). For the saints in 3D, and the player may go on without them, from the first moment (renderer.skips); or for what no match begins without
+  // The match waits (renderer.waits). For the saints in 3D, and after a second the player may go on without them (renderer.skips); or for what no match begins without
   // (renderer.lacks): then there is nothing to skip, and when it did not come a touch asks for it again.
   loading: {
     fights: true,
     back: ({ act }) => act('quit'),
     frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
     page(s, app) {
-      const { game, act, renderer } = app, main = button('', () => (renderer.lacks() === 'lost' ? renderer.again() : renderer.paint()));
-      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), main); waiting(app, s);
-      return main;
+      const { renderer } = app; let early = false; // a finger came down when the button was not there: it was not for it, wherever the browser says that it went up
+      const way = button('', (e) => { if (early && e.detail) e.stopPropagation(); else if (renderer.lacks() === 'lost') renderer.again(); else renderer.paint(); });
+      s.addEventListener('pointerdown', (e) => { early = e.target !== way; });
+      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way); waiting(app, s);
     },
   },
   fight: { plays: true, fights: true, back: ({ pause }) => pause() },
@@ -207,9 +211,9 @@ export const SHEETS = {
   credits: {
     back: close,
     page(s, app) {
-      const ul = el('ul', 'credits');
+      const ul = el('ul', 'credits'), back = button(T.back, () => close(app)); back.dataset.back = '1';
       for (const line of T.credits) ul.append(el('li', '', line));
-      s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, button(T.back, () => close(app)));
+      s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, back);
     },
   },
   feedback: { back: close, page(s, app) { const { go, parts } = letter(app); s.className += ' feedback'; s.append(...parts); return go; } },

@@ -1,7 +1,6 @@
 import { createCamera } from './camera.js';
 import { computeView } from './view.js';
 import { castDoubles, castOf } from './figures/cast.js';
-import { createPainted } from './figures/painted.js';
 import { createStill } from './figures/still.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
@@ -14,6 +13,7 @@ import { createStage } from './arenas/stage.js';
 import { getChar } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
+import { createArt } from './skin-cutout.js';
 
 // What a fight has and the title has not is not in the first page: late.js has its files, and here are its doors, the files that are asked for and give the rest.
 // The things of a fight (fight.js) hold it: until they are here the scene is at rest, and no match begins. Its look (look.js) is ornament.
@@ -38,7 +38,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // One more door is one more line. `holds`: no match begins without it; `early`: none waits for it, but it is of a match, and asked for when one is made;
   // `open(file)`: what is made of the file, when it is here with all that it needs.
   const DOORS = {
-    fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
+    fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); Object.assign(painted, file.createPainted({ calm, art })); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
     'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, stable, late.ask); if (bound) stage.go(asked, wish); } }, // a page that begins with a fight is in the stable
   };
@@ -73,7 +73,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // Whether something of this match is still on its way: the painted pictures, a file that comes late, its place.
   const due = () => { if (!art.ready() || stage.waits?.()) return true; for (const name in at) if (at[name] === 'coming') return true; return false; };
   let still = null; // the two of the title, once it is seen
-  const ready = () => art.ready() && still?.ready() !== false, then = () => { if (ready()) loadFaces(); }, painted = createPainted({ calm: () => lessMotion.matches, then }), { art } = painted;
+  const ready = () => art.ready() && still?.ready() !== false, faces = () => { if (ready()) loadFaces(); }, art = createArt(faces), painted = { floor() {}, draw() {} }; // `painted`: who draws the painted bodies, nobody until the things of a fight are here
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let wants = detail !== 'painted', sharp = detail !== 'no', under = null; // `wants`: the next match may be in 3D; `sharp`: see `detail`; `under`: the sheet behind the bodies
   let solid = null, coming = false, figures = painted, match = null, asked = [], wish = null, broken = false, dropped = null, plain = false, fought = null, sheet = null; // `coming`: the code of the 3D is on its way; `asked`: whose models are wanted meanwhile, and `wish`: the place that was chosen for their match, if one was; `broken`: the phone has taken the graphics chip away, `dropped`: from this match; `plain`: he goes on without the models; `fought`: the two of the match that is drawn, as `asked`; `sheet`: see pose-sheet.js
@@ -100,7 +100,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   function dress(now = false) {
     const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (asked === fought && !title() && paints(ids))), next = paints(asked);
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
-    if (match && first()) still ??= createStill(then);
+    if (match && first()) still ??= createStill(faces);
   }
   // The code of the fight first: it is little, and asked for beside the models it comes as late as they do. Painted, if one of them did not come.
   function models() {
