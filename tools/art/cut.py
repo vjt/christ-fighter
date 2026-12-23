@@ -36,7 +36,7 @@ The json:
           is along the piece (0 to 1; `lean`: farther by so much of its height, from its upper side to its lower), are inside:
           [a, b, c, d] is nothing below a, all from b to c, nothing above d.
           `inside`: a polygon of the picture, for cloth that skin or leather of the same colour touches. `rings`: stripes
-          across the bone, one in so many rig units; `patches`: [seed, size in rig units], as on a cow
+          across the bone, one in so many rig units; `patches`: [seed, size in rig units], as on a cow. `but`: all that is not of that part, by its number
 """
 import json, math, os, sys
 import numpy as np
@@ -311,7 +311,8 @@ def main():
                 return jx + along, jy + across * (width(fat[k], along / spec['unit'])[int(across > 0)] if k in fat else 1)
             here = np.s_[py:py + im.height, px:px + im.width, n]
             for one in pick if isinstance(pick, list) else [pick]:
-                where[here] = np.maximum(where[here], cloth(im, one, place, spec['unit']) * (np.asarray(im)[..., 3] > 0))
+                much = 1 - where[here[0], here[1], one['but']] if 'but' in one else cloth(im, one, place, spec['unit'])
+                where[here] = np.maximum(where[here], much * (np.asarray(im)[..., 3] > 0))
     for n in (1, 2): # each lies over those before it
         where[..., :n] *= 1 - where[..., n:n + 1]
     # the fourth of them is grey, under the other three: a picture with an alpha loses its colours where that is nothing

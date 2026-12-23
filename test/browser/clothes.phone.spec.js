@@ -76,7 +76,7 @@ test('what a set of clothes costs', async ({ page }) => {
 
 // In a match as it is played: each in the set that is the farthest from his own, in a move of his, against another; and what of his clothes is not on him, as what he throws.
 const WITH = {
-  babbo: ['tormenta', 1, 'gesu', 14], gesu: ['ascensione', 1, 'giuseppe', 10], giuseppe: ['sega', 2, 'madonna', 12], asinello: ['impennata', 2, 'babbo', 9], bue: ['incornata', 1, 'asinello', 22], madonna: ['peccato', 1, 'bue', 40],
+  babbo: ['tormenta', 1, 'gesu', 13], gesu: ['ascensione', 1, 'giuseppe', 10], giuseppe: ['sega', 2, 'madonna', 12], asinello: ['impennata', 2, 'babbo', 9], bue: ['incornata', 1, 'asinello', 22], madonna: ['peccato', 1, 'bue', 15],
 };
 for (const [id, [move, set, foe, tick]] of Object.entries(WITH)) test(`a move in other clothes, ${id}`, async ({ page }) => {
   test.setTimeout(120_000); await page.setViewportSize({ width: 844, height: 390 });
@@ -87,7 +87,7 @@ for (const [id, [move, set, foe, tick]] of Object.entries(WITH)) test(`a move in
   await shot(page, `clothes-stand-${id}`);
   await sb(page, ({ move, tick }) => {
     const { state } = window.__sb, [f, o] = state.fighters; o.x = f.x + 150; Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null, meter: 1000 });
-    window.held = setInterval(() => { if (f.actionTick >= tick || (f.moveId !== move && state.tick > 0)) { state.hitstop = 1000; } }, 1);
+    let at = 0; Object.defineProperty(f, 'actionTick', { configurable: true, enumerable: true, get: () => at, set(v) { at = v; if (f.moveId === move && v === tick) state.hitstop = 1000; } }); // in that tick the game stands still
   }, { move, tick });
   await page.waitForFunction(() => window.__sb.state.hitstop > 500, null, { timeout: 20_000 }); await page.waitForTimeout(400); await shot(page, `clothes-move-${id}`);
   expect(errors).toEqual([]);

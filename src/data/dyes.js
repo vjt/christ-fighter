@@ -9,7 +9,7 @@ export const DYES = {
   giuseppe: [null, // shirt, trousers, apron; bands on the first and on the second
     ['#3566b0', '#3566b0', '#7d8088'], ['#d6e21a', '#f0701a', '#3a3d44', '#dfe6ea', '#dfe6ea'], ['#efeae0', '#2a2a30', '#8c1f2c']],
   madonna: [null, // bodice and scales, the scales alone, veil; and the scales of the belly
-    ['#25232a', '#4a4656', '#2b2830', null, '#8d8893'], ['#a81f28', '#3f9a3c', null, null, '#e6d98a'], ['#e98fb6', '#e6bfe0', '#fbe6ee', null, '#fff3e6']],
+    ['#25232a', '#4a4656', '#2b2830', null, '#8d8893'], ['#a81f28', '#3f9a3c', '#b4cc86', null, '#e6d98a'], ['#e98fb6', '#e6bfe0', '#fbe6ee', null, '#fff3e6']],
   bue: [null, // hide, belt and collar, skirt; patches
     ['#ece8e0', null, null, '#26242a'], [null, '#c02a78', '#f59ac4'], ['#2b2a30', '#b3242a', '#ece6d8']],
   asinello: [null, // hide, shorts, waistcoat and belt; stripes on the hide, and on the clothes

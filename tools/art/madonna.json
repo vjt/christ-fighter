@@ -56,14 +56,14 @@
       "torso": {"sat": [-1, -1, 0.2, 0.3], "val": [0.45, 0.6, 2, 3], "along": [0.7, 0.72, 2, 3]}
     },
     {
-      "tail1": {}, 
-      "tail2": {}, 
-      "tail3": {}, 
-      "tail4": {}, 
-      "tail5": {}, 
-      "tail6": {}, 
-      "tail7": {}, 
-      "tail8": {}
+      "tail1": {"but": 1}, 
+      "tail2": {"but": 1}, 
+      "tail3": {"but": 1}, 
+      "tail4": {"but": 1}, 
+      "tail5": {"but": 1}, 
+      "tail6": {"but": 1}, 
+      "tail7": {"but": 1}, 
+      "tail8": {"but": 1}
     }
   ]
 }
