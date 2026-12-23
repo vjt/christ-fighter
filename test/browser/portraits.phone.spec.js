@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
+import { TITLE } from '../../src/render/figures/still.js';
 import { boot, sb } from './helpers.js';
 
 // Not a test but a tool, which needs a browser: the faces of the menus and the two of the title, made of the models, with the light, the bones and the camera of the game.
@@ -8,24 +9,27 @@ import { boot, sb } from './helpers.js';
 test.skip(!/^portraits/.test(process.env.TEST ?? ''), 'by hand');
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const FACE = 576; // twice what is kept
-// Of each: how large the square is against his head, and where in it his head is, the middle of its box from the left and its top. `turn`: in degrees, how much farther to us than in his guard.
-const FRAMES = { babbo: {}, gesu: {}, giuseppe: {}, madonna: {}, bue: {}, asinello: {} }, PLAIN = { side: 1.7, across: 0.5, top: 0.08, turn: 0 };
-const TITLE = { left: 470, top: 130, w: 660, h: 370, k: 2.5 }; // the part of the stage that the two are in, in units of the game, and its points a unit
+// For a face he stands up with his arms at his sides, turned to us by `turn` degrees more than in his guard, and has a light of his own: a white beard is white. `side`: how large the square is
+// against his head; `across`, `top`: where in it his head is, the middle of its box and its top.
+const PLAIN = { side: 1.5, across: 0.5, top: 0.06, turn: 22 }, FRAMES = { babbo: { side: 1.36 }, gesu: { side: 1.75, top: 0.1 }, madonna: { side: 1.36 }, asinello: { side: 1.3, top: 0.04 } };
+const ARMS = { torso: 90, head: 88, armF_u: -84, armF_l: -80, armB_u: -96, armB_l: -90 }, LIGHTS = { '': 0xffdcb4, '-near': 0xfff0e0 };
+const DENSE = 2.5; // points a unit of the game, in the picture of the title
 
 test('portraits', async ({ page }) => {
   test.setTimeout(300_000); const { errors } = await boot(page, 'seed=1');
-  const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, TITLE }) => {
+  const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, ARMS, LIGHTS, TITLE }) => {
     const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
     const [{ createScene, loadModel }, { MODELS, urlOf }, { castOf }, { createMotion }, { createMatch }, { step }, { STAGE }, { getChar }, { createStage }, { createCamera }, { default: stable }] = await Promise.all(
       ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
     const calm = () => true, camera = createCamera({ calm }), stage = createStage({ calm, camera }); stage.enter(stable);
     const M = 100, canvas = document.createElement('canvas'), scene = createScene(canvas), models = {}, out = {}, lamps = stage.lamps(), said = { lamps };
     // These two on the stage as they stand before a match, long enough for hair and cloth to hang still.
-    async function stand(ids) {
+    async function stand(ids, turn = null) { // `turn`: he is alone, for his face
       for (const id of ids) models[id] ??= await loadModel(urlOf(id));
       const state = createMatch({ chars: ids.length > 1 ? ids : [ids[0], ids[0]], cpu: [null, null], seed: 1 }), motion = createMotion(), who = state.fighters.slice(0, ids.length);
-      const cast = castOf(state, who, who.map((f) => motion.pose(state, f, getChar(f.charId), { win: false }))); if (ids.length < 2) cast[0].halo = false;
-      scene.stand(cast.map(({ char, other }) => ({ model: models[char.id], look: MODELS[char.id], char, other }))); cast.forEach((one, i) => { for (let n = 0; n < 90; n++) scene.act(i, one, 1); }); return cast;
+      const cast = castOf(state, who, who.map((f) => motion.pose(state, f, getChar(f.charId), { win: false })));
+      if (turn !== null) { const pose = { ...cast[0].pose, angles: { ...cast[0].pose.angles, ...ARMS } }; Object.assign(cast[0], { halo: false, wins: true, pose }); } // `wins`: his hands are where the pose has them
+      scene.stand(cast.map(({ char, other }) => ({ model: models[char.id], look: MODELS[char.id], char, other }))); scene.cast.forEach(({ puppet }) => { puppet.root.rotation.y = -((turn ?? 0) * Math.PI) / 180; }); cast.forEach((one, i) => { for (let n = 0; n < 90; n++) scene.act(i, one, 1); }); return cast;
     }
     // The part of the stage from `left` and `top`, `w` x `h` units, `k` points each, by the light of `by`.
     function take(name, { left, top, w, h, k }, by) {
@@ -48,13 +52,13 @@ test('portraits', async ({ page }) => {
       return box;
     }
     for (const id of Object.keys(MODELS)) {
-      const how = { ...PLAIN, ...FRAMES[id] }, [{ f }] = await stand([id]), box = headOf(scene.cast[0]), side = how.side * Math.max(box.b - box.t, box.r - box.l), x = (box.l + box.r) / 2; said[id] = { box, side };
+      const how = { ...PLAIN, ...FRAMES[id] }, [{ f }] = await stand([id], how.turn), box = headOf(scene.cast[0]), side = how.side * Math.max(box.b - box.t, box.r - box.l), x = (box.l + box.r) / 2; said[id] = { box, side };
       const frame = { left: x - side * how.across, top: box.t - side * how.top, w: side, h: side, k: FACE / side };
-      take(`face-${id}`, frame, lamps); take(`face-${id}-near`, frame, [{ x: f.x + 230, y: 90 }, { x: f.x - 260, y: 90 }]);
+      for (const [end, color] of Object.entries(LIGHTS)) { scene.light({ lamp: { color }, night: { sky: 0x9ba6c1, bounce: 0.35 } }); take(`face-${id}${end}`, frame, [{ x: f.x + 230, y: 90 }, { x: f.x - 260, y: 90 }]); }
     }
-    await stand(['babbo', 'gesu']); take('title', TITLE, lamps);
+    scene.light(); await stand(['babbo', 'gesu']); take('title', TITLE, lamps);
     return { out, said };
-  }, { FACE, FRAMES, PLAIN, TITLE });
+  }, { FACE, FRAMES, PLAIN, ARMS, LIGHTS, TITLE: { ...TITLE, k: DENSE } });
   console.log('PORTRAITS', JSON.stringify(shots.said)); fs.mkdirSync('test-results/screens', { recursive: true });
   for (const [name, url] of Object.entries(shots.out)) fs.writeFileSync(`test-results/screens/portrait-${name}.png`, Buffer.from(url.split(',')[1], 'base64'));
   expect(errors).toEqual([]);
