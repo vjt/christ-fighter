@@ -102,7 +102,8 @@ attachTouch(canvas, gestures, {
 // --- screens and pause -----------------------------------------------------------------
 const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
 let loopCtl = null;
-let uiKey = null;
+let uiKey = null, shown = null; // the page that is there, or null: it has to be made again; and which one was made last
+let moving = false, pointed = false; // the last click on a page: it comes from a move of the focus, or from a pointer
 let wasRunning = false;
 let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card' or 'feedback'
 let note = ''; // to say once, on the next screen
@@ -167,7 +168,9 @@ function syncUi() {
   loopCtl?.setPaused(!running);
   if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
   if (key === uiKey) return;
-  uiKey = key; since = performance.now();
+  // Who chooses with a key, or with what reads the page to him, stays on what he has chosen; when that was chosen already, he goes on. A finger and a mouse have no place of theirs.
+  const at = key === shown && !pointed ? buttons().findIndex((b) => b === document.activeElement && (moving || b.getAttribute('aria-pressed') === 'false')) : -1;
+  uiKey = shown = key; since = performance.now();
   renew();
   ui.replaceChildren();
   const sec = buildPage(here(), app());
@@ -175,7 +178,7 @@ function syncUi() {
   note = '';
   ui.append(sec);
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
-  ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
+  (buttons()[at] || (fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
 // The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
 let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
@@ -235,8 +238,8 @@ function heard(was, kind) {
 }
 function doing(kind, what) { const was = seen(); what(); heard(was, kind); }
 const goBack = (page) => { if (page.back) doing('menu_back', () => page.back(app())); };
-let was = null, moving = false; // what was seen before the click; the click comes from a move
-ui.addEventListener('click', () => { was = seen(); }, true);
+let was = null; // what was seen before the click
+ui.addEventListener('click', ({ detail }) => { was = seen(); pointed = detail > 0; }, true);
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
@@ -251,7 +254,7 @@ function moveFocus(d, across) {
   let to = next(inside.length && across ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
   if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true'));
   all[to].focus();
-  if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
+  if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');
 }
 

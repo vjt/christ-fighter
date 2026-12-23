@@ -10,7 +10,7 @@ const px = (v) => Math.round(parseFloat(v) || 0);
 export function createShell({ onPause, onResume, onResize, onPoster, releaseAll, isCoarse = () => matchMedia('(pointer: coarse)').matches }) {
   const canvas = document.getElementById('game');
   const rotate = document.getElementById('rotate');
-  const probe = document.getElementById('safe-probe');
+  const probe = document.getElementById('safe-probe'), ui = document.getElementById('ui');
 
   for (const t of ['touchstart', 'touchmove', 'touchend']) {
     canvas.addEventListener(t, (e) => e.preventDefault(), { passive: false });
@@ -26,7 +26,7 @@ export function createShell({ onPause, onResume, onResize, onPoster, releaseAll,
 
   function updateRotate() {
     const up = isPortraitPhone(window.innerWidth, window.innerHeight, isCoarse());
-    rotate.dataset.up = up ? 'yes' : 'no';
+    rotate.dataset.up = up ? 'yes' : 'no'; ui.inert = up; // what is under the poster is not there for who hears the page, either
     if (up) onPause('rotate'); else onResume('rotate');
   }
   rotate.addEventListener('click', onPoster);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { IN } from '../../src/sim/constants.js';
 import { T } from '../../src/data/strings.js';
 import { SCREENS } from '../../src/app/screens.js';
@@ -106,6 +107,19 @@ test('Enter presses what has the focus, once however long it is held', async () 
   e.key('ArrowRight'); assert.equal(focus(e), 'INQUISITORE'); e.key('Enter');
   assert.equal(e.sb.screen, 'select'); assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
   assert.equal(focus(e), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); // the main button again
+});
+
+test('who chooses with a key where Tab has brought him stays on what he has chosen, and goes on when he presses it again; a finger and a mouse go on at once', async () => {
+  const e = await boot({ hash: 'seed=1', coarse: false }), { game } = e.sb, on = () => e.doc.activeElement.getAttribute('aria-label') ?? focus(e); e.key('Enter');
+  for (const [name, chosen, id] of [['SAN GIUSEPPE', () => game.config.chars[0], 'giuseppe'], ['INQUISITORE', () => game.config.cpu[1], 'inquisitore']]) {
+    e.button(name).focus(); e.key('Enter'); assert.deepEqual([on(), chosen()], [name, id]); assert.equal(e.doc.activeElement.getAttribute('aria-pressed'), 'true'); e.key('Space'); assert.deepEqual([on(), chosen(), e.sb.screen], ['SFIDA', id, 'select']);
+  }
+  const saint = e.button('GESÙ'); saint.focus(); e.ui.fire('click', { target: saint, detail: 1 }, true); saint.fire('click', { target: saint }); assert.deepEqual([on(), game.config.chars[0]], ['SFIDA', 'gesu']);
+  e.button('GESÙ').focus(); e.key('Enter'); assert.equal(on(), 'SFIDA'); e.key('Enter'); assert.equal(e.sb.screen, 'opponent'); assert.equal(on(), 'BOTTE!', 'a new page begins at its main button');
+});
+test('the page under the poster of a phone held upright is not there for who hears it, and the picture of the fight has a name', async () => {
+  const e = await boot({ hash: 'seed=1', w: 390, h: 844 }); assert.equal(e.ui.inert, true); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize'); assert.equal(e.ui.inert, false);
+  assert.match(fs.readFileSync('index.html', 'utf8'), /<canvas id="game" role="img" aria-label="[^"]+">/);
 });
 
 test('in the row of the faces who has the focus is chosen, with the keys and with the pad; up and down leave the row, and one comes back on him', async () => {
