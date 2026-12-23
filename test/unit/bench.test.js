@@ -27,7 +27,7 @@ test('the numbers as they are said: a comma, one place under ten ms, and nothing
     ['primo fotogramma', '17 ms', '420 ms'], ['lavoro, il primo', '12 ms', '395 ms'], ['lavoro, medio', '2 ms', '6,3 ms'], ['lavoro, peggiore', '7,3 ms', '14 ms'],
     ['in ritardo su 100', '0', '0,4'], ['il più lungo', '17 ms', '50 ms'], ['al secondo', '60', '59'],
   ]);
-  assert.deepEqual(linesOf(OUT), ['leggere il modello: 241 ms', 'due in piedi: 83 ms', 'chip: Apple GPU', 'schermo: 844×390 ×3, 60 al secondo', 'immagine: 2532×1170, 3D 1266×585', '3D: misurati solo 3,2 s']);
+  assert.deepEqual(linesOf(OUT), ['leggere il modello: 241 ms', 'due in piedi: 83 ms', 'chip: Apple GPU', 'schermo: 844×390 ×3, 60 al secondo', 'immagine: 2532×1170, 3D 1266×585', 'il primo fotogramma si fa sotto la pagina che aspetta, non nel combattimento', '3D: misurati solo 3,2 s']);
 });
 
 test('what was not measured is a dash, and what went wrong is said by its step', () => {
@@ -38,6 +38,6 @@ test('what was not measured is a dash, and what went wrong is said by its step',
 
 test('the text to send: the columns of the table stand under each other', () => {
   const lines = textOf(OUT, ['first line']).split('\n'), table = lines.slice(1, 9);
-  assert.equal(lines[0], 'first line'); assert.equal(lines.length, 1 + 8 + 6); assert.ok(table.every((l) => l.length === table[1].length), table.join('\n'));
+  assert.equal(lines[0], 'first line'); assert.equal(lines.length, 1 + 8 + 7); assert.ok(table.every((l) => l.length === table[1].length), table.join('\n'));
   assert.match(table[0], /^ +disegno +3D$/); assert.match(table[1], /^primo fotogramma +17 ms +420 ms$/);
 });
