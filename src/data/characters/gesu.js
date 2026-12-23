@@ -54,7 +54,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 9, active: 4, recovery: 18, damage: 75, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 80, y: 55, w: 100, h: 70 },
-          cancel: ['special', 'super'], pose: 'mawashi', via: 'cock', then: 'mawashiUp' },
+          cancel: ['special', 'super'], pose: 'mawashi', via: 'cock', then: 'cock' },
     cK: { kind: 'normal', height: 'low', startup: 4, active: 3, recovery: 8, damage: 24, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'low',
           hitbox: { x: 75, y: 10, w: 75, h: 30 },
