@@ -31,12 +31,12 @@ export function* dye(px, colours, share) {
     }
   }
 }
-const SLICE = 4; // ms at a time, a quarter of a frame: then the page has its turn
-async function slowly(steps) { for (let from = performance.now(); !steps.next().done;) if (performance.now() - from >= SLICE) { await new Promise((go) => { setTimeout(go); }); from = performance.now(); } }
+const SLICE = 4, rest = () => new Promise((go) => { setTimeout(go); }); // ms at a time, a quarter of a frame: then the page has its turn, as after every picture that is read
+async function slowly(steps) { for (let from = performance.now(); !steps.next().done;) if (performance.now() - from >= SLICE) { await rest(); from = performance.now(); } await rest(); }
 // The points of a picture, unpacked beside the page where the browser can.
 async function pointsOf(img) {
   await img.decode?.().catch(() => {}); const cv = document.createElement('canvas'), w = cv.width = img.naturalWidth, h = cv.height = img.naturalHeight, g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0); const all = g.getImageData(0, 0, w, h); cv.width = 0; return all;
+  g.drawImage(img, 0, 0); const all = g.getImageData(0, 0, w, h); cv.width = 0; await rest(); return all;
 }
 async function changed(all, id, set, share) { await slowly(dye(all.data, DYES[id][set], share)); const cv = document.createElement('canvas'); cv.width = all.width; cv.height = all.height; cv.getContext('2d').putImageData(all, 0, 0); return cv; }
 

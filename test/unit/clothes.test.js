@@ -81,7 +81,7 @@ async function painter(run) {
   class Image { constructor() { this.naturalWidth = 0; } get complete() { return this.naturalWidth > 0; } removeAttribute() {} set src(v) { this.name = v.replace(/^.*\/assets\//, ''); asked.push(this.name); made.push(this); } }
   const document = { createElement: () => { const cv = { width: 0, height: 0, getContext: () => ({ drawImage() {}, fillRect() {}, putImageData() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(4 * w * h) }) }) }; return cv; } };
   Object.assign(globalThis, { Image, document });
-  const lose = async (name) => { for (const img of made) if (img.name === name && !img.naturalWidth) img.onerror?.(); await settle(); }, settle = async () => { for (let i = 0; i < 40; i++) await new Promise((go) => { setImmediate(go); }); };
+  const lose = async (name) => { for (const img of made) if (img.name === name && !img.naturalWidth) img.onerror?.(); await settle(); }, settle = async () => { for (let i = 0; i < 20; i++) await new Promise((go) => { setTimeout(go, 2); }); };
   const come = async (but = '') => { for (const img of made) if (!img.naturalWidth && img.name !== but) { Object.assign(img, { naturalWidth: 4, naturalHeight: img.name.includes('painted') ? 8 : 4 }); img.onload?.(); } await settle(); };
   try { await run({ asked, come, lose }); } finally { for (const img of made) img.stop?.(); delete globalThis.Image; delete globalThis.document; }
 }
