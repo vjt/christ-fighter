@@ -87,3 +87,7 @@ for (const place of ['stable', 'golgotha', 'pole']) for (const [w, xs] of [['lam
   const errors = await begin(page, a, b, place, true, xs); console.log('MEASURE', JSON.stringify({ place, where: w, a, b, got: await read(page, ['all', 'albedo']) })); expect(errors).toEqual([]);
 });
 for (const [w, xs] of [['lamp', [380, 620]], ['start', [650, 950]]]) for (const a of ['bue', 'asinello', 'giuseppe']) test(`paintdouble ${w} ${a}`, async ({ page }) => { const errors = await begin(page, a, a, 'stable', false, xs); await again(page); await shot(page, `lamp-${w}-${a}-${a}-painted`); expect(errors).toEqual([]); });
+for (const place of ['stable', 'golgotha', 'pole']) for (const a of ['bue', 'asinello', 'giuseppe']) for (const solid of [true, false]) test(`${solid ? 'soliddoubles' : 'inkdoubles'} ${place} ${a}`, async ({ page }) => {
+  const errors = await begin(page, a, a, place, solid); await again(page); await shot(page, `lamp-${place}-${a}-${solid ? 'solid' : 'painted'}`);
+  if (solid && place === 'stable') { await sb(page, () => { window.__sb.state.fighters[0].status.charged = 1; window.__sb.state.hitstop = 0; }); await go(page, 20); await shot(page, `lamp-gold-${a}`); } expect(errors).toEqual([]);
+});
