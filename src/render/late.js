@@ -9,7 +9,7 @@ export const LATE = {
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'rosary', 'stars'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
   '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
-  '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter'],
+  '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
   // its look, which is ornament (look.js)
   impact: [], supers: ['props'], words: [], comic: ['words'], director: ['grab', 'words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'], wares: ['props', 'supers'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers', 'wares'],

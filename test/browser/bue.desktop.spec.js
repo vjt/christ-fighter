@@ -64,3 +64,21 @@ test('the wave and the steam: who stands in a cloud is not seen, the HUD is', as
   await shot(page, 'bue-steam-thin');
   expect(errors).toEqual([]);
 });
+
+test('a cloud that a blow clears is seen to go', async ({ page }) => {
+  const { errors } = await boot(page, 'autostart,cpu=off,seed=1,p1=gesu,p2=bue');
+  await ready(page);
+  await sb(page, () => { const { state: s } = window.__sb; s.fighters[0].x = 420; s.fighters[1].x = 800; s.hazards.push({ owner: 1, move: 'fiato', x: 580, y: 50, w: 130, h: 130, life: 160 }); });
+  await page.waitForTimeout(120);
+  await shot(page, 'bue-steam-whole');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => { // five ticks later time stands still for the picture
+    const { state: s, log } = window.__sb, e = log.find(({ type }) => type === 'cleared'); if (!e) return false;
+    window.goneAt ??= s.tick; if (s.tick < window.goneAt + 5) return false;
+    const at = s.tick; Object.defineProperty(s, 'tick', { get: () => at, set() {}, configurable: true, enumerable: true }); s.hitstop = 1e6; return true;
+  });
+  await page.waitForTimeout(120);
+  await shot(page, 'bue-steam-cleared');
+  expect(await sb(page, () => window.__sb.state.hazards.length)).toBe(0);
+  expect(errors).toEqual([]);
+});

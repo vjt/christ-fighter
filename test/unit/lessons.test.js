@@ -22,7 +22,7 @@ function lesson(ids, char = 'babbo') {
   const s = createMatch({ chars: [char, 'giuseppe'], cpu: [null, null], seed: 1 }), learned = [], c = createCourse(s, [ids].flat(), (id) => learned.push(id)), [me, him] = s.fighters;
   const press = (input, n = 1) => { for (let i = 0; i < n; i++) { const word = c.play(); step(s, [typeof input === 'function' ? input() : input, word]); } return c; };
   const settle = () => { let i = 0; do { press(0); } while (!(isActionable(me) && isActionable(him) && s.phase === 'fight') && i++ < 900); assert.ok(i < 900, 'never at rest'); };
-  const tap = (input) => { press(input); press(0, 2); settle(); }, count = () => { press(0); return c.now.count; }, close = () => { settle(); me.x = 700; him.x = 800; };
+  const tap = (input) => { press(input); press(0, 2); settle(); }, count = () => { press(0); return c.now.count; }, close = () => { settle(); me.x = 700; him.x = 800; press(0); };
   return { s, c, me, him, learned, press, settle, tap, count, close, f: () => forwardBit(me), b: () => backBit(s, me) };
 }
 

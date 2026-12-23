@@ -11,9 +11,9 @@ const clean = (s) => {
 
 test('armor, poison and hazards start at nothing, and again with every round', () => {
   clean(createMatch({}));
-  const s = newFight({ chars: ['babbo', 'babbo'] });
+  const s = newFight({ chars: ['giuseppe', 'babbo'] });
   for (const f of s.fighters) { f.armorUsed = 1; f.status.poison = 200; }
-  s.hazards.push({ owner: 0, move: 'none', x: 480, y: 0, w: 10, h: 10, life: 9999 });
+  s.hazards.push({ owner: 0, move: 'chiodo', x: 480, y: 0, w: 10, h: 10, life: 9999 });
   s.fighters[1].hp = 0;
   while (s.round === 1) run(s, 1);
   assert.equal(s.phase, 'intro');

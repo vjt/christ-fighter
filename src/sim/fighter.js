@@ -3,11 +3,9 @@ import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
 import { isShaken, setStatus } from './status.js';
-import { becomesPair, getMove, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
+import { attackOf, becomesPair, getMove, isOutOfReach, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
-export function isActionable(f) {
-  return f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
-}
+export const isActionable = (f) => ['idle', 'walkF', 'walkB', 'crouch'].includes(f.action);
 
 export function opponentOf(state, f) {
   return state.fighters[1 - f.idx];
@@ -22,10 +20,10 @@ export function backBit(state, f) {
 }
 
 // Combo breaker: in a combo of two or more normals, the heavy button of the height
-// of the last hit, for 500 FEDE. The attacker is the one who is thrown into hitstun; not one who is dead and rising.
+// of the last hit, for 500 FEDE. The attacker is the one who is thrown into hitstun; not one who is dead and rising, or falls and lies there himself.
 const breakerKey = (f) => (f.hitHeight === 'low' ? 'lowHeavy' : 'heavy');
 const breaks = (state, f) => f.action === 'hitstun' && f.comboHits >= 2 && f.hitKind === 'normal'
-  && f.meter >= RULES.BREAKER_COST && f.buf[breakerKey(f)] > 0 && opponentOf(state, f).action !== 'risorge';
+  && f.meter >= RULES.BREAKER_COST && f.buf[breakerKey(f)] > 0 && !isOutOfReach(opponentOf(state, f));
 
 // Before either fighter acts, so that it is the same on both sides. The throws first: two who break at once are both free.
 export function updateBreakers(state) {
@@ -58,13 +56,14 @@ export const BUFS = ['light', 'heavy', 'lowLight', 'lowHeavy', 'special', 'super
 
 // Per-tick state machine and own motion of the two. First time goes by for both, and then both act, so that what one sees of the other does not depend on who is player 1.
 export function updateFighters(state) {
+  const [a, b] = state.fighters; if (a.x !== b.x) state.left = a.x < b.x ? 0 : 1;
   for (const f of state.fighters) goOn(state, f);
   for (const f of state.fighters) {
     act(state, f);
     for (const k of BUFS) if (f.buf[k] > 0 && !(k === 'special' && outcomeOpen(f))) f.buf[k] -= 1;
   }
   // who was gone comes up again; if both do, each looks at where the other one was
-  const up = state.fighters.filter((f) => f.action === 'attack' && getMove(f).gone?.[1] === f.actionTick), out = up.map((f) => wayOut(state, f));
+  const up = state.fighters.filter((f) => attackOf(f)?.gone?.[1] === f.actionTick), out = up.map((f) => wayOut(state, f));
   up.forEach((f, i) => { Object.assign(f, out[i]); state.events.push({ type: 'comeUp', idx: f.idx }); });
 }
 
@@ -78,8 +77,8 @@ export function wayOut(state, f) {
 // It is over, and he has his feet on the ground: he may do what he wants, or, after a blow, he sees the stars. That is once a round, and not when the round is decided.
 function recover(state, f) {
   const dizzy = state.phase === 'fight' && f.comboHits > 0 && isShaken(f);
-  become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [] });
-  if (!dizzy) return;
+  become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [], guarded: f.action === 'blockstun' });
+  if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; }
   Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
 }
 // He takes no command: what he presses, whatever it is, only wakes him sooner (step.js), and is no blow when he does.
@@ -92,6 +91,7 @@ function wake(f) {
 // What goes on by itself, whatever is pressed.
 function goOn(state, f) {
   if (f.invuln > 0) f.invuln -= 1;
+  if (f.safe > 0) f.safe -= 1;
   if (f.action === 'risorge') return; // the Carisma runs the sequence
   f.actionTick += 1;
   // the guard is judged at the contact, so he may still go down or stand up in it (and turn: see physics)
@@ -105,9 +105,15 @@ function goOn(state, f) {
   else if (f.action === 'dizzy' && state.phase === 'fight') wake(f);
 }
 
+// Turned to the other one as he was when the step began, before he does anything: on the tick on which he is free again he would do it the wrong way.
+const turn = (state, f) => { f.facing = state.left === f.idx ? 1 : -1; };
+// What cuts a blow short is turned too, the blow is not.
+function cutShort(state, f, m) { const was = f.facing; turn(state, f); if (!(f.moveConnect !== null ? tryCancel(state, f, m) : trySwipeCancel(state, f, m))) f.facing = was; }
+
 function act(state, f) {
   const stats = getChar(f.charId).stats;
   if (f.action === 'jumpsquat') {
+    turn(state, f);
     if (trySuper(state, f) || trySpecial(state, f)) return; // the jump is abandoned
     if (f.actionTick === stats.jumpSquat) {
       become(f, 'jump', { airAttackUsed: false, vy: stats.jumpVy, vx: f.jumpDir * stats.jumpVx });
@@ -115,7 +121,7 @@ function act(state, f) {
     return;
   }
 
-  if (f.action === 'attack' && getMove(f).still && (f.held || BUFS.some((k) => f.buf[k] === RULES.BUFFER_TICKS))) become(f, 'idle'); // he has moved: it is lost, and he does at once what is pressed
+  if (attackOf(f)?.still && (f.held || BUFS.some((k) => f.buf[k] === RULES.BUFFER_TICKS))) become(f, 'idle'); // he has moved: it is lost, and he does at once what is pressed
   if (f.action === 'attack') {
     const m = getMove(f);
     const active = m.active || 0;
@@ -133,7 +139,7 @@ function act(state, f) {
         else become(f, 'idle');
       }
       if (f.action === 'attack') {
-        if (f.moveConnect !== null) tryCancel(state, f, m);
+        cutShort(state, f, m);
         return;
       }
     } else {
@@ -142,8 +148,7 @@ function act(state, f) {
       const total = m.startup + active + (m.air ? 0 : m.recovery);
       if (f.actionTick < total) {
         // a move that connected can be cancelled by a buffered press, once hitstop is over
-        if (f.moveConnect !== null) tryCancel(state, f, m);
-        else trySwipeCancel(state, f, m);
+        cutShort(state, f, m);
         return;
       }
       become(f, m.air ? 'jump' : 'idle');
@@ -154,6 +159,7 @@ function act(state, f) {
   if (f.action === 'jump') { tryCommands(state, f); return; }
 
   if (!isActionable(f)) return; // held, reeling, thrown, dizzy
+  turn(state, f);
   if (tryCommands(state, f)) return;
 
   let action = 'idle';
@@ -173,7 +179,7 @@ function act(state, f) {
 
 // One of them, by himself. Gives how much of his way the wall has eaten.
 function move(state, f) {
-  const m = f.action === 'attack' ? getMove(f) : null;
+  const m = attackOf(f);
   // In flight vx is the arc's velocity; otherwise it is knockback and fades by 1 per tick.
   const inFlight = f.action === 'jump' || f.action === 'knockdown' || !!(m && (m.air || (m.rise && f.actionTick >= m.startup)));
   if (f.y > 0 || f.vy !== 0) {
@@ -201,7 +207,6 @@ export const places = (state) => state.fighters.map((f) => f.x);
 
 // Positions, gravity, landing, walls, pushboxes, distance, facing. `from`: the places at the beginning of the step.
 export function physics(state, from = places(state)) {
-  if (from[0] !== from[1]) state.left = from[0] < from[1] ? 0 : 1;
   const eaten = state.fighters.map((f) => move(state, f)); // both, before one of them pushes the other
   // wall pushback: what the wall eats of a strike's push moves the attacker back instead
   for (const f of state.fighters) {
@@ -212,12 +217,5 @@ export function physics(state, from = places(state)) {
   for (const f of state.fighters) clampToWalls(f);
   separate(state);
   keepWithin(state, from);
-  const [a, b] = state.fighters;
-  for (const f of state.fighters) {
-    if (f.y === 0 && (isActionable(f) || f.action === 'blockstun')) {
-      const o = f === a ? b : a;
-      if (o.x > f.x) f.facing = 1;
-      else if (o.x < f.x) f.facing = -1;
-    }
-  }
+  for (const f of state.fighters) if (f.y === 0 && (isActionable(f) || f.action === 'blockstun')) f.facing = Math.sign(opponentOf(state, f).x - f.x) || f.facing;
 }

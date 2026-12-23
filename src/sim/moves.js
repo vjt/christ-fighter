@@ -6,6 +6,9 @@ export function getMove(f) {
   return f.moveId ? getChar(f.charId).moves[f.moveId] || null : null;
 }
 
+// The move he is doing, or null: not the throw he holds somebody with.
+export const attackOf = (f) => (f.action === 'attack' ? getMove(f) : null);
+
 // What a move hits with: itself, what it throws, or what it leaves on the floor. Damage, hitstop and the rest are there.
 export const strikeOf = (move) => move.projectile || move.hazard || move;
 // Whether it can hit anybody at all: not the chimney, the Moltiplicazione or the Trasfigurazione.
@@ -21,9 +24,7 @@ export function movePhase(f, move) {
 }
 
 // Thrown, on the ground or getting up: nothing touches him.
-export function isFallen(f) {
-  return f.action === 'knockdown' || f.action === 'down' || f.action === 'getup';
-}
+export const isFallen = (f) => ['knockdown', 'down', 'getup'].includes(f.action);
 
 // A super on him would pass over him: he falls, he lies there, or he is dead and rising. Not in `getup`: by the time the
 // super lands he is on his feet.
@@ -32,20 +33,20 @@ export const isOutOfReach = (f) => f.action === 'knockdown' || f.action === 'dow
 // Cannot be hit: during a move's `invuln: [from, to]` action ticks, or while `f.invuln` runs.
 export function isInvulnerable(f) {
   if (f.invuln > 0) return true;
-  const m = f.action === 'attack' ? getMove(f) : null;
-  return !!(m && m.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
+  const m = attackOf(f);
+  return !!(m?.invuln && f.actionTick >= m.invuln[0] && f.actionTick <= m.invuln[1]);
 }
 
 // Not on the stage, from a tick of his move to another (`gone`): nobody touches him, he is in nobody's way, and he is not seen.
 export function isGone(f) {
-  const { gone } = (f.action === 'attack' && getMove(f)) || {};
+  const { gone } = attackOf(f) || {};
   return !!gone && f.actionTick >= gone[0] && f.actionTick <= gone[1];
 }
 
 // In the active ticks of a move that has `flag`.
 export function inActive(f, flag) {
-  const m = f.action === 'attack' ? getMove(f) : null;
-  return !!(m && m[flag] && movePhase(f, m) === 'active');
+  const m = attackOf(f);
+  return !!(m?.[flag] && movePhase(f, m) === 'active');
 }
 
 // Projectiles pass through a fighter during the active ticks of a `projInvuln` move.
@@ -77,6 +78,13 @@ export function startMove(state, f, moveId, stance = 'stand') {
   state.events.push({ type: 'swing', idx: f.idx, move: moveId });
 }
 
+// A press that waits begins move `id`, if there is one.
+function begin(state, f, key, id, stance) {
+  if (f.buf[key] <= 0 || !id) return false;
+  f.buf[key] = 0; startMove(state, f, id, stance);
+  return true;
+}
+
 // The special the pending press selects: a direction with no move falls back to neutral. null if it cannot start now.
 function specialMoveId(state, f) {
   const sp = getChar(f.charId).commands.special;
@@ -101,14 +109,7 @@ export function trySuper(state, f) {
 }
 
 // From the ground (free, or abandoning a jump squat).
-export function trySpecial(state, f) {
-  if (f.buf.special <= 0) return false;
-  const id = specialMoveId(state, f);
-  if (!id) return false;
-  f.buf.special = 0;
-  startMove(state, f, id, 'stand');
-  return true;
-}
+export const trySpecial = (state, f) => begin(state, f, 'special', specialMoveId(state, f), 'stand');
 
 // The command of each button on the ground, by its name in `buf`.
 const SLOTS = { light: 'light', heavy: 'heavy', lowLight: 'kickLight', lowHeavy: 'kickHeavy' };
@@ -123,19 +124,20 @@ function startPair(state, f, id) {
   startMove(state, f, id, 'stand');
   return true;
 }
-// Whether that button began what he is doing: a blow of its own, or a special it was pressed for, by a motion of the stick. It is not spent by that one, and counts down with it.
+// Whether the last press of that button began what he is doing: a blow of its own, which has spent it, or a special it was pressed for, by a motion of the stick. It is not spent by that one, and counts down with it.
 function begunBy(f, move, button) {
   const { stand, crouch } = getChar(f.charId).commands;
-  if (move.kind === 'normal') return [stand, crouch].some((c) => c[SLOTS[button]] === f.moveId);
+  if (move.kind === 'normal') return f.buf[button] === 0 && [stand, crouch].some((c) => c[SLOTS[button]] === f.moveId);
   return move.kind === 'special' && f.buf[button] > 0 && f.buf[button] <= RULES.BUFFER_TICKS - f.actionTick;
 }
 // The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes in time, and the blow has touched nobody,
 // that blow becomes the move of the two.
 export function becomesPair(state, f, move) {
   if (move.air || f.moveConnect !== null) return false;
+  const now = (button) => f.buf[button] === RULES.BUFFER_TICKS;
   for (const [id, pair] of Object.entries(PAIRS)) {
     const [a, b] = pair.buttons;
-    if (together(f, pair) && ((f.buf[b] > 0 && begunBy(f, move, a)) || (f.buf[a] > 0 && begunBy(f, move, b)))) return startPair(state, f, id);
+    if (together(f, pair) && ((now(b) && begunBy(f, move, a)) || (now(a) && begunBy(f, move, b)))) return startPair(state, f, id);
   }
   return false;
 }
@@ -157,22 +159,15 @@ export function tryCommands(state, f) {
   // In the air either pair gives the air move.
   const air = stance === 'air';
   const c = cmds[stance];
-  for (const [key, id] of [
+  return [
     ['heavy', c.heavy], ['lowHeavy', air ? c.heavy : c.kickHeavy],
     ['light', c.light], ['lowLight', air ? c.light : c.kickLight],
-  ]) {
-    if (f.buf[key] > 0 && id) {
-      f.buf[key] = 0;
-      startMove(state, f, id, stance);
-      return true;
-    }
-  }
-  return false;
+  ].some(([key, id]) => begin(state, f, key, id, stance));
 }
 
 // A normal on the ground that may still connect: a special pressed now waits for the outcome.
 export function outcomeOpen(f) {
-  const m = f.action === 'attack' ? getMove(f) : null;
+  const m = attackOf(f);
   return !!m && m.kind === 'normal' && !m.air && f.moveConnect === null && movePhase(f, m) !== 'recovery';
 }
 
@@ -194,23 +189,8 @@ export function tryCancel(state, f, move) {
   const cmds = getChar(f.charId).commands;
   const stance = (f.held & IN.DOWN) ? 'crouch' : 'stand'; // the live stick, as in tryCommands
   if (move.cancel.includes('super') && trySuper(state, f)) return true;
-  if (f.buf.special > 0 && move.cancel.includes('special') && trySpecial(state, f)) return true;
-  if (move.cancel.includes('heavy')) {
-    for (const [key, slot] of [['heavy', 'heavy'], ['lowHeavy', 'kickHeavy']]) {
-      const id = cmds[stance][slot];
-      if (f.buf[key] > 0 && id) {
-        f.buf[key] = 0;
-        startMove(state, f, id, stance);
-        return true;
-      }
-    }
-  }
-  // a chain is pressed with the light button of the move's own limb (arms or legs)
-  const chainKey = move.height === 'low' ? 'lowLight' : 'light';
-  if (f.buf[chainKey] > 0 && move.chain) {
-    f.buf[chainKey] = 0;
-    startMove(state, f, move.chain, f.crouching ? 'crouch' : 'stand'); // of the same limb, and in the same stance
-    return true;
-  }
-  return false;
+  if (move.cancel.includes('special') && trySpecial(state, f)) return true;
+  if (move.cancel.includes('heavy') && ['heavy', 'lowHeavy'].some((key) => begin(state, f, key, cmds[stance][SLOTS[key]], stance))) return true;
+  // a chain is pressed with the light button of the move's own limb (arms or legs), and is in the same stance
+  return begin(state, f, move.height === 'low' ? 'lowLight' : 'light', move.chain, f.crouching ? 'crouch' : 'stand');
 }

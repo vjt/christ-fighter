@@ -26,6 +26,10 @@ test('whoever steps on the nail has its spark', () => {
   play(fx, s, [0, 0, 0, 0]);
   assert.equal(s.hazards.length, 0); assert.equal(fx.count('spark'), 1);
 });
+test('a cloud that a blow clears is seen to go', () => {
+  const fx = createEffects(), s = place(newFight({ chars: ['babbo', 'bue'] }), 400, 900); s.hazards.push({ owner: 1, move: 'fiato', x: 560, y: 50, w: 130, h: 130, life: 90 });
+  play(fx, s, press(IN.LIGHT, 5)); assert.equal(s.hazards.length, 0); assert.equal(fx.count('steam'), 1); play(fx, s, Array(12).fill(0)); assert.equal(fx.count('steam'), 0);
+});
 test('the spark stays for who asked for less motion', () => {
   const fx = createEffects({ calm: () => true });
   play(fx, near(), press(IN.HEAVY, 10));

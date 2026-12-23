@@ -45,17 +45,17 @@ export function createGestures(getLayout) {
         aim(x, y);
       } else if (hit in BUTTON_BIT) {
         latched |= BUTTON_BIT[hit];
-        pointers.set(id, { role: hit, x0: x, y0: y, t0: t, swiped: false });
+        pointers.set(id, { role: hit, x0: x, y0: y, t0: t, on: getLayout(), swiped: false });
       } else if (hit === 'swipe') {
         // a swipe from anywhere on the right side is a directional special; a tap does nothing
-        pointers.set(id, { role: hit, x0: x, y0: y, t0: t, swiped: false });
+        pointers.set(id, { role: hit, x0: x, y0: y, t0: t, on: getLayout(), swiped: false });
       } else {
         pointers.set(id, { role: 'inert' });
       }
     },
     move(id, x, y, t = 0) {
       const p = pointers.get(id);
-      if (p && SWIPERS.has(p.role) && !p.swiped && t - p.t0 <= SWIPE_MS) {
+      if (p && SWIPERS.has(p.role) && !p.swiped && p.on === getLayout() && t - p.t0 <= SWIPE_MS) { // the bars of a browser move the page under the finger: that is no swipe
         const dx = x - p.x0, dy = y - p.y0;
         if (Math.hypot(dx, dy) >= swipeDist(getLayout().D)) {
           p.swiped = true;

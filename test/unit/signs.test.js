@@ -6,6 +6,7 @@ import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { drawHearths, drawSoot } from '../../src/render/chimney.js';
 import { castOf } from '../../src/render/figures/cast.js';
+import { createEffects } from '../../src/render/effects.js';
 import { createGlory } from '../../src/render/glory.js';
 import { createLoaves } from '../../src/render/loaves.js';
 import { createMotion } from '../../src/render/motion.js';
@@ -48,4 +49,9 @@ test('for who wants less motion no loaf flies, no ember either, and the fire doe
   const b = place(newFight({ chars: ['babbo', 'gesu'] }), 400, 700), { gone: [, up] } = getChar('babbo').moves.comignolo; run(b, 1); tap(b, IN.SPECIAL | IN.LEFT); while (b.fighters[0].actionTick < up - 3) run(b, 1);
   const embers = (calm) => calls('drawImage', (ctx) => drawSoot(ctx, view, b, calm)).length; assert.equal(embers(false) - embers(true), 9); assert.ok(embers(true) >= 1);
   const fire = (calm) => calls('=globalAlpha', (ctx) => drawHearths(ctx, view, b, calm)).map(([, v]) => v); assert.notDeepEqual(fire(true), fire(false)); assert.ok(fire(true).includes(0.8));
+});
+test('a cloud that a blow clears rolls away, and for who wants less motion it only fades', () => {
+  const s = newFight({ chars: ['babbo', 'bue'] }), at = (opts, n) => { const fx = createEffects(opts), log = []; fx.add({ type: 'cleared', hazard: { owner: 1, move: 'fiato', x: 560, y: 50, w: 130, h: 130, life: 90 } }, s); fx.drawHits(recorder({}, log), view, s.tick + n); return log; };
+  const look = (opts) => [2, 8].map((n) => at(opts, n)), alphas = (log) => log.filter(([k]) => k === '=globalAlpha').map(([, a]) => a), places = (log) => log.filter(([k]) => !k.startsWith('='));
+  for (const opts of [undefined, still]) { const [soon, late] = look(opts); assert.ok(places(soon).length > 10); assert.ok(alphas(late)[0] < alphas(soon)[0], 'it fades'); assert[opts ? 'deepEqual' : 'notDeepEqual'](places(soon), places(late)); }
 });

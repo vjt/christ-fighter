@@ -45,17 +45,20 @@ test('nobody strikes who lies on the floor, nor at once when he gets up', () => 
 test('it goes away after a blow too; with the wall behind there is no room to give, and it fights', () => {
   for (const [x, away] of [[[500, 600], true], [[STAGE.WALL_R - 100, STAGE.WALL_R], false]]) {
     let far = 0, struck = 0; for (let seed = 1; seed <= 20; seed++) {
-      const s = fight('chierichetto', ['babbo', 'gesu'], seed, x), [a, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 3 }); let went = false, hit = false;
+      const s = fight('chierichetto', ['babbo', 'gesu'], seed, x), [a, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 3, comboMoves: ['L1'] }); let went = false, hit = false;
       for (let t = 0; t < CPU_LEVELS.chierichetto.room; t++) { step(s, [0, cpuInput(s, 1)]); went ||= Math.abs(a.x - b.x) > 150; hit ||= blow(b); }
       far += went; struck += hit;
     }
     if (away) assert.deepEqual([far, struck], [20, 0]); else assert.ok(struck >= 10, `${struck} of 20`);
   }
 });
+test('it gives none for what was thrown at it from far away', () => {
+  for (const [move, room] of [['regalo', false], ['L1', true]]) { const s = fight('parroco', ['babbo', 'gesu'], 1), [, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 3, comboMoves: [move] }); for (let t = 0; t < 6; t++) step(s, [0, cpuInput(s, 1)]); assert.equal(b.ai.room > s.tick, room, move); }
+});
 test('who is dizzy, stands still for his Trasfigurazione or is open gets no room', () => {
   const how = { nothing: {}, dizzy: { action: 'dizzy', stun: 110 }, still: { action: 'attack', moveId: 'glory', actionTick: 60 }, open: { charId: 'babbo', action: 'attack', moveId: 'comignolo', actionTick: 30 } }, went = {};
   for (const [name, is] of Object.entries(how)) { went[name] = 0; for (let seed = 1; seed <= 20; seed++) {
-    const s = fight('inquisitore', ['babbo', 'giuseppe'], seed, [500, 630]), [a, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 1 }); Object.assign(a, is);
+    const s = fight('inquisitore', ['babbo', 'giuseppe'], seed, [500, 630]), [a, b] = s.fighters; Object.assign(b, { action: 'hitstun', stun: 1, comboMoves: ['L1'] }); Object.assign(a, is);
     let hit = false; for (let t = 0; t < CPU_LEVELS.inquisitore.room; t++) { step(s, [0, cpuInput(s, 1)]); hit ||= blow(b); } went[name] += hit;
   } }
   assert.equal(went.nothing, 0); for (const name of ['dizzy', 'still', 'open']) assert.ok(went[name] >= 15, JSON.stringify(went));
@@ -73,7 +76,7 @@ test('a new round begins with nothing in its mind of the one before', () => {
 test('while it walks away it guards as often as its level says, and not always', () => {
   for (const level of ['chierichetto', 'parroco']) {
     let blocked = 0, all = 0; for (let seed = 1; seed <= 300; seed++) {
-      const s = fight(level, ['babbo', 'babbo'], seed, [500, 610]), b = s.fighters[1]; Object.assign(b, { action: 'hitstun', stun: 1 }); let hit = null;
+      const s = fight(level, ['babbo', 'babbo'], seed, [500, 610]), b = s.fighters[1]; Object.assign(b, { action: 'hitstun', stun: 1, comboMoves: ['L1'] }); let hit = null;
       for (let t = 0; t < 60 && !hit; t++) { step(s, [t === 4 ? IN.LOW_HEAVY : 0, cpuInput(s, 1)]); hit = s.events.find((e) => e.type === 'hit' && e.attacker === 0); }
       if (hit) { all += 1; if (hit.blocked) blocked += 1; }
     }

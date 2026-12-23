@@ -20,8 +20,8 @@ const withAll = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c
 // Every fighter; ROSTER_ORDER is who the player can meet.
 export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna }).map(([id, c]) => [id, withAll(c)])));
 export const ROSTER_ORDER = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna'];
-// Scala Santa: from who loses most to a person to who loses least, as measured on PARROCO (docs/balance.md). San Giuseppe and Il Bue are level there: of two that are,
-// the harder one on INQUISITORE comes later. Who is not in ROSTER_ORDER yet is not on it.
+// Scala Santa: from who loses most to a person to who loses least, as measured on PARROCO (docs/balance.md). Of two that are level there
+// the harder one on INQUISITORE comes later; San Giuseppe and Il Bue are as the roads of the map want them. Who is not in ROSTER_ORDER yet is not on it.
 export const LADDER_ORDER = ['asinello', 'gesu', 'babbo', 'giuseppe', 'bue', 'madonna'];
 export const ladderOf = (id) => LADDER_ORDER.filter((c) => c !== id && ROSTER_ORDER.includes(c));
 

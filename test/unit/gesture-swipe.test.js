@@ -58,6 +58,11 @@ test('one swipe per touch', () => {
   g.move(1, EX + 80, EY, 60);
   assert.equal(g.poll(61).pulses, 0);
 });
+test('a page that has moved under a finger is no swipe of the finger', () => {
+  let l = L; const g = createGestures(() => l); g.down(1, EX, EY, 0); g.down(2, B.light.cx, B.light.cy, 0); g.poll(1);
+  l = computeLayout({ w: 844, h: 340 }); g.move(1, EX, EY - 50, 60); g.move(2, B.light.cx, B.light.cy - 50, 60); assert.equal(g.poll(61).pulses, 0);
+  g.down(3, EX, 180, 100); g.move(3, EX + 40, 180, 140); assert.equal(g.poll(141).pulses, IN.SPECIAL | IN.SW_RIGHT, 'the next one is');
+});
 test('the stick never swipes', () => {
   const g = mk();
   g.down(1, 100, 250, 0); g.move(1, 260, 250, 20); g.move(1, 100, 100, 40);

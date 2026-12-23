@@ -1,9 +1,9 @@
 import { getChar } from '../data/roster.js';
 import { RULES } from './constants.js';
 import { worldBox, hurtbox, overlap } from './boxes.js';
-import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
+import { attackOf, getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
-import { hazardBox } from './hazards.js';
+import { hazardBox, hazardOf } from './hazards.js';
 import { dropDoubles, strikeDoubles } from './doubles.js';
 import { dealsOf, endByBlow, setStatus } from './status.js';
 import { become } from './state.js';
@@ -32,8 +32,8 @@ export function isGuarding(state, f) {
   return (f.held & backBit(state, f)) !== 0;
 }
 
-// A grab takes who guards, not who is in the air or already reeling: it never goes on from another blow.
-const slipsGrab = (f) => f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
+// A grab takes who guards, not who is in the air, who is reeling or has just been: it never goes on from another blow. The throw takes who has just guarded: he can get free of it.
+const slipsGrab = (f, { kind }) => (f.safe > 0 && !(f.guarded && kind === 'throw')) || f.y > 0 || f.action === 'hitstun' || f.action === 'blockstun';
 
 // The contact point: the middle of the overlap (for the sparks).
 function contact(a, b) {
@@ -52,11 +52,18 @@ function eraseProjectiles(state) {
   }
 }
 
+// A cloud (`thin`) is gone as soon as a blow of the other one touches it, or what he throws; both go on.
+function clearClouds(state) {
+  const cleared = (h, f, box) => hazardOf(state, h).thin && ((inActive(f, 'hitbox') && overlap(worldBox(f, getMove(f).hitbox), box)) || state.projectiles.some((p) => p.owner === f.idx && overlap(projectileBox(p), box)));
+  state.hazards = state.hazards.filter((h) => !cleared(h, state.fighters[1 - h.owner], hazardBox(h)) || !state.events.push({ type: 'cleared', hazard: h }));
+}
+
 // Everything that connects on this tick, collected before any is applied, so two fighters
 // that hit each other on the same tick both get hit. Strikes first,
 // then projectiles, then what lies on the floor (both are removed on contact).
 function collectHits(state) {
   eraseProjectiles(state);
+  clearClouds(state);
   const hits = [];
   for (const att of state.fighters) {
     if (att.action !== 'attack' || att.moveConnect !== null) continue;
@@ -64,7 +71,7 @@ function collectHits(state) {
     if (!move || !move.hitbox || movePhase(att, move) !== 'active') continue;
     const def = state.fighters[1 - att.idx], box = worldBox(att, move.hitbox);
     strikeDoubles(state, def, box); // and it goes on
-    if (isInvulnerable(def) || (move.grab && slipsGrab(def))) continue;
+    if (isInvulnerable(def) || (move.grab && slipsGrab(def, move))) continue;
     const hb = hurtbox(def, getChar(def.charId));
     if (hb && overlap(box, hb)) {
       hits.push({ att, def, data: move, moveId: att.moveId, ...contact(box, hb) });
@@ -73,16 +80,16 @@ function collectHits(state) {
   // the ones of `list` that touch the opponent of their owner; `kind` is where their numbers are in the move
   const touching = (list, kind, boxOf, passes) => list.filter((p) => {
     const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
-    const hb = isInvulnerable(def) || passes(def) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
+    const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
-    const owning = getChar(att.charId).moves[p.move];
-    hits.push({ att, def, data: { ...owning[kind], guard: owning.guard }, moveId: p.move, ...contact(box, hb) });
+    const owning = getChar(att.charId).moves[p.move], data = owning[kind], old = data.life - p.life !== att.actionTick - owning.startup; // not of the move he does now
+    hits.push({ att, def, data: { ...data, guard: owning.guard, old }, moveId: p.move, ...contact(box, hb) });
     return true;
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
   if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
   state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)); });
-  const sprung = touching(state.hazards, 'hazard', hazardBox, () => false);
+  const sprung = touching(state.hazards, 'hazard', hazardBox, (def, h) => def.safe > 0 && hazardOf(state, h).unblockable);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
   for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
   return hits;
@@ -91,10 +98,12 @@ function collectHits(state) {
 // A move with `armor: n` goes on through its first n hits, up to the end of its active ticks. A grab and a super
 // break it, and so does the hit that would take the last health.
 function armorHolds(att, def, data) {
-  const own = def.action === 'attack' ? getMove(def) : null;
+  const own = attackOf(def);
   return !!own && !!own.armor && def.armorUsed < own.armor && movePhase(def, own) !== 'recovery'
     && !data.grab && data.kind !== 'super' && def.hp > damageOf(att, data, 0);
 }
+
+const connect = (att, { old }, moveId, how) => { if (att.moveId === moveId && !old) att.moveConnect = how; };
 
 // The hit costs health, and poisons if it does: who takes it does not flinch.
 function absorb(state, att, def, data, x, y, moveId) {
@@ -103,7 +112,7 @@ function absorb(state, att, def, data, x, y, moveId) {
   def.hp -= damage; def.shock += damage;
   gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
   if (data.status) setStatus(def, data.status);
-  if (att.moveId === moveId) att.moveConnect = 'hit';
+  connect(att, data, moveId, 'hit');
   state.hitstop = Math.max(state.hitstop, data.hitstop);
   state.events.push({
     type: 'hit', attacker: att.idx, defender: def.idx, move: moveId, damage, blocked: false, combo: 0, armored: true, x, y,
@@ -125,7 +134,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     def.hp = Math.max(1, def.hp - damage); // chip damage is never lethal
     become(def, 'blockstun', { stun: data.blockstun, vx: dir * cost.push, crouching: def.crouching });
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
-    if (att.moveId === moveId) att.moveConnect = 'block';
+    connect(att, data, moveId, 'block');
   } else {
     dropDoubles(state, def.idx);
     damage = damageOf(att, data, def.comboHits);
@@ -146,7 +155,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     def.comboHits += 1;
     if (data.status) setStatus(def, data.status);
     gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
-    if (att.moveId === moveId) att.moveConnect = 'hit';
+    connect(att, data, moveId, 'hit');
   }
   state.hitstop = Math.max(state.hitstop, data.hitstop);
   state.events.push({
@@ -159,7 +168,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 function take(state, att, def) {
   dropDoubles(state, def.idx);
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
-  become(def, 'held', { vx: 0 }); state.freeze = 0; // his super of this very tick ends here, and so does the flash: nobody has longer to get free
+  become(def, 'held', { vx: 0 });
   spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });
 }
 // He did not get free: the blow, and the one who threw him goes on from the end of his move.
@@ -179,5 +188,6 @@ export function resolveCombat(state) {
     // whoever a blow of this very tick has thrown is out of reach of the others
     if (!isFallen(h.def)) applyHit(state, h.att, h.def, h.data, h.blocked, h.x, h.y, h.moveId);
   }
+  if (!state.fighters.some((f) => attackOf(f)?.kind === 'super')) state.freeze = 0; // the super of this very tick has ended, and its flash with it
   if (state.events.some((e) => e.type === 'hit' && !e.blocked)) state.fighters.forEach(endByBlow); // of one, on the other: it is both of them
 }

@@ -69,7 +69,15 @@ test('START opens a fight that runs; a button held while the phone turns is no n
   const other = newPad(), g = await inFight('', { coarse: false, pads: () => [other] }), [f] = g.sb.state.fighters;
   push(other, 2, true); g.frame(3); assert.equal(f.moveId, 'L1');
   g.until(() => f.action === 'idle');
-  g.win.fire('resize'); g.frame(5); assert.equal(f.action, 'idle');
+  g.win.fire('orientationchange'); g.frame(5); assert.equal(f.action, 'idle');
+});
+
+test('a new size of the window lets go of nothing: the bars of a browser come and go under a thumb, or while a key is down; a phone that is turned, or a page that is hidden, does', async () => {
+  const bars = (e) => { for (const h of [340, 390]) { e.h = h; e.win.fire('resize'); e.win.visualViewport.fire('resize'); e.frame(3); assert.equal(e.sb.held, IN.RIGHT, `${h}`); assert.equal(e.sb.paused, false); } };
+  const k = await inFight('', { coarse: false }); k.key('KeyD'); k.frame(2); bars(k); k.win.fire('keyup', { code: 'KeyD' }); k.frame(2); assert.equal(k.sb.held, 0);
+  const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick, thumb = () => { e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2); assert.equal(e.sb.held, IN.RIGHT); };
+  thumb(); bars(e); e.move(1, c.cx - 0.6 * R, c.cy); e.frame(2); assert.equal(e.sb.held, IN.LEFT, 'and it goes on to be read'); e.up(1); e.frame(2); assert.equal(e.sb.held, 0);
+  for (const goes of ['orientationchange', 'blur']) { thumb(); e.win.fire(goes); e.frame(2); assert.equal(e.sb.held, 0, goes); e.win.fire('focus'); if (e.sb.paused) e.button(T.resume).click(); e.frame(2); assert.equal(e.sb.held, 0, goes); e.up(1); }
 });
 
 test('the title: any letter and any button go on, not only Enter; not what the browser is asked for', async () => {
