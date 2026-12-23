@@ -21,9 +21,9 @@ async function give(page) {
 // `corner` how sharp the wave is where it is joined, and `sharpest` in the rest of it. `head`: samples of silence before the first sound.
 const joint = (page, piece) => page.evaluate(async ({ file, loop: [from, to] }) => {
   const { begin } = await import(new URL('src/audio/player.js', location.href.split('#')[0]).href), data = await (await fetch(new URL(`assets/music/${file}.m4a`, location.href.split('#')[0]))).arrayBuffer(), all = {};
-  for (const rate of [48000, 44100]) {
+  for (const rate of [48000, 44100]) { // `a` and `z`, the samples nearest to the two points, are as far from each other as the points are: each rounded by itself, two that end in half a sample may go two ways
     const more = Math.min(4, to - from) * rate, ctx = new OfflineAudioContext(2, Math.ceil(to * rate + more), rate); let buffer; try { buffer = await ctx.decodeAudioData(data.slice(0)); } catch { all[rate] = null; continue; }
-    const b = buffer.getChannelData(0), a = Math.round(from * rate), z = Math.round(to * rate), N = 2048, db = (x) => +(20 * Math.log10(x)).toFixed(1);
+    const b = buffer.getChannelData(0), a = Math.round(from * rate), z = a + Math.round((to - from) * rate), N = 2048, db = (x) => +(20 * Math.log10(x)).toFixed(1);
     const off = (late) => { let d = 0, s = 0; for (let i = -N; i < N; i++) { d += (b[z + late + i] - b[a + i]) ** 2; s += b[a + i] ** 2; } return Math.sqrt(d / s); };
     let best = 0, least = off(0); for (let late = -1100; late <= 1100; late++) { const d = off(late); if (d < least) { best = late; least = d; } }
     begin(ctx, ctx.destination, buffer, { loop: [from, to], gain: 1 }); const x = (await ctx.startRendering()).getChannelData(0), off0 = off(0); let same = 0;
