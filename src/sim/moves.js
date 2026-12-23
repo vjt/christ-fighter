@@ -123,19 +123,20 @@ function startPair(state, f, id) {
   startMove(state, f, id, 'stand');
   return true;
 }
-// Whether that button began what he is doing: a blow of its own, or a special it was pressed for, by a motion of the stick. It is not spent by that one, and counts down with it.
+// Whether the last press of that button began what he is doing: a blow of its own, which has spent it, or a special it was pressed for, by a motion of the stick. It is not spent by that one, and counts down with it.
 function begunBy(f, move, button) {
   const { stand, crouch } = getChar(f.charId).commands;
-  if (move.kind === 'normal') return [stand, crouch].some((c) => c[SLOTS[button]] === f.moveId);
+  if (move.kind === 'normal') return f.buf[button] === 0 && [stand, crouch].some((c) => c[SLOTS[button]] === f.moveId);
   return move.kind === 'special' && f.buf[button] > 0 && f.buf[button] <= RULES.BUFFER_TICKS - f.actionTick;
 }
 // The first of the two starts its blow at once, so that a quick blow is as quick as ever. If the other one comes in time, and the blow has touched nobody,
 // that blow becomes the move of the two.
 export function becomesPair(state, f, move) {
   if (move.air || f.moveConnect !== null) return false;
+  const now = (button) => f.buf[button] === RULES.BUFFER_TICKS;
   for (const [id, pair] of Object.entries(PAIRS)) {
     const [a, b] = pair.buttons;
-    if (together(f, pair) && ((f.buf[b] > 0 && begunBy(f, move, a)) || (f.buf[a] > 0 && begunBy(f, move, b)))) return startPair(state, f, id);
+    if (together(f, pair) && ((now(b) && begunBy(f, move, a)) || (now(a) && begunBy(f, move, b)))) return startPair(state, f, id);
   }
   return false;
 }

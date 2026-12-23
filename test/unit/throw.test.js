@@ -41,6 +41,12 @@ for (const id of ROSTER_ORDER) {
     for (const [gap, n] of [[38, 1], [42, 0]]) assert.equal(thrown(play(close([id, 'gesu'], gap), 60, at(0, BOTH), () => IN.DOWN)), n, `${gap}`);
   });
 }
+test('a blow that has missed goes on to its end: the two buttons pressed again are no pair with the press that began it', () => {
+  for (const id of ROSTER_ORDER) for (const [button, both, slot] of [[IN.LIGHT, BOTH, 'light'], [IN.LOW_LIGHT, BOTH, 'kickLight'], [IN.HEAVY, IN.HEAVY | IN.LOW_HEAVY, 'heavy'], [IN.LOW_HEAVY, IN.HEAVY | IN.LOW_HEAVY, 'kickHeavy']]) {
+    const { commands: { stand }, moves } = getChar(id), { startup, active, recovery } = moves[stand[slot]], total = startup + active + recovery;
+    for (let again = RULES.THROW_WINDOW + 1; again < total; again++) assert.deepEqual(play(close([id, 'babbo'], 300), total, (i) => (i === 0 ? button : i === again ? both : 0)).moves, [stand[slot]], `${id} ${slot}, ${again}`);
+  }
+});
 test('a special that came with a quick button, by a motion of the stick, gives way to the throw as the blow of that button does; not one that was there before the two', () => {
   for (const id of ROSTER_ORDER) for (const [a, b] of [[IN.LIGHT, IN.LOW_LIGHT], [IN.LOW_LIGHT, IN.LIGHT]]) for (const swipe of [0, IN.SW_UP, IN.SW_LEFT, IN.SW_RIGHT]) {
     for (const gap of [1, 2, 3, 4]) { const r = play(close([id, 'babbo']), 60, (i) => (i === 0 ? IN.SPECIAL | swipe | a : 0) | (i === gap ? b : 0)); assert.equal(thrown(r), gap <= RULES.THROW_WINDOW ? 1 : 0, `${id}, ${swipe}, ${gap}: ${r.moves}`); }
