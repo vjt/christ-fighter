@@ -13,7 +13,7 @@ const FACE = 576; // twice what is kept
 // `top`: where the head begins, `tall`: how much of the square it takes, and of the ears of a donkey more. The light is of its own, so that a white beard is white, and the same for all: `BY` says where it
 // comes from, in units from the middle of the head.
 const PLAIN = { tall: 0.72, top: 0.06, turn: 22 }, FRAMES = { asinello: { tall: 0.89, top: 0.04 } }, BY = [[170, -150], [-200, -160]];
-const ARMS = { torso: 90, head: 88, armF_u: -84, armF_l: -80, armB_u: -96, armB_l: -90 }, LIGHT = { lamp: { color: 0xfff0e0 }, night: { sky: 0xb4bdd2, bounce: 0.75 } };
+const ARMS = { torso: 90, head: 88, armF_u: -84, armF_l: -80, armB_u: -96, armB_l: -90 }, LIGHT = { lamp: { color: 0xfff0e0 }, night: { sky: 0x858c9c, bounce: 0.387 } };
 const DENSE = 2.5; // points a unit of the game, in the picture of the title
 
 test('portraits', async ({ page }) => {
