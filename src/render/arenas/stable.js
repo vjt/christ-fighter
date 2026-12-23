@@ -167,5 +167,5 @@ export default {
   ],
   lamps: PLAN.lamps.map((x) => ({ hook: [x, BEAM[1]], cord: CORD })),
   lamp: { color: 0xffaa50, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 330, steady: 0.8, waves: [[0.08, 7], [0.06, 2.7]], box: [-11, -1, 11, 70], paint: paintLamp },
-  night: { sky: 0x8fa6d8, bounce: 0.35 },
+  night: { sky: 0x9ba6c1, bounce: 0.35 },
 };

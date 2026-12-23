@@ -30,5 +30,5 @@ export default {
   ],
   lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }],
   lamp: { color: 0xff8c3c, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.76, waves: [[0.1, 4], [0.07, 1.7]], gutter: [0.8, 36, 64] }, // torches: the flame lies down and comes up
-  night: { sky: 0x6a7fb0, bounce: 0.25 },
+  night: { sky: 0x757f9a, bounce: 0.25 },
 };

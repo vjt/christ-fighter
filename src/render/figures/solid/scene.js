@@ -19,7 +19,7 @@ import {
 const M = 100;          // units of the game in a metre
 const FAR = 9, EYE = HIGH / M; // where the camera is: metres from the plane (at the full size; as they get smaller it goes away), and from the floor
 const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degrees or so from the side
-const LANTERN = 0xffaa50, NIGHT = 0x8fa6d8;
+const LANTERN = 0xffaa50, NIGHT = 0x9ba6c1;
 // What lights the side that the lantern does not reach: the night from above, and from below the lantern again, sent back by the floor and the wood. Without the second one a shadow on skin is grey.
 const SKY = 0.8, BOUNCE = 0.35;
 const EDGE = 0.025;     // metres: how wide the edge of a shadow is, so that a beard on a chest does not look cut out with scissors

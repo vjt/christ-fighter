@@ -37,5 +37,5 @@ export default {
   ],
   lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }],
   lamp: { color: 0xffb868, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.78, waves: [[0.09, 5], [0.06, 1.9]], gutter: [0.9, 48, 96] }, // candles: nearly out
-  night: { sky: 0x5aa0c8, bounce: 0.22 },
+  night: { sky: 0x7e9cb2, bounce: 0.22 },
 };
