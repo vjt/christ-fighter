@@ -39,6 +39,7 @@ each opponent and level, with all six fighters in the hands of the program. The 
 | Giuseppe |          100 |    81.5 |        14   |
 | Madonna  |          100 |    72   |        11   |
 
-The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least. Babbo Natale and Il Bue are level there (half a point apart, and
-the noise of such a difference is about 3): of two that are level, the harder one on INQUISITORE comes later. San Giuseppe is harder than Il Bue by 3.5
-points, measured on 2400 matches each, where the noise is 2. So: Asinello, Gesù, Babbo, Bue, Giuseppe, Madonna (`LADDER_ORDER` in `src/data/roster.js`).
+The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least: Asinello, Gesù, Babbo, Giuseppe, Bue, Madonna (`LADDER_ORDER` in
+`src/data/roster.js`). One pair does not agree with it any more: San Giuseppe is now harder than Il Bue, by 3.5 points on 2400 matches each, where the noise is 2.
+They stay as they are, because the roads of the map (`src/app/map.js`) are drawn for this order: the other one needs a road from the workshop to the chest, and
+Babbo Natale and Gesù would walk one of theirs twice. On INQUISITORE the two are level.

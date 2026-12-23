@@ -107,7 +107,7 @@ test('Scala Santa: one rung after the other, to the top', () => {
   d(g, 'start'); d(g, 'pick', { char: 'giuseppe' }); d(g, 'level', { level: 'inquisitore' }); d(g, 'ladder'); assert.equal(g.screen, 'rung', 'the road before the first match too'); d(g, 'climb');
   assert.equal(g.mode, 'ladder'); assert.equal(g.screen, 'fight');
   assert.deepEqual(g.ladder, { rungs, at: 0 }); assert.deepEqual(rungs, ['asinello', 'gesu', 'babbo', 'bue', 'madonna'], 'from the easiest to the hardest, without oneself');
-  assert.deepEqual(ladderOf('asinello'), ['gesu', 'babbo', 'bue', 'giuseppe', 'madonna'], 'San Giuseppe after Il Bue');
+  assert.deepEqual(ladderOf('asinello'), ['gesu', 'babbo', 'giuseppe', 'bue', 'madonna'], 'San Giuseppe after Babbo Natale');
   for (let i = 0; i < rungs.length; i++) {
     assert.deepEqual(g.config.chars, ['giuseppe', rungs[i]]); assert.equal(g.config.cpu[1], 'inquisitore');
     d(g, 'matchEnd', { result: won });
