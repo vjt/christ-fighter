@@ -58,7 +58,7 @@ export async function theNet(page, file) {
   let n = 0; await page.route(`**/${file}`, (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); }); await boot(page, 'seed=1'); await page.waitForFunction(() => window.__sb.artReady); expect(n, 'nobody asks for it before').toBe(0);
   await button(page, T.radio).click(); await expect(page.getByText(T.notComing)).toBeVisible(); await open(page); await expect(page.locator('.tune')).toHaveCount(RADIO.length); expect(n).toBe(2);
 }
-export const PARTS = ['src/data/radio.js', 'src/app/radio.js'];
+export const PARTS = ['src/data/radio.js', 'src/audio/radio.js', 'src/app/radio.js'];
 // This browser reads every bonus track, and it is as long as its file says.
 export async function theTracks(page, name) {
   await boot(page, 'seed=1'); const files = RADIO.slice(GAME).map((r) => r.piece.file), all = {};

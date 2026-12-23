@@ -75,7 +75,7 @@ const options = createOptions(kept, (name) => { if (name === 'sound') sound.foll
   { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes', swiped: 'no' }); // `swiped`: a special was done on this glass. 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
 // Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
 const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
-const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, but not before a piece of the radio; the others come after it
+const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, not before the radio; the others come after it
 const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
@@ -111,7 +111,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, send, film, ending, radio, listen, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, send, film, ending, radio, openRadio, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -173,10 +173,10 @@ function syncUi() {
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
-// The radio comes at the press that opens it: its table first, by itself (`learn` in audio/player.js says why).
+// The radio comes at the press that opens it: what its page needs first (`learn` in audio/player.js says why).
 let radio = null;
-async function listen() {
-  try { await import('./data/radio.js'); radio ??= (await import('./app/radio.js')).createRadio(sound); } catch { /* at the next press */ }
+async function openRadio() {
+  try { await Promise.all([import('./data/radio.js'), import('./audio/radio.js')]); radio ??= (await import('./app/radio.js')).createRadio(sound); } catch { /* at the next press */ }
   if (game.page !== 'title' || sheet) return; // he has gone on
   if (radio) open('radio'); else { note = T.notComing; anew(); }
 }

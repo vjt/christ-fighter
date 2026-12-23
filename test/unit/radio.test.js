@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSound } from '../../src/audio/player.js';
+import { createTuner } from '../../src/audio/radio.js';
 import { MUSIC } from '../../src/data/music.js';
 import { RADIO, WORDS } from '../../src/data/radio.js';
 import { T } from '../../src/data/strings.js';
@@ -12,51 +13,51 @@ import { boot } from '../helpers/dom.js';
 const SECOND = 48000 / 1024, PAGES = { file: 'pages', loop: [1, 4], gain: 0.355 }, ROUND = { file: 'round', loop: [0.5, 10], gain: 0.4 }, STRAIGHT = { file: 'straight', gain: 0.3 };
 const browser = () => fake({ frames: { pages: Math.round(4.2 * SECOND), round: Math.round(10.2 * SECOND), straight: Math.round(8 * SECOND) + 1 } }), calm = async () => { for (let i = 0; i < 6; i++) await settle(); };
 const of = (env, name) => env.played.filter((p) => p.name === name), times = (env, name) => env.asked.filter((n) => n === name).length;
-async function radio(env, level = () => 'yes') { globalThis.AudioContext = env.Audio; const sound = createSound({ level, get: env.get, music: { menu: PAGES }, voices: {}, herald: {} }); sound.load(); sound.touch(); await calm(); sound.scene('radio'); await calm(); return sound; }
+async function radio(env, level = () => 'yes') { globalThis.AudioContext = env.Audio; const sound = createSound({ level, get: env.get, music: { menu: PAGES }, voices: {}, herald: {} }); sound.load(); sound.touch(); await calm(); sound.scene('radio'); await calm(); return { sound, tuner: createTuner(sound.radio) }; }
 
 test('the music of the menu goes on until a piece is chosen; that one is heard from its beginning, once: one that goes round up to its second point, and then it goes away while it begins again', async () => {
-  const env = browser(), sound = await radio(env); let over = 0; assert.deepEqual([sound.radio, of(env, 'pages').length, of(env, 'pages')[0].node.stopped], [null, 1, undefined]);
-  env.now = 3; sound.tune(ROUND, () => { over += 1; }); assert.deepEqual(sound.radio, { piece: ROUND, off: false, lost: false }, 'on its way'); assert.equal(of(env, 'pages')[0].node.stopped, 3.3); await calm(); assert.equal(of(env, 'round').length, 0, 'the other one has not ended');
+  const env = browser(), { sound, tuner } = await radio(env); let over = 0; assert.deepEqual([tuner.now, of(env, 'pages').length, of(env, 'pages')[0].node.stopped], [null, 1, undefined]);
+  env.now = 3; tuner.tune(ROUND, () => { over += 1; }); assert.deepEqual(tuner.now, { piece: ROUND, off: false, lost: false }, 'on its way'); assert.equal(of(env, 'pages')[0].node.stopped, 3.3); await calm(); assert.equal(of(env, 'round').length, 0, 'the other one has not ended');
   env.now = 3.5; await calm(); const [{ node, from, at }] = of(env, 'round'); assert.deepEqual([from, at, node.loop, node.loopStart, node.loopEnd, node.stopped], [0, 3.5, true, 0.5, 10, 15.5]);
-  assert.deepEqual([4, 13.5, 14.5, 15.5].map((t) => +node.to.gain.at(t).toFixed(3)), [0.4, 0.4, 0.2, 0]); env.now = 5.5; assert.deepEqual(sound.radio, { piece: ROUND, off: false, lost: false, at: 2, lasts: 12 });
-  env.now = 15.4; await calm(); assert.equal(over, 0); env.now = 15.5; await calm(); assert.equal(over, 1); assert.equal(node.buffer, null, 'and what it was read into is let go'); assert.equal(sound.radio.at, undefined);
+  assert.deepEqual([4, 13.5, 14.5, 15.5].map((t) => +node.to.gain.at(t).toFixed(3)), [0.4, 0.4, 0.2, 0]); env.now = 5.5; assert.deepEqual(tuner.now, { piece: ROUND, off: false, lost: false, at: 2, lasts: 12 });
+  env.now = 15.4; await calm(); assert.equal(over, 0); env.now = 15.5; await calm(); assert.equal(over, 1); assert.equal(node.buffer, null, 'and what it was read into is let go'); assert.equal(tuner.now.at, undefined);
 });
 test('one without points is heard to its end; the next begins then, and nobody has asked for it before', async () => {
-  const env = browser(), sound = await radio(env); sound.tune(STRAIGHT, () => sound.tune(ROUND, () => {})); env.now = 1; await calm(); const [{ node }] = of(env, 'straight'); assert.deepEqual([node.loop, node.stopped, node.to.gain.at(8.9)], [false, undefined, 0.3]); assert.ok(Math.abs(sound.radio.lasts - 8) < 1e-9);
-  env.now = 9; assert.equal(times(env, 'round'), 0); node.onended(); await calm(); assert.equal(node.buffer, null); assert.deepEqual([times(env, 'round'), of(env, 'round').length, sound.radio.piece], [1, 1, ROUND]);
+  const env = browser(), { sound, tuner } = await radio(env); tuner.tune(STRAIGHT, () => tuner.tune(ROUND, () => {})); env.now = 1; await calm(); const [{ node }] = of(env, 'straight'); assert.deepEqual([node.loop, node.stopped, node.to.gain.at(8.9)], [false, undefined, 0.3]); assert.ok(Math.abs(tuner.now.lasts - 8) < 1e-9);
+  env.now = 9; assert.equal(times(env, 'round'), 0); node.onended(); await calm(); assert.equal(node.buffer, null); assert.deepEqual([times(env, 'round'), of(env, 'round').length, tuner.now.piece], [1, 1, ROUND]);
 });
 test('silence for who stops it, and from its beginning again without the net; another one takes its place; only the one that plays is kept', async () => {
-  const env = browser(), sound = await radio(env), never = () => assert.fail('it has not ended by itself'); sound.tune(ROUND, never); env.now = 1; await calm(); env.now = 4; sound.tune(null); assert.equal(sound.radio, null); assert.equal(of(env, 'round')[0].node.stopped, 4.3); env.now = 5; await calm(); assert.equal(sound.now.music, null);
-  sound.tune(ROUND, never); await calm(); assert.deepEqual([of(env, 'round').length, of(env, 'round')[1].from, times(env, 'round')], [2, 0, 1]); sound.tune(STRAIGHT, never); env.now = 6; await calm(); assert.equal(sound.radio.piece, STRAIGHT); assert.equal(of(env, 'round')[1].node.buffer, null);
-  sound.tune(ROUND, never); env.now = 7; await calm(); assert.deepEqual([times(env, 'round'), of(env, 'round').length], [2, 3], 'it has been let go, and is asked for again'); assert.deepEqual(env.read.filter((n) => ['pages', 'round', 'straight'].includes(n)), ['pages', 'round', 'straight', 'round']);
+  const env = browser(), { sound, tuner } = await radio(env), never = () => assert.fail('it has not ended by itself'); tuner.tune(ROUND, never); env.now = 1; await calm(); env.now = 4; tuner.tune(null); assert.equal(tuner.now, null); assert.equal(of(env, 'round')[0].node.stopped, 4.3); env.now = 5; await calm(); assert.equal(sound.now.music, null);
+  tuner.tune(ROUND, never); await calm(); assert.deepEqual([of(env, 'round').length, of(env, 'round')[1].from, times(env, 'round')], [2, 0, 1]); tuner.tune(STRAIGHT, never); env.now = 6; await calm(); assert.equal(tuner.now.piece, STRAIGHT); assert.equal(of(env, 'round')[1].node.buffer, null);
+  tuner.tune(ROUND, never); env.now = 7; await calm(); assert.deepEqual([times(env, 'round'), of(env, 'round').length], [2, 3], 'it has been let go, and is asked for again'); assert.deepEqual(env.read.filter((n) => ['pages', 'round', 'straight'].includes(n)), ['pages', 'round', 'straight', 'round']);
 });
 test('who leaves the page has the music of the menu again, from its beginning and without the net, whatever the radio was doing', async () => {
   for (const what of ['plays', 'comes', 'is silent', 'is lost']) {
     const env = browser(); let let_go; const gate = new Promise((r) => { let_go = r; }); if (what === 'comes') env.slow = (n) => (n === 'round' ? gate : null); if (what === 'is lost') env.missing = ['round'];
-    const sound = await radio(env); sound.tune(ROUND, () => assert.fail(what)); env.now = 1; await calm(); if (what === 'is silent') sound.tune(null); env.now = 2; sound.scene('menu'); env.now = 3; await calm();
-    assert.deepEqual([sound.radio, sound.now.music?.piece, of(env, 'pages').length, times(env, 'pages')], [null, 'menu', 2, 1], what); let_go(); await calm(); assert.equal(of(env, 'round').length, ['plays', 'is silent'].includes(what) ? 1 : 0, what);
+    const { sound, tuner } = await radio(env); tuner.tune(ROUND, () => assert.fail(what)); env.now = 1; await calm(); if (what === 'is silent') tuner.tune(null); env.now = 2; sound.scene('menu'); env.now = 3; await calm();
+    assert.deepEqual([tuner.now, sound.now.music?.piece, of(env, 'pages').length, times(env, 'pages')], [null, 'menu', 2, 1], what); let_go(); await calm(); assert.equal(of(env, 'round').length, ['plays', 'is silent'].includes(what) ? 1 : 0, what);
   }
-  const env = browser(), sound = await radio(env); env.now = 2; sound.scene('menu'); await calm(); assert.deepEqual([of(env, 'pages').length, of(env, 'pages')[0].node.stopped], [1, undefined], 'who has chosen nothing does not hear a change');
+  const env = browser(), { sound, tuner } = await radio(env); env.now = 2; sound.scene('menu'); await calm(); assert.deepEqual([of(env, 'pages').length, of(env, 'pages')[0].node.stopped], [1, undefined], 'who has chosen nothing does not hear a change');
 });
 test('a piece that does not come is said to be lost, and is asked for again at the next press; the last that was wanted is the one that is heard', async () => {
-  const env = browser(), sound = await radio(env); env.missing = ['round']; sound.tune(ROUND, () => {}); env.now = 1; await calm(); assert.deepEqual(sound.radio, { piece: ROUND, off: false, lost: true }); env.missing = []; sound.tune(ROUND, () => {}); assert.equal(sound.radio.lost, false); await calm(); assert.equal(of(env, 'round').length, 1);
-  let let_go; const gate = new Promise((r) => { let_go = r; }), slow = browser(); slow.slow = (n) => (n === 'round' ? gate : null); const other = await radio(slow); other.tune(ROUND, () => {}); await calm(); other.tune(STRAIGHT, () => {}); slow.now = 1; await calm(); assert.equal(other.radio.at, 0, 'it does not wait for the first');
-  let_go(); await calm(); assert.deepEqual([of(slow, 'round').length, other.radio.piece], [0, STRAIGHT]);
+  const env = browser(), { sound, tuner } = await radio(env); env.missing = ['round']; tuner.tune(ROUND, () => {}); env.now = 1; await calm(); assert.deepEqual(tuner.now, { piece: ROUND, off: false, lost: true }); env.missing = []; tuner.tune(ROUND, () => {}); assert.equal(tuner.now.lost, false); await calm(); assert.equal(of(env, 'round').length, 1);
+  let let_go; const gate = new Promise((r) => { let_go = r; }), slow = browser(); slow.slow = (n) => (n === 'round' ? gate : null); const { tuner: second } = await radio(slow); second.tune(ROUND, () => {}); await calm(); second.tune(STRAIGHT, () => {}); slow.now = 1; await calm(); assert.equal(second.now.at, 0, 'it does not wait for the first');
+  let_go(); await calm(); assert.deepEqual([of(slow, 'round').length, second.now.piece], [0, STRAIGHT]);
 });
 test('SUONO: without the music nothing is asked for and the radio says so; with it on again what was chosen begins; what was heard goes on', async () => {
   for (const without of ['effects', 'no']) {
-    let level = without; const env = browser(), sound = await radio(env, () => level); sound.tune(ROUND, () => {}); await calm(); assert.deepEqual([sound.radio, times(env, 'round')], [{ piece: ROUND, off: true, lost: false }, 0], without);
-    level = 'yes'; sound.follow(); await calm(); assert.deepEqual([of(env, 'round').length, sound.radio.off, times(env, 'pages')], [1, false, 0], without); env.now = 2; level = without; sound.follow(); assert.equal(sound.radio.off, true); env.now = 3; level = 'yes'; sound.follow(); await calm(); assert.deepEqual([sound.radio.at, of(env, 'round').length], [3, 1]);
+    let level = without; const env = browser(), { sound, tuner } = await radio(env, () => level); tuner.tune(ROUND, () => {}); await calm(); assert.deepEqual([tuner.now, times(env, 'round')], [{ piece: ROUND, off: true, lost: false }, 0], without);
+    level = 'yes'; sound.follow(); await calm(); assert.deepEqual([of(env, 'round').length, tuner.now.off, times(env, 'pages')], [1, false, 0], without); env.now = 2; level = without; sound.follow(); assert.equal(tuner.now.off, true); env.now = 3; level = 'yes'; sound.follow(); await calm(); assert.deepEqual([tuner.now.at, of(env, 'round').length], [3, 1]);
   }
 });
 test('one that is stopped just before its second point, or while it goes away, goes away evenly from there', async () => {
   for (const [when, loud] of [[10.3, 0.4], [11.5, 0.2]]) {
-    const env = browser(), sound = await radio(env); sound.tune(ROUND, () => assert.fail('it was stopped')); env.now = 0.5; await calm(); const [{ node, at }] = of(env, 'round'); assert.equal(at, 0.5, 'its point is at 10.5'); env.now = when; sound.tune(null);
+    const env = browser(), { sound, tuner } = await radio(env); tuner.tune(ROUND, () => assert.fail('it was stopped')); env.now = 0.5; await calm(); const [{ node, at }] = of(env, 'round'); assert.equal(at, 0.5, 'its point is at 10.5'); env.now = when; tuner.tune(null);
     assert.deepEqual([0, 0.1, 0.2, 0.3].map((t) => +node.to.gain.at(when + t).toFixed(3)), [loud, (loud * 2) / 3, loud / 3, 0].map((v) => +v.toFixed(3)), `${when}`);
   }
 });
 test('while nobody sees the page the piece stands still', async () => {
-  const env = browser(), sound = await radio(env); sound.tune(ROUND, () => {}); env.now = 1; await calm(); env.now = 4; sound.hold(true); env.now = 90; assert.equal(sound.radio.at, 3); sound.hold(false); env.now = 5; assert.equal(sound.radio.at, 4);
+  const env = browser(), { sound, tuner } = await radio(env); tuner.tune(ROUND, () => {}); env.now = 1; await calm(); env.now = 4; sound.hold(true); env.now = 90; assert.equal(tuner.now.at, 3); sound.hold(false); env.now = 5; assert.equal(tuner.now.at, 4);
 });
 
 test('the table: the pieces of the game by the names that it gives them, then the bonus tracks in their order, each with a file of its own', () => {
