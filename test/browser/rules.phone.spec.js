@@ -1,25 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { RULES } from '../../src/sim/constants.js';
+import { go, hold, keys, withClock } from './clock.shared.js';
 import { boot, press, sb, shot } from './helpers.js';
 
 // What the rules of 2026-12 look like: La Trasfigurazione and Stordimento, painted and in 3D. The page is not left to its own clock: the game goes on as many ticks as it is told, and stands still to be looked at.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
-const PAIRS = { painted: 'p1=babbo,p2=gesu', '3d': 'p1=babbo,p2=babbo,figures=3d' }, MOST = 12; // ticks in one step: the game takes no more than a quarter of a second at a time
+const PAIRS = { painted: 'p1=babbo,p2=gesu', '3d': 'p1=babbo,p2=babbo,figures=3d' };
 
-function install() { // in the page, before anything else: the frames come when they are asked for
-  const real = window.requestAnimationFrame.bind(window), TICK = 1000 / 60 + 1e-7; let next = null, now = 0, held = false;
-  window.requestAnimationFrame = (f) => { if (held) { next = f; return 0; } return real((t) => { now = t; f(t); }); };
-  window.__clock = { hold: () => new Promise((done) => { held = true; const wait = () => (next ? done() : setTimeout(wait, 5)); wait(); }), go(n) { const f = next; next = null; now += n * TICK; f(now); return window.__sb.state.tick; } };
-}
-async function go(page, n) { for (let left = n; left > 0; left -= MOST) await sb(page, (k) => window.__clock.go(k), Math.min(MOST, left)); }
-const keys = async (page, ...all) => { for (const k of all) await page.keyboard.down(k); for (const k of all) await page.keyboard.up(k); };
 const look = (page) => sb(page, () => { const [f, o] = window.__sb.state.fighters; return { move: f.moveId, at: f.actionTick, charged: f.status.charged, other: o.action, hp: o.hp }; });
 
 // A fight that goes on only when it is told: `stand` puts the two somewhere and lets them settle, `see` takes a picture.
 async function begin(page, flags, kind) {
-  test.setTimeout(240_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install); const { errors } = await boot(page, `${flags},cpu=off,seed=1,touch`);
+  test.setTimeout(240_000); await page.setViewportSize({ width: 844, height: 390 }); await withClock(page); const { errors } = await boot(page, `${flags},cpu=off,seed=1,touch`);
   await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
-  await sb(page, () => window.__clock.hold()); await sb(page, () => { for (const f of window.__sb.state.fighters) if ('used' in f.carisma) f.carisma.used = true; });
+  await hold(page); await sb(page, () => { for (const f of window.__sb.state.fighters) if ('used' in f.carisma) f.carisma.used = true; });
   const stand = async (a, b) => { await sb(page, ([x, y]) => { const { fighters, timer } = window.__sb.state; fighters[0].x = x; fighters[1].x = y; window.__sb.state.timer = Math.max(timer, 2400); }, [a, b]); await go(page, 48); };
   return { errors, stand, see: (name) => shot(page, `rule-${name}-${kind}`) };
 }
