@@ -47,6 +47,15 @@ export function fleshOf(root, which) {
       }
       return most;
     },
+    // How far its farthest skin is from the point `p` the way `way` goes: 0 where there is none.
+    beyond(p, way) {
+      let most = 0;
+      for (const [a, b, c] of tris) {
+        u.subVectors(b, a); v.subVectors(c, a); n.crossVectors(way, v); const all = u.dot(n); if (!all) continue;
+        w.subVectors(p, a); const s = w.dot(n) / all; if (s < 0 || s > 1) continue; n.crossVectors(w, u); const t = way.dot(n) / all; if (t >= 0 && s + t <= 1) most = Math.max(most, v.dot(n) / all);
+      }
+      return most;
+    },
     bend() { root.updateMatrixWorld(true); for (const move of bent) move(); },
     depth(p) {
       let turns = 0, d = Infinity;

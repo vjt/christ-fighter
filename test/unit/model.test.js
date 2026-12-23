@@ -312,6 +312,22 @@ for (const file of FILES) {
     assert.deepEqual(wrong, []);
   });
 
+  // Seen from the middle of the belt, what hangs over a skirt is behind the cloth of that: on the way out from a point of it no more of the skirt comes.
+  // 4 cm: the folds of the two cloths lie in each other there, and what is kept out are places of the one and straight lines of the other.
+  for (const chain of Object.values(look.chains).filter((x) => x.over)) test(`${file}: ${chain.bones[0]} hangs over the skirt, not through it, when he stands in guard and when he walks`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, hem = look.chains[chain.over].bones, skirt = fleshOf(root, new RegExp(`^${chain.over}L?_`)), points = followers(root), own = chain.bones.flatMap((id) => points[id].filter(([, w]) => w > 0.5).map(([p]) => [bones[id], p]));
+    const stood = bones.hips.getWorldQuaternion(new Quaternion()).invert(), up = new Vector3(), middle = new Vector3(), way = new Vector3();
+    const inIt = () => {
+      skirt.bend(); up.set(0, 1, 0).applyQuaternion(bones.hips.getWorldQuaternion(new Quaternion()).multiply(stood)); middle.set(0, 0, 0); for (const id of hem) middle.add(a.at(id)); middle.divideScalar(hem.length);
+      return own.map(([b, p]) => { const at = b.localToWorld(p.clone()); way.subVectors(at, middle); way.addScaledVector(up, -way.dot(up)).normalize(); return (skirt.beyond(at, way) / root.scale.x) * M; });
+    };
+    const rest = inIt(), wrong = [];
+    for (const facing of [1, -1]) for (const [what, bits] of [['stands', 0], ['walks', facing > 0 ? IN.RIGHT : IN.LEFT], ['walks back', facing > 0 ? IN.LEFT : IN.RIGHT]]) {
+      const { s, show, next } = scene(a, facing); next(30); for (let t = 1; t <= 30; t++) { run(s, 1, bits); show(); if (t % 6) continue; const deep = Math.max(...inIt().map((x, i) => x - rest[i])); if (deep > 4) wrong.push(`${what}, facing ${facing}, tick ${t}: ${deep.toFixed(1)} cm`); }
+    }
+    assert.ok(own.length > 100); assert.deepEqual(wrong, []);
+  });
+
   test(`${file}: when the hips turn fast the skirt goes round with the belt`, async () => {
     const a = await actor(file), { root } = a.puppet, { next } = scene(a); next(30);
     const hem = a.springs.rods.filter((r) => r.id.startsWith('hem')), was = hem.map((r) => r.b.quaternion.clone());
