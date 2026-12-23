@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { ladderOf, ROSTER_ORDER } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
 import { boot, climb, endMatch, mapHere, press, sb, shot } from './helpers.js';
 import { again, inFight, where } from './places.shared.js';
@@ -32,10 +32,10 @@ for (const [w, h] of SIZES) {
 }
 // Everybody has a road of his own: each of them on the smallest phone, and one on the others.
 for (const [w, h, id] of [...ROSTER_ORDER.map((id) => [568, 320, id]), [844, 390, 'babbo'], [1920, 1080, 'babbo']]) test(`map: the Scala Santa of ${id}, ${w}x${h}`, async ({ page }) => {
-  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, `touch,seed=3,cpu=off,p1=${id}`); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA');
+  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, `touch,seed=3,cpu=off,p1=${id}`); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA'); const rungs = ladderOf(id).length;
   for (let i = 1; ; i++) {
-    await expect(page.getByText(`GRADINO ${i} / 5`)).toBeVisible(); await painted(page); await clear(page, w, h); await page.waitForTimeout(1400); await shot(page, `map-road-${id}-${i}-${w}`); // the road is drawn by then
-    await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i === 5) break;
+    await expect(page.getByText(`GRADINO ${i} / ${rungs}`)).toBeVisible(); await painted(page); await clear(page, w, h); await page.waitForTimeout(1400); await shot(page, `map-road-${id}-${i}-${w}`); // the road is drawn by then
+    await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i === rungs) break;
     await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'rung');
   }
   expect(errors).toEqual([]);

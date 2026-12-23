@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { ladderOf } from '../../src/data/roster.js';
 import { boot, climb, endMatch, mapHere, press, sb } from './helpers.js';
 
 // What goes first on the line, from when it is known who fights whom: the code of the fight, the models of the two, then what is only heard.
@@ -53,7 +54,7 @@ test('in the menus the models come ahead, one at a time and the likeliest first:
   menu(); await expect.poll(() => asked.slice(3), 'he who is lit').toEqual(['giuseppe', 'gesu']); await page.getByRole('button', { name: 'LA MADONNA SERPENTE', exact: true }).click(); await still(5);
   await press(page, 'SFIDA'); await expect.poll(() => asked.slice(5), 'she is chosen').toEqual(['madonna']);
   await press(page, 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.tick > 1, undefined, { timeout: 60_000 }); expect(await sb(page, () => [window.__sb.solid.on, window.__sb.solid.count])).toEqual([true, 2]); expect(asked).toHaveLength(6);
-  ladder(); await expect.poll(() => asked.slice(6), { message: 'and in the fight the last', timeout: 60_000 }).toEqual(['bue']); expect(await sb(page, () => window.__sb.solid.count), 'they are not read').toBe(2); expect([gone, errors]).toEqual([[], []]);
+  ladder(); await expect.poll(() => asked.slice(6), { message: 'and in the fight the others', timeout: 60_000 }).toEqual(ladderOf('babbo').filter((id) => !asked.slice(0, 6).includes(id))); expect(await sb(page, () => window.__sb.solid.count), 'they are not read').toBe(2); expect([gone, errors]).toEqual([[], []]);
 });
 test('nobody comes ahead for who pays for what comes, though he has chosen 3D, nor for who has chosen to be painted; the two of his match do for the first', async ({ page }) => {
   test.setTimeout(90_000); const asked = bodies(page); await page.addInitScript(spares);
@@ -68,9 +69,9 @@ test('the map of the road is asked for as the first, and the models that come ah
 });
 test('the film of the end is the last of all: at the last rung but one it waits for the model that is still to come', async ({ page }) => {
   test.setTimeout(180_000); const asked = []; page.on('request', (r) => { const id = /(endings\/\w+|models\/\w+)\.(?:mp4|glb)/.exec(r.url())?.[1]; if (id && r.resourceType() === 'fetch') asked.push(id); });
-  const last = await held(page, '**/models/madonna.glb'); await boot(page, 'touch,cpu=off,seed=1,p1=babbo,figures=3d'); await page.waitForFunction(() => window.__sb.artReady);
-  await press(page, 'TOCCA PER INIZIARE'); await climb(page); const rungs = await sb(page, () => window.__sb.game.ladder.rungs), fights = () => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.solid.on && window.__sb.state.tick > 30, null, { timeout: 60_000 }); expect(rungs.at(-1)).toBe('madonna');
+  const last = await held(page, `**/models/${ladderOf('babbo').at(-1)}.glb`); await boot(page, 'touch,cpu=off,seed=1,p1=babbo,figures=3d'); await page.waitForFunction(() => window.__sb.artReady);
+  await press(page, 'TOCCA PER INIZIARE'); await climb(page); const rungs = await sb(page, () => window.__sb.game.ladder.rungs), fights = () => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.solid.on && window.__sb.state.tick > 30, null, { timeout: 60_000 }); expect(rungs).toEqual(ladderOf('babbo'));
   for (let i = 0; i < rungs.length - 2; i++) { await fights(); await endMatch(page, 0); await press(page, 'AVANTI', 'BOTTE!'); }
-  await fights(); await page.waitForTimeout(1500); expect(asked.at(-1), 'hers is on its way, and nothing after it').toBe('models/madonna'); last(); await expect.poll(() => asked.at(-1), { timeout: 20_000 }).toBe('endings/babbo');
+  await fights(); await page.waitForTimeout(1500); expect(asked.at(-1), 'that of the last one is on its way, and nothing after it').toBe(`models/${rungs.at(-1)}`); last(); await expect.poll(() => asked.at(-1), { timeout: 20_000 }).toBe('endings/babbo');
   expect(asked.length, 'nobody twice').toBe(new Set(asked).size);
 });

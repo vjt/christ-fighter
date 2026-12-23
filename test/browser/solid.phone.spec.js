@@ -125,7 +125,7 @@ test('whose model is asked for: ahead, one at a time, the likeliest first; for a
   free.gesu(); await in3D(); await frames(30); expect(asked.length, 'the place of this match is still on its way').toBe(4);
   free.wall(); await expect.poll(() => asked.slice(4)).toEqual(['giuseppe']);
   await press(page, 'BOTTE!'); await inFight(page); await page.keyboard.press('Escape'); await press(page, 'ESCI'); await frames(30); expect([asked.length, gone], 'he has left').toEqual([5, []]);
-  free.giuseppe(); await expect.poll(() => asked.slice(5), 'and then the last of all').toEqual(['madonna']); expect(errors).toEqual([]);
+  free.giuseppe(); await expect.poll(() => asked.slice(5), 'and then all the others').toEqual(ladderOf('babbo').filter((id) => !['asinello', 'gesu', 'giuseppe', 'bue'].includes(id))); expect(errors).toEqual([]);
 });
 test('a browser without WebGL: painted, and nobody waits', async ({ page }) => {
   await page.addInitScript(() => { const { getContext } = HTMLCanvasElement.prototype; HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : getContext.call(this, type, ...rest); }; });

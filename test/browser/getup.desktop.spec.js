@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, shot } from './helpers.js';
 
 // Not a check, that is in test/unit/motion.test.js: the getting up of everyone, one picture a tick, from the back to the stance. A fight
 // of their own is played and drawn here, tick by tick: the one of the page does not wait for a picture.
 const CELL = { w: 220, h: 230, cols: 8, rows: 2 };
 
-for (const id of ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna']) {
+for (const id of ROSTER_ORDER) {
   test(`the getting up of ${id}, tick by tick`, async ({ page }) => {
     await page.setViewportSize({ width: CELL.w * CELL.cols, height: 720 });
     const { errors } = await boot(page, 'seed=1');
