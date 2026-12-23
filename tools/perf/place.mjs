@@ -2,10 +2,10 @@
 // nothing of it. Two persons, each from the title on: one presses as soon as a page is there, loses his first match, fights it again, wins and goes to the next;
 // one reads the page of the commands until the place has come. Prints `PERF place | ...`: when each page, each file of a place and each change of place was there,
 // and on the slowest line pictures of what stood on the screen, as `===JPG <name> BEGIN===` and base64.
-//   gh workflow run perf.yml -f pages='https://.../' -f script=tools/perf/place.mjs
+//   gh workflow run perf.yml -f pages='https://.../' -f script=tools/perf/place.mjs        two pages: both on the same line, one after the other
 import { chromium } from '@playwright/test';
 
-const [line, url] = process.argv.slice(2), PICTURES = line.startsWith('1.6 ');
+const [line, ...urls] = process.argv.slice(2), PICTURES = line.startsWith('1.6 '); // more pages than one: each person walks each of them, and is called quick2, reader2 on the second
 const PHONE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const say = (name, data) => console.log(`PERF place | ${line} | ${name} ${JSON.stringify(data)}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), seconds = (ms) => Math.round(ms / 10) / 100;
@@ -23,17 +23,23 @@ function watch() {
   window.__seen = seen; requestAnimationFrame(look);
 }
 
-async function person(browser, who, act) {
+async function person(browser, who, url, act) {
   const context = await browser.newContext(PHONE), page = await context.newPage(), files = [], errors = [], marks = []; let origin = 0, n = 0;
   await page.addInitScript(watch);
-  const urgent = new Map(), cdp = await context.newCDPSession(page); await cdp.send('Network.enable'); // how urgent the browser said each file was, when it asked
-  cdp.on('Network.requestWillBeSent', (e) => urgent.set(new URL(e.request.url).pathname, e.request.initialPriority));
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('requestfinished', async (r) => {
-    const t = r.timing(), file = { path: new URL(r.url()).pathname, from: t.startTime, to: t.startTime + t.responseEnd, bytes: 0 }; files.push(file);
-    file.bytes = await r.sizes().then((s) => s.responseBodySize, () => 0);
+  // Each file, as the browser says it: when the page asked for it (`from`), when the browser put it on the line (`sent`: it holds back what is not urgent while
+  // other things come), when the last of it was here (`to`), how heavy it was on the line and how urgent the browser called it. Playwright's own times will not
+  // do: its end of a file is counted from the asking and added to the sending, so a file that waited in the browser seems to arrive later than it did.
+  const cdp = await context.newCDPSession(page), asked = new Map(); let clock = null; await cdp.send('Network.enable');
+  const wall = (seconds) => (seconds + clock) * 1000;
+  cdp.on('Network.requestWillBeSent', (e) => {
+    if (e.redirectResponse || !/^https?:/.test(e.request.url)) return;
+    clock ??= e.wallTime - e.timestamp;
+    const file = { path: new URL(e.request.url).pathname, from: wall(e.timestamp), sent: null, to: null, bytes: 0, urgent: e.request.initialPriority }; asked.set(e.requestId, file); files.push(file);
   });
-  page.on('requestfailed', (r) => files.push({ path: new URL(r.url()).pathname, from: r.timing().startTime, to: null, bytes: 0, lost: r.failure()?.errorText ?? '' }));
+  cdp.on('Network.responseReceived', (e) => { const file = asked.get(e.requestId), t = e.response.timing; if (file && t) file.sent = wall(t.requestTime); });
+  cdp.on('Network.loadingFinished', (e) => { const file = asked.get(e.requestId); if (file) { file.to = wall(e.timestamp); file.bytes = e.encodedDataLength; } });
+  cdp.on('Network.loadingFailed', (e) => { const file = asked.get(e.requestId); if (file) file.lost = e.errorText || 'lost'; });
+  page.on('pageerror', (e) => errors.push(String(e)));
   const now = () => page.evaluate(() => Math.round(performance.now()));
   const state = () => page.evaluate(() => ({ screen: window.__sb?.screen ?? null, place: document.documentElement?.dataset.place ?? '-', button: !!document.querySelector('#ui [data-main]'), chars: window.__sb?.game?.config?.chars ?? null }));
   const me = {
@@ -69,10 +75,10 @@ async function person(browser, who, act) {
     await act(me);
   } catch (e) { errors.push(String(e).split('\n')[0]); }
   const seen = await page.evaluate(() => window.__seen).catch(() => []), at = (t) => (t === null ? null : seconds(t - origin));
-  // The code of a place keeps its name when the game is published; its pictures do not say whose they are: they are those asked for once its module is here.
+  // The code of a place keeps its name when the game is published; its pictures do not say whose they are, but no other picture of the game has their names.
   files.sort((a, b) => a.from - b.from); const short = (f) => f.path.split('/').slice(-2).join('/');
-  const door = files.find((f) => f.path.includes('/arenas/')), module = files.find((f) => /\/arenas\/(workshop|grotto|pole|golgotha)\.js$/.test(f.path));
-  const place = files.filter((f) => f.path.includes('/arenas/') || (module?.to && f.from >= module.to - 5 && f.path.endsWith('.webp')));
+  const door = files.find((f) => f.path.includes('/arenas/'));
+  const place = files.filter((f) => f.path.includes('/arenas/') || /\/(sky|deep|out|yard|mid|floor|wall|front|lantern)\.webp$/.test(f.path));
   const beside = door ? files.filter((f) => !place.includes(f) && f.from < door.from && (f.to === null || f.to > door.from)).sort((a, b) => b.bytes - a.bytes) : [];
   say(who, {
     build: await page.evaluate(() => document.querySelector('meta[name="sb-build"]')?.content).catch(() => null),
@@ -81,14 +87,16 @@ async function person(browser, who, act) {
     onTheLineWhenTheFirstOfThemWasAsked: { files: beside.length, kB: Math.round(beside.reduce((sum, f) => sum + f.bytes, 0) / 1000), largest: beside.slice(0, 8).map((f) => `${short(f)} ${Math.round(f.bytes / 1000)} kB, here ${at(f.to)}`) },
     errors,
   });
-  // The whole line, in the order of the asking: when each file was asked for and was here, how heavy, and how urgent.
-  say(`${who} | every file`, files.map((f) => [at(f.from), at(f.to), Math.round(f.bytes / 100) / 10, urgent.get(f.path) ?? '', short(f)].join(' ')));
+  // The whole line, in the order of the asking: when each file was asked for, was sent for and was here, how heavy, and how urgent.
+  say(`${who} | every file`, files.map((f) => [at(f.from), at(f.sent), at(f.to), Math.round(f.bytes / 100) / 10, f.urgent ?? '', short(f)].join(' ')));
   await context.close();
 }
 
 const browser = await chromium.launch();
+for (const [i, url] of urls.entries()) {
+const n = i ? String(i + 1) : '';
 // He presses as soon as he can. His first match: pictures of it as it goes. He loses, fights again; wins, and fights the next one.
-await person(browser, 'quick', async (me) => {
+await person(browser, `quick${n}`, url, async (me) => {
   await me.toFight({ guide: () => me.picture('match-1-commands') });
   await me.mark('match 1'); for (const [ms, what] of [[300, 'begins'], [1700, '2s'], [4000, '6s'], [8000, '14s']]) { await sleep(ms); await me.picture(`match-1-${what}`); }
   await me.end(1); await me.toFight({ guide: () => me.picture('match-2-commands') }); await me.mark('match 2, the same again'); await sleep(1500); await me.picture('match-2');
@@ -96,7 +104,7 @@ await person(browser, 'quick', async (me) => {
   await sleep(6000); await me.picture('match-3-8s');
 });
 // He reads the commands until the place of his match has come, at most a minute and a half: what stands behind the page before it comes and after, and the match.
-await person(browser, 'reader', async (me) => {
+await person(browser, `reader${n}`, url, async (me) => {
   await me.toFight({
     async guide(s) {
       let before = await me.picture(null); await me.picture('commands-first', before);
@@ -110,4 +118,5 @@ await person(browser, 'reader', async (me) => {
   });
   await me.mark('match 1'); await sleep(1500); await me.picture('match-1');
 });
+}
 await browser.close();
