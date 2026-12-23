@@ -23,6 +23,7 @@ const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degr
 const LANTERN = 0xd0b8aa, NIGHT = 0x9ba6c1;
 // What lights the side that the lantern does not reach: the night from above, and from below the lantern again, sent back by the floor and the wood. Without the second one a shadow on skin is grey.
 const SKY = 0.8, BOUNCE = 0.35;
+const FILL = 3.88;      // how strong both are: with it Babbo, whose colours have no shade painted in them, is within 3 (Lab) of his painted one
 const EDGE = 0.025;     // metres: how wide the edge of a shadow is, so that a beard on a chest does not look cut out with scissors
 const MAP = 1024;       // the side of the picture of a shadow
 // A lantern lights all round, and what is far from it is darker, but not by the square: the stage is 16 metres long and there are two at most. Both light everybody: there is no
@@ -122,7 +123,7 @@ export function createScene(canvas) {
   let shades = true, lit = 1; // whether there are shadows, and how many lanterns
   const back = depth(WALL / M), front = depth(-1), hang = spots.map(() => new Vector3()), ground = new Mesh(new PlaneGeometry(22, front - back), floor(hang)); // from the wall to us
   ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
-  scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), 2), rim, ...spots.flatMap((s) => [s, s.target]), ground);
+  scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), FILL), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0, fresh = false; // `fresh`: the chip has not been given all that those on the stage may show (rehearse)
   canvas.addEventListener('webglcontextrestored', () => { fresh = true; });
   // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour. `buried`: he may end in the floor.

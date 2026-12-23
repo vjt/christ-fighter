@@ -15,7 +15,8 @@ packages, only node. Without the character it goes by how the name of the file b
 - One skinned mesh, or two; one material each. At most 20 thousand triangles in all. At most four weights a vertex (`JOINTS_0`,
   no `JOINTS_1`). Normals and tangents, or normals alone.
 - Textures: base colour, normal, roughness (metal in the same picture), 1024 at most, WebP, JPEG or PNG. **No light in the base colour**:
-  no lantern, no shadow; the page lights him.
+  no lantern, no shadow; the page lights him. Colours taken from a painting have its shade in them, and the page would put him in the shade a second time: they are made lighter by one
+  number, red, green and blue alike, until he is as light on the page as the painted one (Il Bue, L'Asinello and San Giuseppe 1.67). A point stops where its strongest channel is full, so that no hue moves.
 - **The mask of the cloth**, for the second colour of who fights his double: in the **red** of the picture of the roughness (green roughness, blue metal, as glTF wants), 255 where the
   cloth is dyed, 0 where it is not, in between on the edges. So no `occlusionTexture`, and that picture is saved without loss (PNG, or lossless WebP); 512 is enough. The page dyes it in the material
   (`skinOf` in `scene.js`): the colour `dye.other` of his data, as light or as dark as the cloth is in that point against `dye.own`, its mean colour. The checker sees that the picture is there and
