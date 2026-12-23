@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createMatch } from '../../src/sim/match.js';
 import { createFight } from '../../src/render/fight.js';
+import { HOME } from '../../src/render/arenas/door.js';
 import { createLate, LATE } from '../../src/render/late.js';
 import { createLook } from '../../src/render/look.js';
 
-const fileOf = (name) => path.join('src', 'render', `${name}.js`), nameOf = (file) => path.basename(file, '.js');
+const fileOf = (name) => path.join('src', 'render', `${name}.js`), nameOf = (file) => path.relative(path.join('src', 'render'), file).replace(/\.js$/, ''); // from late.js, which asks for it by that
 const needs = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/^(?:import|export)\b[^;'"]*['"](\.[^'"]+)['"]/gm)].map(([, to]) => path.join(path.dirname(file), to));
 // A module and all that it cannot start without, as test/unit/weight.test.js counts the first page.
 function modules(file, all = new Set()) { if (!all.has(file)) { all.add(file); for (const to of needs(file)) modules(to, all); } return all; }
@@ -20,16 +21,17 @@ test('what comes late is not in the first page, and the table has for each file 
   for (const [name, list] of Object.entries(LATE)) {
     const late = needs(fileOf(name)).filter((file) => !first.has(file));
     assert.ok(!first.has(fileOf(name)), `${name}.js is in the first page`);
-    assert.deepEqual(late.filter((file) => path.dirname(file) !== path.dirname(fileOf(name))), [], `${name}.js: beside late.js`);
+    assert.deepEqual(late.filter((file) => nameOf(file).startsWith('..')), [], `${name}.js: beside late.js, or under it`);
     assert.deepEqual([...list].sort(), late.map(nameOf).sort(), `${name}.js`);
   }
 });
 
-test('the doors of the renderer are lines of the table, and every line is behind one of them; the things of a fight hold a match, its look does not', () => {
-  const doors = new Map([...renderer.matchAll(/^ {4}(\w+): \{ holds: (true|false), open\(file\) /gm)].map(([, name, holds]) => [name, holds === 'true']));
-  assert.ok(doors.size >= 2); assert.equal(doors.get('fight'), true); assert.equal(doors.get('look'), false);
+test('the doors of the renderer are lines of the table, and every line is behind one of them, or is a place, which the door of the places asks for; the things of a fight hold a match, its look and the places do not', () => {
+  const doors = new Map([...renderer.matchAll(/^ {4}'?([\w/]+)'?: \{ holds: (true|false), open\(file\) /gm)].map(([, name, holds]) => [name, holds === 'true']));
+  assert.ok(doors.size >= 3); assert.equal(doors.get('fight'), true); assert.equal(doors.get('look'), false); assert.equal(doors.get('arenas/door'), false);
+  const homes = [...new Set(Object.values(HOME))].filter((id) => id !== 'stable').map((id) => `arenas/${id}`); assert.equal(homes.length, 4);
   for (const name of doors.keys()) assert.ok(name in LATE, name);
-  assert.deepEqual([...new Set([...doors.keys()].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
+  assert.deepEqual([...new Set([...doors.keys(), ...homes].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
 });
 
 test('a file is asked for when those that it needs are here; one that does not come fails alone, and with those that waited for it is all that is asked for again', async () => {
@@ -44,7 +46,7 @@ test('a file is asked for when those that it needs are here; one that does not c
 test('a scene at rest is asked the same things as a fight, and answers as one that has not begun; a fight without its look, the same as one with it', () => {
   const names = (what) => [...renderer.match(new RegExp(`^const ${what} = \\{ (.*) \\};$`, 'm'))[1].matchAll(/(\w+)(?:\(\) \{\}|: \()/g)].map((m) => m[1]).sort();
   const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'gesu'], seed: 1 });
-  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 8);
+  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 9);
   assert.equal(fight.placed(state), state.fighters); assert.deepEqual(fight.held(state, state.fighters).map((f, i) => f === state.fighters[i]), [true, true]);
   assert.deepEqual(names('PLAIN'), Object.keys(createLook({ calm: () => false })).sort()); assert.equal(names('PLAIN').length, 9);
 });

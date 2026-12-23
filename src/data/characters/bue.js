@@ -4,7 +4,6 @@ export default {
   stats: { hp: 1250, walkF: 6, walkB: 4, jumpVy: 16, jumpVx: 5, gravity: 1,
            jumpSquat: 6, w: 90, h: 230, crouchH: 150 },
   carisma: { id: 'fiato', label: 'Fiato Caldo', params: {} },
-  canFinish: true,
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
@@ -13,7 +12,7 @@ export default {
     super:   'aratura',
   },
   ai: { melee: 138, antiAir: 'cU', far: ['u', 'n'], vsProjectile: 'f', route: ['L', 'f'],
-        near: [['L', 45], ['H', 25], ['K', 15], ['KH', 15]], nearSpecial: ['b', 'b', 'n'] },
+        near: [['L', 45], ['H', 25], ['K', 15], ['KH', 15]], nearSpecial: ['b', 'n'] },
   moves: {
     L1: { kind: 'normal', startup: 5, active: 3, recovery: 10, damage: 45, chip: 0,
           hitstun: 18, blockstun: 12, hitstop: 7, push: 6, guard: 'mid',

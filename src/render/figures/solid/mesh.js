@@ -59,8 +59,7 @@ export function trunkOf(points, bones, ids, from, to) {
 
 // The surface round a bone that ends at `tip`: how far it goes from the line of the bone, by place along it and by side. Returns (point in the place of the
 // bone) => that distance. Between two places, and between two sides, it goes by degrees.
-const ALONG = 8, ROUND = 16;
-export function surfaceOf(list, tip) {
+export function surfaceOf(list, tip, ALONG = 8, ROUND = 16) {
   const long = tip.length(), axis = tip.clone().normalize(), front = new Vector3(0, 0, 1).addScaledVector(axis, -axis.z).normalize(), left = new Vector3().crossVectors(axis, front);
   const d = new Vector3(), spot = new Float64Array(2); // where a point is, along the bone and round it: asked for many times a tick, so nothing is made for it
   const find = (p) => {

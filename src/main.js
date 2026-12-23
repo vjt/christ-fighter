@@ -246,6 +246,7 @@ window.addEventListener('keydown', (e) => {
 const eventLog = []; // the last events, for the tests
 const frameEvents = []; // everything that happened since the last draw (cosmetics only)
 let stepSum = 0;
+const BLOWS = IN.LIGHT | IN.HEAVY | IN.LOW_LIGHT | IN.LOW_HEAVY, ANY = BLOWS | IN.SPECIAL | IN.SUPER;
 let seenClamped = 0;
 
 function onTick() {
@@ -253,7 +254,7 @@ function onTick() {
   const human = manager.sample(t0);
   if (gamepad.takePause()) onPause('user');
   if (hands.way === 'pad' && !gamepad.here) { note = T.padGone; onPause('user'); } // nobody holds him now
-  if (human & (IN.LIGHT | IN.HEAVY | IN.LOW_LIGHT | IN.LOW_HEAVY)) {
+  if (human & BLOWS) {
     for (const t of pendingPresses) stats.addInput(t0 - t);
     pendingPresses.length = 0;
   }
@@ -265,13 +266,17 @@ function onTick() {
   }
   gestures.setFinishMode(state.phase === 'finish');
   const tapped = state.phase === 'finish' && state.finish.winner === 0 && !cpu[0] && (human & IN.LIGHT);
-  step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
-  sound.hear(state);
+  // who has lost to the computer has seen its finisher often enough: once it is done, a press of his goes on to the end of the match, all in one. Between two people the winner has earned it.
+  const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
+  do {
+    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
+    sound.hear(state); happened.push(...state.events);
+  } while (enough && state.phase === 'fatality');
   const dt = performance.now() - t0;
   // for the eye only: the match does not know of a tap that came too soon
-  const early = tapped && !state.events.some((e) => e.type === 'finishBeat') ? [{ type: 'finishEarly' }] : [];
-  frameEvents.push(...state.events, ...early);
-  for (const e of [...state.events, ...early]) { eventLog.push(e); if (eventLog.length > 300) eventLog.shift(); }
+  const early = tapped && !happened.some((e) => e.type === 'finishBeat') ? [{ type: 'finishEarly' }] : [];
+  frameEvents.push(...happened, ...early);
+  for (const e of [...happened, ...early]) { eventLog.push(e); if (eventLog.length > 300) eventLog.shift(); }
   stats.addStep(dt); stats.tick();
   stepSum += dt;
 }

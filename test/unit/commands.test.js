@@ -44,7 +44,8 @@ test('the card has every move of a fighter that is no plain blow, by its name, a
     const { moves } = getChar(id), rows = rowsOf(id, createHands(w), motions), there = rows.map((r) => r[2]).filter(Boolean);
     assert.deepEqual([...there].sort(), Object.keys(moves).filter((m) => !['normal', 'glory'].includes(moves[m].kind)).sort(), `${id}: each of them, once; the Trasfigurazione is in REGOLE`);
     for (const [name, parts, move] of rows) { assert.ok(name && typeof name === 'string', `${id}: ${move} has no name`); assert.ok(parts.length && parts.every((p) => (typeof p === 'string' ? p : p?.cap)), `${id}: ${name}: ${JSON.stringify(parts)}`); }
-    assert.equal(rows.some(([name]) => name === T.combo), true); assert.deepEqual(rows.map((r) => r[0]).filter((n) => /!$/.test(n) && n !== T.moves.ihoh), FATALITIES.filter((f) => f.performer === id).map((f) => T.fatalities[f.id].name));
+    assert.equal(rows.some(([name]) => name === T.combo), true); assert.deepEqual(rows.filter(([, parts]) => parts.some((p) => typeof p === 'string' && p.startsWith(T.ring))).map((r) => r[0]), FATALITIES.filter((f) => f.performer === id && f.victim === '*').map((f) => T.fatalities[f.id].name), `${id}: his finisher, on one line`);
+    for (const f of FATALITIES) if (f.performer === id && f.victim !== '*') assert.ok(rows.at(-1)[1].at(-1).endsWith(`contro ${T.chars[f.victim].name}: ${T.fatalities[f.id].name}`), 'and there the one that is only for one');
   }
   const words = (id, w, m) => rowsOf(id, createHands(w), true).find((r) => r[2] === m)[1].map((p) => p.cap ?? p).join(' ');
   assert.equal(words('giuseppe', 'keys', 'chiodo'), 'L + indietro o giù, indietro, colpo'); assert.equal(words('giuseppe', 'touch', 'chiodo'), 'striscia indietro'); assert.equal(words('babbo', 'touch', 'regalo'), 'striscia giù'); assert.equal(words('babbo', 'pad', 'throw'), 'LT e prendi chi para');
