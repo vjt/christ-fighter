@@ -148,7 +148,7 @@ export function poseFor(f, char, tick, from = null) {
       return blendPlanted(rig, POSES.getup, POSES.idle, easeOut((t - KNEEL) / (1 - KNEEL)));
     }
     case 'risorge': return f.carisma && f.carisma.rising > 30 ? POSES.dead : POSES.getup;
-    case 'dizzy': return blendPlanted(rig, POSES.dizzy, POSES.breath, 0.2 + 0.2 * Math.sin(tick / 14));
+    case 'dizzy': case 'finished': return blendPlanted(rig, POSES.dizzy, POSES.breath, 0.2 + 0.2 * Math.sin(tick / 14));
     case 'nail1': return POSES.nail1; // In Croce: one hand, then the other
     case 'nail2': return POSES.nail2;
     case 'crucified': return POSES.onCross;

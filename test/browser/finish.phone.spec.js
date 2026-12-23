@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { FONT } from '../../src/data/font.js';
+import { T } from '../../src/data/strings.js';
+import { BANNER } from '../../src/render/hud.js';
 import { boot, sb, shot, touchDriver } from './helpers.js';
 
 // From tick `from` on the clock of the phase stands still: a picture takes as long as the machine wants, and the window of a
@@ -77,4 +80,13 @@ test('In Croce on touch: a nail for each tap', async ({ page }) => {
   await expect(page.getByText('IN CROCE!')).toBeVisible();
   await shot(page, 'croce-result');
   expect(errors).toEqual([]);
+});
+
+test('the name of every finisher and the words of its beats are inside the picture', async ({ page }) => {
+  await boot(page, 'seed=1'); const all = Object.values(T.fatalities).flatMap(({ beats, name }) => [[name, BANNER.px], ...beats.map((b) => [b, 28])]);
+  const wide = await sb(page, async ([all, font]) => {
+    await document.fonts.load('900 16px Game'); const ctx = document.createElement('canvas').getContext('2d');
+    return all.map(([text, px]) => { ctx.font = `900 ${px}px ${font}`; return [text, Math.round(ctx.measureText(text).width)]; });
+  }, [all, FONT]);
+  console.log('WORDS of the finishers', JSON.stringify(wide)); for (const [text, w] of wide) expect(w, text).toBeLessThan(900); // of 960
 });

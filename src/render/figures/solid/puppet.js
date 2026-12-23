@@ -1,3 +1,4 @@
+import { createHead } from './head.js';
 import { followers, surfaceOf, thickness, trunkOf } from './mesh.js';
 import { least, valley } from './search.js';
 import { Group, Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
@@ -95,9 +96,10 @@ export function createPuppet(model, look, stands = 0.8) {
     const shoulders = turnOf(turn.arms), still = turnOf(turn.legs), along = Math.max(shoulders - WAIST, Math.min(shoulders + WAIST, still)), turnHips = (x) => { world.hips = rotation(rest.hips, pelvis, chest(pelvis, along + (still - along) * x)); };
     turnHips(least(1, (x) => { turnHips(x); return LIMBS.every((l) => l.kind === 'arm' || short(l) <= 0); }));
     world.torso = rotation(rest.torso, spine, chest(spine, shoulders));
-    const face3 = way(by.head); world.head = rotation(rest.head, face3, chest(face3, (LOOK * Math.PI) / 180));
+    const face3 = way(by.head), nose = chest(face3, (LOOK * Math.PI) / 180); world.head = rotation(rest.head, face3, nose);
     const place = { hips, torso: offset('torso', 'hips').applyQuaternion(world.hips).add(hips) };
     place.head = offset('head', 'torso').applyQuaternion(world.torso).add(place.torso);
+    raised.stand(place.head, basis(face3, nose));
     const headed = (p, r) => { const l = p.clone().sub(place.head).applyQuaternion(world.head.clone().multiply(turned.head).invert()), high = l.dot(skull.way); return high > -r && high < skull.high + r && Math.sqrt(l.lengthSq() - high * high) < skull.skin(l) + r; };
     // how much a leg is too short for its foot
     function short({ upper, lower, end }) {
@@ -141,6 +143,11 @@ export function createPuppet(model, look, stands = 0.8) {
         // Out of what it is in by steps, each of which goes as far as what it gets out is worth the way it makes: a hair of depth is a hair of turn. When the elbow went round until it
         // was free, all or nothing, it jumped from before the belly to over it and back.
         if (guard.on < 1) for (let i = 0; i < STEPS; i++) { const was = round; round = valley((x) => sunk(elbow(x, joint).add(s), arm) ** 2 + ((x - was) * wide) ** 2, was, AROUND, AROUND / 16); }
+        // An arm that goes up past the head opens (head.js): the hand comes nearer or goes farther, and the elbow goes round, together.
+        if (guard.on < 1) {
+          const z = e.z, from = round, spare = Math.max(0, Math.sqrt(Math.max(0, longest ** 2 - (e.x - s.x) ** 2 - (e.y - s.y) ** 2)) + near * (s.z - z)), to = (u) => { e.z = z + near * u * spare; ring(); return from + u * (AROUND - from); };
+          const open = raised.open(upper, s, (u) => fold(to(u))); round = to(open); e.z = z + near * open * spare * (1 - guard.on) * (1 - nailed); ring();
+        }
         round += (HANGS - round) * guard.on; round += (down - round) * nailed; // on the cross the elbow is under the line from the shoulder to the hand
       }
       // where a knee points, and where a forearm folds to: square to the bone, round the hinge, or it would change side when the limb is bent so much that a bone goes back past the middle
@@ -158,7 +165,7 @@ export function createPuppet(model, look, stands = 0.8) {
   // How a boot stands on the floor. `dip`: how much the sole points down in the pose, `ankle`: how high the ankle is. A boot is longer than the foot
   // of the game: the floor pushes its ball up, and then the toes, that stay flat on it while the heel is up. In the air nothing changes.
   function tread({ down, long, tip, heel }, drawn, ankle) {
-    const floor = -root.position.y / root.scale.y, all = Math.hypot(down, long), own = Math.atan2(down, long), high = (sole) => ankle - floor - all * Math.sin(sole + own);
+    const floor = -Math.max(0, root.position.y) / root.scale.y, all = Math.hypot(down, long), own = Math.atan2(down, long), high = (sole) => ankle - floor - all * Math.sin(sole + own);
     const dip = drawn < 0 ? drawn + least(-drawn, (x) => heel.every((q) => under(q, -drawn - x) <= ankle - floor)) : drawn;
     const sole = high(dip) < 0 ? Math.asin(Math.max(-1, Math.min(1, (ankle - floor) / all))) - own : dip, over = Math.max(0, high(sole));
     return { sole, toes: tip * Math.sin(sole) > over ? Math.asin(over / tip) : sole };
@@ -172,6 +179,7 @@ export function createPuppet(model, look, stands = 0.8) {
   const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
   const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
   const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin: surfaceOf(points.head, bones.head_top.position) };
+  const raised = createHead(model, LIMBS.filter((l) => l.kind === 'arm').map((l) => [l.upper, l.lower, l.end]), chains.filter((c) => c.from === 'head').flatMap((c) => c.bones), rest, at);
   const toModel = new Matrix4(), away = new Vector3(), line = new Vector3(), joint = new Vector3();
   function lookAtBeard() {
     toModel.copy(root.matrixWorld).invert();

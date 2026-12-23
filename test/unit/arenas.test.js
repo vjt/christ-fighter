@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { HOME } from '../../src/render/arenas/door.js';
+import { MUSIC } from '../../src/data/music.js';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
+import { BACK, createStage, FAR } from '../../src/render/arenas/stage.js';
+import { createCamera } from '../../src/render/camera.js';
+import { computeView } from '../../src/render/view.js';
+import { STAGE } from '../../src/sim/constants.js';
+import { newFight, place as put } from '../helpers/sim.js';
+
+// What every place of the fights must be (src/render/arenas/stage.js says what its data mean), without a screen: canvases that paint nothing and count.
+const KB = 400;   // what a place may ask of the line, pictures and all
+// Counted: for every picture and rectangle drawn in a frame, the pixels of it that fall on the canvas, hidden by a later one or not; as so many canvases.
+const SCREENS_A_FRAME = 4;   // with the two of them near each other
+const NEAR = [[715, 885], [50, 190], [1410, 1550]];   // in the middle and at both ends
+// each: wide, high, pixels to a point, and the phone whose thumbs are on it (or none)
+const SCREENS = [...VIEWPORTS.flatMap((v) => [[v.w, v.h, 2, v], [v.w, v.h, 1, null]]), [1920, 1080, 1, null], [1920, 1080, 2, null], [2560, 1080, 1, null]];
+const places = Object.fromEntries(await Promise.all([...new Set(['stable', ...Object.values(HOME)])].map(async (id) => [id, (await import(`../../src/render/arenas/${id}.js`)).default])));
+// The stable as it was before a plane could be kept in parts: the memory no place may pass.
+const WHOLE = { ...places.stable, planes: places.stable.planes.map(({ parts, ...p }) => p) };
+
+// How wide and high a picture is, from the head of its file.
+function sizeOf(file) {
+  const b = fs.readFileSync(file), kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+  if (kind === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  const bits = b.readUInt32LE(21); return { w: 1 + (bits & 0x3fff), h: 1 + ((bits >> 14) & 0x3fff) }; // VP8L
+}
+const fileOf = (id, name) => `assets/arenas/${id}/${name}.webp`;
+const picturesOf = (p) => [...p.planes, p.lamp].filter((x) => x.picture).map((x) => x.picture);
+
+// A stage on canvases that paint nothing. The one it is drawn on counts: `log` is what is asked of it, and `frame()` says how many pixels were laid on it. `made` are the others.
+function onPaper(place, [w, h, dpr, thumbs], { calm = false, get = (file) => ({ ...sizeOf(file), get naturalWidth() { return this.w; }, complete: true, decode: async () => {} }) } = {}) {
+  const made = [], log = [], nothing = () => {};
+  let m = [1, 0, 0, 1, 0, 0], laid = 0; const kept = [], W = w * dpr, H = h * dpr;
+  const by = ([a, b, c, d, e, f]) => { const [A, B, C, D, E, F] = m; m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F]; };
+  // the rectangle as it is asked, turned and sheared as the canvas is: of its four corners, what the four edges of the canvas leave
+  const lays = (x, y, dw, dh) => {
+    let at = [[x, y], [x + dw, y], [x + dw, y + dh], [x, y + dh]].map(([px, py]) => [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]]);
+    for (const [axis, edge, side] of [[0, 0, 1], [0, W, -1], [1, 0, 1], [1, H, -1]]) {
+      const left = [];
+      at.forEach((p, i) => {
+        const q = at[(i + 1) % at.length], a = (p[axis] - edge) * side, b = (q[axis] - edge) * side;
+        if (a >= 0) left.push(p);
+        if ((a >= 0) !== (b >= 0)) left.push([p[0] + ((q[0] - p[0]) * a) / (a - b), p[1] + ((q[1] - p[1]) * a) / (a - b)]);
+      });
+      at = left;
+    }
+    laid += Math.abs(at.reduce((sum, p, i) => sum + p[0] * at[(i + 1) % at.length][1] - at[(i + 1) % at.length][0] * p[1], 0)) / 2;
+  };
+  const moves = {
+    save: () => kept.push(m), restore: () => { m = kept.pop() ?? m; }, setTransform: (...t) => { m = t; }, transform: (...t) => by(t), translate: (x, y) => by([1, 0, 0, 1, x, y]), scale: (x, y) => by([x, 0, 0, y, 0, 0]),
+    rotate: (a) => by([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), drawImage: (...a) => lays(...(a.length > 8 ? a.slice(5) : a.length > 4 ? a.slice(1) : [a[1], a[2], a[0].width, a[0].height])), fillRect: lays,
+  };
+  const sheet = (into) => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { if (into) { into.push([k, ...a]); moves[k]?.(...a); } }), set: (_, k) => { into?.push([`=${String(k)}`]); return true; } });
+  globalThis.document = { createElement: () => { const cv = { width: 300, height: 150, getContext: () => sheet(null) }; made.push(cv); return cv; } };
+  const camera = createCamera({ calm: () => calm });
+  const stage = createStage({ camera, calm: () => calm, get }); stage.enter(place);
+  camera.resize(w, h, thumbs ? coveredBy(computeLayout(thumbs)) : undefined);
+  const ctx = sheet(log);
+  // a frame with the two of them at `x0` and `x1`: what it asks, and how many screens of pixels
+  const frame = (x0, x1) => {
+    const state = put(newFight({ chars: ['babbo', 'babbo'] }), x0, x1);
+    camera.cut(); camera.tick(state);
+    const view = camera.view(); log.length = 0; laid = 0;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(ctx, view, state); stage.front(ctx, view);
+    return { calls: log.length - 1, screens: laid / (W * H), zoom: view.zoom };
+  };
+  return { stage, camera, made, log, ctx, frame, fit: () => stage.resize(w, h, dpr, computeView(w, h)) };
+}
+const name = ([w, h, dpr, thumbs]) => `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`;
+const settle = () => new Promise((r) => { setTimeout(r, 0); });
+
+for (const [id, p] of Object.entries(places)) {
+  test(`${id}: what it is called, its piece, its two lamps, the light of its night`, () => {
+    assert.equal(p.id, id); assert.ok(p.music === null || MUSIC[p.music], 'its piece is in data/music.js, or it has none yet');
+    assert.equal(p.lamps.length, 2, 'two lamps: the bodies are lit by two, everywhere');
+    for (const lamp of p.lamps) {
+      const [x, y] = lamp.hook ? [lamp.hook[0], lamp.hook[1] + lamp.cord] : [lamp.x, lamp.y];
+      assert.ok(x > STAGE.WALL_L && x < STAGE.WALL_R && y > 100 && y < FAR - 100, `a lamp at ${x}, ${y}`);
+      if (lamp.hook) assert.ok(lamp.cord > 0 && p.lamp.box?.length === 4 && (typeof p.lamp.paint === 'function') !== !!p.lamp.picture, 'one that hangs has a cord and a picture of its own');
+    }
+    const { color, glow, reach, steady, waves } = p.lamp;
+    assert.ok(Number.isInteger(color) && glow.length > 1 && reach > 0 && steady > 0 && steady + waves.reduce((s, [much]) => s + Math.abs(much), 0) <= 1, 'the light of a lamp is never more than all of it');
+    assert.ok(Number.isInteger(p.night.sky) && p.night.bounce >= 0 && p.night.bounce <= 1);
+  });
+
+  test(`${id}: its planes, from the farthest to the nearest, and its pictures within ${KB} kB`, () => {
+    const behind = p.planes.filter((x) => !x.front), floor = behind.findIndex((x) => x.far === null);
+    assert.equal(behind.filter((x) => x.far === null).length, 1, 'one floor');
+    assert.deepEqual(p.planes.map((x) => !!x.front), p.planes.map((_, i) => i >= behind.length), 'what is before the bodies comes last');
+    behind.forEach((x, i) => { if (x.far !== null) assert.ok(i < floor ? x.far > BACK : x.far <= BACK && x.far >= 0, `${x.id}: ${x.far}, ${i < floor ? 'behind where the floor begins' : 'standing on the floor'}`); });
+    const far = p.planes.map((x) => x.far ?? BACK); assert.deepEqual(far, [...far].sort((a, b) => b - a), 'from the farthest');
+    for (const x of p.planes.filter((y) => y.front)) assert.ok(x.far < 0, `${x.id} is nearer than they are`);
+    assert.equal(new Set(p.planes.map((x) => x.id)).size, p.planes.length);
+    for (const x of p.planes.filter((y) => y.parts)) { // two parts that touch would meet on a thing, or lay a point twice
+      const ends = x.parts.map(([l, t, r, b]) => [l ?? -Infinity, t ?? -Infinity, r ?? Infinity, b ?? Infinity]);
+      for (const [l, t, r, b] of ends) assert.ok(r > l && b > t, `${x.id}: a part with nothing in it`);
+      ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => assert.ok(a[0] - b[2] >= 2 || b[0] - a[2] >= 2 || a[1] - b[3] >= 2 || b[1] - a[3] >= 2, `${x.id}: parts ${a} and ${b} touch`)));
+    }
+    for (const x of p.planes.filter((y) => y.sealed)) assert.ok(x.through && x.far > BACK, `${x.id} is seen through an opening`);
+    let bytes = 0;
+    for (const x of p.planes) {
+      assert.ok((typeof x.paint === 'function') !== !!x.picture, `${x.id} is painted or is a picture`);
+      if (x.paint) assert.ok(Number.isInteger(x.seed), `${x.id} has its dice`);
+      if (!x.picture) continue;
+      assert.equal(x.box?.filter(Number.isFinite).length, 4, `${x.id}: where the picture is`);
+      const { w, h } = sizeOf(fileOf(id, x.picture)), [l, t, r, b] = x.box;
+      assert.ok(Math.abs(w / h / ((r - l) / (b - t)) - 1) < 0.01, `${x.id}: the picture is ${w}x${h}, its place ${r - l}x${b - t}`);
+    }
+    for (const name of new Set(picturesOf(p))) bytes += fs.statSync(fileOf(id, name)).size;
+    assert.ok(bytes <= KB * 1024, `${bytes} bytes of pictures`);
+    assert.deepEqual(fs.existsSync(`assets/arenas/${id}`) ? fs.readdirSync(`assets/arenas/${id}`).sort() : [], [...new Set(picturesOf(p))].map((n) => `${n}.webp`).sort(), 'no picture that nothing shows');
+  });
+
+  test(`${id}: on every screen no more memory than the stable took whole, no more than ${SCREENS_A_FRAME} screens of pixels in a frame, no more asked of the canvas than the stable asks`, async () => {
+    for (const screen of SCREENS) {
+      const [mine, stable, before] = [p, places.stable, WHOLE].map((x) => onPaper(x, screen));
+      await settle(); mine.fit(); stable.fit(); before.fit();
+      assert.ok(mine.stage.ready && mine.stage.memory > 0 && mine.stage.memory <= before.stage.memory, `${name(screen)}: ${mine.stage.memory} bytes against ${before.stage.memory}`);
+      for (const at of NEAR) {
+        const [is, was] = [mine, stable].map((one) => one.frame(...at));
+        assert.equal(is.zoom, 1);
+        assert.ok(is.screens <= SCREENS_A_FRAME, `${name(screen)} at ${at}: ${is.screens.toFixed(2)} screens`);
+        assert.ok(is.calls <= was.calls, `${name(screen)} at ${at}: ${is.calls} calls and settings against ${was.calls}`);
+      }
+    }
+  });
+}
+
+test('everybody has a home, and it is a place', () => {
+  for (const id of ROSTER_ORDER) assert.ok(places[HOME[id]], `${id} lives in ${HOME[id]}`);
+});
+
+test('the pictures of a place are asked for before one goes there, and it is painted at once; one whose picture fails does not come; without them nothing is drawn until they are here', async () => {
+  const waiting = [], held = (one) => one.made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0);
+  const never = () => { const img = { complete: false, naturalWidth: 0, on: {}, addEventListener(what, f) { (this.on[what] ??= []).push(f); }, decode: async () => {} }; waiting.push(img); return img; };
+  const comes = (img) => { Object.assign(img, { complete: true, naturalWidth: 2400 }); img.on.load.forEach((f) => f()); };
+  const one = onPaper(places.stable, SCREENS.find(([w, , , thumbs]) => w === 844 && thumbs), { get: never }); one.fit();
+  const before = held(one), asked = one.frame(600, 1000).calls; assert.ok(before > 1e7 && one.stage.memory === before && asked > 0);
+  const late = { ...places.stable, id: 'late', planes: [{ id: 'all', far: 1, clear: false, picture: 'all', box: [-400, -300, 2000, 400] }, { id: 'floor', far: null, clear: false, seed: 1, paint() {} }], lamps: [{ x: 500, y: 196 }, { x: 1100, y: 196 }] };
+  const came = []; one.stage.ask(late).then((it) => came.push(['late', it]));
+  assert.ok(one.stage.ready && one.stage.place === places.stable);
+  comes(waiting[0]); await settle();
+  assert.deepEqual(came, [['late', true]]); assert.equal(one.stage.ask(late), one.stage.ask(late), 'asked for once');
+  assert.ok(one.stage.place === places.stable && held(one) === before); assert.equal(one.frame(600, 1000).calls, asked, 'the stable is drawn as it was');
+  one.stage.enter(late);
+  assert.ok(one.stage.ready && one.stage.place === late && held(one) > 0 && held(one) < before, `${held(one)} bytes held, of ${before}`); assert.equal(waiting.length, 1, 'with the pictures it had');
+  assert.ok(one.frame(600, 1000).calls > 0); assert.deepEqual(one.stage.lamps().map(({ x }) => Math.round(x)), [500, 1100]);
+  // one whose picture fails again and again is given up, and so is one when another is asked for, or none
+  one.stage.ask({ ...late, id: 'lost' }).then((it) => came.push(['lost', it]));
+  for (let i = 0; i < 3; i++) waiting[1].on.error.forEach((f) => f());
+  await settle(); assert.deepEqual(came.at(-1), ['lost', false]); assert.ok(one.stage.ready && one.stage.place === late && waiting[1].onerror === null);
+  one.stage.ask({ ...late, id: 'first' }).then((it) => came.push(['first', it])); one.stage.ask({ ...late, id: 'second' }).then((it) => came.push(['second', it])); one.stage.ask(null);
+  await settle(); assert.deepEqual(came.slice(-2), [['first', false], ['second', false]]); assert.ok(one.stage.ready && one.stage.place === late);
+  // nowhere: nothing is held, nothing is drawn
+  one.stage.enter(null); assert.ok(held(one) < 1e6 && !one.stage.ready && one.frame(600, 1000).calls === 0, `${held(one)} bytes held`);
+  // a place that was not asked for first: its pictures are, and it is drawn when they are here
+  const other = { ...late, id: 'other' }; one.stage.enter(other); one.fit();
+  assert.ok(!one.stage.ready && one.stage.place === other); assert.equal(one.frame(600, 1000).calls, 0);
+  comes(waiting.at(-1)); await settle(); assert.ok(one.stage.ready && one.frame(600, 1000).calls > 0);
+});

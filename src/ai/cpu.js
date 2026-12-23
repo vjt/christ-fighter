@@ -19,8 +19,8 @@ const THREAT_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 90, CALM_RANGE = 350;
 
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
 // `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
-// specials, one of the list; `near`: normals and how often, out of 100; `vsProjectile` (nobody has it by default):
-// the answer to a projectile, in place of the guard.
+// specials, one of the list; `near`: normals and how often, out of 100; `close` (nobody has it by default): { within, near }, other normals for when he is
+// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile, in place of the guard.
 export const AI_DEFAULT = {
   melee: 130, antiAir: 'u', route: ['L', 'H', 'f'], far: ['n'], near: [['L', 70], ['H', 20], ['KH', 10]], nearSpecial: ['f'],
 };
@@ -174,8 +174,8 @@ export function cpuInput(state, idx) {
   if (isGone(o)) { ai.until = state.tick + Math.floor(level.thinkEvery / 4); ai.hold = 0; return 0; }
 
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
-  // are short would lose his at the next decision
-  const landed = f.action === 'attack' && f.moveConnect === 'hit' && o.comboHits >= 1;
+  // are short would lose his at the next decision. A blow that the armor of the other took is one too, though it begins no combo: the next one breaks it
+  const landed = f.action === 'attack' && f.moveConnect === 'hit' && (o.comboHits >= 1 || (o.action === 'attack' && o.armorUsed > 0));
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
 
@@ -197,8 +197,8 @@ export function cpuInput(state, idx) {
   // 4. our attack connected: the next press of the route
   if (landed && chance(state, level.chainPct)) {
     const { chain, height } = getMove(f), own = plan.flurry && chain && (height === 'low' ? 'K' : 'L') === plan.flurry;
-    if (o.comboHits === 1) ai.flurry = !!own && (!plan.route.includes(plan.flurry) || chance(state, 50));
-    return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.min(o.comboHits - 1, plan.route.length - 1)]);
+    if (o.comboHits <= 1) ai.flurry = !!own && (!plan.route.includes(plan.flurry) || chance(state, 50));
+    return press(state, f, ai.flurry && own ? plan.flurry : plan.route[Math.min(Math.max(o.comboHits, 1), plan.route.length) - 1]);
   }
   // in the Trasfigurazione he stands still as long as the other is far, or on the floor; then he is free to do anything
   if (isStill(f)) { if (dist > THREAT_RANGE || isFallen(o)) return 0; }
@@ -228,8 +228,8 @@ export function cpuInput(state, idx) {
   // attack, or step back
   if (chance(state, level.attackPct)) {
     if (chance(state, level.specialPct)) return press(state, f, pick(state, plan.nearSpecial));
-    let r = randInt(state, 100);
-    return press(state, f, plan.near.find(([, share]) => (r -= share) < 0)[0]);
+    let r = randInt(state, 100); const near = plan.close && dist < plan.close.within ? plan.close.near : plan.near;
+    return press(state, f, near.find(([, share]) => (r -= share) < 0)[0]);
   }
   ai.hold = easy ? 0 : back;
   return ai.hold;
