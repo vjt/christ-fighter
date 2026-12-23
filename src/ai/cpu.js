@@ -10,8 +10,8 @@ import { doublesOf, doubleX } from '../sim/doubles.js';
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
                   antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, punishPct: 0, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60, room: 120 },
-  parroco:      { thinkEvery: 14, blockPct: 45, attackPct: 60, chainPct: 60, specialPct: 15,
-                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, punishPct: 20, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10, fooledPct: 40, room: 45 },
+  parroco:      { thinkEvery: 14, blockPct: 38, attackPct: 60, chainPct: 60, specialPct: 15,
+                  antiAirPct: 30, superPct: 50, jumpPct: 8, finishPct: 80, punishPct: 10, throwPct: 15, techPct: 25, wakePct: 8, gloryPct: 10, fooledPct: 40, room: 45 },
   inquisitore:  { thinkEvery: 7, blockPct: 80, attackPct: 80, chainPct: 90, specialPct: 25,
                   antiAirPct: 70, superPct: 90, jumpPct: 10, finishPct: 97, punishPct: 60, throwPct: 35, techPct: 60, wakePct: 12, gloryPct: 20, fooledPct: 20, room: 20 },
 };
