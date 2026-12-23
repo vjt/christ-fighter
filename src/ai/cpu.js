@@ -21,7 +21,7 @@ const STILL_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
 // `press`. `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
 // specials, one of the list; `near`: normals and how often, out of 100; `close` (nobody has it by default): { within, near }, other normals for when he is
-// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile, better than the guard.
+// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile that it gets by.
 export const AI_DEFAULT = {
   melee: 130, antiAir: 'u', route: ['L', 'H', 'f'], far: ['n'], near: [['L', 70], ['H', 20], ['KH', 10]], nearSpecial: ['f'],
 };
@@ -90,10 +90,11 @@ function threatOf(state, f, o, level) {
   return null;
 }
 
-// Does his own answer get by what flies at him: nothing touches him in it, or he is lower than it flies; and is it in time?
-function getsBy(f, token, p) {
-  const { stats: { w }, commands: { special }, moves } = getChar(f.charId), { startup, projInvuln, gone, hurtbox: b } = moves[special[token]];
-  return (projInvuln || gone || (b && b.y + b.h <= p.y)) && Math.abs(p.x - f.x) - (p.w + w) / 2 > Math.abs(p.vx) * startup;
+// What gets by the thing `p` that flies at him, if it is still in time: his own answer, when nothing can touch him in it or he is lower than it flies; and over what runs along the floor a jump. Or nothing, and he guards.
+function answerTo(state, f, token, p, low) {
+  const { stats: { w, jumpSquat, jumpVy }, commands: { special }, moves } = getChar(f.charId), m = moves[special[token]], inTime = (ticks) => Math.abs(p.x - f.x) - (p.w + w) / 2 > Math.abs(p.vx) * ticks;
+  if (m && (m.projInvuln || m.gone || m.hurtbox?.h <= p.y) && inTime(m.startup)) return press(state, f, token);
+  return low && inTime(jumpSquat + Math.ceil((p.y + p.h) / jumpVy) + 1) ? IN.UP | forwardBit(f) : 0;
 }
 
 // For how many ticks more he can do nothing: his move is over, but for the end of it.
@@ -164,14 +165,14 @@ export function cpuInput(state, idx) {
   if (f.action === 'dizzy') return chance(state, level.wakePct) ? IN.LIGHT : 0;
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
-  // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. Some have an answer of their own
-  // to a projectile, pressed once, as soon as they are free to: until then they guard as everybody does
+  // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. What gets by a projectile is
+  // pressed once, as soon as he is free to: until then he guards
   const th = threatOf(state, f, o, level);
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
-      ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!(th.thrown && plan.vsProjectile);
+      ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!th.thrown;
       if (!ai.caught) {
         ai.blockFrom = state.tick + lateOf(level);
         ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low ? IN.DOWN : 0);
@@ -191,7 +192,9 @@ export function cpuInput(state, idx) {
     ai.takes ??= chance(state, level.punishPct);
     if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
   }
-  if (ai.answers && th?.proj && getsBy(f, plan.vsProjectile, th.proj) && state.tick >= ai.blockFrom && isActionable(f)) { ai.answers = false; ai.blockUntil = 0; return press(state, f, plan.vsProjectile); }
+  if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) {
+    const answer = answerTo(state, f, plan.vsProjectile, th.proj, th.low && !gives); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
+  }
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 

@@ -185,7 +185,7 @@ test('what is thrown is seen from the wind-up, and it is one throw until it is g
   for (const [level, { blockPct }] of Object.entries(CPU_LEVELS)) {
     let early = 0, hits = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      const s = place(newFight({ chars: ['bue', 'gesu'], cpu: [null, level], seed }), 400, 700), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0;
+      const s = place(newFight({ chars: ['bue', 'gesu'], cpu: [null, level], seed }), 400, 700), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; b.ai.room = 1e9; // he gives room, or he would jump it
       let bits = 0, hit = null; for (let t = 0; t < 60 && !hit; t++) { bits = cpuInput(s, 1); if (t === 15 && bits === (IN.RIGHT | IN.DOWN)) early += 1; step(s, [t ? 0 : IN.SPECIAL | IN.SW_UP, bits]); hit = s.events.find((e) => e.type === 'hit'); }
       assert.equal(hit?.move, 'zoccolata'); if (!hit.blocked) hits += 1;
     }
@@ -204,4 +204,16 @@ test('his own answer is for what it gets by: La Madonna slides under a present, 
   const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP;
   assert.ok(answered(['babbo', 'madonna'], PRESENT, 420) >= 24); assert.equal(answered(['bue', 'madonna'], ZOCCOLATA, 300), 0);
   assert.ok(answered(['bue', 'babbo'], ZOCCOLATA, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
+});
+test('what runs along the floor is jumped over by who has no move against it, forwards, in time, and not while he gives room', () => {
+  const fate = (apart, room, by = 'gesu') => {
+    const n = { jumped: 0, guarded: 0, hit: 0 }; for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars: ['bue', by], cpu: [null, 'inquisitore'], seed }), 400, 400 + apart), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; if (room) b.ai.room = 1e9; let end = null, up = false;
+      for (let t = 0; t < 70 && !end; t++) { step(s, [t ? 0 : IN.SPECIAL | IN.SW_UP, cpuInput(s, 1)]); up ||= b.action === 'jump' && b.vx < 0; const e = s.events.find((x) => x.type === 'hit' && x.attacker === 0); if (e) end = e.blocked ? 'guarded' : 'hit'; else if (up && b.y === 0 && !s.projectiles.length) end = 'jumped'; }
+      if (end) n[end] += 1;
+    }
+    return n;
+  };
+  for (const by of ['gesu', 'giuseppe', 'madonna']) { const n = fate(300, false, by); assert.ok(n.jumped >= 24 && !n.guarded, `${by} ${JSON.stringify(n)}`); }
+  assert.ok(fate(100, false).guarded >= 24); assert.ok(fate(300, true).guarded >= 24);
 });
