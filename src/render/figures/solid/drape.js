@@ -24,7 +24,7 @@ function outOf(lines) {
       const far = (p.x - x[i]) * way.x + (p.z - z[i]) * way.z; if (far < 0) return far + past[i] + nearest(p, i, k) * (past[k] - past[i]);
     }
     if (!before) return Infinity;
-    // Out of it: away from the nearest place of all the ring, so that nothing jumps at its corners (and not by Math.hypot, which makes a list of what it is given at each call).
+    // Out of it: away from the nearest place of all the ring, so that nothing jumps at its corners.
     let far = Infinity, more = 0;
     for (let i = 0; i < n; i++) {
       const k = (i + 1) % n, part = nearest(p, i, k), dx = p.x - x[i] - part * (x[k] - x[i]), dz = p.z - z[i] - part * (z[k] - z[i]), d = Math.sqrt(dx * dx + dz * dz);

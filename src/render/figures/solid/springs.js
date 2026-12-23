@@ -68,7 +68,8 @@ export function measureSprings(model, look) {
   }) };
 }
 
-// `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here.
+// `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here. (Math.hypot does,
+// a list of what it is given at each call: of the files of the cloth, none has it where a tick goes through it many times.)
 export function createSprings({ root, bones, look }, measured = measureSprings(root, look)) {
   const bars = Object.fromEntries(Object.entries(measured.bars).map(([a, bar]) => [a, onStage(bar)])), solid = Object.values(bars);
   const made = new Map(), hang = (skirt, above) => { made.set(skirt, createSkirt(skirt, bones, made.get(above))); return made.get(skirt); };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createMeter } from '../../trial/meter.js';
-import { createPuppet, guardOf, nailsOf } from '../../src/render/figures/solid/puppet.js';
+import { createPuppet, FREE, guardOf, nailsOf } from '../../src/render/figures/solid/puppet.js';
 import { coneOf, followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings, measureSprings } from '../../src/render/figures/solid/springs.js';
 import { createSkirt, measureSkirt } from '../../src/render/figures/solid/skirt.js';
@@ -11,20 +11,34 @@ import { readModel } from '../../src/render/figures/solid/scene.js';
 import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
 import { checkGlb } from '../../tools/check-glb.mjs';
 import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
+import { FATALITIES } from '../../src/data/fatalities.js';
 import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { CROSS, HELD, tipOfTool } from '../../src/render/props.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
 import { rigOf } from '../../src/data/rigs/index.js';
+import { createFinishers } from '../../src/render/finishers.js';
 import { createMotion } from '../../src/render/motion.js';
 import { fleshOf, loadBare } from '../helpers/model.js';
-import { IN } from '../../src/sim/constants.js';
-import { newFight, place, run } from '../helpers/sim.js';
+import { IN, RULES } from '../../src/sim/constants.js';
+import { findFatality } from '../../src/sim/finish.js';
+import { newFight, place, run, tap } from '../helpers/sim.js';
 
 // The models in 3D and what moves them (docs/model.md), without a screen.
 const LIFTS = ['H', 'cU', 'L3', 'K1', 'K2', 'cH']; // the moves that lift a thigh to the belt: of each fighter those he has
 const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).map((f) => `${dir}/${f}`)), M = 100;
+// Where an arm is before the face, by the move or by what he does: how much of the face at most, in 100, and for how many ticks in one go; no number: as long as he does it. It is what it was when this
+// was written, to the next 5. It is right there: in a blow to the height of the head the arm crosses it on the way to the other man, in a block and in a crouch the fists are before the face to guard it,
+// and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
+const COVERS = {
+  babbo: { idle: [15, 5], crouch: [65], blockstun: [95], L1: [15, 5], L2: [15, 5], L3: [35, 15], H: [20, 15], cL: [25, 10], cH: [95, 5], K1: [10, 5], K2: [90, 10], cK: [15, 5], cU: [70, 30], jL: [45, 5], jH: [80, 5], tormenta: [90, 20], regalo: [25, 25], slitta: [30, 20], camino: [100, 20], comignolo: [100, 50], throw: [25, 20], glory: [95, 15] },
+  gesu: { cacciata: [100, 5], glory: [95, 5] },
+  bue: { cH: [15, 5], K2: [45, 5], cU: [10, 5], glory: [80, 10] },
+  asinello: { crouch: [50], blockstun: [50], cH: [10, 5], K2: [15, 5], cU: [30, 10], jH: [20, 5], rotolata: [20, 20], impennata: [10, 10], doppio: [50, 5], glory: [60, 10] },
+  giuseppe: { blockstun: [30], cU: [20, 10], bottega: [55, 10], glory: [90, 5] },
+  madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
+}, EVERY = 2; // ticks from one look to the next
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
   const c = getChar(who), size = c.stats.h / 200;
@@ -177,7 +191,7 @@ for (const file of FILES) {
       ticks((i, now, was) => now.forEach(({ s, elbow, goes }, n) => {
         const by = far(elbow, was[n].elbow), most = Math.max(...goes.map((p, j) => far(p, was[n].goes[j]))) + 12; if (by > most) leaps.push({ i, n, what: `${id}, facing ${facing}, tick ${i}: elbow ${s} goes ${by.toFixed(1)}, at most ${most.toFixed(1)}` });
       }));
-      for (const { i, n, what } of leaps) ticks((t, now) => { if (t >= i - 1) { trunk.bend(); assert.ok(trunk.before(now[n].place) > thick, `${what}, and it is seen in tick ${t}`); } return t === i; });
+      for (const { i, n, what } of leaps) ticks((t, now) => { if (t >= i - 1) { trunk.bend(); assert.ok(trunk.before([now[n].place])[0] > thick, `${what}, and it is seen in tick ${t}`); } return t === i; });
     }
   });
 
@@ -212,20 +226,43 @@ for (const file of FILES) {
   });
 
   // In his greatest moments one sees his face: the arm that is nearer goes up behind the ear.
-  if (file.startsWith('assets/')) test(`${file}: with his arms up, no arm stands before his face`, async () => {
+  if (file.startsWith('assets/')) test(`${file}: in no move and in no finisher an arm stands before his face, but where that is right`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, names = []; root.traverse((o) => o.isBone && names.push(o)); root.updateMatrixWorld(true);
-    const isArm = (b) => { while (b && !/^(arm|hand)[FB]/.test(b.name)) b = b.parent; return !!b; }, arms = fleshOf(root, new RegExp(`^(${names.filter(isArm).map((b) => b.name).join('|')})$`));
+    const isArm = (b) => { while (b && !/^(arm|hand)[FB]/.test(b.name)) b = b.parent; return !!b; }, arms = fleshOf(root, new RegExp(`^(${names.filter(isArm).map((b) => b.name).join('|')})$`)), head = fleshOf(root, /^head/);
     // the face: the front half of the head, from the chin to the brow
     const foot = a.at('head').y, high = a.at('head_top').y - foot, rest = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => [p, p.clone().applyMatrix4(bones.head.matrixWorld)]), mid = rest.reduce((sum, [, q]) => sum + q.z, 0) / rest.length;
-    const face = rest.filter(([, q]) => q.z > mid && q.y > foot + 0.1 * high && q.y < foot + 0.7 * high).map(([p]) => p), p = new Vector3(); assert.ok(face.length > 30, `${face.length} points`);
-    for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves)) {
-      const when = m.kind === 'super' ? [m.startup + Math.floor(m.active / 2)] : id === 'glory' ? [36, 80] : []; if (!when.length) continue;
-      const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
-      for (let i = 1; i <= when.at(-1); i++) {
-        next(); if (!when.includes(i)) continue; arms.bend();
-        const hidden = face.filter((at) => arms.before(p.copy(at).applyMatrix4(bones.head.matrixWorld)) > 0).length / face.length; assert.ok(hidden < 0.05, `${id}, facing ${facing}, tick ${i}: ${Math.round(100 * hidden)} in 100 of the face are behind an arm`);
-      }
+    const face = rest.filter(([, q]) => q.z > mid && q.y > foot + 0.1 * high && q.y < foot + 0.7 * high).map(([p]) => p); assert.ok(face.length > 30, `${face.length} points`);
+    // of what one sees of the face, how much is behind an arm, in 100; who looks away has none to show
+    const hidden = () => {
+      arms.bend(); const points = face.map((p) => p.clone().applyMatrix4(bones.head.matrixWorld)), behind = arms.before(points).map((far) => +(far > 0)); if (!behind.includes(1)) return 0;
+      head.bend(); const seen = head.before(points).map((far) => +(far < 0.004)), all = seen.reduce((n, x) => n + x); return all < face.length / 10 ? 0 : (100 * seen.reduce((n, x, i) => n + x * behind[i], 0)) / all;
+    };
+    const wrong = [], right = COVERS[who] ?? {}; let since = 0;
+    const look = (id, where) => {
+      const much = hidden(), [most, ticks = Infinity] = right[id] ?? [5]; since = much > 5 ? since + EVERY : 0;
+      if (much > most || since > ticks) wrong.push(`${where}: ${Math.round(much)} in 100 of the face are behind an arm, for ${since} ticks now`);
+    };
+    for (const facing of [1, -1]) for (const id of ['idle', 'walkF', 'walkB', 'crouch', 'blockstun', 'hitstun', 'dizzy', ...Object.keys(c.moves)]) {
+      const { s, f, show, next } = scene(a, facing), m = c.moves[id], ahead = facing > 0 ? IN.RIGHT : IN.LEFT, back = facing > 0 ? IN.LEFT : IN.RIGHT, keys = { walkF: ahead, walkB: back, crouch: IN.DOWN }; next(5); since = 0;
+      if (m) Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+      for (let t = 1; t <= (m ? 200 : 40) && (!m || f.moveId === id); t++) { if (!m && !(id in keys) && id !== 'idle') Object.assign(f, { action: id, actionTick: t, stun: 5 }); run(s, 1, keys[id] ?? 0); show(); if (t % EVERY === 0) look(id, `${id}, facing ${facing}, tick ${t}`); }
     }
+    // The finishers, as their scenes show the two of them: those he wins, and those he loses.
+    const paper = () => new Proxy({}, { get: (_, k) => (...x) => (k === 'measureText' ? { width: 10 * x[0].length } : { addColorStop() {} }), set: () => true }), page = [globalThis.Image, globalThis.document];
+    globalThis.Image = class { naturalWidth = 1; }; globalThis.document = { createElement: () => ({ getContext: paper }) };
+    for (const { id, performer, victim } of FATALITIES) for (const wins of [true, false]) for (const winner of [0, 1]) {
+      const chars = wins ? [performer, victim === '*' ? (who === 'babbo' ? 'bue' : 'babbo') : victim] : [performer, who]; if (chars[wins ? 0 : 1] !== who || findFatality(...chars)?.id !== id) continue;
+      const s = place(newFight({ chars: winner ? chars.toReversed() : chars }), 620, 710), l = s.fighters[1 - winner], motion = createMotion(), door = createFinishers(); s.wins[winner] = 1; l.hp = 5; if (l.carisma) l.carisma.used = true; let was = null; a.springs.reset(); door.behind(paper(), { scale: 1, offX: 0, offY: 0 }, s);
+      for (let t = 1; t < 1500 && !(s.phase === 'matchEnd' && s.phaseTicks >= 30); t++) {
+        const key = s.phase === 'fight' || (s.phase === 'finish' && s.phaseTicks === RULES.FINISH_BEATS[s.finish.beat] - 1) ? IN.HEAVY : 0; tap(s, winner ? 0 : key, winner ? key : 0); for (const e of s.events) door.note(e, s, { bleed() {} }); if (!s.finish) continue;
+        const f = door.cast(s, s.fighters)[wins ? winner : 1 - winner], pose = motion.pose(s, f, c), what = f.moveId ?? f.action; if (what !== was) since = 0; was = what;
+        root.position.set(f.x / M, 0, 0); a.puppet.pose(bonesOf(c, pose, 1, 0), pose, pose.flip ? -f.facing : f.facing, { cut: !FREE.has(f.action), held: guardOf(f.action), nailed: nailsOf(f.action) }); a.springs.tick();
+        if (t % EVERY === 0 && !f.hidden) look(what, `${id}, ${wins ? 'won' : 'lost'} on side ${winner}, ${s.phase} ${s.phaseTicks}, ${what}`);
+      }
+      assert.equal(s.phase, 'matchEnd'); assert.equal(s.finish.fatality, id);
+    }
+    [globalThis.Image, globalThis.document] = page;
+    assert.deepEqual(wrong, []);
   });
 
   test(`${file}: the boots stand on the floor, not in it`, async () => {

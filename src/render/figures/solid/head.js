@@ -4,10 +4,11 @@ import { least, lowest } from './search.js';
 
 // The head, and the arms that go round it. The poses of the game are flat: an arm that points up passes where the head is. Here it opens outward until the two have room beside each other,
 // as wide as their skin is. On the screen the hand stays where the pose has it: it comes nearer or goes farther, and the elbow goes round the line from the shoulder to it.
-// Nor does it stand before the face of who raises it: when the hand is up on the arm's own side of the head the elbow goes there too, until what is between the head and the camera is out of the outline
-// of the head. So the near arm goes up behind the ear, and not beside the cheek. While the hand passes before the head the arm does too.
+// Nor does it stand before the face of who raises it: when the hand is up on the arm's own side of the head, or over the head, the elbow goes to that side too, until what is between the face and the
+// camera is out of the outline of the head. So the near arm goes up behind the ear, and not beside the cheek. While the hand passes before the head the arm does too.
 // An arm that is stretched has no way out, and goes where the least of it is in the head.
 const ROWS = 16, ROUND = 32; // of the head
+const BROW = 0.7;            // of the height of the head: the face is under it
 const PLACES = 8, SIDES = 16; // of a piece of an arm: from each the point that is farthest out
 
 // The points of the mesh that go with the bones `ids`, or with what hangs from them but `skip`: { at: where each of the bones has it, seen along that bone (`rest`), share: how much it follows each },
@@ -73,7 +74,7 @@ export function createHead(model, arms, skip, rest, at) {
   const { long, skin, arms: skins } = read.get(mesh);
   const head = new Matrix4(), eye = new Vector3(), bones = [new Matrix4(), new Matrix4()], x = new Vector3(), y = new Vector3(), z = new Vector3(), q = new Vector3();
   // How much of an arm is in the head: the sum of the squares of how deep its points are. `first` and `second`: from the shoulder to the elbow and from there to the hand, folded round `hinge`.
-  // `seen`: what is before the head counts too, as deep as it is inside its outline.
+  // `seen`: what is before the face counts too, as deep as it is inside the outline of the head.
   function under(list, shoulder, { first, second, hinge }, seen) {
     x.copy(hinge).negate(); q.copy(shoulder);
     for (const [n, piece] of [first, second].entries()) { bones[n].makeBasis(x, y.copy(piece).normalize(), z.crossVectors(y, hinge)).setPosition(q).premultiply(head); q.add(piece); }
@@ -82,7 +83,7 @@ export function createHead(model, arms, skip, rest, at) {
       const a = list[i], b = list[i + 1], c = list[i + 2], s = list[i + 3], d = list[i + 4], e = list[i + 5], f = list[i + 6], t = list[i + 7];
       q.y = s * (uy * a + vy * b + wy * c + oy) + t * (ay * d + by * e + cy * f + ey); if (!(q.y > 0 && q.y < long)) continue;
       q.x = s * (ux * a + vx * b + wx * c + ox) + t * (ax * d + bx * e + cx * f + ex); q.z = s * (uz * a + vz * b + wz * c + oz) + t * (az * d + bz * e + cz * f + ez);
-      const before = seen ? q.x * eye.x + q.z * eye.z : 0; if (before > 0) { q.x -= before * eye.x; q.z -= before * eye.z; }
+      const before = seen && q.y < BROW * long ? q.x * eye.x + q.z * eye.z : 0; if (before > 0) { q.x -= before * eye.x; q.z -= before * eye.z; }
       const out = q.x * q.x + q.z * q.z; if (out < most) sum += Math.max(0, skin(q) - Math.sqrt(out)) ** 2;
     }
     return sum;
@@ -98,8 +99,9 @@ export function createHead(model, arms, skip, rest, at) {
         const deep = (x) => under(skins[upper], shoulder, fold(x), seen); if (!deep(0)) return 0;
         const way = lowest(deep, 0, 1), left = deep(way); return least(way, (x) => deep(x) <= left);
       };
-      const side = (p) => Math.max(-1, Math.min(1, (p.x * eye.z - p.z * eye.x) / skin.most)), out = clear(false, (x) => to(x, 0)) * high, own = side(hand) * side(q.copy(shoulder).applyMatrix4(head));
-      return [out, own > 0 ? clear(true, (y) => to(out, y)) * own * high : 0];
+      // It is there by degrees: with how far the hand is on that side, or with how high it is over the head.
+      const side = (p) => Math.max(-1, Math.min(1, (p.x * eye.z - p.z * eye.x) / skin.most)), out = clear(false, (x) => to(x, 0)) * high, at = side(q.copy(shoulder).applyMatrix4(head));
+      const much = Math.max(side(hand) * at, Math.min(1, (hand.y - long) / skin.most) * Math.abs(at)); return [out, much > 0 ? clear(true, (y) => to(out, y)) * much * high : 0];
     },
   };
 }
