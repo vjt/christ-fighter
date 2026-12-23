@@ -52,7 +52,7 @@ export async function theSlowNet(page, name) {
 
 // A picture of who fights is asked for, and there is no answer, ever. He goes back; the next match asks for it anew, is answered, and begins.
 export async function theWayBack(page, name) {
-  let n = 0, gone = 0; const file = '/assets/gesu.webp'; page.on('requestfailed', (r) => { if (r.url().endsWith(file)) gone += 1; }); await page.route(`**${file}`, (r) => { n += 1; return n > 1 ? r.continue() : null; });
+  let n = 0, gone = 0; page.on('requestfailed', (r) => { if (r.url().includes('/assets/gesu.webp')) gone += 1; }); await page.route(/\/assets\/gesu\.webp/, (r) => { n += 1; return n > 1 ? r.continue() : null; });
   await boot(page, PAIR); await page.waitForFunction(() => window.__sb.artReady); await toTheMatch(page); const back = page.getByRole('button', { name: 'INDIETRO' });
   await expect(back).toBeVisible(); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await shot(page, `way-back-${name}`); expect(await stands(page)).toEqual(['loading', 0]); expect(n).toBe(1);
   await back.click(); await expect(page.getByRole('button', { name: 'SFIDA' })).toBeVisible(); await page.waitForTimeout(300); expect(n, 'not before the next match').toBe(1); console.log('WAY BACK', name, 'given up:', gone);

@@ -99,10 +99,10 @@ export function createArt(then = () => {}) {
     },
     // His, if they are all here, with the coat that he wears.
     get(id, alt = false) { const art = kept.get(id); return art && whole(art) && (!alt || art.alt) ? art : null; },
-    // Of these two: whether all is here, whether something did not come, how much is here, from 0 to 1. again(): what did not come is asked for at once.
+    // Of these two: whether all is here, whether something did not come, how much is here, from 0 to 1. again(): what did not come is asked for at once. leave(): nobody waits for them any more (picture.js).
     has(ids) { return ids.every((id) => !ATLAS[id] || this.get(id, isDouble(ids))); },
     lost: (ids) => of(ids).some((img) => img.fails && !isHere(img)), part: (ids) => of(ids).filter(isHere).length / (of(ids).length || 1),
-    again(ids) { for (const img of of(ids)) img.now(); },
+    again(ids) { for (const img of of(ids)) img.now(); }, leave(ids) { for (const img of of(ids)) img.anew(); },
     count: () => came, ready: () => [...kept.values()].every(whole), // `count`: how many times somebody's were all here
   };
 }

@@ -186,7 +186,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     again() { retry(); dress(true); },
     paint() { plain = true; dress(true); },
     // Nobody waits for that match any more: its pictures are given up, and the next one asks for its own anew.
-    leave() { asked = []; dress(); },
+    leave() { art.leave(asked); asked = []; dress(); },
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
     // it is known whom the first of them fights: at his home, or in the place that was `chosen`; what did not come is asked for again, the look too: here, at a press, and not at every frame.
     load(ids, chosen = null) {

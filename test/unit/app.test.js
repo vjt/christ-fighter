@@ -43,7 +43,7 @@ test('a picture that never comes, nor fails: the page that waits has a way back 
     e.key('Enter'); toFight(); assert.equal(e.sb.screen, 'loading'); assert.ok(e.buttons().includes(T.back), 'at once'); assert.equal(asked().length, 2);
     for (let i = 0; i < 5; i++) { e.key('Enter'); e.key('Space'); push1(e, 0); } assert.equal(e.sb.screen, 'loading');
     leave(e); e.frame(3); assert.equal(e.sb.screen, 'select'); assert.deepEqual(asked().map((i) => i.emptied), [true, true], 'and nobody asks for it here');
-    never = false; toFight(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(asked().length, 4);
+    never = false; toFight(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 4, 'at addresses of their own: WebKit would give them the requests that are not answered'); assert.ok(e.images.every((i) => his.test(i.src) || !i.src.includes('?')), 'and nobody else');
   }
 });
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
