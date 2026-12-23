@@ -87,7 +87,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   async function bring() {
     if (!able || solid || coming) return;
     let file = null; coming = true;
-    try { file = await import('./figures/solid.js'); await quiet(); solid = file.createSolid({ quiet }); } catch { able = !file; }
+    try { file = await import('./figures/solid.js'); await quiet(); solid = file.createSolid({ quiet, shadows: (...all) => painted.floor(...all) }); } catch { able = !file; }
     coming = false; if (!solid) { dress(true); return; }
     under = document.createElement('canvas'); solid.detail = sharp;
     for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }

@@ -2,13 +2,14 @@
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
-  blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': [], stars: [], 'skin-dummy': [], 'figures/shadows': [], 'figures/painted': ['skin-dummy', 'figures/shadows'],
+  lighting: [], blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': ['lighting'], stars: [],
+  'skin-dummy': [], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'stars'],
   // its look, which is ornament (look.js)
   impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
   look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
-  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
+  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
   finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the

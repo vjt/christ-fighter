@@ -1,14 +1,14 @@
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
-import { flatShadows } from './shadows.js';
 import { STORED } from '../../data/stored.js';
 import { MODELS, READY, urlOf } from './solid/models/index.js';
 import { createScene, dropModel, loadFile, modelIn, readModel } from './solid/scene.js';
 
 // The bodies in 3D (cast.js says what is asked of them). They are on a sheet of their own, `sheet`: what is behind them goes on a canvas under it, what is in
 // front on one over it. Their shadows are on it too. It throws where there is no WebGL 2. `quiet()`: a promise, kept when nobody fights: a file is read then, which
-// takes a phone longer than a frame.
-export function createSolid({ quiet = async () => {} } = {}) {
+// takes a phone longer than a frame. `shadows`: what draws them flat, as those of the painted bodies: it comes with the things of a fight, and is not imported here, or what does not come for one
+// would be lost for the other (late.js).
+export function createSolid({ quiet = async () => {}, shadows = () => {} } = {}) {
   const sheet = document.createElement('canvas'), scene = createScene(sheet), cut = createCut();
   const kept = new Map(); // by character: { id, file, model, part, lost, stop }: his file until it is read, his model once it is, how much has come, whether it did not come, and what gives it up while it comes
   let next = null; // the same, of who comes after this match: his file alone, which is read when that match is made
@@ -60,7 +60,7 @@ export function createSolid({ quiet = async () => {} } = {}) {
     resize(width, height, dpr) { w = width; h = height; scene.resize(w, h, dpr); },
     set detail(on) { detail = on; scene.shadow = on; }, // see renderer.js
     reach: (i) => scene.cast[i].reach, // he has fought: he is on the stage
-    floor(ctx, view, cast, lamps) { if (!detail) flatShadows(ctx, view, cast, lamps); }, // else they have theirs with the bodies
+    floor(ctx, view, cast, lamps) { if (!detail) shadows(ctx, view, cast, lamps); }, // else they have theirs with the bodies
     draw(ctx, view, cast, lamps, state, { doubles = [] } = {}) {
       const who = cast.map(({ char, other }) => `${char.id} ${other}`).join();
       if (who !== standing) {
