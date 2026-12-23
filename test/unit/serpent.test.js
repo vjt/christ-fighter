@@ -79,7 +79,7 @@ test('between a tail behind her and one ahead of her it goes round her on the fa
 
 test('a way that begins in the middle of another begins where the tail is', () => {
   const tail = createSerpent({ lens: LENS, deep: DEEP });
-  for (const [a, b, c] of [['idle', 'tailWhip', 'crouch'], ['squeeze', 'idle', 'tailJab'], ['down', 'getup', 'squeeze']]) {
+  for (const [a, b, c] of [['idle', 'lash', 'crouch'], ['squeeze', 'idle', 'tailJab'], ['down', 'getup', 'squeeze']]) {
     const mid = lay(SERPENT, blendPlanted(SERPENT, laid(a), SERPENT.poses[b], 0.5), { floor: 0 }), was = shown(tail, mid);
     assert.ok(far(shown(tail, lay(SERPENT, blendPlanted(SERPENT, mid, SERPENT.poses[c], 0), { floor: 0 })), was) < TINY, `${a} to ${b}, half way, then to ${c}`);
   }

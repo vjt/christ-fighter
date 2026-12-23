@@ -1,4 +1,5 @@
 import { FATALITIES } from '../../data/fatalities.js';
+import { rigOf } from '../../data/rigs/index.js';
 import { getChar } from '../../data/roster.js';
 import { doublesOf, doubleX } from '../../sim/doubles.js';
 import { getMove, isGone } from '../../sim/moves.js';
@@ -17,6 +18,8 @@ import { inAlt } from '../palette.js';
 const BURIES = new Set(FATALITIES.filter((row) => row.buries).map(({ id }) => id));
 
 const SOOT = '#120d0b', BLACK = 20; // the colour of who goes down a chimney and comes up another, and for how many ticks after
+// How much he is in a blow: from 0 to 1 as it starts, 1 while it is out, and back.
+const within = ({ actionTick: t }, { startup, active, recovery }) => { const u = Math.max(0, Math.min(1, t / startup, 1 - (t - startup - active) / recovery)); return u * u * (3 - 2 * u); };
 const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.actionTick <= move.gone[1] + BLACK;
 
 // `actors`: the fighters, where they are drawn. A scene may say more of one of them, on the copy that it gives:
@@ -32,12 +35,14 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       f, char, pose, size, gone: isGone(f) || !!f.hidden, // he is not to be seen, nor his shadow
       cut: f.y < 0 || (BURIES.has(state.finish?.fatality) && f.idx !== state.finish.winner),
       bones: bonesOf(char, pose, size, Math.max(0, f.y)), wins: wins(f),
+      spins: !!move?.via && !!rigOf(char).poses[move.pose].flip, // it is a blow with a turn of his whole body: he is seen to turn round
+      beside: move?.beside ? move.beside * within(f, move) : 0, // units nearer to us than the other one: he steps to his side, and a leg goes past him
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
       other: inAlt(state, f.idx),                        // in his second colour
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it
       halo: !!(skin.halo || (skin.hat === 'halo' && (f.carisma?.used === false || doublesOf(state, f.idx).length))), // she always has it; for him it is the Resurrezione still to be spent, and among his doubles it says who is true
-      tool: move ? (move.prop ? { prop: move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
+      tool: move ? (move.prop ? { prop: (f.moveConnect === 'hit' && move.snaps) || move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
     };
   });
 }

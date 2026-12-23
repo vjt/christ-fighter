@@ -7,7 +7,7 @@ export default {
   stats: { hp: 950, walkF: 12, walkB: 7, jumpVy: 19, jumpVx: 9, gravity: 1,
            jumpSquat: 3, w: 60, h: 195, crouchH: 125 },
   carisma: { id: 'testardo', label: 'Testardo', params: {} },
-  hold: { pose: 'nip', then: 'jerk', by: 'head' }, // with his teeth, by the clothes
+  hold: { via: 'coil', pose: 'nip', then: 'jerk', by: 'head' }, // with his teeth, by the clothes
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
@@ -37,7 +37,7 @@ export default {
     H: { kind: 'normal', startup: 7, active: 3, recovery: 14, damage: 80, chip: 0,
           hitstun: 20, blockstun: 14, hitstop: 8, push: 8, guard: 'mid',
           hitbox: { x: 76, y: 105, w: 76, h: 42 },
-          cancel: ['special', 'super'], pose: 'heavy' },
+          cancel: ['special', 'super'], pose: 'unload', via: 'laden', then: 'spill', prop: 'load', snaps: 'emptied' },
     cL: { kind: 'normal', startup: 3, active: 2, recovery: 6, damage: 22, chip: 0,
           hitstun: 13, blockstun: 8, hitstop: 4, push: 3, guard: 'mid',
           hitbox: { x: 62, y: 48, w: 60, h: 28 },
@@ -66,7 +66,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 8, active: 4, recovery: 16, damage: 85, chip: 0,
           hitstun: 20, blockstun: 15, hitstop: 8, push: 9, guard: 'mid',
           hitbox: { x: 78, y: 55, w: 92, h: 66 },
-          cancel: ['special', 'super'], pose: 'kickH' },
+          cancel: ['special', 'super'], pose: 'au', via: 'dive', then: 'batido' },
     cK: { kind: 'normal', height: 'low', startup: 4, active: 3, recovery: 7, damage: 26, chip: 0,
           hitstun: 13, blockstun: 8, hitstop: 4, push: 3, guard: 'low',
           hitbox: { x: 66, y: 8, w: 64, h: 28 },

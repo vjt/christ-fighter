@@ -4,6 +4,7 @@ import { getMove } from '../sim/moves.js';
 import { bonesOf } from './body.js';
 import { solve } from './rig.js';
 import { drawHeld } from './props.js';
+import './tools.js';
 import { aboutMiddle, worldToScreen } from './view.js';
 import { drawCutout, GILT, headTop, PALE } from './skin-cutout.js';
 
@@ -71,12 +72,12 @@ export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swi
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
   if (painted) drawCutout(ctx, frame, segs, char, { art: painted, scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, gold, glow, pale, held, shows: PARTS[part] });
   else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : alt ? char.skin.alt : char.skin.color), held, shows: PARTS[part] });
-  if (halo && part !== 'behind') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
+  if (halo && part !== 'behind' && part !== 'far') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
 }
 
 // Who has somebody in her coils is drawn in two parts, before him and after him. A bone of the tail with a depth over 0 is
-// farther from the camera than he is.
-const PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0) };
+// farther from the camera than he is. And so is who has somebody between his legs: first the far one.
+const farLeg = ({ id }) => /^(leg|foot)B/.test(id), PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0), far: farLeg, near: (s) => !farLeg(s) };
 
 // One of the cast (figures/cast.js).
 export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool }, opts = {}) {

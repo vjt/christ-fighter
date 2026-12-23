@@ -4,6 +4,7 @@ export default {
   stats: { hp: 1250, walkF: 6, walkB: 4, jumpVy: 16, jumpVx: 5, gravity: 1,
            jumpSquat: 6, w: 90, h: 230, crouchH: 150 },
   carisma: { id: 'fiato', label: 'Fiato Caldo', params: {} },
+  hold: { pose: 'clinch', then: 'kneeUp' }, // by the neck, and a knee in the belly
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
@@ -25,7 +26,7 @@ export default {
     H: { kind: 'normal', startup: 13, active: 5, recovery: 24, damage: 110, chip: 0,
           hitstun: 24, blockstun: 18, hitstop: 12, push: 11, guard: 'mid',
           hitbox: { x: 95, y: 110, w: 102, h: 56 },
-          cancel: ['special', 'super'], pose: 'heavy' },
+          cancel: ['special', 'super'], pose: 'clang', via: 'draw', then: 'through', prop: 'bell' },
     cL: { kind: 'normal', startup: 6, active: 3, recovery: 10, damage: 35, chip: 0,
           hitstun: 15, blockstun: 10, hitstop: 6, push: 5, guard: 'mid',
           hitbox: { x: 80, y: 52, w: 80, h: 32 },
@@ -41,7 +42,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 14, active: 5, recovery: 26, damage: 105, chip: 0,
           hitstun: 24, blockstun: 18, hitstop: 12, push: 11, guard: 'mid',
           hitbox: { x: 92, y: 60, w: 116, h: 84 },
-          cancel: ['special', 'super'], pose: 'kickH' },
+          cancel: ['special', 'super'], pose: 'lowkick', via: 'chamber', then: 'stamp' },
     cK: { kind: 'normal', height: 'low', startup: 8, active: 3, recovery: 12, damage: 35, chip: 0,
           hitstun: 15, blockstun: 10, hitstop: 6, push: 5, guard: 'low',
           hitbox: { x: 84, y: 8, w: 88, h: 32 },
