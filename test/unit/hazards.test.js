@@ -62,6 +62,12 @@ test('who gets up on it can jump away; it holds who stands there, and the comput
   for (const v of ROSTER_ORDER) for (const [held, n] of [[IN.UP | IN.LEFT, 0], [IN.UP | IN.RIGHT, 0], [0, 1]]) assert.equal(up(v, null, () => held), n, `${v} ${held}`);
   for (const [level, { blockPct }] of Object.entries(CPU_LEVELS)) { let away = 0; for (let seed = 1; seed <= 200; seed++) away += 1 - up('babbo', level, (s) => cpuInput(s, 1), seed); assert.ok(Math.abs(away / 2 - blockPct) <= 9, `${level}: ${away} of 200`); }
 });
+test('an old one that is stepped on while he lays the next is no hit of the next: there is no super on top of it, and the next one comes', () => {
+  for (const age of [0, 40]) { // the one of this move, and one that was there
+    const s = fight(300, 400), [g, b] = s.fighters; g.meter = 1000; tap(s, NAIL); run(s, age ? 4 : 17); if (age) s.hazards.push(nail(b.x, 0, 600 - age)); else b.x = 350;
+    tap(s); assert.equal(hits(s.events).length, 1); assert.equal(g.moveConnect, age ? null : 'hit'); while (s.hitstop) tap(s, IN.SUPER); tap(s, IN.SUPER); assert.equal(g.moveId, age ? 'chiodo' : 'bottega');
+  }
+});
 test('two nails under the same foot are two hits', () => {
   const s = fight(300, 400), [, b] = s.fighters;
   s.hazards.push(nail(b.x), nail(b.x + 5)); tap(s);

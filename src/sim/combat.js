@@ -75,8 +75,8 @@ function collectHits(state) {
     const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
     const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
-    const owning = getChar(att.charId).moves[p.move];
-    hits.push({ att, def, data: { ...owning[kind], guard: owning.guard }, moveId: p.move, ...contact(box, hb) });
+    const owning = getChar(att.charId).moves[p.move], data = owning[kind], old = data.life - p.life !== att.actionTick - owning.startup; // it is not as old as the move he does: it came from one before
+    hits.push({ att, def, data: { ...data, guard: owning.guard, old }, moveId: p.move, ...contact(box, hb) });
     return true;
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
@@ -96,6 +96,9 @@ function armorHolds(att, def, data) {
     && !data.grab && data.kind !== 'super' && def.hp > damageOf(att, data, 0);
 }
 
+// The move he does has landed, if it is this one.
+const connect = (att, { old }, moveId, how) => { if (att.moveId === moveId && !old) att.moveConnect = how; };
+
 // The hit costs health, and poisons if it does: who takes it does not flinch.
 function absorb(state, att, def, data, x, y, moveId) {
   const damage = damageOf(att, data, 0);
@@ -103,7 +106,7 @@ function absorb(state, att, def, data, x, y, moveId) {
   def.hp -= damage; def.shock += damage;
   gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
   if (data.status) setStatus(def, data.status);
-  if (att.moveId === moveId) att.moveConnect = 'hit';
+  connect(att, data, moveId, 'hit');
   state.hitstop = Math.max(state.hitstop, data.hitstop);
   state.events.push({
     type: 'hit', attacker: att.idx, defender: def.idx, move: moveId, damage, blocked: false, combo: 0, armored: true, x, y,
@@ -125,7 +128,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     def.hp = Math.max(1, def.hp - damage); // chip damage is never lethal
     become(def, 'blockstun', { stun: data.blockstun, vx: dir * cost.push, crouching: def.crouching });
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
-    if (att.moveId === moveId) att.moveConnect = 'block';
+    connect(att, data, moveId, 'block');
   } else {
     dropDoubles(state, def.idx);
     damage = damageOf(att, data, def.comboHits);
@@ -146,7 +149,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     def.comboHits += 1;
     if (data.status) setStatus(def, data.status);
     gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
-    if (att.moveId === moveId) att.moveConnect = 'hit';
+    connect(att, data, moveId, 'hit');
   }
   state.hitstop = Math.max(state.hitstop, data.hitstop);
   state.events.push({
