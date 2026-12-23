@@ -48,8 +48,20 @@ for (const [what, file] of [['the picture that says where they are', '**/assets/
   await sb(page, () => { window.mannequins = 0; }); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page); const [, tick] = await at(page); await page.waitForFunction((t) => window.__sb.screen === 'fight' && window.__sb.state.tick > t + 60, tick, { timeout: 30_000 });
   expect(await sb(page, () => [!!window.__sb.solid?.on, window.mannequins])).toEqual([figures === '3d', 0]); expect(away).toBeGreaterThan(file.includes('dyed') && figures === '3d' ? -1 : 0); await shot(page, `painted-no-clothes-${figures}`);
 });
+const PARTS = '**/assets/clothes/*', DYED = '**/src/render/dyed.js', DYES = '**/src/render/dyes.js';
+for (const [what, file, figures] of [['the picture that says where they are', PARTS, 'painted'], ['the file that makes them', DYED, 'painted'], ['their colours', DYES, 'painted'], ['the picture that says where they are', PARTS, '3d'], ['their colours', DYES, '3d']]) test(`the clothes never answer, ${figures}: ${what}. He may go on without, and the match begins in the first ones`, async ({ page }) => {
+  let asked = 0; await counted(page); await page.route(file, () => { asked += 1; }); await boot(page, `seed=1,p1=babbo,p2=babbo,cpu=off,clothes=2-3,figures=${figures}`); await whole(page); if (figures === '3d') await page.waitForFunction(() => window.__sb.solid);
+  await sb(page, () => { window.mannequins = 0; }); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); if (figures === '3d') await page.waitForFunction(() => window.__sb.solid.count === 1, null, { timeout: 30_000 }); // only his clothes are missing
+  const now = page.getByRole('button', { name: NOW }); await expect(now).toBeVisible(); await page.waitForTimeout(500); expect(await at(page)).toEqual(['loading', 0]); expect(asked).toBeGreaterThan(0); await shot(page, `painted-clothes-away-${figures}`);
+  await now.click(); await inFight(page); expect(await sb(page, () => [!!window.__sb.solid?.on, window.mannequins, window.copies]), 'two copies, of one coat').toEqual([false, 0, 2]);
+});
+test('in 3D, who goes on without the models wears his clothes, if they come before his pictures: two of the same are not one', async ({ page }) => {
+  await counted(page); await held(page, '**/*.glb'); const body = await held(page, /assets\/babbo(-light)?\.webp/), come = (file) => page.waitForResponse(file).then((r) => r.finished()), here = Promise.all([come('**/babbo-painted.webp'), come(DYED)]);
+  await boot(page, 'seed=1,p1=babbo,p2=babbo,cpu=off,clothes=2-3,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!', NOW);
+  await here; await page.waitForTimeout(300); body(); await inFight(page); expect(await sb(page, () => [window.__sb.solid.on, window.copies]), 'two copies of each coat').toEqual([false, 4]);
+});
 test('in 3D the clothes of the rival never answer: whom one meets on the ladder is as he came, and the match does not wait for them', async ({ page }) => {
-  await page.route('**/src/render/dyes.js', () => {}); await boot(page, 'seed=1,p1=babbo,p2=asinello,cpu=off,clothes=0-2,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid);
+  await page.route(DYES, () => {}); await boot(page, 'seed=1,p1=babbo,p2=asinello,cpu=off,clothes=0-2,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.solid.count === 2, null, { timeout: 30_000 }); await expect(page.getByRole('button', { name: NOW })).toBeVisible();
   await page.keyboard.press('Escape'); await climb(page); await inFight(page); expect(await sb(page, () => [window.__sb.solid.on, window.__sb.state.fighters[1].charId])).toEqual([true, 'asinello']);
 });

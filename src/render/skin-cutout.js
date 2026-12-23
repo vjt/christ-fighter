@@ -62,44 +62,50 @@ export function gilded(coat, back) {
 export const PALE = '#8fa9d6';
 export const PALED = 0.26;
 
-const needed = ({ coats, light }) => [coats[0].img, light], picturesOf = (art) => [...needed(art), ...(art.where ? [art.where] : [])], whole = (art) => needed(art).every(isHere) && art.sets.every((set) => art.coats[set]);
+const needed = ({ coats, light }) => [coats[0].img, light], picturesOf = (art) => [...needed(art), ...(art.where ? [art.where] : [])], stands = (art) => needed(art).every(isHere), whole = (art) => stands(art) && art.sets.every((set) => art.coats[set]);
 const bin = (coat, but = []) => { for (const [key, cv] of coat?.tints ?? []) if (!but.includes(key)) { cv.width = 0; coat.tints.delete(key); } }; // Safari keeps the pixels of a canvas longer than the canvas
-// The pictures of who is drawn painted, and of nobody else: by character { coats, sets, light, where, sewing }. `coats`: by set, { img, tints }, the first as it came; `sets`: those that are worn now, of which the
-// others are made (dyed.js) with `where`, null until one of them is worn; `sewing`: those that are being made. A match waits for them as for the pictures; but if `where` or that file does not come he goes on in
-// the first (his other coat is that one then), and it is tried again at the next match. `then()`: somebody's are all here.
+// The pictures of who is drawn painted, and of nobody else: by character { coats, sewn, sets, light, where, sewing, bare, dress }. `coats`: by set, { img, tints }, the first as it came; `sets`: those that are worn now, of which
+// the others are made (dyed.js) with `where`, null until one of them is worn; `sewn`: those that are made; `sewing`: those that are being made. A match waits for them as for the pictures; but if `where` or
+// that file does not come, or he will not wait for it (`bare`), he goes on in the first (his other coat is that one then) to the end of that match, and it is tried again at the next one. `dress()` makes the
+// tinted copies, for who is there now. `then()`: somebody's are all here.
 export function createArt(then = () => {}) {
   const kept = new Map(), of = (ids, some = picturesOf) => ids.flatMap((id) => (kept.has(id) ? some(kept.get(id)) : [])), coat = (img) => ({ img, get w() { return img.naturalWidth ?? img.width; }, get h() { return img.naturalHeight ?? img.height; }, tints: new Map() }); let came = 0;
-  const strip = (art, but = []) => art.coats.forEach((c, set) => { if (but.includes(set)) return; bin(c); if (set) { if (c !== art.coats[0]) c.img.width = 0; delete art.coats[set]; } });
+  const strip = (art, but = []) => art.coats.forEach((c, set) => { if (but.includes(set)) return; const own = set ? art.sewn[set] : c; bin(own); if (set) { if (own) own.img.width = 0; delete art.sewn[set]; delete art.coats[set]; } });
   async function sew(id, art, set) {
     const { coats: [first], where } = art; let cv = null; art.sewing.add(set);
     if (isHere(where)) try { cv = await (await late.ask('dyed')).coatOf(first.img, id, set, where); } catch { /* he goes on in the first */ }
-    art.sewing.delete(set); if (kept.get(id) === art && art.sets.includes(set)) art.coats[set] = cv ? coat(cv) : first; else if (cv) cv.width = 0; // he has changed his mind meanwhile
+    art.sewing.delete(set); if (kept.get(id) !== art || !art.sets.includes(set)) { if (cv) cv.width = 0; return; } // he has changed his mind meanwhile
+    if (cv) art.sewn[set] = coat(cv); art.coats[set] ??= art.sewn[set] ?? first;
   }
   return {
-    // From now on these pairs are drawn, or one alone while the other is not known, each in the set `worn` at his place: who is new is asked for, who is in none is let go. `first`: a match waits (picture.js).
+    // From now on these pairs are drawn, or one alone while the other is not known, each in the set `worn` at his place: who is new is asked for, who is in none is let go. `first`: a match waits (picture.js); `bare`: but for no
+    // file of their clothes: who lacks one goes on in the first. When they are all here only the making is left, which has an end.
     // The other coats and the tinted copies are made when the pictures are here, not on the first hit: for the limbs behind, the hits that may land on him, the doubles that he calls.
-    draws(pairs, first = false, worn = []) {
+    draws(pairs, first = false, worn = [], bare = false) {
       const who = new Set(pairs.flat());
       for (const id of [...kept.keys()]) if (!who.has(id)) { for (const img of of([id])) img.stop(); strip(kept.get(id)); kept.delete(id); }
       for (const id of who) {
         const atlas = ATLAS[id]; if (!atlas) continue; // he is a mannequin
-        const his = pairs.filter((ids) => ids.includes(id)), art = kept.get(id) ?? { coats: [coat(loadPicture(atlas.image, first))], light: loadPicture(atlas.light.image, first), where: null, sewing: new Set() }; kept.set(id, art);
+        const his = pairs.filter((ids) => ids.includes(id)), art = kept.get(id) ?? { coats: [coat(loadPicture(atlas.image, first))], sewn: [], light: loadPicture(atlas.light.image, first), where: null, sewing: new Set() }; kept.set(id, art); art.bare = bare;
         art.sets = [...new Set(pairs.flatMap((ids, n) => ids.flatMap((one, i) => (one === id ? [worn[n]?.[i] ?? 0] : []))))]; strip(art, [0, ...art.sets]);
-        if (art.sets.some(Boolean)) art.where ??= loadPicture(`assets/clothes/${id}-painted.webp`, first); else if (art.where) { art.where.stop(); art.where = null; }
+        if (art.sets.some(Boolean)) { art.where ??= loadPicture(`assets/clothes/${id}-painted.webp`, first); if (first) late.ask('dyed').catch(() => {}); } else if (art.where) { art.where.stop(); art.where = null; }
         const wants = [BACK_TINT, ...his.flat().map((one) => [getChar(one).skin.fx, FLASH_ALPHA]), ...(Object.values(getChar(id).moves).some((m) => m.doubles) ? [[PALE, PALED]] : [])], keys = wants.map((w) => w.join(''));
-        const dress = () => { for (const set of art.sets) { bin(art.coats[set], keys); for (const w of wants) tinted(art.coats[set], ...w); } };
-        const lacks = (set, again) => set && (!art.coats[set] || (again && art.coats[set] === art.coats[0])) && !art.sewing.has(set) && (isHere(art.where) || art.where.fails > 0);
-        const make = async (again = false) => {
-          if (!needed(art).every(isHere)) return;
-          await Promise.all(art.sets.filter((set) => lacks(set, again)).map((set) => sew(id, art, set)));
-          if (kept.get(id) === art && whole(art)) { dress(); came += 1; then(); }
+        art.dress = () => { for (const set of art.sets) { bin(art.coats[set], keys); for (const w of wants) tinted(art.coats[set], ...w); } };
+        const lacks = (set, again) => set && !art.sewn[set] && (!art.coats[set] || again) && !art.sewing.has(set) && (isHere(art.where) || art.where.fails > 0);
+        const done = () => { if (kept.get(id) === art && whole(art)) { art.dress(); came += 1; then(); } };
+        const make = (again = false) => {
+          if (!stands(art)) return;
+          if (art.bare && !(isHere(art.where) && late.part(['dyed']) === 1)) for (const set of art.sets) art.coats[set] ??= art.coats[0];
+          done(); for (const set of art.sets) if (lacks(set, again)) sew(id, art, set).then(done);
         };
-        if (whole(art)) dress();
+        if (whole(art)) art.dress();
         if (!whole(art) || (first && art.sets.some((set) => lacks(set, true)))) { for (const img of picturesOf(art)) img.onload = () => make(); if (art.where) art.where.onlost = () => make(); make(first); }
       }
     },
+    // A match is about to begin: who has gone on in the first puts on his own, if it is made by now.
+    begins() { for (const art of kept.values()) for (const set of art.sets) art.coats[set] = art.sewn[set] ?? art.coats[set]; },
     // His, if they are all here, with the coat that he wears.
-    get(id, set = 0) { const art = kept.get(id); return art && whole(art) && art.coats[set] ? art : null; },
+    get(id, set = 0) { const art = kept.get(id); return art && stands(art) && art.coats[set] ? art : null; },
     // Of these two: whether all is here, whether something did not come that no match goes on without, how much is here, from 0 to 1. again(): what did not come is asked for at once.
     has(ids, worn = []) { return ids.every((id, i) => !ATLAS[id] || this.get(id, worn[i])); },
     lost: (ids) => of(ids, needed).some((img) => img.fails && !isHere(img)), part: (ids) => of(ids).filter(isHere).length / (of(ids).length || 1),

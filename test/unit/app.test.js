@@ -25,6 +25,14 @@ test('a browser that keeps nothing still plays, and does not reload for ever for
   await e.settle(); assert.equal(e.reloads, 1); // and the others do get it
 });
 
+test('painted, what their clothes are made with never comes: the page that waits lets him go on without after a second, and the match begins; while a picture of who fights is missing too it does not', async () => {
+  for (const [never, goes] of [[/clothes.*painted/, true], [/clothes.*painted|babbo-light/, false]]) {
+    const e = await boot({ hash: 'seed=1,p1=babbo,p2=babbo,clothes=2-3', coarse: false, image: (file) => (never.test(file) ? 'never' : 'load') }), way = () => e.button(T.playNow);
+    e.key('Enter'); for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); for (let i = 0; i < 50; i++) await e.settle(); e.frame(30); assert.equal(e.sb.screen, 'loading'); assert.equal(way().disabled, true, 'not at once');
+    e.frame(60); assert.equal(way().disabled, !goes); if (!goes) continue;
+    way().click(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(e.sb.artReady, true);
+  }
+});
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
   const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
   e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2);
