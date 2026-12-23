@@ -29,16 +29,16 @@ import { newFight, place, run, tap } from '../helpers/sim.js';
 // The models in 3D and what moves them (docs/model.md), without a screen.
 const LIFTS = ['H', 'cU', 'L3', 'K1', 'K2', 'cH']; // the moves that lift a thigh to the belt: of each fighter those he has
 const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).map((f) => `${dir}/${f}`)), M = 100;
-// Where an arm is before the face, by the move or by what he does: how much of the face at most, in 100, and for how many ticks in one go; no number: as long as he does it. It is what it was when this
+// Where an arm is before the face, by the move or by what he does: how much of the surface of the face at most, in 100, and for how many ticks in one go; no number: as long as he does it. It is what it was when this
 // was written, to the next 5. It is right there: in a blow to the height of the head the arm crosses it on the way to the other man, in a block and in a crouch the fists are before the face to guard it,
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
-  babbo: { idle: [15, 5], crouch: [65], blockstun: [95], L1: [15, 5], L2: [15, 5], L3: [35, 15], H: [20, 15], cL: [25, 10], cH: [95, 5], K1: [10, 5], K2: [90, 10], cK: [15, 5], cU: [70, 30], jL: [45, 5], jH: [80, 5], tormenta: [90, 20], regalo: [25, 25], slitta: [30, 20], camino: [100, 20], comignolo: [100, 50], throw: [25, 20], glory: [95, 15] },
-  gesu: { cacciata: [100, 5], glory: [95, 5] },
-  bue: { cH: [15, 5], K2: [45, 5], cU: [10, 5], glory: [80, 10] },
-  asinello: { crouch: [50], blockstun: [50], cH: [10, 5], K2: [15, 5], cU: [30, 10], jH: [20, 5], rotolata: [20, 20], impennata: [10, 10], doppio: [50, 5], glory: [60, 10] },
-  giuseppe: { blockstun: [30], cU: [20, 10], bottega: [55, 10], glory: [90, 5] },
-  madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [70, 10], throw: [60, 10], glory: [70, 10] },
+  babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [15, 15], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [85, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 25], slitta: [20, 20], camino: [95, 20], comignolo: [95, 50], throw: [15, 20], glory: [95, 15] },
+  gesu: { cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
+  bue: { cH: [20, 5], K2: [45, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
+  asinello: { crouch: [45], blockstun: [45], cH: [10, 5], K2: [20, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
+  giuseppe: { blockstun: [25], cU: [15, 10], bottega: [55, 10], glory: [90, 5] },
+  madonna: { crouch: [10], H: [10, 5], K1: [45, 10], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
@@ -238,13 +238,15 @@ for (const file of FILES) {
   if (file.startsWith('assets/')) test(`${file}: in no move and in no finisher an arm stands before his face, but where that is right`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, names = []; root.traverse((o) => o.isBone && names.push(o)); root.updateMatrixWorld(true);
     const isArm = (b) => { while (b && !/^(arm|hand)[FB]/.test(b.name)) b = b.parent; return !!b; }, arms = fleshOf(root, new RegExp(`^(${names.filter(isArm).map((b) => b.name).join('|')})$`)), head = fleshOf(root, /^head/);
-    // the face: the front half of the head, from the chin to the brow
-    const foot = a.at('head').y, high = a.at('head_top').y - foot, rest = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => [p, p.clone().applyMatrix4(bones.head.matrixWorld)]), mid = rest.reduce((sum, [, q]) => sum + q.z, 0) / rest.length;
-    const face = rest.filter(([, q]) => q.z > mid && q.y > foot + 0.1 * high && q.y < foot + 0.7 * high).map(([p]) => p); assert.ok(face.length > 30, `${face.length} points`);
-    // of what one sees of the face, how much is behind an arm, in 100; who looks away has none to show
+    // The face: from the chin to the brow, what is before the middle of the way from the joint of the head to its foremost point there. It is made of the triangles of the mesh, each as large as it is, and not
+    // of its points: a model that is built again has other points, in other places, and the same face.
+    const joint = a.at('head'), high = a.at('head_top').y - joint.y, between = ({ y }) => y > joint.y + 0.1 * high && y < joint.y + 0.7 * high, points = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones.head.matrixWorld)).filter(between);
+    head.bend(); const from = (joint.z + points.reduce((most, { z }) => Math.max(most, z), -Infinity)) / 2, rest = head.pieces(), face = rest.flatMap(({ at }, i) => (between(at) && at.z > from ? [i] : [])), sum = (list, f) => list.reduce((n, x, i) => n + f(x, i), 0), whole = sum(face, (i) => rest[i].area);
+    assert.ok(face.length > 30, `${face.length} triangles`);
+    // of what one sees of the face, how much is behind an arm, in 100 of its surface; who looks away has none to show
     const hidden = () => {
-      arms.bend(); const points = face.map((p) => p.clone().applyMatrix4(bones.head.matrixWorld)), behind = arms.before(points).map((far) => +(far > 0)); if (!behind.includes(1)) return 0;
-      head.bend(); const seen = head.before(points).map((far) => +(far < 0.004)), all = seen.reduce((n, x) => n + x); return all < face.length / 10 ? 0 : (100 * seen.reduce((n, x, i) => n + x * behind[i], 0)) / all;
+      arms.bend(); head.bend(); const now = head.pieces(), its = face.map((i) => now[i]), middles = its.map(({ at }) => at), behind = arms.before(middles); if (!behind.some((far) => far > 0)) return 0;
+      const over = head.before(middles), seen = sum(its, ({ area }, i) => (over[i] < 0.004 ? area : 0)); return seen < whole / 10 ? 0 : (100 * sum(its, ({ area }, i) => (over[i] < 0.004 && behind[i] > 0 ? area : 0))) / seen;
     };
     const wrong = [], right = COVERS[who] ?? {}; let since = 0;
     const look = (id, where) => {
