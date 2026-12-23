@@ -93,10 +93,11 @@ export function synthPointer(page, type, id, x, y) {
   }, [type, id, x, y]);
 }
 
-// The top of the Scala Santa as it is with a film to show and a sentence for each of them: as long as the longest of the real ones, and none of them. A browser without the codec says that
-// it has it, and then the film breaks: he is at the top, with the button.
+// A sentence for each of them at the top of the Scala Santa: as long as the longest of the real ones, and none of them.
 export const SENTENCE = 'Queste sono parole di prova, tante quante ne ha la frase più lunga, per vedere se stanno tutte nella pagina.';
-export async function withEnding(page) {
-  await page.addInitScript(() => { const can = HTMLMediaElement.prototype.canPlayType; HTMLMediaElement.prototype.canPlayType = function f(type) { return can.call(this, type) || 'maybe'; }; });
-  await page.route('**/src/data/strings.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id in T.chars) T.endings[id] = ${JSON.stringify(SENTENCE)};\n` }); });
+export const withSentences = (page) => page.route('**/src/data/endings.js', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { ROSTER_ORDER } from './roster.js';\nexport const SAYS = Object.fromEntries(ROSTER_ORDER.map((id) => [id, ${JSON.stringify(SENTENCE)}]));\n` }));
+// After the last rung: past his film, to the top.
+export async function toTop(page) {
+  await page.waitForFunction(() => ['ending', 'summit'].includes(window.__sb.screen)); if (await sb(page, () => window.__sb.screen === 'ending')) await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__sb.screen === 'summit');
 }

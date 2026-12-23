@@ -192,14 +192,14 @@ export const SCREENS = {
     frame(app) { if (app.seen >= STAY) climb(app); },
     page(s, app) { s.addEventListener('click', () => climb(app)); return app.map.road(s, { ...app, title: rungLine(app.game.ladder) }); },
   },
-  ending: { any: ({ ending }) => ending.skip(), whole: (app) => shows(app, app.ending) },
+  ending: { any: ({ ending }) => ending.film.skip(), whole: (app) => shows(app, app.ending.film) },
   summit: {
     fps: true,
     page(s, { game, act, ending }) {
-      const [me] = game.config.chars, main = button(T.changeSaint, () => act('change')), winner = el('div', 'summit');
+      const [me] = game.config.chars, main = button(T.changeSaint, () => act('change')), film = ending?.film, winner = el('div', 'summit');
       winner.append(face(me));
-      const again = ending?.can ? [button(ending.weight ? `${T.ending} (${(ending.weight / 1e6).toFixed(1).replace('.', ',')} MB)` : T.ending, () => act('ending'))] : [];
-      s.append(el('h1', 'compact', T.summit), winner, el('p', '', T.endings[me] ?? T.summitLine), row(...again, main));
+      const again = film?.can ? [button(film.weight ? `${T.ending} (${(film.weight / 1e6).toFixed(1).replace('.', ',')} MB)` : T.ending, () => act('ending'))] : [];
+      s.append(el('h1', 'compact', T.summit), winner, el('p', '', ending?.says(me) ?? T.summitLine), row(...again, main));
       return main;
     },
   },

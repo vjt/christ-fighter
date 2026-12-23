@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, climb, endMatch, press, sb, shot, touchDriver } from './helpers.js';
+import { boot, climb, endMatch, press, sb, shot, toTop, touchDriver } from './helpers.js';
 import { gallery } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
@@ -123,7 +123,7 @@ test('Scala Santa: from the first rung to the top, one lost on the way', async (
     await press(page, 'AVANTI', 'BOTTE!');
     await page.waitForFunction(() => window.__sb.screen === 'fight');
   }
-  await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible();
+  await toTop(page); await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible();
   await noSmallButtons(page);
   await shot(page, 'summit');
   await page.getByRole('button', { name: 'CAMBIA SANTO' }).click();

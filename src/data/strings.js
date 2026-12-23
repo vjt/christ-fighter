@@ -94,7 +94,6 @@ export const T = {
   summit: 'SEI IN CIMA ALLA SCALA SANTA',
   summitLine: 'Il presepe è tuo. Per ora.',
   ending: 'IL FINALE',
-  endings: {}, // what is said of each at the top, by his name in the data: of who is not here, the line above
   chars: { // `line`: what the Carisma does; `story` and `facts`: on the card
     babbo: {
       name: 'BABBO NATALE', nick: 'Il Corriere', carisma: 'Pacco Regalo', line: 'a fine incontro impacchetta chi perde',

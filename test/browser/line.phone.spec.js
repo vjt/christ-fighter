@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, climb, endMatch, mapHere, press, sb, withEnding } from './helpers.js';
+import { boot, climb, endMatch, mapHere, press, sb } from './helpers.js';
 
 // What goes first on the line, from when it is known who fights whom: the code of the fight, the models of the two, then what is only heard.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
@@ -68,7 +68,7 @@ test('the map of the road is asked for as the first, and the models that come ah
 });
 test('the film of the end is the last of all: at the last rung but one it waits for the model that is still to come', async ({ page }) => {
   test.setTimeout(180_000); const asked = []; page.on('request', (r) => { const id = /(endings\/\w+|models\/\w+)\.(?:mp4|glb)/.exec(r.url())?.[1]; if (id && r.resourceType() === 'fetch') asked.push(id); });
-  await withEnding(page); const last = await held(page, '**/models/madonna.glb'); await boot(page, 'touch,cpu=off,seed=1,p1=babbo,figures=3d'); await page.waitForFunction(() => window.__sb.artReady);
+  const last = await held(page, '**/models/madonna.glb'); await boot(page, 'touch,cpu=off,seed=1,p1=babbo,figures=3d'); await page.waitForFunction(() => window.__sb.artReady);
   await press(page, 'TOCCA PER INIZIARE'); await climb(page); const rungs = await sb(page, () => window.__sb.game.ladder.rungs), fights = () => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.solid.on && window.__sb.state.tick > 30, null, { timeout: 60_000 }); expect(rungs.at(-1)).toBe('madonna');
   for (let i = 0; i < rungs.length - 2; i++) { await fights(); await endMatch(page, 0); await press(page, 'AVANTI', 'BOTTE!'); }
   await fights(); await page.waitForTimeout(1500); expect(asked.at(-1), 'hers is on its way, and nothing after it').toBe('models/madonna'); last(); await expect.poll(() => asked.at(-1), { timeout: 20_000 }).toBe('endings/babbo');

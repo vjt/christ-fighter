@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, climb, endMatch, press, sb, shot } from './helpers.js';
+import { boot, climb, endMatch, press, sb, shot, toTop } from './helpers.js';
 
 const NOTCH = 59, LOW = 21;
 // The box of the counter and whether its white letters are on the canvas there. The place is the one the page draws at.
@@ -61,11 +61,12 @@ test('Scala Santa on the smallest screen: the two numbers fit on every step', as
   for (let i = 0; i < rungs; i++) {
     await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.fps.now !== null);
     await endMatch(page, i === 1 ? 1 : 0);
+    if (i + 1 === rungs) break;
     await expect(line).toBeVisible(); await whole(page, 568, 320);
     if (i === 1) { await press(page, 'RIPROVA', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.fps.now !== null); await endMatch(page, 0); await expect(line).toBeVisible(); await whole(page, 568, 320); }
     if (i === 0) await shot(page, 'fps-rung');
-    if (i + 1 < rungs) await press(page, 'AVANTI', 'BOTTE!');
+    await press(page, 'AVANTI', 'BOTTE!');
   }
-  await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible(); await expect(line).toBeVisible();
+  await toTop(page); await expect(page.getByText('SEI IN CIMA ALLA SCALA SANTA')).toBeVisible(); await expect(line).toBeVisible();
   await shot(page, 'fps-summit');
 });

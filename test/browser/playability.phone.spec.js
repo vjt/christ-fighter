@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, climb, endMatch, mapHere, press, sb, shot, touchDriver, withEnding } from './helpers.js';
+import { boot, climb, endMatch, mapHere, press, sb, shot, toTop, touchDriver, withSentences } from './helpers.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
 const touchHash = 'autostart,cpu=off,seed=1,touch';
@@ -113,7 +113,7 @@ async function menuFits(page, v) {
 
 for (const v of VIEWPORTS) {
   test(`P12 ${v.w}x${v.h}: the menus fit`, async ({ page }) => {
-    await withEnding(page); await boot(page, 'touch,seed=1');
+    await withSentences(page); await boot(page, 'touch,seed=1');
     await page.setViewportSize({ width: v.w, height: v.h });
     await page.waitForFunction(() => window.__sb.artReady);
     await menuFits(page, v);
@@ -138,7 +138,7 @@ for (const v of VIEWPORTS) {
     for (;;) { // every rung, then the top
       await page.waitForFunction(() => window.__sb.screen === 'fight');
       await endMatch(page, 0);
-      await page.waitForFunction(() => ['rung', 'summit'].includes(window.__sb.screen));
+      await page.waitForFunction(() => window.__sb.screen !== 'fight'); if (await sb(page, () => window.__sb.screen !== 'rung')) await toTop(page);
       const screen = await sb(page, () => window.__sb.screen);
       expect(await menuFits(page, v)).toBe(screen === 'summit' ? 2 : 1); // there with the film of the end
       await shot(page, `${screen}-${v.w}x${v.h}`);

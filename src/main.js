@@ -23,7 +23,6 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
-import { createEnding } from './app/ending.js';
 import { FILM } from './data/film.js';
 import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
@@ -109,7 +108,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, send, film, ending: ending.film, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, send, film, ending, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -141,10 +140,15 @@ async function send() {
 }
 
 const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
-const ending = createEnding({ game, spare, rate, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); // the last on the line
+// The film at the top of the ladder comes with the ladder, its code too. If that did not come, it is asked for again at a press.
+let ending = null, asksEnding = false;
+function askEnding() {
+  if (ending || asksEnding || !game.ladder) return;
+  asksEnding = true; import('./app/ending.js').then((file) => { ending = file.createEnding({ game, spare, rate, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
+}
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
-function hold() { const out = away(); film.hold(out); ending.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
+function hold() { const out = away(); film.hold(out); ending?.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
@@ -179,7 +183,7 @@ const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
-  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
+  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true); askEnding();
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
   halt();
@@ -187,7 +191,7 @@ function act(type, extra = {}) {
   sheet = null;
   anew(); // the screen may have changed, or only a selection
   if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
-  if (from === 'guide' && game.screen !== 'guide') ending.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
+  if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
   if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
@@ -283,7 +287,7 @@ function onTick() {
   const cpu = state.config.cpu;
   // the match is over: after a short pause on the banner the result screen opens
   if (state.phase === 'matchEnd' && state.phaseTicks >= 120) {
-    act('matchEnd', { result: state.result, ending: !!ending.film?.rolls() });
+    act('matchEnd', { result: state.result, ending: !!ending?.film?.rolls() });
     return;
   }
   gestures.setFinishMode(state.phase === 'finish' || state.phase === 'fatality'); // in its last picture too: the buttons are not seen there, and any finger skips it
@@ -343,7 +347,7 @@ function onFrame() {
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') film.leave();
-  ending.frame();
+  ending?.frame();
   if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);
   const gv = gestures.view();
