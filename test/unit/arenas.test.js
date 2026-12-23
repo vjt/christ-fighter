@@ -6,12 +6,13 @@ import { MUSIC } from '../../src/data/music.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
 import { BACK, createStage, FAR } from '../../src/render/arenas/stage.js';
+import { gustOf, sinceOf, swingOf } from '../../src/render/lights.js';
 import { createCamera } from '../../src/render/camera.js';
 import { computeView } from '../../src/render/view.js';
 import { STAGE } from '../../src/sim/constants.js';
 import { newFight, place as put } from '../helpers/sim.js';
 
-// What every place of the fights must be (src/render/arenas/stage.js says what its data mean), without a screen: canvases that paint nothing and count.
+// What every place of the fights must be (docs/places.md says what its data mean), without a screen: canvases that paint nothing and count.
 const KB = 400;   // what a place may ask of the line, pictures and all
 // Counted: for every picture and rectangle drawn in a frame, the pixels of it that fall on the canvas, hidden by a later one or not; as so many canvases.
 const SCREENS_A_FRAME = 4;   // with the two of them near each other
@@ -33,7 +34,7 @@ const fileOf = (id, name) => `assets/arenas/${id}/${name}.webp`;
 const picturesOf = (p) => [...p.planes, p.lamp].filter((x) => x.picture).map((x) => x.picture);
 
 // A stage on canvases that paint nothing. The one it is drawn on counts: `log` is what is asked of it, and `frame()` says how many pixels were laid on it. `made` are the others.
-function onPaper(place, [w, h, dpr, thumbs], { calm = false, get = (file) => ({ ...sizeOf(file), get naturalWidth() { return this.w; }, complete: true, decode: async () => {} }) } = {}) {
+function onPaper(place, [w, h, dpr, thumbs], { calm = false, blows, get = (file) => ({ ...sizeOf(file), get naturalWidth() { return this.w; }, complete: true, decode: async () => {} }) } = {}) {
   const made = [], log = [], nothing = () => {};
   let m = [1, 0, 0, 1, 0, 0], laid = 0; const kept = [], W = w * dpr, H = h * dpr;
   const by = ([a, b, c, d, e, f]) => { const [A, B, C, D, E, F] = m; m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F]; };
@@ -55,15 +56,15 @@ function onPaper(place, [w, h, dpr, thumbs], { calm = false, get = (file) => ({ 
     save: () => kept.push(m), restore: () => { m = kept.pop() ?? m; }, setTransform: (...t) => { m = t; }, transform: (...t) => by(t), translate: (x, y) => by([1, 0, 0, 1, x, y]), scale: (x, y) => by([x, 0, 0, y, 0, 0]),
     rotate: (a) => by([Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]), drawImage: (...a) => lays(...(a.length > 8 ? a.slice(5) : a.length > 4 ? a.slice(1) : [a[1], a[2], a[0].width, a[0].height])), fillRect: lays,
   };
-  const sheet = (into) => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { if (into) { into.push([k, ...a]); moves[k]?.(...a); } }), set: (_, k) => { into?.push([`=${String(k)}`]); return true; } });
+  const sheet = (into) => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => { if (into) { into.push([k, ...a]); moves[k]?.(...a); } }), set: (_, k, v) => { into?.push([`=${String(k)}`, v]); return true; } });
   globalThis.document = { createElement: () => { const cv = { width: 300, height: 150, getContext: () => sheet(null) }; made.push(cv); return cv; } };
   const camera = createCamera({ calm: () => calm });
-  const stage = createStage({ camera, calm: () => calm, get }); stage.enter(place);
+  const stage = createStage({ camera, calm: () => calm, get, blows }); stage.enter(place);
   camera.resize(w, h, thumbs ? coveredBy(computeLayout(thumbs)) : undefined);
   const ctx = sheet(log);
-  // a frame with the two of them at `x0` and `x1`: what it asks, and how many screens of pixels
-  const frame = (x0, x1) => {
-    const state = put(newFight({ chars: ['babbo', 'babbo'] }), x0, x1);
+  // a frame with the two of them at `x0` and `x1`, at that tick of their match: what it asks, and how many screens of pixels
+  const frame = (x0, x1, tick = 0) => {
+    const state = put(newFight({ chars: ['babbo', 'babbo'] }), x0, x1); state.tick = tick;
     camera.cut(); camera.tick(state);
     const view = camera.view(); log.length = 0; laid = 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(ctx, view, state); stage.front(ctx, view);
@@ -171,4 +172,72 @@ test('the pictures of a place are asked for before one goes there, and it is pai
   const other = { ...late, id: 'other' }; one.stage.enter(other); one.fit();
   assert.ok(!one.stage.ready && one.stage.place === other); assert.equal(one.frame(600, 1000).calls, 0);
   comes(waiting.at(-1)); await settle(); assert.ok(one.stage.ready && one.frame(600, 1000).calls > 0);
+});
+
+// A blow that shakes the stage, as impact.js keeps it (src/render/lights.js says what the lights do with it), and what is seen of the lights in a frame of `one`: how far
+// each lantern that hangs is turned, where the pools are laid, what the game is told of the lamps, the shade on each flame that is low ([how dark, x, y, how wide]),
+// how strong each small flame is, and how much is asked of the canvas.
+const BLOW = { born: 100, much: 1, way: 1, at: 700 }, PHONE = [844, 390, 2, null], MIDDLE = [715, 885];
+function lit(one, tick) {
+  const { calls } = one.frame(...MIDDLE, tick), reach = one.stage.place.lamp.reach, [glow, , shade] = one.made, drawn = one.log.map((e, i) => [e, one.log[i - 1]]), draws = drawn.filter(([[k, cv]]) => k === 'drawImage' && cv === glow);
+  return {
+    calls, turns: one.log.filter(([k]) => k === 'rotate').map(([, a]) => a), lamps: one.stage.lamps(),
+    pools: draws.filter(([[, , , , w]]) => w === 2 * reach).map(([[, , x, y]]) => [x + reach, y + reach]),
+    shades: drawn.filter(([[k, cv]]) => k === 'drawImage' && cv === shade).map(([[, , x, y, w], [k, alpha]]) => { assert.equal(k, '=globalAlpha'); return [alpha, x + w / 2, y + w / 2, w]; }),
+    flames: draws.filter(([[, , , , w]]) => w !== 2 * reach).map(([, [k, alpha]]) => { assert.equal(k, '=globalAlpha'); return alpha; }),
+  };
+}
+const same = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} against ${b}`);
+
+for (const id of ['workshop', 'stable']) test(`a blow that shakes the ${id} sends its lanterns out on their cords, the way it went, and their flames are low: the pools and what the game is told of the lamps go with them`, async () => {
+  const p = places[id], { sway, gutter, steady } = p.lamp, hooks = p.lamps.map(({ hook }) => hook), cord = p.lamps[0].cord;
+  assert.ok(sway[0] > 0.1 && sway[0] < 0.4 && sway[2] > sway[1] && gutter[0] > 0 && gutter[0] < 1, 'they swing as lanterns do, and no flame goes out');
+  assert.ok(Math.abs(sway[1] / Math.sqrt(cord) - places.workshop.lamp.sway[1] / Math.sqrt(places.workshop.lamps[0].cord)) < 0.1, 'a shorter cord swings faster, as a pendulum does');
+  const [plain, one] = [undefined, () => [BLOW]].map((blows) => onPaper(p, PHONE, { blows })); await settle(); plain.fit(); one.fit();
+  const rest = lit(plain, 0); assert.equal(rest.pools.length, 2, 'both are on this screen'); assert.deepEqual(rest.turns, []);
+  for (const tick of [0, 99, 100, 104, 110, 118, 126, 140, 160, 200, 259, 280, 400]) {
+    const was = lit(plain, tick), is = lit(one, tick), since = hooks.map(([x]) => sinceOf(tick, BLOW, x)), a = since.map((t) => swingOf(t, BLOW, sway)), left = since.map((t) => gustOf(t, BLOW, gutter));
+    assert.deepEqual(is.turns, a.filter(Boolean).map((x) => -x), `tick ${tick}: each is turned round its hook as far as it hangs out`);
+    hooks.forEach(([x, y], i) => {
+      same(is.lamps[i].x - was.lamps[i].x, cord * Math.sin(a[i]), `tick ${tick}, lamp ${i}: where its light is`); same(is.lamps[i].y, y + cord * Math.cos(a[i]), `tick ${tick}, lamp ${i}: and how high`);
+      same(is.pools[i][0] - was.pools[i][0], cord * Math.sin(a[i]), `tick ${tick}, lamp ${i}: its pool`); same(is.pools[i][1], is.lamps[i].y, `tick ${tick}, lamp ${i}: its pool, how high`);
+      same(is.lamps[i].power, was.lamps[i].power * left[i], `tick ${tick}, lamp ${i}: how strong it is`);
+    });
+    const low = hooks.map((_, i) => i).filter((i) => left[i] < 1); assert.equal(is.shades.length, low.length, `tick ${tick}: a shade on each flame that is low, and on no other`);
+    low.forEach((i, n) => { const [dark, x, y, wide] = is.shades[n]; same(dark, 1 - left[i], `tick ${tick}, lamp ${i}: as dark as it has lost`); same(x, is.pools[i][0], `tick ${tick}, lamp ${i}: on its flame`); same(y, is.pools[i][1], `tick ${tick}, lamp ${i}: on its flame`); assert.equal(wide, gutter[2]); });
+    assert.equal(is.calls - was.calls, 4 * is.turns.length + 2 * low.length + (left[0] !== left[1] ? 1 : 0), `tick ${tick}: one that swings is turned about its hook, four calls more than the one picture it is at rest; a shade and how dark it is for each flame that is low, one setting more when the two flames differ; nothing more at rest`);
+  }
+  // the blow went to our right at 700: the nearer one answers first, to our right; both swing back; then both hang still
+  const late = hooks.map(([x]) => Math.abs(x - BLOW.at) / 40); assert.ok(late[0] + 2 < late[1], `it comes to them after ${late} ticks`);
+  const first = lit(one, 100 + Math.ceil(late[0]) + 1), out = lit(one, 100 + Math.ceil(late[1]) + Math.round(sway[1] / 6)), back = lit(one, 100 + Math.ceil(late[0]) + Math.round(0.75 * sway[1])); // early in its first swing; three quarters through it
+  assert.equal(first.turns.length, 1, 'only the nearer one, the blow is on its way to the other'); assert.ok(out.turns.every((t) => t < 0) && out.lamps.every((l, i) => l.x > rest.lamps[i].x), 'out to our right');
+  assert.ok(back.lamps[0].x < rest.lamps[0].x, 'and back past straight down');
+  assert.ok(lit(one, 100 + 10).lamps[0].power < 0.9 * lit(plain, 110).lamps[0].power && steady > 0, 'its flame is low at once');
+  assert.deepEqual(lit(one, 400), lit(plain, 400), 'then all is as it was');
+});
+
+test('with less motion no light answers a blow; a place whose lamps stand has flames that gutter and nothing that swings', async () => {
+  const still = [undefined, () => [BLOW]].map((blows) => onPaper(places.workshop, PHONE, { blows, calm: true })); await settle(); still.forEach((x) => x.fit());
+  for (const tick of [100, 110, 126, 160]) assert.deepEqual(lit(still[1], tick), lit(still[0], tick), `tick ${tick}`);
+  for (const id of ['grotto', 'pole', 'golgotha']) {
+    const p = places[id], { gutter } = p.lamp; assert.ok(!p.lamp.sway && p.lamps.every((l) => !l.hook) && gutter[0] > 0 && gutter[0] < 1 && gutter[2] > 20 && gutter[2] < p.lamp.reach, `${id}: its lamps stand, no flame goes out, and it is as wide as a flame`);
+    const [plain, one] = [undefined, () => [BLOW]].map((blows) => onPaper(p, PHONE, { blows })); await settle(); plain.fit(); one.fit();
+    for (const tick of [99, 100, 105, 112, 120, 100 + gutter[1] + 30]) {
+      const was = lit(plain, tick), is = lit(one, tick);
+      assert.deepEqual(is.turns, []); assert.deepEqual(is.pools, was.pools, `${id}, tick ${tick}: where the pools are`);
+      p.lamps.forEach(({ x }, i) => same(is.lamps[i].power, was.lamps[i].power * gustOf(sinceOf(tick, BLOW, x), BLOW, gutter), `${id}, tick ${tick}, lamp ${i}`));
+      const low = p.lamps.filter(({ x }) => gustOf(sinceOf(tick, BLOW, x), BLOW, gutter) < 1);
+      assert.deepEqual(is.shades.map(([, x, y, wide]) => [x, y, wide]), low.map((lamp) => [is.pools[p.lamps.indexOf(lamp)][0], lamp.y, gutter[2]]), `${id}, tick ${tick}: a shade on each flame that is low, where it burns`);
+      assert.ok(is.calls - was.calls <= 2 * low.length + 1, `${id}, tick ${tick}: ${is.calls - was.calls} more asked of the canvas`);
+    }
+    assert.ok(lit(one, 110).lamps[0].power < lit(plain, 110).lamps[0].power, `${id}: the blow has come to the nearer lamp`);
+  }
+});
+
+test('the candles of the grotto gutter one after the other, as the blow comes to each', async () => {
+  const p = places.grotto, { gutter } = p.lamp, [plain, one] = [undefined, () => [BLOW]].map((blows) => onPaper(p, [1920, 1080, 1, null], { blows })); await settle(); plain.fit(); one.fit();
+  const low = (tick) => { const was = lit(plain, tick).flames, is = lit(one, tick).flames; assert.ok(was.length >= 4 && is.length === was.length, `${was.length} candles on the screen`); return is.map((f, i) => f / was[i]); };
+  const at = [99, 101, 107, 111, 100 + gutter[1] + 40].map(low), down = (ratios) => ratios.filter((r) => r < 1 - 1e-9).length;
+  assert.equal(down(at[0]), 0, 'before the blow'); assert.ok(down(at[1]) < down(at[2]) && down(at[2]) < down(at[3]), `more of them at each tick: ${[1, 2, 3].map((i) => down(at[i]))}`);
+  assert.ok(Math.min(...at[1]) > 0 && Math.min(...at[1]) < 0.45, `the one it has come to is nearly out: ${Math.min(...at[1])}`); assert.equal(down(at[4]), 0, 'and they all burn as before');
 });

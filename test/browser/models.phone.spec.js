@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { FATALITIES } from '../../src/data/fatalities.js';
 import { ROSTER } from '../../src/data/roster.js';
 import { READY } from '../../src/render/figures/solid/models/index.js';
 import { T } from '../../src/data/strings.js';
 import { RULES, STAGE } from '../../src/sim/constants.js';
-import { go, hold, keys, withClock } from './clock.shared.js';
+import { findFatality } from '../../src/sim/finish.js';
+import { go, hold, keys, MOST, withClock } from './clock.shared.js';
 import { boot, endMatch, press, sb, shot } from './helpers.js';
 
 // Each of those who are shown in 3D (READY), on the page: he comes, he stands on the floor, he gives a strong blow and does his super, and when he goes he leaves nothing
@@ -42,7 +44,7 @@ for (const id of READY) test(`in 3D: ${id} stands on the floor, gives a strong b
 
 // In the page, before anything else: what is alive on the graphics chip.
 function count() {
-  const chip = WebGL2RenderingContext.prototype, alive = { Texture: new Set(), Buffer: new Set(), VertexArray: new Set(), Framebuffer: new Set(), Renderbuffer: new Set() };
+  const chip = WebGL2RenderingContext.prototype, alive = { Texture: new Set(), Buffer: new Set(), VertexArray: new Set(), Framebuffer: new Set(), Renderbuffer: new Set(), Program: new Set() };
   for (const [kind, all] of Object.entries(alive)) {
     const make = chip[`create${kind}`], drop = chip[`delete${kind}`];
     chip[`create${kind}`] = function () { const x = make.call(this); all.add(x); return x; };
@@ -50,9 +52,12 @@ function count() {
   }
   window.__alive = () => Object.fromEntries(Object.entries(alive).map(([kind, all]) => [kind, all.size]));
 }
+// Each who has a file, and the others who stand on two legs with the body of Babbo until theirs is there: what counts on the chip is what they hold and do, not their shape.
+const BORROWED = ['gesu', 'giuseppe', 'asinello', 'bue'].filter((id) => !READY.includes(id)), IN_3D = [...READY, ...BORROWED];
+const borrow = (page) => page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ${JSON.stringify(BORROWED)}) { MODELS[id] = babbo; READY.push(id); }\n` }); });
 test('in 3D: after matches of the others the same two take no more of the graphics chip than the first time', async ({ page }) => {
-  test.setTimeout(240_000); await page.setViewportSize(SIZE); await page.addInitScript(count);
-  const pairs = READY.filter((_, i) => i % 2 === 0).map((id) => [id, after(id)]), taken = []; if (pairs.length === 1) pairs.push(pairs[0]);
+  test.setTimeout(240_000); await page.setViewportSize(SIZE); await page.addInitScript(count); await borrow(page);
+  const pairs = IN_3D.filter((_, i) => i % 2 === 0).map((id, i) => [id, IN_3D[(2 * i + 1) % IN_3D.length]]), taken = []; // among them one with tools, after two who have none
   const { errors } = await boot(page, 'cpu=off,seed=1,figures=3d'); await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE');
   for (const [a, b] of [...pairs, pairs[0]]) {
     if (taken.length) { await endMatch(page, 0); await press(page, 'CAMBIA SANTO'); }
@@ -64,3 +69,29 @@ test('in 3D: after matches of the others the same two take no more of the graphi
   for (const [kind, n] of Object.entries(taken.at(-1))) expect(n, kind).toBeLessThanOrEqual(taken[0][kind]);
   expect(errors).toEqual([]);
 });
+
+// What a match may show of the two is on the graphics chip before its first tick: the tools of his moves, a halo, his doubles, his body cut at the floor
+// (solid/scene.js, rehearse). After that tick the chip is made nothing: a shader made in a tick is a frame that is lost.
+for (const row of FATALITIES.filter((r) => IN_3D.includes(r.performer))) {
+  const id = row.performer, other = IN_3D.find((o) => o !== id && findFatality(id, o) === row); if (!other) continue; // on whom he does this one
+  test(`in 3D: after the first tick of a match the graphics chip is made nothing: ${id} with all he holds, his doubles, in gold, and ${row.id} on ${other}`, async ({ page }) => {
+    test.setTimeout(240_000); await page.setViewportSize(SIZE); await withClock(page); await page.addInitScript(count); await borrow(page);
+    const { errors } = await boot(page, `p1=${id},p2=${other},cpu=off,seed=1,figures=3d`), char = ROSTER[id], now = () => sb(page, () => { const { state: s, screen } = window.__sb; return { screen, tick: s.tick, phase: s.phase, at: s.phaseTicks, fatality: s.result?.fatality }; });
+    await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await hold(page); await press(page, 'BOTTE!'); // no frame comes by itself from here on
+    for (let i = 0; i < 3000 && (await now()).tick < 1; i++) { await go(page, 1); await page.waitForTimeout(10); } // the models come in their own time
+    expect(await now()).toMatchObject({ screen: 'fight', tick: 1 }); expect(await sb(page, () => window.__sb.solid.on), 'both have come').toBe(true); const first = await sb(page, () => window.__alive()), same = async (what) => expect(await sb(page, () => window.__alive()), what).toEqual(first);
+    const until = async (phase, most) => { for (let t = 0; t < most && (await now()).phase !== phase; t += MOST) await go(page, MOST); expect((await now()).phase).toBe(phase); };
+    const does = (more, both = {}) => sb(page, ([more, both]) => { const { state } = window.__sb, [f, o] = state.fighters; Object.assign(f, { x: 480, y: 0, vx: 0, vy: 0, facing: 1, moveConnect: null }, more); Object.assign(o, { x: 570, y: 0, vx: 0, vy: 0 }); Object.assign(state, both); }, [more, both]);
+    await until('fight', 200); await same('the first round is called');
+    for (const [move, m] of Object.entries(char.moves).filter(([, x]) => x.prop || x.doubles)) { await does({ action: 'attack', moveId: move, actionTick: 0, y: m.air ? 90 : 0 }); await go(page, m.startup + 24); await same(move); await go(page, 120); }
+    await does({ action: 'idle', moveId: null }, { doubles: [{ owner: 0, dx: 120, life: 60 }, { owner: 0, dx: -120, life: 60 }, { owner: 1, dx: 120, life: 60 }] }); await go(page, 24); await same('doubles of both'); await go(page, 60);
+    await sb(page, () => { window.__sb.state.fighters[0].status.charged = 60; }); await go(page, 24); await same('in gold'); await go(page, 60);
+    // the last blow of the match, the three beats, and the scene to its end. Gesù rises from the first blow that fells him: he takes two
+    const fells = async () => { await does({ action: 'idle', moveId: null }, { wins: [RULES.ROUNDS_TO_WIN - 1, 0] }); await sb(page, () => { window.__sb.state.fighters[1].hp = 1; }); await keys(page, 'KeyK'); for (let t = 0; t < 360 && (await now()).phase !== 'finish'; t += MOST) await go(page, MOST); };
+    await fells(); if ((await now()).phase !== 'finish') { await same('he rises'); await fells(); }
+    expect((await now()).phase).toBe('finish'); await same('he is down');
+    for (const beat of RULES.FINISH_BEATS) { await go(page, beat - (await now()).at); await page.keyboard.down('KeyK'); await go(page, 2); await page.keyboard.up('KeyK'); }
+    await until('matchEnd', RULES.FATALITY_TICKS + 2 * MOST); expect((await now()).fatality).toBe(row.id); await same(row.id); await go(page, 100); await same(`${row.id}, its last picture`);
+    expect((await now()).screen).toBe('fight'); expect(errors).toEqual([]);
+  });
+}

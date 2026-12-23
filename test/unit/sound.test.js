@@ -110,7 +110,7 @@ const [ALL, SOME, NONE] = T.sounds.map((w) => `${T.sound}: ${w}`), TUNES = Objec
 test('SUONO is in the title and in the pause, it is kept, and in the fight it is heard', async () => {
   const env = browser(), local = new Map(), e = await page(env, 'seed=1,cpu=off', { coarse: false, local }); e.frame(3); await e.settle(); assert.ok(env.asked.length > 10);
   e.button(ALL).click(); e.button(SOME).click(); assert.equal(local.get('sb-sound'), 'no'); assert.equal(e.sb.screen, 'title'); e.button(NONE).click(); await e.settle(); assert.equal(env.made, 1);
-  e.key('Enter'); e.button('SCALA SANTA').click(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); assert.deepEqual(effects(env), ['round_start']);
+  e.key('Enter'); await e.map(); e.button('SCALA SANTA').click(); e.button('AVANTI').click(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); assert.deepEqual(effects(env), ['round_start']);
   e.key('Escape'); assert.ok(e.buttons().includes(T.commands)); e.button(ALL).click(); e.button(SOME).click(); e.key('Escape'); const { state } = e.sb; Object.assign(state.fighters[1], { x: state.fighters[0].x + 90 }); e.key('KeyJ'); e.ticks(20);
   assert.ok(e.sb.log.some((x) => x.type === 'hit')); assert.deepEqual(effects(env), ['round_start']); assert.equal((await page(browser(), 'seed=1', { local })).buttons().includes(NONE), true);
 });
