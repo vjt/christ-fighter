@@ -33,11 +33,11 @@ const PLACES = [['golgotha', 'madonna', 'gesu']]; // the night is that of with-n
 for (const [place, a, b] of PLACES) for (const solid of [true, false]) test(`lamplook ${solid ? 'solid' : 'painted'} ${place}`, async ({ page }) => {
   const errors = await begin(page, a, b, place, solid);
   await sb(page, () => { const { fighters } = window.__sb.state; fighters[0].x = 380; fighters[1].x = 620; }); await go(page, 60);
-  await sb(page, () => { window.__sb.state.hitstop = 1000; }); await go(page, 1);
+  await sb(page, () => { window.__sb.state.hitstop = 1000; }); const again = () => sb(page, () => { window.__sb.state.tick = 5000; window.__clock.go(1); }); await again(); // always the same tick: the fire of the lamps stands still
   if (!solid) await shot(page, `lamp-${place}-painted`);
-  else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await go(page, 1); await shot(page, `lamp-${place}-${name}`); }
+  else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await again(); await shot(page, `lamp-${place}-${name}`); }
   if (solid) { // the place without them
-    await sb(page, () => { const { prototype: it } = CanvasRenderingContext2D, draw = it.drawImage; it.drawImage = function (im, ...at) { if (im !== globalThis.__sheet) draw.call(this, im, ...at); }; window.__clock.go(1); });
+    await sb(page, () => { const { prototype: it } = CanvasRenderingContext2D, draw = it.drawImage; it.drawImage = function (im, ...at) { if (im !== globalThis.__sheet) draw.call(this, im, ...at); }; }); await again();
     await shot(page, `lamp-${place}-bare`);
   }
   expect(errors).toEqual([]);
