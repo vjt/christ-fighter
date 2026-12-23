@@ -92,9 +92,9 @@ export function readModel(model, look) {
   if (!read.has(model)) { readBalls(model); read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look)); }
   return read.get(model);
 }
-// `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say.
-export async function loadModel(url, got = () => {}) {
-  const answer = await fetch(url); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
+// `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say. `signal`: of who may give it up.
+export async function loadModel(url, got = () => {}, signal = undefined) {
+  const answer = await fetch(url, { signal }); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
   const all = Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got(bytes += value.length, all); }
   return (await new GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '')).scene;

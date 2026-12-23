@@ -97,6 +97,21 @@ test('the models that come while the player reads the commands: the fight begins
   go(); await page.waitForFunction(() => window.__sb.solid.count === 1, null, { timeout: 30_000 }); expect(await sb(page, () => window.__sb.screen), 'nobody goes on for him').toBe('guide');
   await press(page, 'BOTTE!'); expect(await sb(page, () => window.__sb.screen)).toBe('fight'); await inFight(page); expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(errors).toEqual([]);
 });
+// The file of a model is on the line after what the next match needs. Here the place of the match is slow: the file given up is not asked for again while it comes.
+test('one of the two is in no file: both are painted and the match waits for no model; the file of the other, asked for when he was chosen, is given up, and asked for again for later matches when nothing of this one is on its way', async ({ page }) => {
+  const gone = []; page.on('requestfailed', (r) => { if (r.url().endsWith('.glb')) gone.push(r.failure()?.errorText); });
+  await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/export const READY = \[[^\]]*\]/, "export const READY = ['babbo']") }); });
+  let asked = 0, come; const slow = new Promise((free) => { come = free; }); await page.route('**/*.glb', () => { asked += 1; }); // it never comes
+  await page.route('**/assets/arenas/golgotha/wall.webp', async (route) => { await slow; await route.continue(); });
+  const frames = (n) => sb(page, (n) => new Promise((done) => { const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done()); next(n); }), n);
+  await page.setViewportSize(SIZES.phone); const { errors } = await boot(page, 'p1=babbo,p2=gesu,cpu=off,seed=1,touch,figures=3d'); await page.waitForFunction(() => window.__sb.artReady && window.__sb.solid);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA'); await expect.poll(() => asked, 'his file, when he is chosen').toBe(1); expect(gone).toEqual([]);
+  await press(page, 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => gone).toEqual(['net::ERR_ABORTED']);
+  await frames(30); expect(asked, 'the place of the match is on its way').toBe(1);
+  come(); await expect.poll(() => asked, 'for later matches').toBe(2);
+  await press(page, 'BOTTE!'); expect(await sb(page, () => window.__sb.screen), 'no page that waits').toBe('fight'); await inFight(page);
+  expect(await sb(page, () => window.__sb.solid)).toEqual({ count: 0, on: false }); expect(gone).toEqual(['net::ERR_ABORTED']); expect(errors).toEqual([]);
+});
 test('a browser without WebGL: painted, and nobody waits', async ({ page }) => {
   await page.addInitScript(() => { const { getContext } = HTMLCanvasElement.prototype; HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : getContext.call(this, type, ...rest); }; });
   const models = []; page.on('request', (r) => { if (r.url().endsWith('.glb')) models.push(r.url()); });
