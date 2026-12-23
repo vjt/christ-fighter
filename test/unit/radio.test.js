@@ -80,7 +80,7 @@ test('while nobody sees the page the piece stands still', async () => {
 });
 
 test('the table: the pieces of the game by the names that it gives them, then the bonus tracks in their order, each with a file of its own', () => {
-  const game = Object.values(MUSIC), bonus = RADIO.slice(game.length); assert.deepEqual(RADIO.slice(0, game.length).map((r) => r.piece), game); assert.deepEqual(RADIO.slice(1, game.length).map((r) => r.name), Object.keys(MUSIC).slice(1).map((place) => T.places[place])); assert.equal(RADIO[0].piece, MUSIC.menu);
+  const game = [...new Set(Object.values(MUSIC))], bonus = RADIO.slice(game.length); assert.deepEqual(RADIO.slice(0, game.length).map((r) => r.piece), game); assert.deepEqual(RADIO.slice(1, game.length).map((r) => r.name), game.slice(1).map((piece) => T.places[Object.keys(MUSIC).find((place) => MUSIC[place] === piece)])); assert.equal(RADIO[0].piece, MUSIC.menu);
   assert.ok(bonus.length >= 7); assert.deepEqual(bonus.map((r) => r.name), bonus.map((_, i) => `BONUS TRACK #${i + 1}`)); for (const key of ['name', 'file']) assert.equal(new Set(RADIO.map((r) => r[key] ?? r.piece[key])).size, RADIO.length, key);
 });
 
