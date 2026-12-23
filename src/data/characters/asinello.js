@@ -16,7 +16,7 @@ export default {
     super:   'ihoh',
   },
   ai: { melee: 134, antiAir: 'u', far: ['f', 'n'], vsProjectile: 'f', route: ['L', 'L', 'L', 'b'], flurry: 'K',
-        near: [['L', 70], ['K', 10], ['H', 20]], nearSpecial: ['n'] },
+        near: [['L', 70], ['K', 10], ['H', 20]], nearSpecial: ['f', 'n', 'n'] },
   moves: {
     L1: { kind: 'normal', startup: 3, active: 2, recovery: 6, damage: 25, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 4, push: 3, guard: 'mid',
@@ -88,7 +88,7 @@ export default {
             knockdown: true, blockstun: 20, hitstop: 14, push: 10, guard: 'mid',
             hitbox: { x: 70, y: 40, w: 120, h: 140 }, advance: 10, runs: true, cancel: [], pose: 'dash' },
 
-    raglio: { kind: 'special', startup: 8, active: 6, recovery: 18, damage: 30, chip: 0,
+    raglio: { kind: 'special', startup: 8, active: 6, recovery: 22, damage: 30, chip: 0,
               hitstun: 14, blockstun: 14, hitstop: 6, push: 14, guard: 'mid', erase: true,
               hitbox: { x: 110, y: 60, w: 180, h: 130 },
               cancel: ['super'], pose: 'bray' },

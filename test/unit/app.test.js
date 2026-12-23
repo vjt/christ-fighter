@@ -236,8 +236,8 @@ test('on the glass the buttons go in the last picture of a finisher, and any fin
 // and while its flame is low a shade lies on it, two. Nothing at rest, nothing with less motion.
 // 2.6 more since the strong blows are struck with something: four calls, one of them the picture, for the sack or the fish in a hand, for the present that comes out of the sack
 // and for each fish on the ground, while they are there. The fight is the same; the fullest frame asks for 900, and it was 891.
-// 3.4 less with a computer that guards in time and strikes back: the drawing is the same, the same seed gives another fight.
-const CALLS = 656.4;
+// It moves with the computer (656.4 before it saw a throw from the wind-up): the drawing is the same, the same seed gives another fight.
+const CALLS = 637.7;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
   await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls

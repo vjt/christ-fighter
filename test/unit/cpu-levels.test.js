@@ -6,6 +6,7 @@ import { step } from '../../src/sim/step.js';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { CPU_LEVELS } from '../../src/ai/levels.js';
 import { getChar } from '../../src/data/roster.js';
+import { isActionable } from '../../src/sim/fighter.js';
 import { hashState } from '../../src/sim/hash.js';
 import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
 
@@ -115,16 +116,18 @@ test('nobody walks into a blow that he has not seen, however far it gets: who is
   }
 });
 test('who can do nothing at the end of his move is struck before he can guard, as often as the level says, and by nobody who would come too late', () => {
-  const struck = (level, apart, left) => {
+  const struck = (level, apart, left, nail = null, [id, move] = nail === null ? ['madonna', 'strisciata'] : ['giuseppe', 'H']) => {
     let n = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      const s = place(newFight({ chars: ['madonna', 'gesu'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters, m = getChar('madonna').moves.strisciata; b.carisma.used = true;
-      cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; Object.assign(a, { action: 'attack', moveId: 'strisciata', moveConnect: 'block', actionTick: m.startup + m.active + m.recovery - left }); // nothing but the guard and the answer
+      const s = place(newFight({ chars: [id, 'gesu'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters, m = getChar(id).moves[move]; b.carisma.used = true;
+      cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; if (nail !== null) s.hazards.push({ owner: 0, move: 'chiodo', x: b.x - nail, y: 0, w: 24, h: 14, life: 600 }); Object.assign(a, { action: 'attack', moveId: move, moveConnect: 'block', actionTick: m.startup + m.active + m.recovery - left }); // nothing but the guard and the answer
       for (let t = 0, hit = null; t < 30 && !hit; t++) { tap(s, IN.LEFT, cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); if (hit) { assert.equal(hit.blocked, false, `${level}, seed ${seed}`); n += 1; } }
     }
     return n / 2;
   };
   for (const [level, { punishPct }] of Object.entries(CPU_LEVELS)) { near(struck(level, 90, 14), punishPct); near(struck(level, 160, 14), punishPct); assert.deepEqual([struck(level, 90, 4), struck(level, 400, 14)], [0, 0], level); }
+  // a nail stops him where he would have to walk on it, and only there: not when he gets to the other one from where he is, nor behind the other one
+  const { punishPct } = CPU_LEVELS.inquisitore; near(struck('inquisitore', 90, 14, 60), punishPct); near(struck('inquisitore', 160, 14, 200), punishPct); assert.equal(struck('inquisitore', 160, 14, 60), 0);
 });
 test('an attack from the air is guarded too, as often as one from the ground', () => {
   const jumpIn = (a, b, t) => (t === 0 ? IN.UP | IN.RIGHT
@@ -169,4 +172,51 @@ test('no super on somebody it cannot touch', () => {
   };
   assert.ok(supers('idle') > 40); assert.equal(supers('getup'), 0, 'it would land when he is up: but he is given room');
   for (const action of ['knockdown', 'down', 'risorge']) assert.equal(supers(action), 0, action);
+});
+test('who has an answer of his own to what is thrown presses it when he is free to, and guards if he is not; one roll for each thing', () => {
+  for (const [level, least, most] of [['inquisitore', 36, 60], ['chierichetto', 1, 20]]) {
+    let answers = 0, guards = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = place(newFight({ chars: ['gesu', 'babbo'], cpu: [null, level], seed }), 400, 700), [, b] = s.fighters; tap(s, IN.SPECIAL, 0); while (!s.projectiles.length) step(s, [0, 0]);
+      Object.assign(b, { action: 'hitstun', stun: 6, ai: null }); while (!b.ai) cpuInput(s, 1); Object.assign(b.ai, { until: 1e9, hold: 0, seen: null, answers: true }); // he has not answered the one before
+      for (let t = 0; t < 40; t++) { const free = isActionable(b), bits = cpuInput(s, 1); if (bits & IN.SPECIAL) { assert.ok(free, `seed ${seed}, tick ${t}`); answers += 1; } if (!free && bits & IN.RIGHT) guards += 1; step(s, [0, bits]); }
+    }
+    assert.ok(answers >= least && answers <= most && guards > 0, `${level}: ${answers} of 60, ${guards}`);
+  }
+});
+test('what is thrown is seen from the wind-up, and it is one throw until it is gone: guarded as often as the level says', () => {
+  for (const [level, { blockPct }] of Object.entries(CPU_LEVELS)) {
+    let early = 0, hits = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = place(newFight({ chars: ['bue', 'gesu'], cpu: [null, level], seed }), 400, 700), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; b.ai.room = 1e9; // he gives room, or he would jump it
+      let bits = 0, hit = null; for (let t = 0; t < 60 && !hit; t++) { bits = cpuInput(s, 1); if (t === 15 && bits === (IN.RIGHT | IN.DOWN)) early += 1; step(s, [t ? 0 : IN.SPECIAL | IN.SW_UP, bits]); hit = s.events.find((e) => e.type === 'hit'); }
+      assert.equal(hit?.move, 'zoccolata'); if (!hit.blocked) hits += 1;
+    }
+    near(early / 2, blockPct); near(100 - hits / 2, blockPct);
+  }
+});
+test('his own answer is for what it gets by: La Madonna slides under a present, not into what flies along the floor, and nobody answers too late', () => {
+  const answered = (chars, bits, apart) => {
+    let n = 0; for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars, cpu: [null, 'inquisitore'], seed }), 400, 400 + apart), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; let did = false, over = false;
+      for (let t = 0; t < 70 && !over; t++) { const his = cpuInput(s, 1); did ||= !!(his & IN.SPECIAL); step(s, [t ? 0 : bits, his]); over = did || s.events.some((e) => e.type === 'hit'); }
+      n += did;
+    }
+    return n;
+  };
+  const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP;
+  assert.ok(answered(['babbo', 'madonna'], PRESENT, 420) >= 24); assert.equal(answered(['bue', 'madonna'], ZOCCOLATA, 300), 0);
+  assert.ok(answered(['bue', 'babbo'], ZOCCOLATA, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
+});
+test('what runs along the floor is jumped over by who has no move against it, forwards, in time, and not while he gives room', () => {
+  const fate = (apart, room, by = 'gesu') => {
+    const n = { jumped: 0, guarded: 0, hit: 0 }; for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars: ['bue', by], cpu: [null, 'inquisitore'], seed }), 400, 400 + apart), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; if (room) b.ai.room = 1e9; let end = null, up = false;
+      for (let t = 0; t < 70 && !end; t++) { step(s, [t ? 0 : IN.SPECIAL | IN.SW_UP, cpuInput(s, 1)]); up ||= b.action === 'jump' && b.vx < 0; const e = s.events.find((x) => x.type === 'hit' && x.attacker === 0); if (e) end = e.blocked ? 'guarded' : 'hit'; else if (up && b.y === 0 && !s.projectiles.length) end = 'jumped'; }
+      if (end) n[end] += 1;
+    }
+    return n;
+  };
+  for (const by of ['gesu', 'giuseppe', 'madonna']) { const n = fate(300, false, by); assert.ok(n.jumped >= 24 && !n.guarded, `${by} ${JSON.stringify(n)}`); }
+  assert.ok(fate(100, false).guarded >= 24); assert.ok(fate(300, true).guarded >= 24);
 });

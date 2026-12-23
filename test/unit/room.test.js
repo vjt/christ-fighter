@@ -63,6 +63,17 @@ test('who is dizzy, stands still for his Trasfigurazione or is open gets no room
   } }
   assert.equal(went.nothing, 0); for (const name of ['dizzy', 'still', 'open']) assert.ok(went[name] >= 15, JSON.stringify(went));
 });
+test('while it gives room it does not strike who is spent at the end of a move either', () => {
+  const { strisciata } = getChar('madonna').moves, struck = (room) => {
+    let n = 0; for (let seed = 1; seed <= 60; seed++) {
+      const s = fight('inquisitore', ['madonna', 'gesu'], seed, [400, 490]), [a, b] = s.fighters; cpuInput(s, 1); b.ai.room = s.tick + room;
+      Object.assign(a, { action: 'attack', moveId: 'strisciata', moveConnect: 'block', actionTick: strisciata.startup + strisciata.active + strisciata.recovery - 14 });
+      let hit = false; for (let t = 0; t < 14; t++) { step(s, [0, cpuInput(s, 1)]); hit ||= blow(b); } n += hit;
+    }
+    return n;
+  };
+  assert.equal(struck(20), 0); assert.ok(struck(0) >= 30, `${struck(0)} of 60`);
+});
 test('after a move that hits nobody it goes on at once', () => {
   for (const [move, room] of [['moltiplica', false], ['pesce', true]]) {
     const s = fight('parroco', ['babbo', 'gesu'], 1, [300, 1100]), b = s.fighters[1]; Object.assign(b, { action: 'attack', moveId: move, actionTick: 2 }); while (b.action === 'attack') step(s, [0, cpuInput(s, 1)]); step(s, [0, cpuInput(s, 1)]);

@@ -5,25 +5,25 @@ computer plays measures again and writes the new numbers here.
 
 ## Every pair
 
-Two computers of the same level (PARROCO), 2000 matches a pair, half from each side. The number is how often the one on the left of the row
+Two computers of the same level (PARROCO), 4000 matches a pair, half from each side. The number is how often the one on the left of the row
 beats the one at the top of the column, out of 100. An even pair moves by 2 points either way from one measure to another.
 
 |           | Babbo | Gesù | Giuseppe | Asinello | Bue | Madonna | all |
 |-----------|------:|-----:|---------:|---------:|----:|--------:|----:|
-| Babbo     |       |   57 |       42 |       57 |  52 |      44 |  50 |
-| Gesù      |    43 |      |       48 |       58 |  55 |      49 |  51 |
-| Giuseppe  |    58 |   52 |          |       57 |  45 |      49 |  52 |
-| Asinello  |    43 |   42 |       43 |          |  51 |      50 |  46 |
-| Bue       |    48 |   45 |       55 |       49 |     |      49 |  49 |
-| Madonna   |    56 |   51 |       51 |       50 |  51 |         |  52 |
+| Babbo     |       |   55 |       41 |       53 |  49 |      42 |  48 |
+| Gesù      |    45 |      |       50 |       52 |  56 |      49 |  50 |
+| Giuseppe  |    59 |   50 |          |       54 |  40 |      47 |  50 |
+| Asinello  |    47 |   48 |       46 |          |  56 |      55 |  50 |
+| Bue       |    51 |   44 |       60 |       44 |     |      56 |  51 |
+| Madonna   |    58 |   51 |       53 |       45 |  44 |         |  50 |
 
-The rule: no pair beyond 60 to 40. The widest are Babbo Natale against San Giuseppe, at 42, and Gesù against L'Asinello, at 58.
+The rule: no pair beyond 60 to 40. The widest is San Giuseppe against Il Bue, at 40: it stands on the edge, because Il Bue runs through the hammer. Then Babbo Natale against San Giuseppe, at 41.
 
 **These are two computers of the same level.** Between two people the pairs may be others: a person does not play as the computer does, and
 nobody has measured people yet.
 
-    node tools/balance.mjs 1000                      # 1000 seeds, each from both sides: 2000 matches a pair
-    gh workflow run balance.yml -f args='1000'       # the same in CI
+    node tools/balance.mjs 2000                      # 2000 seeds, each from both sides: 4000 matches a pair
+    gh workflow run balance.yml -f args='2000'       # the same in CI
 
 ## Against a person
 
@@ -32,14 +32,15 @@ each opponent and level, with all six fighters in the hands of the program. The 
 
 | opponent | CHIERICHETTO | PARROCO | INQUISITORE |
 |----------|-------------:|--------:|------------:|
-| Asinello |          100 |    98   |         1   |
-| Gesù     |          100 |    93.5 |         1   |
-| Babbo    |          100 |    84   |         2   |
-| Giuseppe |          100 |    81.5 |         2   |
-| Bue      |          100 |    80.5 |         0   |
-| Madonna  |          100 |    77   |         1   |
+| Asinello |          100 |    97.5 |         1.5 |
+| Gesù     |          100 |    94   |         1   |
+| Babbo    |          100 |    85   |         1.5 |
+| Giuseppe |          100 |    86   |         3.5 |
+| Bue      |          100 |    78   |         0   |
+| Madonna  |          100 |    77.5 |         2   |
 
-The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least (`LADDER_ORDER` in `src/data/roster.js`).
+The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least (`LADDER_ORDER` in `src/data/roster.js`). Babbo Natale and San Giuseppe are
+one point apart, which is less than one measure differs from another, so they keep their places.
 
 ## One button again and again
 
@@ -49,17 +50,19 @@ the two ways; "before" is the computer that guarded late, did not see a long blo
 
 | input again and again                        | before | now |
 |----------------------------------------------|-------:|----:|
-| L'Asinello, Raglio                           |    100 |  45 |
+| San Giuseppe, the hammer                     |     40 |  48 |
+| Il Bue, his breath                           |     41 |  45 |
+| L'Asinello, Raglio                           |    100 |  23 |
 | L'Asinello, Rotolata                         |    100 |  15 |
 | La Madonna, Strisciata                       |    100 |   0 |
 | La Madonna, the sweep                        |     68 |   3 |
-| La Madonna, the strong kick                  |     63 |   3 |
-| La Madonna, Spire                            |     49 |  17 |
-| Gesù, the quick kick from below, walking     |     68 |  12 |
-| Gesù, the quick kick, walking                |     54 |   0 |
+| La Madonna, the strong kick                  |     63 |   8 |
+| La Madonna, Spire                            |     49 |  18 |
+| Gesù, the quick kick from below, walking     |     68 |  11 |
+| Gesù, the quick kick, walking                |     54 |   1 |
 | San Giuseppe, the special forward            |     62 |   0 |
-| Il Bue, Scornata                             |     60 |   0 |
-| Il Bue, Zoccolata                            |     71 |  75 |
+| Il Bue, Scornata                             |     60 |   1 |
+| Il Bue, Zoccolata                            |     71 |   1 |
 
-No other input gets beyond 43. The rule: none beyond 50. **Zoccolata does not keep it**, nor did it before: the four who have a move of their own against what is thrown press it
-nine times of ten where the press is lost, on the floor or in the middle of a blow, and then they do not guard either; the other two are hit in the middle of their own long blows.
+No other input gets beyond 33. The rule: none beyond 50, and it is a mean of six: some of them lose nearly every match to one thing thrown again and again, and the others
+none. Gesù and San Giuseppe, who have no move of their own against what flies high, lose so to presents, fishes, hammers and spit, and L'Asinello to the breath of Il Bue.

@@ -41,6 +41,10 @@ test('Raglio shoves whoever is in front of him', () => {
   assert.deepEqual(hits(runCollect(s, 90)), [['raglio', 30, false]]);
   assert.equal(s.fighters[0].x, 195);
 });
+test('who does nothing but bray leaves the time for a present between one Raglio and the next', () => {
+  const lands = (when) => { const s = facing(['asinello', 'babbo'], 500, 760); let hit = null; for (let t = 0; t < 90 && !hit; t++) { tap(s, t % 6 ? 0 : IN.SPECIAL, t === when ? IN.SPECIAL : 0); hit = s.events.find((e) => e.type === 'hit'); } return hit?.move === 'regalo'; };
+  assert.ok(Array.from({ length: 40 }, (_, when) => lands(when)).some(Boolean));
+});
 test('Rotolata goes under a jab: he is a ball on the floor', () => {
   for (const late of [1, 3, 6]) {
     const s = facing(['asinello', 'babbo'], 300, 420), events = [];
