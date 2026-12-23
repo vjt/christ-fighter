@@ -150,6 +150,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
 
   const sound = {
+    // Whether a voice or the music is on its way, or waits for the line.
+    get busy() { return giveUp.size + queue.length > 0; },
     // At every frame: who waits for the line has it, once it is free; if it is not, what is on its way is given up.
     line() { if (free()) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
     // Asks for the effects, once.
