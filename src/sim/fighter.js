@@ -3,7 +3,7 @@ import { getChar } from '../data/roster.js';
 import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
 import { isShaken, setStatus } from './status.js';
-import { becomesPair, getMove, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
+import { becomesPair, getMove, isOutOfReach, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export function isActionable(f) {
   return f.action === 'idle' || f.action === 'walkF' || f.action === 'walkB' || f.action === 'crouch';
@@ -22,10 +22,10 @@ export function backBit(state, f) {
 }
 
 // Combo breaker: in a combo of two or more normals, the heavy button of the height
-// of the last hit, for 500 FEDE. The attacker is the one who is thrown into hitstun; not one who is dead and rising.
+// of the last hit, for 500 FEDE. The attacker is the one who is thrown into hitstun; not one who is dead and rising, or falls and lies there himself.
 const breakerKey = (f) => (f.hitHeight === 'low' ? 'lowHeavy' : 'heavy');
 const breaks = (state, f) => f.action === 'hitstun' && f.comboHits >= 2 && f.hitKind === 'normal'
-  && f.meter >= RULES.BREAKER_COST && f.buf[breakerKey(f)] > 0 && opponentOf(state, f).action !== 'risorge';
+  && f.meter >= RULES.BREAKER_COST && f.buf[breakerKey(f)] > 0 && !isOutOfReach(opponentOf(state, f));
 
 // Before either fighter acts, so that it is the same on both sides. The throws first: two who break at once are both free.
 export function updateBreakers(state) {
