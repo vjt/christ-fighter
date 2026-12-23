@@ -4,6 +4,7 @@ export default {
   stats: { hp: 1250, walkF: 6, walkB: 4, jumpVy: 16, jumpVx: 5, gravity: 1,
            jumpSquat: 6, w: 90, h: 230, crouchH: 150 },
   carisma: { id: 'fiato', label: 'Fiato Caldo', params: {} },
+  hold: { pose: 'clinch', then: 'kneeUp' }, // by the neck, and a knee in the belly
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
