@@ -6,7 +6,7 @@ import { FAMILY, FONT, WEIGHTS } from '../../src/data/font.js';
 import { LESSONS, WORDS as LESSON_WORDS } from '../../src/data/lessons.js';
 import { RADIO, WORDS as RADIO_WORDS } from '../../src/data/radio.js';
 import { T } from '../../src/data/strings.js';
-import { NAMES } from '../../src/render/dyes.js';
+import { NAMES } from '../../src/app/wardrobe.js';
 import { WORDS } from '../../src/app/feedback.js';
 import { boot } from '../helpers/dom.js';
 

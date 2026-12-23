@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { CLOTHES } from '../../src/data/clothes.js';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, press, sb, shot } from './helpers.js';
 
 // The four sets of clothes of each of the six (src/render/dyes.js), to be looked at.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
-const IDS = Object.keys(CLOTHES), W = 1280, H = 720, CUT = { y: 215, h: 505 };
+const IDS = ROSTER_ORDER, W = 1280, H = 720, CUT = { y: 215, h: 505 };
 
 // All four of one of them side by side, by the light of a place: one picture for each fighter and place. Made as the game makes them, but for how many they are.
 for (const place of ['stable', 'pole', 'golgotha', 'grotto', 'workshop']) test(`the twenty-four at the ${place}`, async ({ page }) => {

@@ -158,7 +158,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
     if (isDouble(state, f.idx)) { // against his double: his name on his colour (always the one on the right)
       const pw = ctx.measureText(name).width + 2 * PLATE * k;
       ctx.fillStyle = colorOf(state, f.idx); ctx.fillRect(edge - pw, view.offY + 17 * k, pw, 27 * k);
-      edge -= PLATE * k;
+      edge -= PLATE * k; ctx.lineWidth = 3 * k; ctx.strokeText(name, edge, view.offY + NAME_Y * k); // some are light
     }
     ctx.fillStyle = '#ffffff';
     ctx.fillText(name, edge, view.offY + NAME_Y * k);

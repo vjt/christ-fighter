@@ -1,9 +1,12 @@
-// What each of them can wear (data/clothes.js). Asked for by who wears one of the other sets, or chooses it (late.js).
-export const NAMES = {
-  babbo: ['CON LO SPONSOR', 'PRIMA DELLO SPONSOR', 'LAVATO A NOVANTA', 'SOLO CARBONE'], gesu: ['BUONO DELLA DOMENICA', 'VENERDÌ SANTO', 'NOZZE DI CANA', 'IN ATTESA DI GIUDIZIO'],
-  giuseppe: ['DA BOTTEGA', 'IN CASSA INTEGRAZIONE', 'A NORMA DI LEGGE', 'CAMERIERE ALL’ULTIMA CENA'], madonna: ['DELLA PARROCCHIA', 'LUTTO STRETTO', 'FRUTTO PROIBITO', 'BOMBONIERA'],
-  bue: ['DA TIRO', 'PARZIALMENTE SCREMATO', 'SAGGIO DI DANZA', 'SCAPPATO DA PAMPLONA'], asinello: ['DA SOMA', 'EVASO DALL’ASINARA', 'ZEBRA, LO GIURO', 'TAXI PER L’EGITTO'],
-};
+import { PLATES } from './palette.js';
+
+// What each of them can wear: four sets, the first as he came. Of the drawing alone: the simulation does not know of it, and he is the same fighter. Who wears one of the other three asks for this (late.js); the
+// names are in app/wardrobe.js.
+// The colour of what is his without being him: the plate of his name, what he throws, the band of his super. White is read on all of them.
+Object.assign(PLATES, {
+  babbo: ['#2a7a38', '#d8588f', '#4a4d58'], gesu: ['#57506b', '#8f1f43', '#c8590f'], giuseppe: ['#3566b0', '#d9601a', '#8c1f2c'],
+  asinello: ['#555b68', '#47803a', '#a37800'], bue: ['#45424c', '#d0478c', '#b3242a'], madonna: ['#57526a', '#2f8a34', '#c9609a'],
+});
 // The colours of the cloth of each set, one for each part of his clothes: as light or as dark as the cloth is in that point; null: as it came. The first set is none, he is as he came.
 // The first part is where the red of the picture of the roughness of his model is. Of assets/clothes/<id>.webp (tools/art/clothes.py) the red is the second, the green the third, and the blue
 // the last two: what of it is on the first part, and off it.

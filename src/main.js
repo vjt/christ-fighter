@@ -180,14 +180,16 @@ function syncUi() {
   const sec = buildPage(here(), app());
   if (!sec) return;
   note = '';
-  ui.append(sec);
+  ui.append(sec); wardrobe?.put();
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   (buttons()[at] || (fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
-// The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
-let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
+// The map of the places and the clothes come late: no page waits for them, and without them none speaks of them. What did not come is asked for again at a press.
+let map = null, mapAt = '', wardrobe = null; // 'coming', 'here' or 'lost'
 function askMap(again = false) {
-  if (mapAt && !(again && mapAt === 'lost')) return;
+  if (mapAt && !again) return;
+  if (!wardrobe) ask('../app/wardrobe').then((file) => { wardrobe ??= file.createWardrobe({ game, ui, store: kept, spare, said: flags.clothes }); }, () => {});
+  if (mapAt && mapAt !== 'lost') return;
   mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
@@ -197,7 +199,7 @@ const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
-  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true); askEnding();
+  game.dispatch({ type, map: !!map, ...extra }); wardrobe?.dress(); if (mapAt) askMap(true); askEnding();
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); } // a thumb still on the stick goes on; a press is dropped by syncUi
   halt();
@@ -400,6 +402,7 @@ window.__sb = {
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
   get map() { return mapAt; }, // the map of the places: '' until it is asked for, then 'coming', and 'here' or 'lost'
+  get clothes() { return !!wardrobe; },
   get look() { return renderer.look(); }, // the look of a fight: a promise, kept when it is here or did not come. Who reads this asks for it
   get things() { return renderer.things(); }, // the same, for what no match begins without
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them

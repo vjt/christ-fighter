@@ -1,8 +1,8 @@
-import { CLOTHES } from '../data/clothes.js';
 import { rigOf } from '../data/rigs/index.js';
 import { hurtbox, worldBox } from '../sim/boxes.js';
 import { getMove } from '../sim/moves.js';
 import { bonesOf } from './body.js';
+import { colorIn } from './palette.js';
 import { solve } from './rig.js';
 import { drawHeld } from './props.js';
 import './tools.js';
@@ -73,7 +73,7 @@ export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swi
   const painted = art?.get(char.id, set), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
   if (painted) drawCutout(ctx, frame, segs, char, { art: painted, scale: sc, turn: pose.turn.arms, swing, flash, lamp, set, gold, glow, pale, wood, held, shows: PARTS[part] });
-  else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : CLOTHES[char.id]?.[set] ?? char.skin.color), held, shows: PARTS[part] });
+  else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : set ? colorIn(char.id, set) : char.skin.color), held, shows: PARTS[part] });
   if (halo && part !== 'behind' && part !== 'far') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
 }
 

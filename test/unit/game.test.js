@@ -203,6 +203,6 @@ test('who may be needed next, the likeliest first, on every page', () => {
   g.dispatch({ type: 'ladder', map: true }); assert.deepEqual(next(), ['giuseppe', him, ...others]); g.dispatch({ type: 'climb' }); g.dispatch({ type: 'guided' }); g.dispatch({ type: 'matchEnd', result: { winner: 0 }, map: true });
   assert.deepEqual(next(), ['giuseppe', ...others, him], 'the next rung; who is beaten comes last'); assert.equal(next().length, ROSTER_ORDER.length);
 });
-test('in the lessons he wears what he chose, and the dummy, who is another one, nothing of what the rival wears; back from them all is as it was', () => {
-  const g = createGame({ clothes: '2-3' }); d(g, 'lessons'); assert.deepEqual([g.screen, g.config.clothes], ['lessons', [2, 0]]); d(g, 'back'); assert.deepEqual([g.screen, g.config.clothes], ['title', [2, 3]]);
+test('in the lessons he wears what he chose, and nobody sees what the dummy wears, nor asks for it; back from them all is as it was', () => {
+  const g = createGame({ clothes: '2-3' }); d(g, 'lessons'); assert.deepEqual([g.screen, g.config.clothes], ['lessons', [2, null]]); d(g, 'back'); assert.deepEqual([g.screen, g.config.clothes], ['title', [2, 3]]);
 });

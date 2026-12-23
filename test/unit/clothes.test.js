@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createGame } from '../../src/app/game.js';
 import { ATLAS } from '../../src/data/atlas/index.js';
-import { CLOTHES, dressed, SETS } from '../../src/data/clothes.js';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { dye, STEP } from '../../src/render/dyed.js';
-import { DYES, NAMES } from '../../src/render/dyes.js';
+import { NAMES, TUNICS } from '../../src/app/wardrobe.js';
+import { DYES } from '../../src/render/dyes.js';
 import { MODELS } from '../../src/render/figures/solid/models/index.js';
 import { late } from '../../src/render/late.js';
-import { settle, wear } from '../../src/render/palette.js';
+import { colorIn, dressed, PLATES, SETS, settle, wear } from '../../src/render/palette.js';
 import { createArt, FLASH_ALPHA } from '../../src/render/skin-cutout.js';
 import { tailOf } from '../../src/render/supers.js';
 
@@ -23,21 +23,22 @@ function lab(hex) {
 const apart = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
 
 test('each of the six has four sets, the first as he came, each with a name of its own and a colour that is read under white and told from his others', () => {
-  assert.deepEqual(Object.keys(CLOTHES).sort(), [...ROSTER_ORDER].sort()); assert.deepEqual(Object.keys(DYES).sort(), [...ROSTER_ORDER].sort());
+  for (const all of [PLATES, NAMES, TUNICS]) assert.deepEqual(Object.keys(all).sort(), [...ROSTER_ORDER].sort()); assert.deepEqual(Object.keys(DYES).sort(), [...ROSTER_ORDER].sort());
   const names = ROSTER_ORDER.flatMap((id) => NAMES[id]); assert.equal(names.length, SETS * ROSTER_ORDER.length); assert.equal(new Set(names).size, names.length); for (const name of names) assert.ok(name.length <= 26 && name === name.toUpperCase(), name);
   for (const id of ROSTER_ORDER) {
-    assert.equal(CLOTHES[id].length, SETS); assert.equal(DYES[id].length, SETS); assert.equal(CLOTHES[id][0], ROSTER[id].skin.color); assert.equal(DYES[id][0], null);
-    for (const [set, color] of CLOTHES[id].entries()) { assert.match(color, HEX); if (set) assert.ok(1.05 / (luma(color) + 0.05) >= 3, `white on ${id} ${set}`); }
-    for (let a = 0; a < SETS; a++) for (let b = a + 1; b < SETS; b++) assert.ok(apart(CLOTHES[id][a], CLOTHES[id][b]) > 0.08, `${id}: ${a} and ${b}`);
+    const plates = Array.from({ length: SETS }, (_, set) => colorIn(id, set)); assert.equal(PLATES[id].length, SETS - 1); assert.equal(DYES[id].length, SETS); assert.equal(plates[0], ROSTER[id].skin.color); assert.equal(TUNICS[id].length, SETS); for (const two of TUNICS[id]) for (const c of two.split(' ')) assert.match(c, HEX); assert.equal(DYES[id][0], null);
+    for (const [set, color] of plates.entries()) { assert.match(color, HEX); if (set) assert.ok(1.05 / (luma(color) + 0.05) >= 3, `white on ${id} ${set}`); }
+    for (let a = 0; a < SETS; a++) for (let b = a + 1; b < SETS; b++) assert.ok(apart(plates[a], plates[b]) > 0.08, `${id}: ${a} and ${b}`);
     for (const parts of DYES[id].slice(1)) { assert.ok(parts.length >= 3 && parts.length <= 5); assert.ok(parts.some(Boolean)); for (const c of parts) if (c) assert.match(c, HEX); }
     assert.equal(MODELS[id].light.length, 3); for (const v of MODELS[id].light) assert.ok(v > 0 && v < 1);
   }
 });
-test('two of the same in the same set would be one: the second wears another, never the first of all, always the same; nobody else is touched, and what is no set is the first', () => {
-  for (let set = 0; set < SETS; set++) { const [one, two] = dressed(['bue', 'bue'], [set, set]); assert.equal(one, set); assert.ok(two > 0 && two < SETS && two !== set); assert.deepEqual(dressed(['bue', 'bue'], [set, set]), [one, two]); }
+test('two of the same in the same set would be one: the second wears the next one, after the last the first, and always the same; nobody else is touched, and what is no set is the first', () => {
+  for (let set = 0; set < SETS; set++) { const [one, two] = dressed(['bue', 'bue'], [set, set]); assert.equal(one, set); assert.equal(two, (set + 1) % SETS); assert.deepEqual(dressed(['bue', 'bue'], [set, set]), [one, two]); }
   assert.deepEqual(dressed(['bue', 'bue'], [1, 2]), [1, 2]); assert.deepEqual(dressed(['bue', 'gesu'], [2, 2]), [2, 2]); assert.deepEqual(dressed(['bue', 'bue']), [0, 1]); assert.deepEqual(dressed(['bue'], [3]).slice(0, 1), [3]);
   assert.deepEqual(dressed(['bue', 'gesu'], [7, -1]), [0, 0]); assert.deepEqual(dressed(['bue', 'gesu'], [NaN, 'x']), [0, 0]);
   const once = dressed(['bue', 'bue'], [1, 1]); assert.deepEqual(dressed(['bue', 'bue'], once), once, 'said twice it is the same');
+  assert.deepEqual(dressed(['bue', 'bue'], [0, null]), [0, 0], 'nobody sees what the second wears'); assert.deepEqual(dressed(['bue', 'gesu'], [2, null]), [2, 0]);
 });
 test('the address of the page says what they wear, for who tries it', () => {
   const worn = (flags) => createGame(flags).config.clothes;

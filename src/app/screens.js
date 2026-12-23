@@ -12,10 +12,10 @@ function explained(label, line, onClick) {
   return b;
 }
 
-// The name plate of the chosen one: who he is, and the button of his card.
+// The name plate of the chosen one: the place of his clothes (wardrobe.js), who he is, and the button of his card.
 function plate(id, open) {
   const { name, nick } = T.chars[id], p = el('div', 'plate'), who = el('div', 'strip');
-  who.append(el('strong', '', name), el('span', '', `«${nick}»`)); p.append(who, button(T.card, () => open('card')));
+  who.append(el('strong', '', name), el('span', '', `«${nick}»`)); p.append(el('div', 'wear'), who, button(T.card, () => open('card')));
   return p;
 }
 

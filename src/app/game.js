@@ -48,7 +48,7 @@ export function createGame(flags = {}) {
   };
   const FLOW = {
     title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); },
-      lessons() { duel = game.config; game.mode = 'lessons'; game.config = { ...duel, chars: [duel.chars[0], DUMMY], clothes: [duel.clothes[0], 0], cpu: [null, null], place: 'workshop' }; go('lessons'); } },
+      lessons() { duel = game.config; game.mode = 'lessons'; game.config = { ...duel, chars: [duel.chars[0], DUMMY], clothes: [duel.clothes[0], null], cpu: [null, null], place: 'workshop' }; go('lessons'); } },
     lessons: {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, DUMMY]; },
       learn() { game.bout += 1; enter(); }, back() { game.config = duel; game.mode = 'duel'; go('title'); },
@@ -83,7 +83,7 @@ export function createGame(flags = {}) {
       chars: [p1, chosen ? flags.p2 : otherOf(p1)],
       cpu: [level(flags.cpu1), flags.cpu === 'off' ? null : (level(flags.cpu) || 'parroco')],
       seed: Number(flags.seed || 1),
-      clothes: [0, 0].map((none, i) => Number(String(flags.clothes ?? '').split('-')[i]) || none), // the set that each of them wears (data/clothes.js): #clothes=2-1
+      clothes: [0, 0].map((none, i) => Number(String(flags.clothes ?? '').split('-')[i]) || none), // what each of them wears (palette.js): #clothes=2-1
       place: null, // where the match is fought, if it was chosen; else at the home of who is fought
     },
     bout: 0, // how many have been asked for: a new number is a new match

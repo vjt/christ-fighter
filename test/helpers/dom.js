@@ -40,7 +40,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     append(...c) { const all = c.filter(Boolean); for (const x of all) x.parent = this; this.children.push(...all); }
     replaceChildren(...c) { for (const x of c) x.parent = this; this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
     all() { return this.children.flatMap((c) => [c, ...c.all()]); }
-    querySelectorAll(sel) { const [, data] = sel.match(/^\[data-(\w+)\]$/) ?? []; return this.all().filter((e) => (data ? e.dataset[data] : e.tagName === sel.toUpperCase())); }
+    querySelectorAll(sel) { const [, data] = sel.match(/^\[data-(\w+)\]$/) ?? []; return this.all().filter((e) => (data ? e.dataset[data] : sel[0] === '.' ? e.className?.split(' ').includes(sel.slice(1)) : e.tagName === sel.toUpperCase())); }
     querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k] ?? null; }
@@ -132,6 +132,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.keyup = (code) => win.fire('keyup', { code });
   // The map of the places, which comes late: a test that goes through it says so, or it would have it or not by luck. It is asked for in the first frame with the pictures.
   env.map = async (at = 'here') => { for (let i = 0; env.sb.map !== at; i++) { if (i > 500) throw new Error(`the map is '${env.sb.map}'`); env.frame(); await env.settle(); } };
+  env.wearHere = async () => { for (let i = 0; !env.sb.clothes; i++) { if (i > 500) throw new Error('no clothes to choose'); env.frame(); await env.settle(); } }; // what chooses the clothes comes late too
   env.film = () => env.ui.children.find((c) => c.className === 'film');
   env.button = (t) => { const b = env.ui.querySelectorAll('button').find((e) => e.textContent === t || e.getAttribute('aria-label') === t); if (!b) throw new Error('no button ' + t); return b; };
   env.buttons = () => env.ui.querySelectorAll('button').map((e) => e.textContent || e.getAttribute('aria-label'));

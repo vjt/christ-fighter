@@ -1,7 +1,6 @@
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
 import { late } from '../late.js';
-import { dressed } from '../../data/clothes.js';
 import { STORED } from '../../data/stored.js';
 import { MODELS, READY, urlOf, whereOf } from './solid/models/index.js';
 import { createScene, dropModel, loadFile, modelIn, readModel, whereIn } from './solid/scene.js';
@@ -35,10 +34,9 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
   return {
     sheet,
     // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`), and nobody's file is asked for. A file that
-    // ahead() has asked for already is taken as it is, whole or not. `picked`: the sets that they wear. A promise, kept when each of them is here or did not come; it does not
+    // ahead() has asked for already is taken as it is, whole or not. `sets`: what they wear. A promise, kept when each of them is here or did not come; it does not
     // wait for the clothes, which may never answer: then who is painted, because the other did not come, would wait for his pictures too.
-    load(ids, picked) {
-      const sets = dressed(ids, picked);
+    load(ids, sets = []) {
       if (ids.every((id) => READY.includes(id))) for (const [i, id] of ids.entries()) {
         const was = kept.get(id); if (was && !was.lost) { if (sets[i]) dress(id, was); continue; }
         const one = { model: null, lost: false, done: null, where: null, dress: null }; kept.set(id, one);

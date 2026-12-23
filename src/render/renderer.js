@@ -11,8 +11,7 @@ import { loadAhead } from './picture.js';
 import stable from './arenas/stable.js';
 import { createStage } from './arenas/stage.js';
 import { getChar } from '../data/roster.js';
-import { pickedOf, settle } from './palette.js';
-import { dressed } from '../data/clothes.js';
+import { dressed, pickedOf, settle } from './palette.js';
 import { createArt } from './skin-cutout.js';
 
 // What a fight has and the title has not is not in the first page: late.js has its files, and here are its doors, the files that are asked for and give the rest.
