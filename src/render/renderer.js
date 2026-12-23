@@ -154,6 +154,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
 
   return {
     resize, draw,
+    choose, // who is drawn from now on: draw() asks it too
     // Asks for all that comes late: when the title stands and the pictures are here (main.js), so that no fight waits for it. Gives the promise of the look, which says
     // whether it came: without it the fight is plain.
     look() { for (const name of Object.keys(DOORS)) ask(name); return came.look; },

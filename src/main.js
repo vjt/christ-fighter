@@ -351,6 +351,7 @@ function onFrame() {
   if (acc.clamped !== seenClamped) { stats.clamp(); seenClamped = acc.clamped; }
 }
 
+renderer.choose(state); // the pictures of the title are asked for before its first frame: a page that is not in sight has none
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
 if (game.screen === 'fight' && !flags.poses) { await renderer.things(game.config.chars); halt(); }
 loopCtl = startLoop({ onTick, onFrame, acc });
