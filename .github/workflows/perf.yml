@@ -45,9 +45,12 @@ jobs:
   line: # on the machine itself, not in a container: it makes a network namespace and shapes it
     if: ${{ inputs.pages }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { run: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git worktree add /tmp/base origin/slow-base
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -60,4 +63,7 @@ jobs:
       - env:
           PAGES: ${{ inputs.pages }}
           SCRIPT: ${{ inputs.script }}
-        run: sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" tools/perf/line.sh $PAGES # the node of this job, not root's
+        run: |
+          node tools/perf/slow-serve.mjs /tmp/base 8441 > /tmp/k1 & node tools/perf/slow-serve.mjs "$PWD" 8442 > /tmp/k2 &
+          for i in $(seq 1 50); do [ -s /tmp/k1 ] && [ -s /tmp/k2 ] && break; sleep 0.2; done
+          sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" tools/perf/line.sh "keys=$(cat /tmp/k1),$(cat /tmp/k2)" "run=${{ matrix.run }}" base=https://10.199.0.1:8441/ mine=https://10.199.0.1:8442/

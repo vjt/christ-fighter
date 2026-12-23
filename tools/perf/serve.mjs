@@ -5,6 +5,7 @@ import http from 'node:http';
 import http2 from 'node:http2';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash, X509Certificate } from 'node:crypto';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { modulesOf } from '../modules.mjs';
@@ -29,7 +30,7 @@ function certificate() {
 // `root`: what is served. `film`: how many bytes the film has where the game is published; the stand-in of the tests is made as long as that.
 // `secure: false`: HTTP/1.1 without a certificate, for what is asked of the browser's cache: with a certificate made here it keeps less than it does for a real one.
 // Returns { url, protocol, close(), name(on) }: with name(true) the page names all its modules (rel=modulepreload), which it does not do yet: a trial of what that is worth.
-export async function serve(root, { film = 0, secure = true } = {}) {
+export async function serve(root, { film = 0, secure = true, host = '127.0.0.1', port = 0 } = {}) {
   root = path.resolve(root);
   const kept = new Map(); // by file: { body, head }
   const standIn = path.join(root, 'test/browser/film.mp4'), page = path.join(root, 'index.html');
@@ -61,8 +62,9 @@ export async function serve(root, { film = 0, secure = true } = {}) {
     res.writeHead(206, { ...head, 'content-length': to - from + 1, 'content-range': `bytes ${from}-${to}/${body.length}` }); res.end(body.subarray(from, to + 1));
   }
   const tls = secure ? certificate() : null, server = tls ? http2.createSecureServer({ ...tls, allowHTTP1: true }, answer) : http.createServer(answer);
-  await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  return { url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, protocol: tls ? 'h2' : 'http/1.1', name(on) { named = on; }, close: () => new Promise((r) => { server.close(r); server.closeAllConnections?.(); }) };
+  await new Promise((r) => { server.listen(port, host, r); });
+  const spki = tls ? createHash('sha256').update(new X509Certificate(tls.cert).publicKey.export({ type: 'spki', format: 'der' })).digest('base64') : null;
+  return { spki, url: `${tls ? 'https' : 'http'}://127.0.0.1:${server.address().port}/`, protocol: tls ? 'h2' : 'http/1.1', name(on) { named = on; }, close: () => new Promise((r) => { server.close(r); server.closeAllConnections?.(); }) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
