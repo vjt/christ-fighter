@@ -1,9 +1,9 @@
 import { expect } from '@playwright/test';
 import { boot, endMatch, press, sb, shot } from './helpers.js';
 
-// What a match at Golgotha cannot be there without: the door of the places and what it needs (src/render/late.js), which are asked for when the title stands; the
-// place and one of its pictures, which are when the match is made.
-export const FILES = ['src/render/arenas/brushes.js', 'src/render/arenas/stage.js', 'src/render/arenas/door.js', 'src/render/arenas/golgotha.js', 'assets/arenas/golgotha/wall.webp'];
+// What a match at Golgotha cannot be there without, of what comes late (src/render/late.js): the door of the places, which is asked for when the title stands; the
+// place and one of its pictures, which are when the match is made. What draws a place is in the first page, with the stable.
+export const FILES = ['src/render/arenas/door.js', 'src/render/arenas/golgotha.js', 'assets/arenas/golgotha/wall.webp'];
 // Who lives in each place, and who comes to fight him there.
 export const HOMES = { workshop: ['madonna', 'giuseppe'], grotto: ['giuseppe', 'madonna'], pole: ['gesu', 'babbo'], golgotha: ['babbo', 'gesu'] };
 

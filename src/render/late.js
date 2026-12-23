@@ -11,13 +11,15 @@ export const LATE = {
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
   finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
-  // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there
-  'arenas/brushes': [], 'arenas/stage': ['arenas/brushes'], 'arenas/door': ['arenas/stage'],
-  'arenas/workshop': ['arenas/brushes', 'arenas/stage'], 'arenas/grotto': ['arenas/brushes', 'arenas/stage'], 'arenas/pole': ['arenas/brushes', 'arenas/stage'], 'arenas/golgotha': ['arenas/brushes', 'arenas/stage'],
+  // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
+  // first page, with the stable
+  'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
 export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
+// Where these two fight: in the place that was `chosen` for their match, if one was (app/map.js), or else at the home of the second.
+export const placeOf = (ids, chosen = null) => chosen ?? HOME[ids[1]] ?? 'stable';
 // The pictures of each place (assets/arenas/<place>/), as its file names them: here too, so that they are asked for beside the code of the place, not after it.
 export const PICTURES = {
   workshop: ['out', 'yard', 'floor', 'wall', 'front', 'lantern'], grotto: ['deep', 'mid', 'floor', 'wall', 'front'],

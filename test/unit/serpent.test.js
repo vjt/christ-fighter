@@ -98,3 +98,53 @@ test('the turns of the bones give the joints back', () => {
     }
   }
 });
+
+// How she is seen from the bones after turn(). The hips are as puppet.js turns those of who has a tail: along `pelvis`, her front in the plane of the picture. The first six
+// bones here are half again as wide as they are deep, as those of a model are.
+const WIDE = DEEP.slice(0, N).map((d, i) => (i < 6 ? 1.45 * d : d)), ROUND = 64;
+const reach = (i, roll) => Math.hypot(DEEP[i] * Math.cos(roll), WIDE[i] * Math.sin(roll)); // how far down the skin of a bone goes, its belly `roll` from looking down
+const SKIN = Float64Array.from({ length: N * ROUND }, (_, k) => reach(Math.floor(k / ROUND), (2 * Math.PI * (k % ROUND)) / ROUND));
+const times = ([a, b, c, d], [x, y, z, w]) => [d * x + a * w + b * z - c * y, d * y - a * z + b * w + c * x, d * z + a * y - b * x + c * w, d * w - a * x - b * y - c * z];
+const turned = ([x, y, z, w], [a, b, c]) => { const tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); return [a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx]; };
+function hips(tail, face = 1) {
+  const [x, y, z] = tail.pelvis, l = Math.hypot(x, y), front = [(face * y) / l, (-face * x) / l, 0], side = [y * front[2] - z * front[1], z * front[0] - x * front[2], x * front[1] - y * front[0]];
+  const w = Math.sqrt(Math.max(0, 1 + side[0] + y + front[2])) / 2; // the turn that has these for its x, y and z
+  return w > 1e-6 ? [(z - front[1]) / (4 * w), (front[0] - side[2]) / (4 * w), (side[1] - x) / (4 * w), w] : null;
+}
+// Of each bone: how it is turned, the way it goes, and how far round its length the belly is from looking down.
+function bones(tail, out, q) {
+  tail.turn(...q, out);
+  return LENS.map((_, i) => { q = times(q, [...out.subarray(4 * i, 4 * i + 4)]); return { q, way: turned(q, [0, -1, 0]), roll: Math.atan2(turned(q, [1, 0, 0])[1], -turned(q, [0, 0, 1])[1]) }; });
+}
+
+test('however her hips are rolled, no bone is in the floor, and a tail that lies there lies on its belly', () => {
+  const tail = createSerpent({ lens: LENS, deep: DEEP, skin: SKIN }), out = new Float64Array(4 * N);
+  let lying = 0;
+  for (const id of IDS) for (const face of [1, -1]) {
+    shown(tail, laid(id), face); const all = bones(tail, out, hips(tail, face)), Q = tail.joints; let come = 0; // how far round its length the tail may have come so far
+    for (let i = 0; i < N; i++) {
+      assert.ok(angle(all[i].way, bone(Q, i)) < 1e-4, `${id} facing ${face}: bone ${i + 1} is ${angle(all[i].way, bone(Q, i))} degrees off its joints`);
+      const low = Q[3 * i + 1] - Math.max(reach(i, all[i].roll), i ? reach(i, all[i - 1].roll) : 0);
+      if (i) assert.ok(low > -0.05, `${id} facing ${face}: the skin of bone ${i + 1} is ${-low} in the floor`); // the skin is known in ROUND places
+      if (low > 1) continue;
+      come += LENS[i] / (2 * DEEP[i]); if (come < 1.2 * Math.PI) continue; // as tight as it bends; it takes half a turn for what lies on its back
+      lying += 1; assert.ok(Math.abs(all[i].roll) < 1e-6, `${id} facing ${face}: bone ${i + 1} lies with its belly ${(all[i].roll * DEG).toFixed(0)} degrees from the floor`);
+    }
+  }
+  assert.ok(lying > 50, `only ${lying} bones lie`);
+});
+
+test('as her hips roll over, degree by degree, each bone follows and none of them jumps', () => {
+  const tail = createSerpent({ lens: LENS, deep: DEEP, skin: SKIN }), out = new Float64Array(4 * N);
+  for (const id of IDS) {
+    let before = null;
+    for (let lean = 0; lean <= 150; lean++) { // she looks to the right, and leans over round the way she looks
+      shown(tail, laid(id)); const now = bones(tail, out, times([0, Math.SQRT1_2, 0, Math.SQRT1_2], [0, 0, Math.sin(lean / DEG / 2), Math.cos(lean / DEG / 2)]));
+      now.forEach(({ q }, i) => {
+        const by = before ? 2 * Math.acos(Math.min(1, Math.abs(q.reduce((s, x, k) => s + x * before[i].q[k], 0)))) * DEG : 0;
+        assert.ok(by < 3, `${id}, her hips at ${lean} degrees: bone ${i + 1} turns ${by.toFixed(1)} for one`);
+      });
+      before = now;
+    }
+  }
+});

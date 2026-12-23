@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, press, sb, shot, touchDriver } from './helpers.js';
+import { boot, climb, endMatch, press, sb, shot, touchDriver } from './helpers.js';
 import { gallery } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
@@ -99,7 +99,7 @@ test('Scala Santa: from the first rung to the top, one lost on the way', async (
   }
   await shot(page, 'select-568');
   await page.getByRole('button', { name: 'GESÙ' }).click();
-  await press(page, 'SCALA SANTA', 'BOTTE!');
+  await climb(page);
   await page.waitForFunction(() => window.__sb.screen === 'fight');
   const rungs = await sb(page, () => window.__sb.game.ladder.rungs);
   expect(rungs.length).toBeGreaterThanOrEqual(2);

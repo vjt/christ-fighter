@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect } from '@playwright/test';
-import { boot, endMatch, press, sb, shot } from './helpers.js';
+import { boot, endMatch, mapHere, press, sb, shot } from './helpers.js';
 import { MUSIC } from '../../src/data/music.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
 import { framesOf } from '../../tools/sounds.mjs';
@@ -65,7 +65,7 @@ export async function theFight(page, name, { tap }) {
   const { errors } = await boot(page, 'touch,seed=3,cpu=off'), button = (n) => page.getByRole('button', { name: n, exact: true });
   const inside = async () => { for (const b of await page.locator('#ui button').all()) { const r = await b.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= 568 && r.y + r.height <= 320, `${await b.textContent()}: ${JSON.stringify(r)}`).toBe(true); } };
   for (const [now, next] of [['TUTTO', 'SOLO EFFETTI'], ['SOLO EFFETTI', 'MUTO'], ['MUTO', 'TUTTO']]) { await inside(); if (now === 'SOLO EFFETTI') await shot(page, `music-568-title-${name}`); await button(`SUONO: ${now}`)[tap](); await expect(button(`SUONO: ${next}`)).toBeVisible(); }
-  for (const name of ['TOCCA PER INIZIARE', 'SCALA SANTA']) { expect(asked).toEqual([]); await page.getByRole('button', { name })[tap](); } // the second has a line of its own under the name
+  await mapHere(page); for (const name of ['TOCCA PER INIZIARE', 'SCALA SANTA', 'AVANTI']) { expect(asked).toEqual([]); await page.getByRole('button', { name })[tap](); } // the second has a line of its own under the name
   await button('BOTTE!')[tap]();
   const music = () => sb(page, () => window.__sb.sound.music), state = () => sb(page, () => window.__sb.sound.state); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.waitForTimeout(1500); const sound = await sb(page, () => ({ ...window.__sb.sound, state: window.__sb.sound.state })); console.log('MUSIC', name, JSON.stringify({ state: sound.state, voices: sound.voices.length, music: sound.music, asked })); expect(asked.at(-1)).toBe('assets/music/loop.m4a');

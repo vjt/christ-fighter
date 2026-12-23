@@ -83,3 +83,40 @@ test('madonnalook the convert', async ({ page }) => {
   for (let k = 0; k < 10; k++) { await stay(page, 5 + 15 * k, 'fatality'); await shot(page, `look-${WHO}-convert-3${k}-fatality${5 + 15 * k}`); await run(page); }
   expect(errors).toEqual([]);
 });
+// The sheet after the new build: the crouching sweep and lying down (the belly), her armpits and her back (turned on herself), the fall tick by tick, and the North Pole.
+const SHEET = { idle: LOOKS.idle, whip: LOOKS.whip, super: LOOKS.super, sweep: hit('cK', 9), down: { action: 'down' } };
+for (const facing of [1, -1]) test(`madonnasheet body ${facing}`, async ({ page }) => {
+  test.setTimeout(300_000); await page.setViewportSize(LARGE); const errors = await open(page);
+  for (const id of Object.keys(SHEET)) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...SHEET[id], facing }); await page.waitForTimeout(800); await shot(page, `look-${WHO}-sheet-${id}-${side(facing)}`, await around(page, facing, BODY)); }
+  expect(errors).toEqual([]);
+});
+test.describe('near again', () => {
+  test.use({ viewport: { width: 2000, height: 1400 }, deviceScaleFactor: 1 });
+  test('madonnasheet round', async ({ page }) => {
+    test.setTimeout(300_000); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing: 1 });
+    await page.evaluate(() => { const t = window.__trial; t.zoom((0.96 * window.innerHeight) / (265 * t.view.model.scale)); }); await page.waitForTimeout(4000);
+    for (const id of ['idle', 'block']) { await hold(page, { ...LOOKS.idle, facing: 1 }); await hold(page, { ...LOOKS[id], facing: 1 });
+      for (const deg of [0, -40, -80, 110, 150]) {
+        await page.evaluate((a) => { window.__trial.scene.cast[0].puppet.root.rotation.y = a; }, (deg * Math.PI) / 180); await page.waitForTimeout(500);
+        await shot(page, `look-${WHO}-round-${id}-${deg < 0 ? 'm' : 'p'}${Math.abs(deg)}`, await around(page, 1, [100, 100, -70, 235]));
+      } await page.evaluate(() => { window.__trial.scene.cast[0].puppet.root.rotation.y = 0; }); }
+    expect(errors).toEqual([]);
+  });
+});
+for (const facing of [1, -1]) test(`madonnasheet fall ${facing}`, async ({ page }) => {
+  test.setTimeout(600_000); await page.clock.install(); await page.setViewportSize(MIDDLE); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing });
+  await page.clock.pauseAt(Date.now() + 3000);
+  await page.evaluate((facing) => { const { state } = window.__trial, [f, o] = state.fighters; clearInterval(window.held); o.x = facing > 0 ? 1550 : 50; f.x = 800; state.hitstop = 0; Object.assign(f, { action: 'knockdown', actionTick: 0, moveId: null, moveConnect: null, vy: 9, vx: -4 * facing, y: 1, facing }); }, facing);
+  for (let i = 0; i < 34; i++) {
+    await page.clock.runFor(16); const at = await page.evaluate(() => { const f = window.__trial.state.fighters[0]; return `${f.action}${f.actionTick}`; });
+    await shot(page, `look-${WHO}-fall${side(facing)}-${String(i).padStart(2, '0')}-${at}`, await around(page, facing, [330, 330, 25, 265]));
+  }
+  expect(errors).toEqual([]);
+});
+test('madonnasheet pole', async ({ page }) => {
+  test.setTimeout(300_000); await page.setViewportSize(GAME); const errors = [];
+  await page.goto(`./trial/#touch,full,view=model,char=${WHO},two,place=pole`);
+  await page.waitForFunction(() => window.__trial?.scene && window.__trial.drawnReady && window.__trial.stage.ready && window.__trial.stage.place.id === 'pole', null, { timeout: 30_000 });
+  await page.evaluate(() => { const t = window.__trial; const set = () => t.state.fighters.forEach((f, i) => { t.state.hitstop = 1000; Object.assign(f, { x: 640 + (i ? 1 : -1) * 130, y: 0, vy: 0, facing: i ? -1 : 1, action: 'idle', actionTick: 0, moveId: null, moveConnect: null, crouching: false }); }); set(); window.held = setInterval(set, 4); });
+  await page.waitForTimeout(4000); await shot(page, `look-${WHO}-pole`); expect(errors).toEqual([]);
+});

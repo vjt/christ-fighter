@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, sb, shot, touchDriver } from './helpers.js';
+import { boot, mapHere, sb, shot, touchDriver } from './helpers.js';
 import { readable } from './commands.shared.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
@@ -11,7 +11,7 @@ for (const [w, h] of [[932, 430], [568, 320]]) {
     for (const b of await page.locator('#ui button').all()) { const r = await b.boundingBox(); expect(r.x >= 0 && r.x + r.width <= w && r.y + r.height <= h, JSON.stringify(r)).toBe(true); }
     await shot(page, `commands-${w}-title`); await page.getByRole('button', { name: 'COMANDI' }).click(); await expect(open).toBeVisible(); await readable(page, `commands-${w}`);
     await td.tap(12, 12); await expect(page.getByRole('button', TITLE)).toBeVisible();
-    await page.getByRole('button', TITLE).tap(); await page.getByRole('button', { name: 'SCALA SANTA' }).tap();
+    await mapHere(page); await page.getByRole('button', TITLE).tap(); await page.getByRole('button', { name: 'SCALA SANTA' }).tap(); await page.getByRole('button', { name: 'AVANTI' }).tap();
     await expect(open).toBeVisible(); await page.waitForTimeout(300); await readable(page, `guide-touch-${w}`); expect(await sb(page, () => window.__sb.state.tick)).toBe(0);
     const { quick } = await sb(page, () => window.__sb.layout.buttons); await td.tap(quick.cx, quick.cy); await page.waitForFunction(() => window.__sb.state.phase === 'fight'); // where the throw is: he tries it, and it goes on
     const q = await sb(page, () => window.__sb.layout.pause); await td.tap(q.x + 22, q.y + 22);

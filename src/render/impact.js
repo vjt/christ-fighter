@@ -5,6 +5,7 @@ import { HEAVY } from '../audio/cues.js';
 // What a blow does to the picture while the game stands still for it: who took it has the colour of who gave it, and trembles; and the stage is pushed the way the blow went.
 // Cosmetic only: the simulation never reads it. Its clock is the tick of the match, which goes on through the stop of a blow, so the frame rate does not matter.
 // Nothing is made in a frame: one blow is kept for each fighter, the shakes are a ring, and what is given back is written over each time.
+// The lights of the place answer the same blows (lights.js): of each shake that a blow made, how hard it was of the hardest (`much`), which way it went and where it landed (`at`).
 const FEEL = { // units: how far who is hit trembles, and how far the stage is pushed
   quick: { tremble: 1, shake: 0 },
   strong: { tremble: 3, shake: 6 },
@@ -25,9 +26,9 @@ function feelOf(move, force) {
 
 // `calm` says whether less motion was asked for: then nothing trembles or shakes.
 export function createImpact({ calm = () => false } = {}) {
-  const blank = () => ({ born: -1e9, stop: 0, ticks: 0, tremble: 0, dir: 1, color: null });
+  const blank = () => ({ born: -1e9, stop: 0, ticks: 0, tremble: 0, dir: 1, color: null, shook: null }); // `shook`: the shake it made
   const blows = [blank(), blank()]; // the last blow each fighter took
-  const shakes = Array.from({ length: RING }, () => ({ born: -1e9, ticks: 1, amp: 0, x: 0, y: 0 }));
+  const shakes = Array.from({ length: RING }, () => ({ born: -1e9, ticks: 1, amp: 0, x: 0, y: 0, much: 0, way: 1, at: 0 }));
   const out = { dx: 0, dy: 0 }, bodies = [], shown = [];
   let seen = null, next = 0, now = 0;
 
@@ -38,11 +39,13 @@ export function createImpact({ calm = () => false } = {}) {
     for (const b of blows) { b.born = -1e9; b.color = null; }
     for (const s of shakes) s.born = -1e9;
   }
-  // The stage is pushed `amp` units along (x, y), from now.
-  function push(amp, ticks, x, y) {
-    if (!(amp > 0)) return;
+  // The stage is pushed `amp` units along (x, y), from now. A blow goes along the floor and lands at `at`: the lights answer that, not a body that comes down.
+  function push(amp, ticks, x, y, at = 0) {
+    if (!(amp > 0)) return null;
     const s = shakes[next]; next = (next + 1) % RING;
     s.born = now; s.amp = amp; s.ticks = ticks; s.x = x; s.y = y;
+    s.much = x ? amp / KO.shake : 0; s.way = x; s.at = at;
+    return s;
   }
 
   function note(ev, state) {
@@ -55,10 +58,14 @@ export function createImpact({ calm = () => false } = {}) {
       if (ev.armored) { b.tremble = 0; b.ticks = force; b.color = getChar(def.charId).skin.fx; } // he did not flinch: his own colour, as long as the game stands still for it
       else if (ev.blocked) { b.tremble = force < HEAVY ? 0 : GUARD; b.ticks = 0; b.color = null; }
       else { b.tremble = feel.tremble; b.ticks = TINT; b.color = getChar(att.charId).skin.fx; }
-      if (!ev.blocked) push(feel.shake, 8 + force, b.dir, 0);
+      b.shook = ev.blocked ? null : push(feel.shake, 8 + force, b.dir, 0, def.x);
     } else if (ev.type === 'ko') {
       const b = blows[ev.loser];
-      if (b && b.born === now) { b.tremble = KO.tremble; push(KO.shake, 8 + b.stop, b.dir, 0); } // the blow of this tick was the last one
+      if (b && b.born === now) { // the blow of this tick was the last one: its shake is the hardest, and it is one blow, not two
+        const at = state.fighters[ev.loser].x, s = b.shook;
+        b.tremble = KO.tremble;
+        if (s && s.born === now && s.way === b.dir && s.at === at) { s.amp = KO.shake; s.much = 1; } else push(KO.shake, 8 + b.stop, b.dir, 0, at);
+      }
     } else if (ev.type === 'land' && ev.thrown) {
       push(LAND * (getChar(state.fighters[ev.idx].charId).skin.bulk || 1), 14, 0, 1);
     } else if (ev.type === 'launch' && getChar(state.fighters[ev.idx].charId).moves[ev.move].projectile.y === 0) { // a wave that runs along the floor starts under a hoof
@@ -101,5 +108,8 @@ export function createImpact({ calm = () => false } = {}) {
     return t < 0 || t >= b.ticks ? null : b.color;
   }
 
-  return { note, shake, struck, flash };
+  // The shakes that are kept, for the lights of the place: the same few, written over.
+  const ring = (state) => { fresh(state); return shakes; };
+
+  return { note, shake, struck, flash, blows: ring };
 }
