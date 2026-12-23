@@ -19,7 +19,7 @@ const FILES = fs.readdirSync('assets/models').map((f) => `assets/models/${f}`);
 function twistsOf({ bones }) {
   const inTrunk = () => bones.torso.getWorldQuaternion(new Quaternion()).invert(), from = (id) => inTrunk().multiply(bones[id].getWorldQuaternion(new Quaternion()));
   const at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld), way = (s) => at(`arm${s}_l`).sub(at(`arm${s}_u`)).normalize().applyQuaternion(inTrunk()), arc = (a, b) => new Quaternion().setFromUnitVectors(a, b);
-  const rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.93 : -0.93, -0.36, 0.09).normalize(); return [s, { home, swung: arc(way(s), home), own: Object.fromEntries([`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => [id, from(id).invert()])) }]; }));
+  const rest = Object.fromEntries(['F', 'B'].map((s, i) => { const home = new Vector3(i ? 0.62 : -0.62, -0.75, 0.25).normalize(); return [s, { home, swung: arc(way(s), home), own: Object.fromEntries([`arm${s}_u`, `twist${s}_1`, `twist${s}_2`].map((id) => [id, from(id).invert()])) }]; }));
   return (where) => ['F', 'B'].map((s) => {
     const line = way(s), swung = arc(rest[s].home, line).multiply(rest[s].swung).invert(), [arm, none, half] = Object.entries(rest[s].own).map(([id, own]) => { const q = from(id).multiply(own).multiply(swung); return 2 * Math.atan2(line.dot(q), q.w); });
     assert.ok(apart(none, 0) < 1e-4, `${where}: twist${s}_1 turns by ${none}`); assert.ok(apart(2 * half, arm) < 1e-4, `${where}: twist${s}_2 turns by ${half}, the arm by ${arm}`);
@@ -50,7 +50,7 @@ test('twist bones: the first takes no turn of the upper arm round its line, the 
 // Skin between two bones that are turned against each other closes: at a right angle it has seven tenths of its width, at half a turn it is a point. And where the second bone goes to the other side of
 // the arm from one tick to the next, the skin jumps: it lies between the first one and the arm, so it never moves farther than those two together. So with the bone of the swing, which lies between the trunk and the first one. Asked of those who have the bones, in their own
 // moves: to the end, and cut at every tick by a hit, by one that throws him down, and by a throw. What comes after a cut is the same whenever it was: it is looked at to the end once.
-// Every blow here starts from standing. One tick is known to be over the 120: il Bue, when he throws out of a walk (125 degrees, 1 of 317394 arms in whole matches); his arm turns by 80 in a tick there.
+// Every blow here starts from standing. In whole matches, where it starts from anything, no arm of il Bue or l'Asinello is over 97 degrees.
 const CUTS = {
   hit: [20, (f) => Object.assign(f, { action: 'hitstun', actionTick: 0, moveId: null, stun: 20 })],
   fall: [20, (f) => Object.assign(f, { action: 'knockdown', actionTick: 0, moveId: null, vy: 9, vx: -4 * f.facing, y: f.y || 1 })],
