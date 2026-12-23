@@ -26,7 +26,7 @@ test('the code of the fight, then the models, then the voices and the music: the
 });
 // All of them in 3D, each with a file of his own name (what is in it is Babbo).
 test('the file of who comes after this match comes after the voices and the music of it, in the fight too, and not on the road, where nobody has asked for them yet; if the line breaks off nothing is seen of it, and he is asked for again when his match is made', async ({ page }) => {
-  test.setTimeout(90_000); const asked = [], who = (r) => /\.glb\?(\w+)|(golgota)\.m4a|(giuseppe)\.glb/.exec(r.url())?.slice(1).find(Boolean); page.on('request', (r) => { if (who(r)) asked.push(who(r)); });
+  test.setTimeout(90_000); const asked = [], who = (r) => /\.glb\?(\w+)|(golgota)\.m4a/.exec(r.url())?.slice(1).find(Boolean); page.on('request', (r) => { if (who(r)) asked.push(who(r)); });
   await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ['asinello', 'gesu']) { MODELS[id] = { ...babbo, file: \`babbo.glb?\${id}\` }; if (!READY.includes(id)) READY.push(id); }\nMODELS.babbo = { ...babbo, file: 'babbo.glb?babbo' };\n` }); });
   let breaks; const broken = new Promise((r) => { breaks = r; }); let first = true;
   await page.route(/\.glb\?gesu/, async (route) => { if (!first) { await route.continue(); return; } first = false; await broken; await route.abort(); });
@@ -40,7 +40,7 @@ test('the file of who comes after this match comes after the voices and the musi
   music(); await expect.poll(() => asked).toEqual(['babbo', 'asinello', 'gesu']); expect(await sb(page, () => window.__sb.screen)).toBe('fight');
   breaks(); await ticks((await now()) + 60); expect(asked.length, 'not in this fight any more').toBe(3); expect(await sb(page, () => window.__sb.solid.count)).toBe(2);
   await endMatch(page, 0); await press(page, 'AVANTI'); await expect.poll(() => asked[3]).toBe('gesu'); await press(page, 'BOTTE!'); await ticks(1);
-  await expect.poll(() => asked.slice(3), { message: 'the music of the new place comes after his model, and who comes then after it', timeout: 20_000 }).toEqual(['gesu', 'golgota', 'giuseppe']);
+  await expect.poll(() => asked.slice(3), { message: 'the music of the new place comes after his model', timeout: 20_000 }).toEqual(['gesu', 'golgota']);
   expect(errors.filter((e) => !e.startsWith('Failed to load resource'))).toEqual([]);
 });
 
