@@ -1,10 +1,10 @@
 import { expect } from '@playwright/test';
 import { boot, sb } from './helpers.js';
 
-// The picture of a saint does not come the first time that the title asks for it, and the net is back at once: it is asked for again, once, and it comes. Without it the pictures of the game are never all here, and nothing
+// The picture of the two of the title does not come the first time that it is asked for, and the net is back at once: it is asked for again, once, and it comes. Without it the pictures of the game are never all here, and nothing
 // that waits for them comes. WebKit asked for nothing the second time, and said that it had failed.
 export async function lostOnce(page) {
-  let n = 0; await page.route('**/assets/gesu.webp', (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
+  let n = 0; await page.route('**/assets/title.webp', (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
   await boot(page, 'seed=1'); await expect.poll(() => sb(page, () => window.__sb.artReady)).toBe(true); expect(n).toBe(2);
 }
 

@@ -2,6 +2,7 @@ import { createCamera } from './camera.js';
 import { computeView } from './view.js';
 import { castDoubles, castOf } from './figures/cast.js';
 import { createPainted } from './figures/painted.js';
+import { createStill } from './figures/still.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
 import { createLate, PICTURES, placeOf } from './late.js';
@@ -71,7 +72,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   const retry = () => { for (const name of Object.keys(DOORS)) if (DOORS[name].holds || DOORS[name].early || at[name]) ask(name, true); };
   // Whether something of this match is still on its way: the painted pictures, a file that comes late, its place.
   const due = () => { if (!art.ready() || stage.waits?.()) return true; for (const name in at) if (at[name] === 'coming') return true; return false; };
-  const painted = createPainted({ calm: () => lessMotion.matches, then() { if (art.ready()) loadFaces(); } }), { art } = painted;
+  let still = null; // the two of the title, once it is seen
+  const ready = () => art.ready() && still?.ready() !== false, then = () => { if (ready()) loadFaces(); }, painted = createPainted({ calm: () => lessMotion.matches, then }), { art } = painted;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
   let wants = detail !== 'painted', sharp = detail !== 'no', under = null; // `wants`: the next match may be in 3D; `sharp`: see `detail`; `under`: the sheet behind the bodies
   let solid = null, coming = false, figures = painted, match = null, asked = [], wish = null, broken = false, dropped = null, plain = false, fought = null, sheet = null; // `coming`: the code of the 3D is on its way; `asked`: whose models are wanted meanwhile, and `wish`: the place that was chosen for their match, if one was; `broken`: the phone has taken the graphics chip away, `dropped`: from this match; `plain`: he goes on without the models; `fought`: the two of the match that is drawn, as `asked`; `sheet`: see pose-sheet.js
@@ -92,12 +94,13 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     canvas.before(under, solid.sheet); fit(); models(); watch(solid.sheet);
   }
   if (wants) bring();
-  const title = () => asked.length < 2; // no match has been asked for
+  const title = () => asked.length < 2, first = () => title() && !(match?.tick > 0); // no match has been asked for; and none has been fought, which would still be there behind the pages
   const skips = (ids) => !paints(ids) && !solid?.has(ids);
   // The pictures of who is drawn painted, now and in the next match, and no others. `now`: a match waits for them, and what did not come is asked for again.
   function dress(now = false) {
-    const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || title() || paints(ids)), next = paints(asked);
+    const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (!title() && paints(ids))), next = paints(asked);
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
+    if (match && first()) still ??= createStill(then);
   }
   function models() { if (!wants) return; if (!solid) { bring(); return; } const ids = asked; solid.load(ids).then(() => { if (asked === ids) dress(true); }); } // painted, if one of them did not come
   // Who draws the bodies of a match is decided before it begins, and it stays so to its end.
@@ -146,13 +149,14 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     const actors = look.struck(state, things.held(state, placed)); // who is drawn: the fighters, but for one who is held, one who trembles under a blow, and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
     const cast = castOf(state, actors, poses, { wins, flash: look.flash }), lamps = stage.lamps();
-    const shown = figures !== painted || title() || art.has(charsOf(state)); // no mannequin in a match, which waits: the stage is empty
-    if (shown) figures.floor(back, scene, cast, lamps);
+    const shown = figures !== painted || art.has(charsOf(state)); // no mannequin in a match, which waits: the stage is empty
+    if (first()) still?.draw(ctx, scene);
+    else if (shown) figures.floor(back, scene, cast, lamps);
     things.floor(back, scene, state);
     const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
     lying(false);
     things.behind(back, scene, state, cast, lamps);
-    if (shown) figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
+    if (shown && !first()) figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
     lying(true); things.front(ctx, scene, state, cast, winner);
     for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     look.over(ctx, scene, state, cast, view);
@@ -197,7 +201,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     set detail(value) { wants = value !== 'painted'; if (wants) sharp = value !== 'no'; if (solid) { solid.detail = sharp; fit(); } }, // the match that is fought keeps what it has, if he wants the next one painted
     get able() { return able; }, // whether there is any 3D to choose: until its code is here nobody knows of a phone that has no WebGL 2
     set busy(on) { busy = on; if (!on) for (const go of waiting.splice(0)) go(); },
-    artCount: () => art.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: art.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
+    artCount: () => art.count() + (still?.ready() ? 1 : 0) + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
     get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
   };
 }

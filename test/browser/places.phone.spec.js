@@ -39,7 +39,7 @@ test('a place that comes while the player reads the commands is behind them at o
 // the things of a fight: so it is seen what is asked for while they are away, and the match, which waits for its things and for the two, has its place.
 test('who goes on before the title is whole: the door of the places is asked for at his presses, the pictures of the place beside its code and as urgent, each once, and the match is fought there', async ({ page }) => {
   const hold = async (what) => { let free; const held = new Promise((r) => { free = r; }); await page.route(what, async (route) => { await held; await route.continue(); }); return free; };
-  const whole = await hold('**/assets/gesu-light.webp'), code = await hold('**/src/render/arenas/golgotha.js'), things = await hold('**/src/render/fight.js');
+  const whole = await hold(/assets\/(title|gesu-light)\.webp/), code = await hold('**/src/render/arenas/golgotha.js'), things = await hold('**/src/render/fight.js');
   const asked = [], urgent = {}, cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable');
   cdp.on('Network.requestWillBeSent', (e) => { const m = e.request.url.match(/(?:src\/render|assets)\/arenas\/(.*)$/); if (m) { asked.push(m[1]); urgent[m[1]] = e.request.initialPriority; } });
   const errors = []; page.on('pageerror', (e) => errors.push(String(e))); await page.addInitScript(() => localStorage.setItem('sb-film', 'seen'));

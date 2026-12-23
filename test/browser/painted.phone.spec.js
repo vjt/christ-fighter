@@ -7,7 +7,7 @@ const WAITS = 'STANNO MONTANDO LA STALLA', AGAIN = 'NON ARRIVA. TOCCA PER RIPROV
 const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 30_000 });
 const whole = (page) => page.waitForFunction(() => window.__sb.artReady), at = (page) => sb(page, () => [window.__sb.screen, window.__sb.state.tick]);
 // Every picture of a saint that is asked for, by its name, as it is asked for.
-const SAINT = /assets\/((?:babbo|gesu|giuseppe|asinello|bue|madonna)[a-z-]*)\.webp/, asks = (page) => { const all = []; page.on('request', (r) => { const m = r.url().match(SAINT); if (m) all.push(m[1]); }); return all; };
+const SAINT = /assets\/((?:title|babbo|gesu|giuseppe|asinello|bue|madonna)[a-z-]*)\.webp/, asks = (page) => { const all = []; page.on('request', (r) => { const m = r.url().match(SAINT); if (m) all.push(m[1]); }); return all; };
 const FACES = ['asinello-face', 'babbo-face', 'bue-face', 'gesu-face', 'giuseppe-face', 'madonna-face'];
 // Counts what is not to be seen or not to be made: `mannequins`, how many were drawn, and `copies`, how many tinted sheets were made.
 async function counted(page) {
@@ -17,10 +17,10 @@ async function counted(page) {
 }
 const held = async (page, what) => { let free; const until = new Promise((r) => { free = r; }); await page.route(what, async (route) => { await until; await route.continue(); }); return free; };
 
-test('the title asks for the pictures of the two who stand there, then for the faces, and for nobody else', async ({ page }) => {
-  const asked = asks(page), free = await held(page, '**/assets/gesu-light.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' });
-  await expect.poll(() => [...asked].sort()).toEqual(['babbo', 'babbo-light', 'gesu', 'gesu-light']); await page.waitForTimeout(300); expect(asked.length, 'the title first').toBe(4);
-  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(4).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(10);
+test('the title asks for the one picture of the two who stand there, then for the faces, and for no body', async ({ page }) => {
+  const asked = asks(page), free = await held(page, '**/assets/title.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' });
+  await expect.poll(() => [...asked]).toEqual(['title']); await page.waitForTimeout(300); expect(asked.length, 'the title first').toBe(1);
+  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(1).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(7);
   const ends = () => sb(page, () => { const g = document.getElementById('game').getContext('2d'); return [g.lineCap, g.lineJoin]; });
   expect(await ends(), 'how a line ends is not left to who drew before').toEqual(['round', 'round']); await page.setViewportSize({ width: 800, height: 380 }); await expect.poll(ends).toEqual(['round', 'round']); expect(errors).toEqual([]);
 });
@@ -33,10 +33,10 @@ test('a face that is not here yet: his name on his colour, and it is there when 
 test('a painted match waits for the two who fight, on the page that waits, and begins by itself; the others are let go, and nobody is a mannequin', async ({ page }) => {
   await counted(page); const asked = asks(page), free = await held(page, '**/assets/bue.webp'), { errors } = await boot(page, 'seed=1,cpu=off'); await whole(page);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE'); await sb(page, () => { window.mannequins = 0; }); await press(page, 'BOTTE!');
-  await expect.poll(() => asked.filter((a) => !a.endsWith('-face')).slice(4).sort(), 'only his').toEqual(['bue', 'bue-light']);
+  await expect.poll(() => asked.filter((a) => !a.endsWith('-face')).slice(1).sort(), 'the two, once each').toEqual(['babbo', 'babbo-light', 'bue', 'bue-light']);
   await press(page, 'BOTTE!'); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(500); expect(await at(page)).toEqual(['loading', 0]); await expect(page.locator('#ui button')).toBeHidden();
   free(); await inFight(page); await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page);
-  expect(asked.filter((a) => !a.endsWith('-face')).length, 'nothing more for a rematch').toBe(6); expect(await sb(page, () => window.mannequins)).toBe(0); expect(errors).toEqual([]);
+  expect(asked.filter((a) => !a.endsWith('-face')).length, 'nothing more for a rematch').toBe(5); expect(await sb(page, () => window.mannequins)).toBe(0); expect(errors).toEqual([]);
 });
 test('a picture of who fights does not come: the page says so, a touch asks for it at once, and the match begins', async ({ page }) => {
   let away = true; await page.route('**/assets/bue-light.webp', (route) => (away ? route.abort() : route.continue())); await boot(page, 'seed=1,cpu=off'); await whole(page);
@@ -52,11 +52,11 @@ test('no copy of a sheet is made after the first tick: nor by a hit, nor by the 
 });
 test('in 3D nothing painted is asked for after the title; who goes on without the models waits for the pictures of the two', async ({ page }) => {
   await counted(page); await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nMODELS.bue = babbo; if (!READY.includes('bue')) READY.push('bue');\n` }); });
-  const asked = asks(page), models = await held(page, '**/*.glb'), bue = await held(page, '**/assets/bue.webp'), bodies = () => asked.filter((a) => !a.endsWith('-face')).slice(4).sort(), { errors } = await boot(page, 'seed=1,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid);
+  const asked = asks(page), models = await held(page, '**/*.glb'), bue = await held(page, '**/assets/bue.webp'), bodies = () => asked.filter((a) => !a.endsWith('-face')).slice(1).sort(), { errors } = await boot(page, 'seed=1,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE'); await sb(page, () => { window.mannequins = 0; }); await press(page, 'BOTTE!', 'BOTTE!'); await expect(page.getByRole('progressbar', { name: 'ARRIVANO…' })).toBeVisible(); await page.waitForTimeout(300); expect(bodies()).toEqual([]);
-  await press(page, 'GIOCA SUBITO, DIPINTI'); await expect.poll(bodies).toEqual(['bue', 'bue-light']); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(300); expect(await at(page)).toEqual(['loading', 0]);
+  await press(page, 'GIOCA SUBITO, DIPINTI'); await expect.poll(bodies).toEqual(['babbo', 'babbo-light', 'bue', 'bue-light']); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(300); expect(await at(page)).toEqual(['loading', 0]);
   bue(); await inFight(page); expect(await sb(page, () => [window.__sb.solid.on, window.mannequins])).toEqual([false, 0]);
-  models(); await endMatch(page, 0); await page.waitForFunction(() => window.__sb.solid.count > 0, null, { timeout: 30_000 }); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(bodies().length).toBe(2); expect(errors).toEqual([]);
+  models(); await endMatch(page, 0); await page.waitForFunction(() => window.__sb.solid.count > 0, null, { timeout: 30_000 }); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(bodies().length).toBe(4); expect(errors).toEqual([]);
 });
 test('the graphics chip is taken away in a match, and the pictures of the two are slow: it stands still until they are here, and nobody is a mannequin', async ({ page }) => {
   await counted(page); await boot(page, 'seed=1,p1=babbo,p2=babbo,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
