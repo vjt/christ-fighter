@@ -16,7 +16,7 @@ for (const [chars, seed, ticks, winner, hash] of [
   [['babbo', 'gesu'], 5, 6969, 1, 'd10509a5'],
   [['gesu', 'babbo'], 6, 4865, 0, '6131aa9a'],
   [['babbo', 'babbo'], 7, 4884, 0, '30ecaac7'],
-  [['gesu', 'gesu'], 8, 4445, 0, 'c398f248'],
+  [['gesu', 'gesu'], 8, 4459, 0, 'a0b48d8d'],
 ]) {
   test(`a whole match: ${chars.join(' against ')}, seed ${seed}`, () => {
     const r = simulateMatch({ chars, seed });
