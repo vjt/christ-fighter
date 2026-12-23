@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeLayout, hitTest, VIEWPORTS } from '../../src/input/touch-layout.js';
 import { BANNER } from '../../src/render/hud.js';
-import { drawTouchOverlay } from '../../src/render/touch-overlay.js';
+import { drawTouchOverlay, shownOf } from '../../src/render/touch-overlay.js';
 import { computeView } from '../../src/render/view.js';
 
 const name = (v) => `${v.w}x${v.h}`;
@@ -99,3 +99,16 @@ for (const v of VIEWPORTS) {
     assert.equal(hitTest(L, L.stick.zone.x + 10, L.hud - 5), null);
   });
 }
+
+test('in the last picture of a finisher the stick and the buttons go, and stay away until the next match; the pause is there', () => {
+  const at = (phase, phaseTicks, fatality) => shownOf({ phase, phaseTicks, result: fatality === undefined ? null : { fatality } });
+  for (const [why, ...how] of [['a fight', 'fight', 300], ['the three beats', 'finish', 100], ['a beat was missed', 'finishFail', 30], ['a match without a finisher', 'matchEnd', 60, null]]) assert.equal(at(...how), 1, why);
+  assert.equal(at('fatality', 0), 1); assert.ok(at('fatality', 6) > 0 && at('fatality', 6) < 1); assert.equal(at('fatality', 12), 0); assert.equal(at('fatality', 149), 0); assert.equal(at('matchEnd', 0, 'pacco_regalo'), 0);
+  const L = computeLayout(VIEWPORTS[0]), draw = (shown) => { // what is drawn, each with how much of it is there
+    const said = [], own = { globalAlpha: 1 }, ctx = new Proxy(own, { get: (t, k) => t[k] ?? (() => { said.push([k, own.globalAlpha]); }) });
+    drawTouchOverlay(ctx, L, null, { superReady: true, shown }); return { bars: said.filter(([k]) => k === 'fillRect'), rest: said.filter(([k]) => ['fill', 'stroke', 'fillText'].includes(k)) };
+  };
+  const whole = draw(1), half = draw(0.5), none = draw(0);
+  for (const { bars } of [whole, half, none]) assert.deepEqual(bars, [['fillRect', 1], ['fillRect', 1]]);
+  assert.ok(whole.rest.length > 10 && whole.rest.every(([, a]) => a === 1)); assert.deepEqual(half.rest.map(([k]) => k), whole.rest.map(([k]) => k)); assert.ok(half.rest.every(([, a]) => a === 0.5)); assert.deepEqual(none.rest, []);
+});

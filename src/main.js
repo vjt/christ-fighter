@@ -8,6 +8,7 @@ import { createStats } from './app/stats.js';
 import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
 import { paceOf } from './render/pace.js';
+import { shownOf } from './render/touch-overlay.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
@@ -264,7 +265,7 @@ function onTick() {
     act('matchEnd', { result: state.result });
     return;
   }
-  gestures.setFinishMode(state.phase === 'finish');
+  gestures.setFinishMode(state.phase === 'finish' || state.phase === 'fatality'); // in its last picture too: the buttons are not seen there, and any finger skips it
   const tapped = state.phase === 'finish' && state.finish.winner === 0 && !cpu[0] && (human & IN.LIGHT);
   // who has lost to the computer has seen its finisher often enough: once it is done, a press of his goes on to the end of the match, all in one. Between two people the winner has earned it.
   const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
@@ -329,7 +330,7 @@ function onFrame() {
   drawn = now;
   renderer.draw(state, {
     flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events: frameEvents,
-    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000) } : null,
+    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state) } : null,
   });
   frameEvents.length = 0;
   const dt = performance.now() - t0;
