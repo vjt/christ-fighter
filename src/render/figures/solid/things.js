@@ -33,6 +33,9 @@ function createHalo() {
   return new Mesh(new TorusGeometry(RING, THICK, 8, 40), new MeshBasicMaterial({ color: new Color('#ffd54a') }));
 }
 
+// What a character may have in a match that is not in his file: read from what he is, as cast.js gives it to each pose.
+export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat === 'halo', tools: [...new Set(Object.values(moves).map((m) => m.prop).filter(Boolean))] });
+
 // The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it, and then given to `ready`.
 export function createThings(stage, puppet, ready = () => {}) {
   const made = {}, get = (name, make) => { if (!made[name]) { stage.add(made[name] = make()); ready(made[name]); } made[name].visible = true; return made[name]; };
@@ -41,6 +44,8 @@ export function createThings(stage, puppet, ready = () => {}) {
   return {
     made,
     hide() { for (const t of Object.values(made)) t.visible = false; },
+    // All of them at once (thingsOf), when he comes on the stage: none is then made at the blow that first needs it.
+    make({ halo, tools }) { if (halo) get('halo', createHalo); for (const name of tools) get(name, () => createTool(name)); this.hide(); },
     // After his pose. `halo`, `tool`: see cast.js; `segs`: the bones of the game, `way`: which way his body faces, `unit`: one of theirs on the stage.
     put({ halo, tool }, segs, way, unit) {
       this.hide();
