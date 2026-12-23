@@ -45,7 +45,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 15, active: 4, recovery: 22, damage: 90, chip: 0,
           hitstun: 24, blockstun: 17, hitstop: 11, push: 10, guard: 'mid', armor: 1,
           hitbox: { x: 84, y: 55, w: 104, h: 70 },
-          cancel: ['special', 'super'], pose: 'kickH' },
+          cancel: ['special', 'super'], pose: 'spinkick', via: 'knee' },
     cK: { kind: 'normal', height: 'low', startup: 7, active: 3, recovery: 10, damage: 30, chip: 0,
           hitstun: 15, blockstun: 10, hitstop: 6, push: 4, guard: 'low',
           hitbox: { x: 78, y: 8, w: 80, h: 30 },

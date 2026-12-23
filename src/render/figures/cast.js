@@ -1,4 +1,5 @@
 import { FATALITIES } from '../../data/fatalities.js';
+import { rigOf } from '../../data/rigs/index.js';
 import { getChar } from '../../data/roster.js';
 import { doublesOf, doubleX } from '../../sim/doubles.js';
 import { getMove, isGone } from '../../sim/moves.js';
@@ -32,6 +33,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       f, char, pose, size, gone: isGone(f) || !!f.hidden, // he is not to be seen, nor his shadow
       cut: f.y < 0 || (BURIES.has(state.finish?.fatality) && f.idx !== state.finish.winner),
       bones: bonesOf(char, pose, size, Math.max(0, f.y)), wins: wins(f),
+      spins: !!move?.via && !!rigOf(char).poses[move.pose].flip, // it is a blow with a turn of his whole body: he is seen to turn round
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
       other: inAlt(state, f.idx),                        // in his second colour
       flash: sooty(f, move) ? SOOT : flash(f, i),

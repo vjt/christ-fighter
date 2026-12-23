@@ -94,8 +94,8 @@ test('the limb that strikes, or its tool, ends where the hitbox ends', () => {
     const c = getChar(id), k = c.stats.h / 200;
     for (const [mid, m] of Object.entries(c.moves)) {
       if (m.kind !== 'normal' && !m.prop || !m.hitbox) continue;
-      const segs = solve(HUMANOID, HUMANOID.poses[m.pose], k), e = Object.fromEntries(segs.map((s) => [s.id, s])), h = m.hitbox;
-      const limbs = [e.armF_l, e.armB_l].map((s) => ({ x: s.x2, y: s.y2 })).concat([e.footF, e.footB].map((s) => soleOf(HUMANOID, s).ball));
+      const { [m.pose]: pose } = HUMANOID.poses, way = pose.flip ? -1 : 1, segs = solve(HUMANOID, pose, k), e = Object.fromEntries(segs.map((s) => [s.id, s])), h = m.hitbox;
+      const limbs = [e.armF_l, e.armB_l].map((s) => ({ x: s.x2, y: s.y2 })).concat([e.footF, e.footB].map((s) => soleOf(HUMANOID, s).ball)).map(({ x, y }) => ({ x: way * x, y })); // who turns his back strikes behind him
       const tip = (m.prop ? [tipOfTool(segs, m, k)] : limbs).sort((a, b) => b.x - a.x)[0], short = h.x + h.w / 2 - tip.x;
       const why = `${id} ${mid} ${m.pose}: the tip is at ${tip.x.toFixed(1)}, ${tip.y.toFixed(1)}`;
       assert.ok(Math.abs(short) <= R, `${why}, ${short.toFixed(1)} from the front of the box`);

@@ -35,6 +35,10 @@ test('what is to be seen of each: the colour of a hit, a halo, a tool, and nothi
   assert.equal(seen().b.gone, false); assert.equal(castOf(s, [{ ...j, hidden: true }], [seen().b.pose])[0].gone, true, 'a scene has him');
   const { ctx, calls } = paper(), painted = createPainted(), both = shown(s, [g, { ...j, hidden: true }]); painted.floor(ctx, view, both, LAMPS); painted.draw(ctx, view, both, LAMPS, s); assert.ok(calls.length > 20); assert.equal(calls.filter(([k]) => k === 'transform').length, 1, 'one shadow, his own');
 });
+test('a blow with a turn of the whole body is known: in 3D he turns round in it by degrees', () => {
+  const spins = (id, moveId) => { const s = place(newFight({ chars: [id, 'gesu'] }), 300, 420); if (moveId) Object.assign(s.fighters[0], { action: 'attack', moveId, actionTick: 3 }); return shown(s)[0].spins; };
+  assert.deepEqual([spins('giuseppe', 'K2'), spins('giuseppe', 'H'), spins('giuseppe'), spins('asinello', 'doppio')], [true, false, false, false]);
+});
 test('who is under the floor stands as he would on it, and is cut there, with his shadow; who is about to be buried is made ready for it', () => {
   const s = place(newFight({ chars: ['bue', 'gesu'] }), 300, 420), [, g] = s.fighters, on = shown(s)[1]; const low = { ...g, y: -150 }, under = shown(s, [low])[0];
   assert.deepEqual(under.bones, on.bones); assert.deepEqual(under.pose, on.pose); assert.deepEqual([on.cut, under.cut], [false, true]);
