@@ -2,6 +2,7 @@ import { MUSIC } from '../data/music.js';
 import { SOUNDS } from '../data/sounds.js';
 import { urlOf } from '../data/url.js';
 import { createPatient } from '../app/patient.js';
+import { createTries } from '../app/tries.js';
 import { dice } from '../render/dice.js';
 import { createEar, cuesOf } from './cues.js';
 
@@ -55,7 +56,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let open; const opened = new Promise((r) => { open = r; });
   const fetched = async (path) => { try { const r = await get(urlOf(`assets/${path}.m4a`)); return r.ok ? await r.arrayBuffer() : null; } catch { return null; } };
   // A voice, or a piece of music: nobody waits for it.
-  const later = createPatient({ get, free, may: () => level() === 'yes' }), patient = (path, ...more) => later.bring(urlOf(`assets/${path}.m4a`), ...more);
+  const tries = createTries(() => serve()), later = createPatient({ get, free, may: () => level() === 'yes', broke: () => { tries.failed(); } }), patient = (path, ...more) => later.bring(urlOf(`assets/${path}.m4a`), ...more);
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
   // The file of a piece stays, a megabyte and a half: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
   const fileOf = (piece) => { const { file } = piece, wanted = () => piece === music[place()] || (!!waiting && piece === music[home(waiting)]); if (!files.has(file)) files.set(file, patient(`music/${file}`, wanted, LATER).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
@@ -101,7 +102,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   const mouth = () => { const own = ctx.createGain(); own.connect(more); return own; };
   // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time. What speech.js needs and the first page has not is asked for
   // before it, by itself: WebKit asks again for a module that did not come, but not for one that did not come for another (measured in CI).
-  const learn = () => (learning ??= Promise.all([import('../data/voices.js'), import('./herald.js'), import('./shouts.js')]).then(() => import('./speech.js')).then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
+  const learn = () => (learning ??= Promise.all([import('../data/voices.js'), import('./herald.js'), import('./shouts.js')]).then(() => import('./speech.js')).then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; tries.failed(); }));
   const gather = async (chars) => { await learn(); await speech?.gather(chars); };
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over.
@@ -120,13 +121,16 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
   // What is heard, and what of it was still to come, ends here: all but the music.
   function silence() { for (const node of live) node.stop(); live.clear(); speech?.hush(); }
-  // For the two who fight, once they do: first their voices, then the music, which is as big as they are twice and more. Nobody waits for either.
-  async function bring() {
-    const mine = match; if (level() !== 'yes') return;
-    if (!mine) { tuneIn(); return; }
-    await gather(mine.chars); if (match !== mine) return;
-    tuneIn(); await tuneOf(mine.chars); if (match === mine) served = mine.chars;
+  // What is heard where he is, and is not here: the effects, and the music of the pages; or for the two who fight, or are about to, first their voices, then the music, which is as big as they are twice
+  // and more. Nobody waits for any of it. What the net broke off is asked for again (tries.js), and at once with every page and every match.
+  const couple = () => waiting ?? match?.chars ?? null;
+  async function serve() {
+    askEffects(); const two = couple(); if (level() !== 'yes') return;
+    if (!two) { tuneIn(); return; }
+    await gather(two); if (couple() !== two) return;
+    if (match) tuneIn(); await tuneOf(two); if (couple() === two) served = two; // the music is only read when they fight
   }
+  function bring() { tries.end(); serve(); }
   const tuneOf = async (two) => { const piece = music[home(two)]; if (piece) await fileOf(piece); };
   function endMusic(seconds) {
     if (!song.on) return;
@@ -148,8 +152,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     // The pictures are here: from now on the effects are asked for.
     load() {
       if (asked || level() === 'no') return;
-      asked = true; askEffects();
-      if (!match) bring();
+      asked = true; bring();
     },
     // To be called from every touch and key: a browser lets a page be heard only from there, and an iPhone takes that back after a call.
     touch() {
@@ -185,14 +188,14 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     },
     // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
     async meet(chars) {
-      const two = chars && [...chars]; waiting = two; askEffects(); if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
-      gather(two).then(() => waiting === two && tuneOf(two)).then(() => { if (waiting === two) served = two; }); // the file of the place, while he reads this page: after their voices, and read only when they fight
+      const two = chars && [...chars]; waiting = two; if (!two) return; // the same two on a page that is opened again are others: only the last page is told
+      bring(); if (level() !== 'yes') return;
       await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
     // The page that says how the match went is left: who was still speaking of it stops.
     farewell() { speech?.hush(cut); },
     // The player has changed his mind: from his touch. In a pause time stands still: what he does not want to hear any more would be heard when it goes on, be it in another match.
-    follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); askEffects(); sound.touch(); bring(); },
+    follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
     hear(state) {
       if (state.tick === 1) { const chars = state.fighters.map((f) => f.charId); waiting = null; ear = createEar(); speech?.begin(); match = { chars, place: home(chars), over: false }; bring(); }

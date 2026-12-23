@@ -1,7 +1,8 @@
 // Brings the files that nobody waits for: the voices and the music, and the film at the top of the ladder. They wait for what a match waits for: if that begins while one of them is on its way it
 // is given up, and goes on later from where it was, if it is wanted still. So no byte comes twice, and it does not matter how much of it was here.
 // `get(url, how)`: a promise of the answer of the server. `free(begun)`: whether the line is, to begin with a file, or to go on with one that has `begun`. `may()`: whether anything is asked for at all.
-export function createPatient({ get = (url, how) => fetch(url, how), free, may = () => true }) {
+// `broke()`: the net has broken one off. What is here of it stays, for who asks for it again. It may give a promise: then the file goes on by itself, once that is kept, if it is so with true.
+export function createPatient({ get = (url, how) => fetch(url, how), free, may = () => true, broke = () => false }) {
   const begun = new Map(), queue = [], onWay = new Map(); // what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way, with whether it is wanted still
   let due = 0, closed = false; // how many files are wanted and not here
   const go = () => { for (const one of queue.splice(0)) one(); };
@@ -13,13 +14,14 @@ export function createPatient({ get = (url, how) => fetch(url, how), free, may =
       try {
         const r = await get(url, { ...how, signal: stop.signal, headers: size ? { Range: `bytes=${size}-` } : {} });
         if (r.status !== 416) { // or there was no more of it
-          if (!r.ok) return null;
+          if (!r.ok || !r.body) return null;
           if (r.status !== 206) parts.length = 0;
           for (const from = r.body.getReader(); ;) { const { done, value } = await from.read(); if (done) break; parts.push(value); }
         }
         const all = new Uint8Array(long()); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
         return all.buffer;
-      } catch { if (!stop.signal.aborted) return null; begun.set(url, parts); } finally { onWay.delete(stop); }
+      } catch { begun.set(url, parts); } finally { onWay.delete(stop); }
+      if (!stop.signal.aborted && !(await broke())) return null;
     }
   }
   return {
