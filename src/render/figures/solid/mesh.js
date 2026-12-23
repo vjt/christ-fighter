@@ -137,13 +137,9 @@ const seenOf = (body) => once(bodies, body, () => {
 
 // Where a lantern at `from` looks for shadows: a cone that holds all the skin of `those` in the pose they have now. Its line goes into `axis`, and how far it opens
 // from that line is returned. The line is between the two balls that are farthest from each other, as far from the edge of one as of the other.
-export function coneOf(from, those, axis) {
-  const all = those.flatMap(seenOf), edge = (b, line) => line.angleTo(b.way) + b.wide, farthest = (line) => all.reduce((a, b) => (edge(b, line) > edge(a, line) ? b : a));
-  axis.set(0, 0, 0);
-  for (const b of all) {
-    b.way.copy(b.at).applyMatrix4(b.bone.matrixWorld).sub(from); b.wide = Math.asin(Math.min(1, (b.r * b.bone.matrixWorld.getMaxScaleOnAxis()) / b.way.length())); axis.add(b.way.normalize());
-  }
-  const a = farthest(axis), b = farthest(a.way), apart = a.way.angleTo(b.way);
-  axis.copy(a.way).lerp(b.way, Math.max(0, Math.min(1, 0.5 + (b.wide - a.wide) / (2 * apart || 1)))).normalize();
-  return edge(farthest(axis), axis);
+export function coneOf(from, those, axis) { // as it is on main
+  const ways = those.map((b) => new Vector3(0, 1, 0).applyQuaternion(b.quaternion).add(b.position).sub(from)); axis.set(0, 0, 0);
+  for (const w of ways) axis.addScaledVector(w, 1 / w.length());
+  const open = Math.min(1.3, Math.max(...ways.map((w) => w.angleTo(axis) + Math.asin(Math.min(1, 1.2 / w.length()))))); axis.normalize();
+  return open;
 }
