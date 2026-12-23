@@ -115,6 +115,10 @@ POSES = {
     'dizzy':       ((0, 94),   94, 68, (-10, 97),   (22, 100),   (-20, 0),   (18, 0)),
     'dead':        ((-20, 24), 180, 180, (-20, 14), (-40, 40),   (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
     'win':         ((0, 96),   90, 92, (-36, 212),  (36, 212),   (-18, 0),   (18, 0)),
+    # the ox, who does kyokushinkai. The low kick: the knee high and the heel at the thigh, the shin comes down on his leg, and the hoof lands beyond it
+    'chamber':     ((-6, 97),  94, 82, (-42, 120),  (50, 160),   (36, 76, -30), (-12, 0), {'legs': 0}),
+    'lowkick':     ((28, 84), 114, 94, (-42, 108),  (28, 152),   (113, 47, 18), (2, 0)),
+    'stamp':       ((34, 74),  72, 74, (14, 88),    (66, 142),   (92, 0),    (-14, 0, -40)),
 }
 
 # The tail: bones of the same length, and how thick it is at the hip and at the end of each, as in her picture.
