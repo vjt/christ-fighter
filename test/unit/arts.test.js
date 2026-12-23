@@ -17,8 +17,8 @@ globalThis.document = { createElement: () => { sheets += 1; return { getContext:
 
 const VIEW = { scale: 0.5, offX: 10, offY: 20 };
 // `who` does `bits` to San Giuseppe. At each tick from the blow: what is put on the canvas, how many units its foot is over the floor, and what he has in his hand.
-function watch(who, bits, { side = 1, guard = false, calm = false, ticks = 120 } = {}) {
-  const s = place(newFight({ chars: side > 0 ? [who, 'giuseppe'] : ['giuseppe', who] }), 480, 578), one = side > 0 ? 0 : 1, arts = createArts({ calm: () => calm }), motion = createMotion(), seen = []; let hit = null;
+function watch(who, bits, { side = 1, guard = false, calm = false, wood = false, ticks = 120 } = {}) {
+  const s = place(newFight({ chars: side > 0 ? [who, 'giuseppe'] : ['giuseppe', who] }), 480, 578), one = side > 0 ? 0 : 1, arts = createArts({ calm: () => calm }), motion = createMotion(), seen = []; let hit = null; s.fighters[1 - one].wood = wood;
   step(s, [0, 0]); arts.draw(paper().ctx, VIEW, s, []); // what he may leave is painted here
   for (let i = 0; i < ticks; i++) {
     const keys = [0, 0]; keys[one] = i ? 0 : bits; keys[1 - one] = guard ? (side > 0 ? IN.RIGHT : IN.LEFT) : 0; step(s, keys);
@@ -52,6 +52,7 @@ test('what his teeth have taken is his when the other flies, until the end of th
     assert.ok(seen.filter((x) => x.stop > 0).every((x) => x.put.length === 0 && x.calls > 10), 'the cloth is drawn tight'); assert.ok(free.every((x) => x.put.length === 1 && x.put[0].up > 60)); assert.ok(seen.filter((x) => x.action !== 'attack').every((x) => !x.calls));
   }
   assert.ok(watch('gesu', IN.LIGHT | IN.LOW_LIGHT).every((x) => !x.calls), 'nobody else has any');
+  const carved = watch('asinello', IN.LIGHT | IN.LOW_LIGHT, { wood: true }); assert.ok(carved.length > 20 && carved.every((x) => !x.calls), 'nor is there any on the dummy of the lessons');
 });
 test('on a guard nothing comes out, and with less motion nothing goes on after the blow', () => {
   for (const who of ['gesu', 'asinello']) {

@@ -69,7 +69,7 @@ export const WORDS = {
   stick: { pad: 'la levetta', touch: 'il dito nel cerchio' }, // where one moves; the keys have their names
   right: 'a destra, veloce o forte', // on the glass, where the punches and the kicks have their names on them
   finger: 'un dito', // on the ring of a finisher
-  bars: 'le barre in alto', // those of the pause
+  pause: 'la pausa, in alto al centro',
   // After the last lesson, until he leaves.
-  free: { name: 'PRATICA LIBERA', how: 'La messa è finita, andate in pace: {pause}', says: 'Vita e FEDE tornano da sole. Solo qui, si capisce.' },
+  free: { name: 'PRATICA LIBERA', how: 'Andate in pace: {pause}', says: 'Vita e FEDE tornano da sole. Solo qui, si capisce.' },
 };
