@@ -4,7 +4,8 @@ import { IN, IN_DIRS, IN_ACTIONS } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
 import { hashState } from '../../src/sim/hash.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
-import { AI_DEFAULT, CPU_LEVELS, cpuInput, pick, press } from '../../src/ai/cpu.js';
+import { cpuInput, pick, press } from '../../src/ai/cpu.js';
+import { AI_DEFAULT, CPU_LEVELS } from '../../src/ai/levels.js';
 import { newFight, place, simulateMatch } from '../helpers/sim.js';
 
 function play(seed, n, onEvents) {

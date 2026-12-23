@@ -1,4 +1,4 @@
-import { CPU_LEVELS } from '../ai/cpu.js';
+import { CPU_LEVELS } from '../ai/levels.js';
 import { ladderOf, ROSTER_ORDER } from '../data/roster.js';
 import { HOME } from '../render/late.js';
 

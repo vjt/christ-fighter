@@ -1,4 +1,4 @@
-import { AI_DEFAULT } from '../ai/cpu.js';
+import { AI_DEFAULT } from '../ai/levels.js';
 import { FATALITIES } from '../data/fatalities.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';

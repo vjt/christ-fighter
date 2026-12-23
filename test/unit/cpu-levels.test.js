@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { IN } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
-import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
+import { cpuInput } from '../../src/ai/cpu.js';
+import { CPU_LEVELS } from '../../src/ai/levels.js';
 import { hashState } from '../../src/sim/hash.js';
 import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
 

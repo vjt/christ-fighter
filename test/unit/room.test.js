@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
+import { cpuInput } from '../../src/ai/cpu.js';
+import { CPU_LEVELS } from '../../src/ai/levels.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';

@@ -1,6 +1,6 @@
 import { T } from '../data/strings.js';
 import { ROSTER_ORDER } from '../data/roster.js';
-import { CPU_LEVELS } from '../ai/cpu.js';
+import { CPU_LEVELS } from '../ai/levels.js';
 import { cardPage } from './card.js';
 import { button, choice, el, face } from './elements.js';
 import { guidePage, rulesPage } from './guide.js';
