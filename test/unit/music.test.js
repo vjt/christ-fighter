@@ -86,11 +86,11 @@ test('the piece of the pages: from the first touch on, through all of them; that
 });
 test('the piece of the pages is not asked for by who wants the effects only, and does not start in a fight if it comes late', async () => {
   let level = 'effects', let_go; const env = browser(), sound = make(env, { music: BOTH, level: () => level }); sound.load(); sound.touch(); await calm(); assert.equal(times(env, 'pages'), 0); level = 'yes'; sound.follow(); await calm(); assert.equal(pages(env).length, 1);
-  const gate = new Promise((r) => { let_go = r; }), late = browser(); late.slow = (n) => (n === 'pages' ? gate : null); const other = make(late, { music: BOTH }); other.load(); other.touch(); other.scene('fight'); other.hear(first()); await calm(); assert.equal(tunes(late).length, 0, 'one at a time');
+  const gate = new Promise((r) => { let_go = r; }), late = browser(); late.slow = (n) => (n === 'pages' ? gate : null); const other = make(late, { music: BOTH }); other.load(); other.touch(); other.scene('fight'); other.hear(first()); await calm(); assert.equal(tunes(late).length, 1, 'it does not wait for a file that nobody wants any more');
   let_go(); await calm(); assert.deepEqual([pages(late).length, tunes(late).length], [0, 1]); assert.ok(!late.read.includes('pages'), 'and what nobody is going to hear is not read');
   // from the pages to a fight and back before the piece of the pages has come: it is read once, and heard
   let free; const door = new Promise((r) => { free = r; }), back = browser(); back.slow = (n) => (n === 'pages' ? door : null); const third = make(back, { music: BOTH }); third.load(); third.touch(); third.scene('fight'); third.hear(first()); await calm();
-  third.scene('pause'); third.scene('menu'); await calm(); free(); await calm(); assert.deepEqual([pages(back).length, tunes(back).length, times(back, 'pages'), back.read.filter((n) => n === 'pages' || n === 'tune')], [1, 0, 1, ['pages']]);
+  third.scene('pause'); third.scene('menu'); await calm(); free(); await calm(); assert.deepEqual([pages(back).length, tunes(back).length, times(back, 'pages'), back.read.filter((n) => n === 'pages' || n === 'tune')], [1, 1, 1, ['tune', 'pages']]);
 });
 test('the file of the place is asked for while the page before the fight is read: after the voices, and it is read only when they fight; a place has the piece that the table gives it; the music is asked for as what comes last on the line, the voices are not', async () => {
   const OTHER = { file: 'cave', loop: [1, 3], gain: 0.3 }; FRAMES.cave = Math.round(3.2 * SECOND);

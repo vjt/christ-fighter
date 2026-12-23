@@ -47,7 +47,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let speech = null, learning = null, waiting = null; // who speaks (speech.js), when he is here, and the promise of it; the two of whom the announcer will say who they are, when he can
   let served = []; // the two of whom all that is heard in their match is here: their voices and the music, or what came of them
   let moved = null; // the last sound of a move on a page: { nodes, volume }
-  const song = { id: null, piece: null, turn: 0, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `on`: while it is heard; `silent`: when the last one has ended
+  const song = { id: null, piece: null, turn: 0, coming: null, reading: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `reading`: until the browser has read the last one; `on`: while it is heard; `silent`: when the last one has ended
   const files = new Map(); // the files of the music, as they came: by name
   const begun = new Map(), queue = [], onWay = new Map(); // of the voices and the music: what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way, with whether it is wanted still
   let due = 0; // how many of those files are wanted and not here
@@ -119,13 +119,16 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over.
   const place = () => (where === 'menu' ? 'menu' : match && !match.over ? match.place : null);
-  // Only one piece is here at a time: another is read when this one has ended, and has been let go; and only the last that was wanted is read at all. The browser takes
-  // what it reads away from us, so it gets a copy of the file.
+  // Only one piece is here at a time: another is read when this one has ended, and has been let go; and only the last that was wanted is read at all. It does not wait for the file of one that
+  // nobody wants any more. The browser takes what it reads away from us, so it gets a copy of the file.
   async function tuneIn() {
     const id = place(), piece = music[id]; if (!piece || song.on || level() !== 'yes') return;
     if (song.piece !== piece) {
-      const turn = song.turn += 1, first = Promise.all([song.coming?.then(() => {}), song.silent]); // not what the last one read: that would keep it
-      Object.assign(song, { piece, coming: fileOf(piece).then((data) => first.then(() => (song.turn === turn ? decoded(data?.slice(0)) : null))) });
+      const turn = song.turn += 1, { silent } = song;
+      Object.assign(song, { piece, coming: fileOf(piece).then(async (data) => {
+        await silent; await song.reading; if (song.turn !== turn) return null;
+        const buffer = decoded(data?.slice(0)); song.reading = buffer.then(() => {}); return buffer; // when it is read, and not what: that would keep it
+      }) });
     }
     song.id = id; const mine = song.coming, buffer = await mine; if (song.coming !== mine) return; // two places may have one piece: then it is here. Another was wanted meanwhile: that one goes on
     if (!buffer) { song.id = song.piece = null; return; } // it is asked for again the next time
