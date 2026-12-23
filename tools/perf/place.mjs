@@ -1,6 +1,6 @@
 // What a person sees of the place of a match when its pictures come late: the game as it is published, over the slow line of tools/perf/line.sh, by a browser that has
-// nothing of it. Two persons, each from the title on: one presses as soon as a page is there, loses his first match, fights it again, wins and goes to the next;
-// one reads the page of the commands until the place has come. Prints `PERF place | ...`: when each page, each file of a place and each change of place was there,
+// nothing of it. Three persons, each from the title on: one presses as soon as a page is there, loses his first match, fights it again, wins and goes to the next;
+// one stays half a second on the page of the commands; one reads it until the place has come. Prints `PERF place | ...`: when each page, each file of a place and each change of place was there,
 // and on the slowest line pictures of what stood on the screen, as `===JPG <name> BEGIN===` and base64.
 //   gh workflow run perf.yml -f pages='https://.../' -f script=tools/perf/place.mjs        two pages: both on the same line, one after the other
 import { chromium } from '@playwright/test';
@@ -11,12 +11,12 @@ const say = (name, data) => console.log(`PERF place | ${line} | ${name} ${JSON.s
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), seconds = (ms) => Math.round(ms / 10) / 100;
 
 // In the page, at every frame: which page of the game stands, in which place the match is drawn (src/render/arenas/door.js says it; nothing said: the stable of the
-// title), the phase of the match, whether it has begun, and whether the pictures of the title are all here (then the game asks for what comes late). Each change
-// with its time. It reads nothing that asks for a file.
+// title), the phase of the match, whether it has begun, whether the pictures of the title are all here (then the game asks for what comes late), and whether the
+// page has its button. Each change with its time. It reads nothing that asks for a file.
 function watch() {
   const seen = []; let last = '';
   const look = () => {
-    const sb = window.__sb, s = sb?.state, now = [sb?.screen ?? '-', document.documentElement?.dataset.place ?? '-', s?.phase ?? '-', s ? (s.tick > 0 ? 'begun' : 'not begun') : '-', sb?.artReady ? 'title whole' : 'title not whole'].join(', ');
+    const sb = window.__sb, s = sb?.state, now = [sb?.screen ?? '-', document.documentElement?.dataset.place ?? '-', s?.phase ?? '-', s ? (s.tick > 0 ? 'begun' : 'not begun') : '-', sb?.artReady ? 'title whole' : 'title not whole', document.querySelector('#ui [data-main]') ? 'button' : 'no button'].join(', ');
     if (now !== last) { last = now; seen.push([Math.round(performance.now()), now]); }
     requestAnimationFrame(look);
   };
@@ -82,6 +82,7 @@ async function person(browser, who, url, act) {
   const beside = door ? files.filter((f) => !place.includes(f) && f.from < door.from && (f.to === null || f.to > door.from)).sort((a, b) => b.bytes - a.bytes) : [];
   say(who, {
     build: await page.evaluate(() => document.querySelector('meta[name="sb-build"]')?.content).catch(() => null),
+    painted: await page.evaluate(() => Math.round(performance.getEntriesByType('paint')[0]?.startTime ?? 0) / 1000).catch(() => null), // the first thing on the screen
     seen: seen.map(([t, what]) => `${seconds(t)} ${what}`), marks: marks.map(([t, what]) => `${seconds(t)} ${what}`),
     ofAPlace: place.map((f) => `${short(f)}: asked ${at(f.from)}, here ${at(f.to)}${f.lost ? ` (${f.lost})` : `, ${Math.round(f.bytes / 1000)} kB`}`),
     onTheLineWhenTheFirstOfThemWasAsked: { files: beside.length, kB: Math.round(beside.reduce((sum, f) => sum + f.bytes, 0) / 1000), largest: beside.slice(0, 8).map((f) => `${short(f)} ${Math.round(f.bytes / 1000)} kB, here ${at(f.to)}`) },
@@ -103,6 +104,8 @@ await person(browser, `quick${n}`, url, async (me) => {
   await me.end(0); await me.toFight({ guide: () => me.picture('match-3-commands') }); await me.mark(`match 3, of ${(await me.state()).chars}`); await sleep(1500); await me.picture('match-3');
   await sleep(6000); await me.picture('match-3-8s');
 });
+// He stays half a second on the commands, as one who knows them.
+await person(browser, `half${n}`, url, async (me) => { await me.toFight({ guide: () => sleep(500) }); await me.mark('match 1'); await sleep(1500); await me.picture('match-1'); });
 // He reads the commands until the place of his match has come, at most a minute and a half: what stands behind the page before it comes and after, and the match.
 await person(browser, `reader${n}`, url, async (me) => {
   await me.toFight({

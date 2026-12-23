@@ -9,7 +9,7 @@ import { createScene, dropModel, loadModel, readModel } from './solid/scene.js';
 // front on one over it. Their shadows are on it too. It throws where there is no WebGL 2.
 export function createSolid() {
   const sheet = document.createElement('canvas'), scene = createScene(sheet), cut = createCut();
-  const kept = new Map(); // by character: { model, part, lost }: his model once it is here, how much of it has come, whether it did not come
+  const kept = new Map(); // by character: { model, part, lost, stop }: his model once it is here, how much of it has come, whether it did not come, and what gives it up while it comes
   const had = new Set(); // whose file the browser has kept, or is getting
   let w = 0, h = 0, standing = null, tick = 0, detail = true, ahead = null, lit = null; // `lit`: the place whose light the bodies have, null in the stable
   const modelOf = (id) => kept.get(id)?.model;
@@ -17,12 +17,17 @@ export function createSolid() {
   const tidy = (here) => { for (const [id, { model }] of kept) if (model && !here.includes(id)) { dropModel(model); kept.delete(id); } };
   return {
     sheet,
+    // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`): nobody's file is asked for then, and one that
+    // is coming is given up, because the line is for what a painted match needs. It comes later, with those of the other matches (more).
     load(ids) {
+      const painted = ids.some((id) => !READY.includes(id));
       for (const id of ids) {
-        if ((kept.has(id) && !kept.get(id).lost) || !READY.includes(id)) continue;
+        const was = kept.get(id);
+        if (painted) { if (was && !was.model && !was.lost) { was.stop.abort(); kept.delete(id); had.delete(id); } continue; }
+        if (was && !was.lost) continue;
         ahead?.abort();
-        const one = { model: null, part: 0, lost: false }; kept.set(id, one); had.add(id);
-        loadModel(urlOf(id), (bytes, all) => { one.part = Math.min(1, bytes / (all || STORED[id]?.bytes || Infinity)); }).then((model) => { readModel(model, MODELS[id]); one.model = model; one.part = 1; }).catch(() => { one.lost = true; });
+        const stop = new AbortController(), one = { model: null, part: 0, lost: false, stop }; kept.set(id, one); had.add(id);
+        loadModel(urlOf(id), (bytes, all) => { one.part = Math.min(1, bytes / (all || STORED[id]?.bytes || Infinity)); }, stop.signal).then((model) => { readModel(model, MODELS[id]); one.model = model; one.part = 1; }).catch(() => { one.lost = true; });
       }
     },
     // For the next matches, one file at a time, into what the browser keeps: called while nobody fights. What is waited for goes first.
