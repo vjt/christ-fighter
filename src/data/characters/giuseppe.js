@@ -84,6 +84,6 @@ export default {
                         hitstun: 36, blockstun: 0, hitstop: 8, push: 0, unblockable: true },
               cancel: ['super'], pose: 'drop', prop: 'hammer' },
   },
-  skin: { type: 'dummy', color: '#8a5a2b', accent: '#d9c9a3', fx: '#ff8a2a', alt: '#5c9a46', hat: 'none', bulk: 1.1, body: 'wood' },
+  skin: { type: 'dummy', color: '#8a5a2b', accent: '#d9c9a3', fx: '#ff8a2a', hat: 'none', bulk: 1.1, body: 'wood' },
   rig: 'humanoid',
 };

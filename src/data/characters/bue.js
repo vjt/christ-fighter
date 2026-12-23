@@ -80,6 +80,6 @@ export default {
                 hitbox: { x: 67, y: 60, w: 76, h: 110 },
                 cancel: [], pose: 'toss', then: 'heave' },
   },
-  skin: { type: 'dummy', color: '#6b4a3a', accent: '#efe6d2', fx: '#7fe0ff', alt: '#8d99ad', hat: 'none', bulk: 1.45, body: 'fur' },
+  skin: { type: 'dummy', color: '#6b4a3a', accent: '#efe6d2', fx: '#7fe0ff', hat: 'none', bulk: 1.45, body: 'fur' },
   rig: 'humanoid',
 };
