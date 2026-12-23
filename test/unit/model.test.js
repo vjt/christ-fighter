@@ -599,7 +599,7 @@ for (const c of Object.values(ROSTER).filter((x) => thingsOf(x).tools.length)) t
       assert.ok(Math.abs(off) < 10, `${id}, facing ${facing}, tick ${f.actionTick}: the front of the ${m.prop} is ${off.toFixed(1)} off`); // the drawn one is held at the wrist, this one in the fist
     }
   }
-  assert.deepEqual([...used].sort(), thingsOf(c).tools.sort()); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
+  assert.deepEqual([...used, ...Object.values(c.moves).flatMap((m) => m.snaps ?? [])].sort(), thingsOf(c).tools.sort(), 'and what is left of one that broke'); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
   const over = () => { puppet.root.updateMatrixWorld(true); things.put({ halo: true, tool: null }, null, 1, 1 / M); return things.made.halo.position.clone().sub(new Vector3().setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); };
   puppet.bones.torso.rotateZ(1); const leaning = over(); assert.ok(things.made.halo.visible && Math.abs(leaning.x) < 1e-6 && leaning.y > 0.05, 'over his head, whichever way it leans');
   puppet.root.rotation.z = Math.PI; const turned = over(); assert.ok(turned.add(leaning).length() < 1e-6, 'and under it, when a scene has turned him upside down');

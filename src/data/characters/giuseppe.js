@@ -29,7 +29,7 @@ export default {
     H: { kind: 'normal', startup: 14, active: 4, recovery: 22, damage: 80, chip: 0,
           hitstun: 24, blockstun: 17, hitstop: 11, push: 10, guard: 'mid', armor: 1,
           hitbox: { x: 96, y: 105, w: 104, h: 50 },
-          cancel: ['special', 'super'], pose: 'bash', prop: 'hammer' },
+          cancel: ['special', 'super'], pose: 'crack', via: 'plank', then: 'puff', prop: 'plank', snaps: 'stub' },
     cL: { kind: 'normal', startup: 6, active: 3, recovery: 9, damage: 28, chip: 0,
           hitstun: 15, blockstun: 10, hitstop: 6, push: 4, guard: 'mid',
           hitbox: { x: 72, y: 48, w: 72, h: 30 },

@@ -16,8 +16,9 @@ test('every trap of the roster has its own look', () => {
 });
 test('every tool of a move is drawn, and held somehow in the pose of the move', () => {
   for (const id of ROSTER_ORDER) {
-    for (const [name, { prop, pose }] of Object.entries(getChar(id).moves)) {
+    for (const [name, { prop, pose, snaps }] of Object.entries(getChar(id).moves)) {
       if (prop) assert.ok(HELD.includes(prop) && TOOLS[prop] && Number.isFinite(GRIP[pose]), `${id}.${name}: ${prop} in ${pose}`);
+      if (snaps) assert.ok(HELD.includes(snaps) && TOOLS[snaps], `${id}.${name}: ${prop} breaks, and leaves ${snaps}`);
     }
   }
 });

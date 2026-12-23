@@ -73,7 +73,6 @@ POSES = {
     'uppercut':    ((4, 100),  86, 90, (34, 222),   (22, 120),   (-14, 6),   (14, 30)),
     # the carpenter. A tool makes the arm longer: the hand stops short, and the hammer ends where a fist would
     'tap':         ((12, 87),  72, 78, (88, 140),   (52, 134),   (-32, 0),   (38, 0)),
-    'bash':        ((14, 82),  62, 72, (101, 128),  (20, 120),   (-38, 0),   (50, 0)),
     'hook':        ((4, 62),   76, 82, (62, 140),   (28, 100),   (-30, 0),   (34, 0)),
     'sawUp':       ((4, 100),  86, 90, (34, 172),   (22, 120),   (-14, 6),   (14, 30)),
     # behind the plane on the floor; one knee down, the hammer on the nail in front of him
@@ -107,6 +106,9 @@ POSES = {
     'spinkick':    ((-30, 95), 50, 72, (30, 112),   (42, 128),   (-116, 100, -78), (-20, 0), {'flip': True}),
     'scissors':    ((14, 48),  166, 150, (-60, 7),  (-92, 88),   (96, 60, 60), (94, 80, 60)),
     'catapult':    ((12, 116), 250, 246, (-34, 7),  (2, 7),      (88, 142, 50), (80, 160, 50)),
+    'plank':       ((-8, 90),  100, 92, (-44, 184),  (-36, 196),  (-36, 0),   (22, 0)),
+    'crack':       ((2, 84),   66, 74, (69, 146),   (56, 146),   (-42, 0),   (44, 0)),
+    'puff':        ((6, 90),   70, 68, (46, 150),   (24, 104),   (-32, 0),   (30, 0)),
     'super':       ((10, 88),  84, 88, (4, 208),    (50, 204),   (-30, 0),   (42, 0)),
     # the throw of everybody: both hands on his shoulders, then a turn of the hips; the donkey takes him by the clothes with his teeth, and up goes the head
     'grip':        ((8, 88),   74, 80, (76, 146),   (86, 156),   (-34, 0),   (40, 0), {'arms': 0.1}),

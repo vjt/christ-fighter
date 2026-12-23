@@ -40,3 +40,9 @@ test('out of the sack comes a present at each strong blow, also in the air of no
 test('the presents begin again with a match', () => {
   const wares = createWares(); assert.deepEqual(blows(['babbo', 'gesu'], 2, { wares }).map(cells), [[0], [1]]); assert.deepEqual(blows(['babbo', 'gesu'], 1, { wares }).map(cells), [[0]]);
 });
+test('the plank breaks on who is hit: its half goes, with splinters, and then he blows; on a guard and in the air it holds', () => {
+  const [ticks] = blows(['giuseppe', 'gesu'], 1), first = (kind) => ticks.findIndex((said) => said.some((x) => x.kind === kind));
+  assert.deepEqual(cells(ticks), [3]); assert.ok(count(ticks, 'chip') > 4 && count(ticks, 'puff') > 2); assert.equal(first('chip'), first('thing')); assert.ok(first('puff') > first('thing') + 5, `${first('puff')} after ${first('thing')}`);
+  for (const how of [{ guard: true }, { apart: 500 }]) assert.deepEqual(blows(['giuseppe', 'gesu'], 1, how).flat(2), [], JSON.stringify(how));
+  const [calm] = blows(['giuseppe', 'gesu'], 1, { calm: true }); assert.equal(count(calm, 'chip'), 0, 'no splinters for who asked for less motion'); assert.deepEqual(cells(calm), [3]);
+});

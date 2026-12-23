@@ -1,9 +1,13 @@
 import { edge, shades, STEEL, timber, TOOLS } from './props.js';
 
-// The things that are held in a hand and nowhere else, beside those of props.js, which fly and lie too: the saw and the plane, the sack of the presents, held by its neck. Who paints a body needs them, and nothing in the first page does. In 3D they are in figures/solid/things.js.
-export const HELD = ['hammer', 'saw', 'plane', 'sack'];
-const BURLAP = [[0, '#f0d6a0'], [0.4, '#cfa262'], [1, '#6b461d']], GOLD = [[0, '#ffe69a'], [1, '#a8741c']];
+// The things that are held in a hand and nowhere else, beside those of props.js, which fly and lie too: the saw and the plane, the sack of the presents, held by its neck, and a plank, whole and as what
+// is left of it once it is broken. Who paints a body needs them, and nothing in the first page does. In 3D they are in figures/solid/things.js.
+export const HELD = ['hammer', 'saw', 'plane', 'sack', 'plank', 'stub'];
+const BURLAP = [[0, '#f0d6a0'], [0.4, '#cfa262'], [1, '#6b461d']], GOLD = [[0, '#ffe69a'], [1, '#a8741c']], PINE = [[0, '#8a5f2e'], [0.3, '#e0ab66'], [0.65, '#c48a48'], [1, '#6a441c']];
 const ink = (g, w = 0.8) => { g.strokeStyle = 'rgba(40, 24, 8, 0.8)'; g.lineWidth = w; g.stroke(); };
+function broken(g, x, to) { // a plank from x on, that ends in splinters
+  g.beginPath(); g.moveTo(x, -4.5); g.lineTo(to - 4, -4.5); g.lineTo(to + 3, -3); g.lineTo(to - 5, -1.5); g.lineTo(to + 6, 0.5); g.lineTo(to - 3, 1.8); g.lineTo(to + 1, 4.5); g.lineTo(x, 4.5); g.closePath();
+}
 Object.assign(TOOLS, {
   saw: { box: [-9, -9, 76, 20], paint(g) {
     g.fillStyle = shades(g, 0, -4, 0, 8, STEEL);
@@ -31,4 +35,9 @@ Object.assign(TOOLS, {
     g.fillStyle = '#b8322a'; g.beginPath(); g.moveTo(26, 2); g.lineTo(39, 4); g.lineTo(37, 16); g.lineTo(24, 14); g.closePath(); g.fill(); g.setLineDash([2, 1.6]); g.strokeStyle = '#ffe9b8'; g.lineWidth = 0.9; g.stroke(); g.setLineDash([]); // a patch
     g.fillStyle = shades(g, 0, -4, 0, 4, GOLD); g.beginPath(); g.roundRect(0, -4.4, 4, 8.8, 1.6); g.fill(); ink(g, 0.6);
   } },
+  plank: { box: [-9, -6, 86, 12], paint(g) {
+    timber(g, -8, -4.5, 84, 9, 0.8, PINE); g.beginPath(); g.roundRect(-8, -4.5, 84, 9, 0.8); ink(g);
+    g.fillStyle = '#4a2f14'; for (const x of [48, 71]) { g.beginPath(); g.ellipse(x, 0.6, 2.2, 1.3, 0.2, 0, 2 * Math.PI); g.fill(); } // two knots
+  } },
+  stub: { box: [-9, -6, 46, 12], paint(g) { g.save(); broken(g, -8, 29); g.clip(); timber(g, -8, -4.5, 46, 9, 0, PINE); g.restore(); broken(g, -8, 29); ink(g); } },
 });
