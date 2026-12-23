@@ -48,12 +48,13 @@ export function risen(ctx, view, img, cell, x, size, out, flip = 1) {
   ctx.drawImage(img, cell[0], cell[1], cell[2], cell[3] * out, -w / 2, -h, w, h);
   ctx.restore();
 }
-// A thing with its middle at a point, turned by `turn` radians, as much there as `alpha`. `flip`: -1, seen from its other side.
-export function turned(ctx, view, img, cell, x, up, size, turn = 0, alpha = 1, flip = 1) {
+// A thing with its middle at a point, turned by `turn` radians, as much there as `alpha`. `flip`: -1, seen from its other side. `own`: the point of its cell
+// that is there in the stead of its middle, and that it turns about.
+export function turned(ctx, view, img, cell, x, up, size, turn = 0, alpha = 1, flip = 1, own = null) {
   if (img.naturalWidth === 0 || alpha <= 0) return;
   const k = (view.scale * size) / cell[4], w = cell[2] * k, h = cell[3] * k;
   ctx.save(); ctx.translate(view.offX + x * view.scale, view.offY + (STAGE.FLOOR_Y - up) * view.scale); ctx.rotate(turn); ctx.scale(flip, 1); ctx.globalAlpha = alpha;
-  ctx.drawImage(img, cell[0], cell[1], cell[2], cell[3], -w / 2, -h / 2, w, h);
+  ctx.drawImage(img, cell[0], cell[1], cell[2], cell[3], own ? -own[0] * k : -w / 2, own ? -own[1] * k : -h / 2, w, h);
   ctx.restore();
 }
 // A puff of dust, its middle at a point, `r` units from side to side.
