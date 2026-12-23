@@ -8,21 +8,19 @@ import { isHere, loadPicture } from './picture.js';
 
 export const BACK_TINT = ['#05060f', 0.38];
 export const FLASH_ALPHA = 0.4;
-export const GILT = '#ffc53a', WOOD = '#c08a4e';
-const GILDED = 0.75, SHINE = 0.6;
 
-// Canvas matrix [a, b, c, d, e, f] that puts a piece on its segment. `frame` is { P, k, facing }:
-// P maps fighter-local units (y up) to the screen, k is screen pixels per local unit.
-// Along the bone the piece is stretched to the segment; across it, it has the scale `across`. A piece of a tail that
-// runs away from the camera (its segment has a depth) is short between its joints only: its round ends stay round.
-export function pieceMatrix(piece, seg, frame, across) {
-  const s = frame.P(seg.x1, seg.y1);
-  const dx = seg.x2 - seg.x1, dy = -(seg.y2 - seg.y1); // y down, as on the screen
-  const n = Math.hypot(dx, dy) || 1, cos = dx / n, sin = dy / n, side = across * frame.k;
-  const round = seg.z !== undefined, along = round ? ((piece.w - piece.len) * side + n * frame.k) / piece.w : (n / piece.len) * frame.k;
-  const a = frame.facing * along * cos, b = along * sin;
-  const c = -frame.facing * side * sin, d = side * cos, start = piece.ax * (round ? side / along : 1);
-  return [a, b, c, d, s.sx - a * start - c * piece.ay, s.sy - b * start - d * piece.ay];
+// Where a loose piece hangs from the segment of its bone, in the units of the segment, and the angle at
+// which it would rest. `follow`: how much it turns with the bone instead of hanging straight down. The rest
+// of its data: `limit` degrees each way, `period` of a swing in ticks, `damping` (1: no swing back), `jolt`:
+// how much of the hinge's jolts it takes, `r`: half its thickness at the end, in rig units.
+export function hinge(piece, seg, scale) {
+  const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+  const [along, across] = piece.at;
+  const lean = (((Math.atan2(dy, dx) * 180) / Math.PI - piece.upright + 540) % 360) - 180;
+  return {
+    x: seg.x1 + (along * ux + across * uy) * scale, y: seg.y1 + (along * uy - across * ux) * scale,
+    angle: piece.rest + piece.follow * lean,
+  };
 }
 
 // The torso is painted with the chest open. Turned, it is as wide as an oval seen from that side:
@@ -41,18 +39,6 @@ export function tinted(coat, color, alpha) {
     g.globalCompositeOperation = 'source-atop';
     g.globalAlpha = alpha; g.fillStyle = color;
     g.fillRect(0, 0, cv.width, cv.height);
-    coat.tints.set(key, cv);
-  }
-  return cv;
-}
-// All of him in gold, or carved: the colour is that of the metal, or of the wood, the light and the dark are his own. `back`: the limbs behind him. Made while he stands still to have it.
-export function gilded(coat, back, color = GILT) {
-  const key = `${color}${back}`; let cv = coat.tints.get(key);
-  if (!cv) {
-    const from = back ? tinted(coat, ...BACK_TINT) : coat.img; cv = document.createElement('canvas'); cv.width = coat.w; cv.height = coat.h;
-    const g = cv.getContext('2d'); g.drawImage(from, 0, 0);
-    g.fillStyle = color; for (const [how, much] of [['color', GILDED], ['overlay', SHINE]]) { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillRect(0, 0, cv.width, cv.height); } // a red as dark as his coat would only be brown
-    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(from, 0, 0); // it has filled the empty places too
     coat.tints.set(key, cv);
   }
   return cv;

@@ -5,7 +5,8 @@ import { ATLAS } from '../../src/data/atlas/index.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { lightOn } from '../../src/render/figures/cutout.js';
-import { pieceMatrix, turnedWidth } from '../../src/render/skin-cutout.js';
+import { pieceMatrix } from '../../src/render/props.js';
+import { turnedWidth } from '../../src/render/skin-cutout.js';
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 const apply = ([a, b, c, d, e, f], x, y) => ({ x: a * x + c * y + e, y: b * x + d * y + f });

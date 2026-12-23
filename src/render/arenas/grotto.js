@@ -1,6 +1,7 @@
 import { T } from '../../data/strings.js';
 import { dice } from '../dice.js';
-import { board, lines, wood } from './brushes.js';
+import { board, lines } from './boards.js';
+import { wood } from './brushes.js';
 import { BACK, FAR } from './stage.js';
 
 // The grotto of the Madonna Serpente, at night: the mouth of a cave with its fringe of stalactites, behind it a lake under the rock and columns before the lake, a low step

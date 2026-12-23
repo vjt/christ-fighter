@@ -46,9 +46,9 @@ test('SUONO goes round three values and is found again; who had yes or no still 
   for (const [v, on] of [['effects', true], ['no', false], ['yes', true]]) { assert.equal(o.toggle('sound'), on); assert.equal(o.value('sound'), v); assert.equal(make().value('sound'), v); }
   store.set('sb-sound', 'effects'); assert.equal(make({}).value('sound'), 'yes'); assert.equal(createOptions(kept, undefined, {}, { sound: 'no' }).value('sound'), 'no', 'or what it starts from'); store.set('sb-sound', 'no'); assert.equal(make().value('sound'), 'no'); assert.equal(make({}).get('sound'), false);
 });
-test('without a piece and without voices nothing is asked for but the effects, and they are played as before', async () => {
+test('without a piece and without voices nothing is asked for but the effects, those of everybody and of these two, and they are played as before', async () => {
   const env = browser(), { sound, s } = await fight(env, { music: {}, voices: {} }); sound.hear(more(s, swing('regalo'), hit('L1'), { type: 'ko', loser: 1 }, { type: 'superflash', idx: 0 }));
-  assert.deepEqual(env.asked.sort(), Object.values(SOUNDS).flatMap(Object.keys).sort()); assert.equal(sound.now.music, null);
+  assert.deepEqual(env.asked.sort(), Object.values(SOUNDS).flatMap(Object.keys).filter((n) => !n.includes('/') || /^(babbo|gesu)\//.test(n)).sort()); assert.equal(sound.now.music, null);
   assert.deepEqual(spoken(env), []); assert.deepEqual(env.names().map((n) => n.replace(/_[ab\d]$/, '')).sort(), ['hit_light', 'ko', 'superflash', 'swing_heavy']);
 });
 test('the voices of the two who fight are asked for when the fight runs, and the music after them; nothing of it before', async () => {

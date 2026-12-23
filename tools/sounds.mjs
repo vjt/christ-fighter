@@ -1,5 +1,6 @@
 // Puts the sounds of the game in their place: copies the files that src/audio/cues.js asks for into assets/sfx/, and writes src/data/sounds.js.
 //   node tools/sounds.mjs <folder of .m4a>...     assets/sfx may be one of them
+// A sound that only one fighter can make is in a folder with his name, there and here (gesu/resurrection.m4a), and comes with him (src/audio/player.js).
 // A sound may have variants, one file each, and they are played in turn: hit_light_1.m4a, hit_light_2.m4a. With a letter in place of the number they are proposals, and one is CHOSEN.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,14 +20,14 @@ export function framesOf(b) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const to = new URL('../assets/sfx/', import.meta.url), data = new Map(process.argv.slice(2).flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.m4a')).map((f) => [f, fs.readFileSync(path.join(dir, f))]))), here = [...data.keys()].sort(), sounds = {};
+  const to = new URL('../assets/sfx/', import.meta.url), data = new Map(process.argv.slice(2).flatMap((dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.m4a')).map((f) => [f, fs.readFileSync(path.join(dir, f))]))), here = [...data.keys()].sort(), sounds = {};
   for (const id of IDS) {
-    const files = here.filter((f) => new RegExp(`^${id}(_${CHOSEN[id] ?? '\\d'})?\\.m4a$`).test(f)); if (!files.length) throw new Error(`no file for ${id}`);
-    sounds[id] = Object.fromEntries(files.map((f) => [path.basename(f, '.m4a'), framesOf(data.get(f))]));
+    const files = here.filter((f) => new RegExp(`^(\\w+/)?${id}(_${CHOSEN[id] ?? '\\d'})?\\.m4a$`).test(f)); if (!files.length) throw new Error(`no file for ${id}`);
+    sounds[id] = Object.fromEntries(files.map((f) => [f.slice(0, -'.m4a'.length), framesOf(data.get(f))]));
   }
-  fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(to, { recursive: true });
-  for (const name of Object.values(sounds).flatMap(Object.keys)) fs.writeFileSync(new URL(`${name}.m4a`, to), data.get(`${name}.m4a`));
-  const line = ([id, files]) => `  ${id}: { ${Object.entries(files).map(([name, n]) => `${name}: ${n}`).join(', ')} },\n`;
-  fs.writeFileSync(new URL('../src/data/sounds.js', import.meta.url), `// Written by tools/sounds.mjs: do not edit. The files of each sound (assets/sfx/<name>.m4a), and how many frames of AAC each has.\nexport const SOUNDS = {\n${Object.entries(sounds).map(line).join('')}};\n`);
+  fs.rmSync(to, { recursive: true, force: true });
+  for (const name of Object.values(sounds).flatMap(Object.keys)) { const file = new URL(`${name}.m4a`, to); fs.mkdirSync(new URL('.', file), { recursive: true }); fs.writeFileSync(file, data.get(`${name}.m4a`)); }
+  const line = ([id, files]) => `  ${id}: { ${Object.entries(files).map(([name, n]) => `${name.includes('/') ? `'${name}'` : name}: ${n}`).join(', ')} },\n`;
+  fs.writeFileSync(new URL('../src/data/sounds.js', import.meta.url), `// Written by tools/sounds.mjs: do not edit. The files of each sound (assets/sfx/<name>.m4a), and how many frames of AAC each has. Those in a folder are of the fighter with that name, and come with him.\nexport const SOUNDS = {\n${Object.entries(sounds).map(line).join('')}};\n`);
   console.log(`${Object.values(sounds).flatMap(Object.keys).length} files for ${IDS.length} sounds`);
 }

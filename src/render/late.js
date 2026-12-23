@@ -4,21 +4,24 @@ const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([TH
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
-  lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], rosary: [], stars: [],
-  tools: ['props'], 'figures/cutout': [], 'skin-dummy': ['figures/cutout', 'props', 'tools'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
+  lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], rosary: [], stars: [],
+  tools: ['props'], 'figures/cutout': ['props'], 'skin-dummy': ['figures/cutout', 'props', 'tools'], 'figures/shadows': ['lighting'], loose: [], 'figures/painted': ['figures/shadows', 'loose', 'skin-dummy'],
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'rosary', 'stars'],
+  // what moves a match and who plays it, which no fight begins without either (main.js)
+  '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
+  '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
   // its look, which is ornament (look.js)
   impact: [], supers: ['props'], words: [], comic: ['words'], director: ['grab', 'words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'], wares: ['props', 'supers'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers', 'wares'],
   // the finishers that are a scene (finishers.js)
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],
-  finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
+  finishers: ['../sim/finish', 'conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the other clothes, which who wears them asks for
   dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
-  'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
+  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha'].map((id) => [`arenas/${id}`, ['arenas/boards']])),
   // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
   [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
   ...Object.fromEntries(Object.entries({
@@ -29,9 +32,9 @@ export const LATE = {
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),
   // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
   '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/finals': [],
-  '../app/lessons': ['../app/course', '../data/lessons'], '../app/course': ['../data/lessons'], '../data/lessons': [],
+  '../app/lessons': ['../app/course', '../data/lessons'], '../app/course': ['../data/lessons', '../sim/fighter'], '../data/lessons': [],
   '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
-  '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': [], '../audio/shouts': [], '../data/voices': [],
+  '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': ['../ai/cpu'], '../audio/shouts': [], '../data/voices': [],
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.

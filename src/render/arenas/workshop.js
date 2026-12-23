@@ -1,6 +1,6 @@
 import { T } from '../../data/strings.js';
 import { dice } from '../dice.js';
-import { board, hung, lines } from './brushes.js';
+import { board, hung, lines } from './boards.js';
 import { BACK } from './stage.js';
 
 // San Giuseppe's workshop, at night: a wall of stone and timber with his tools, a gate open on the yard and the moon, two oil lanterns that hang from the long beam before

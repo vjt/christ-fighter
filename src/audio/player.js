@@ -49,6 +49,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let out = null, more = null, effects = null, tune = null; // the switch of all, that of the music and the voices; what is turned down while somebody speaks
   let match = null; // { chars, place, over }
   let speech = null, learning = null, waiting = null; // who speaks (speech.js), when he is here, and the promise of it; the two of whom the announcer will say who they are, when he can
+  let pair = []; // whose own effects are wanted: the two who are about to fight, or do
   let served = []; // the two of whom all that is heard in their match is here: their voices and the music, or what came of them
   let moved = null; // the last sound of a move on a page: { nodes, volume }
   const song = { id: null, piece: null, turn: 0, coming: null, reading: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `reading`: until the browser has read the last one; `on`: while it is heard; `silent`: when the last one has ended
@@ -67,10 +68,11 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);
   const keep = async (into, dir, name, frames, from = fetched) => { const buffer = await decoded(await from(`${dir}/${name}`)); if (buffer) into.set(name, { buffer, from: startOf(buffer, frames) }); };
 
-  // Asks for the effects that are not here and not on their way: once the pictures are here, and again with every match, for those that did not come.
+  // Asks for the effects that are not here and not on their way: once the pictures are here, and again with every match, for those that did not come, and those of the two who fight.
   function askEffects() {
     if (!asked || level() === 'no') return;
-    for (const [name, frames] of Object.values(SOUNDS).flatMap(Object.entries)) if (!ready.has(name) && !coming.has(name)) { coming.add(name); keep(ready, 'sfx', name, frames).then(() => coming.delete(name)); }
+    const wanted = (name) => !name.includes('/') || pair.includes(name.split('/')[0]);
+    for (const [name, frames] of Object.values(SOUNDS).flatMap(Object.entries)) if (wanted(name) && !ready.has(name) && !coming.has(name)) { coming.add(name); keep(ready, 'sfx', name, frames).then(() => coming.delete(name)); }
   }
 
   // One of the variants that are here, but for the one heard last; null if there is none.
@@ -79,6 +81,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     if (!some.length) return null;
     const name = some[Math.floor(roll() * some.length)]; last.set(id, name); return { name, ...from.get(name) };
   }
+  const effect = (id) => (id ? pick(id, Object.keys(SOUNDS[id]), ready) : null);
   function play({ buffer, from }, into, rate, at = 0) {
     const node = ctx.createBufferSource(); node.buffer = buffer; node.playbackRate.value = rate; node.connect(into); node.start(at, from);
     live.add(node); node.onended = () => live.delete(node); return node;
@@ -190,13 +193,13 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     // What is heard of a press on a page: one of PRESSES (cues.js). One move after another cuts the one before.
     press(id) {
       if (ctx?.state !== 'running' || asleep || level() === 'no') return;
-      const one = pick(id, Object.keys(SOUNDS[id]), ready); if (!one) return;
+      const one = effect(id); if (!one) return;
       const volume = ctx.createGain(); volume.connect(effects); const node = play(one, volume, 1); note(one.name);
       if (id === 'menu_move') { if (live.has(moved?.nodes[0])) cut(moved); moved = { nodes: [node], volume }; }
     },
     // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
     async meet(chars) {
-      const two = chars && [...chars]; waiting = two; if (!two) return; // the same two on a page that is opened again are others: only the last page is told
+      const two = chars && [...chars]; waiting = two; if (!two) return; pair = two; // the same two on a page that is opened again are others: only the last page is told
       bring(); if (level() !== 'yes') return;
       await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
@@ -206,13 +209,13 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     follow() { turn(); if (level() === 'no') silence(); else if (level() === 'effects') speech?.hush(); sound.load(); sound.touch(); bring(); },
     // What happened in this tick.
     hear(state) {
-      if (state.tick === 1) { const chars = state.fighters.map((f) => f.charId); waiting = null; ear = createEar(); speech?.begin(); match = { chars, place: home(chars), over: false }; bring(); }
+      if (state.tick === 1) { const chars = state.fighters.map((f) => f.charId); pair = chars; waiting = null; ear = createEar(); speech?.begin(); match = { chars, place: home(chars), over: false }; bring(); }
       if (match && state.events.some((e) => e.type === 'matchEnd')) { match.over = true; endMusic(FADE); }
       const { falls, breath, dizzy, star } = ear(state), now = falls.length ? { ...state, events: [...state.events, ...falls] } : state;
       if (ctx?.state !== 'running' || level() === 'no') return;
-      mood(breath, dizzy); const knocked = star && pick('menu_move', Object.keys(SOUNDS.menu_move), ready); if (knocked) { play(knocked, out, 2 ** (star / 12)); note(knocked.name); } // a star that falls is as bright as ever
-      for (const { id, rate, loose } of cuesOf(now)) {
-        const one = pick(id, Object.keys(SOUNDS[id]), ready); if (!one) continue;
+      mood(breath, dizzy); const knocked = star && effect('menu_move'); if (knocked) { play(knocked, out, 2 ** (star / 12)); note(knocked.name); } // a star that falls is as bright as ever
+      for (const { id, or, rate, loose } of cuesOf(now)) {
+        const one = effect(id) ?? effect(or); if (!one) continue;
         play(one, effects, rate * (loose ? loosely() : 1)); note(one.name);
       }
       if (level() === 'yes') speech?.hear(now);

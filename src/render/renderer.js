@@ -24,8 +24,8 @@ const PLAIN = { note() {}, shake: () => STILL, blows: () => NONE, struck: (state
 // `solid`: the bodies may be in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
 // and what is in front of them, which is `canvas` and takes the touches. Else all of it is on `canvas`.
 // `detail`: what the player has chosen. 'yes': a match in 3D has the bodies' shadows on themselves and on each other, and as many pixels as the screen; 'no': flat shadows, and a pixel for a point;
-// 'painted': no 3D, from the next match on, and nothing of it is asked for. `watch(sheet)`: called with the sheet of the bodies, once there is one.
-export function createRenderer(canvas, { solid: able = false, detail = 'yes', watch = () => {} } = {}) {
+// 'painted': no 3D, from the next match on, and nothing of it is asked for. `watch(sheet)`: called with the sheet of the bodies, once there is one. `doors`: more of DOORS, of who asks for a renderer.
+export function createRenderer(canvas, { solid: able = false, detail = 'yes', watch = () => {}, doors = {} } = {}) {
   const ctx = canvas.getContext('2d');
   let cssW = 0, cssH = 0, dpr = 1;
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
@@ -40,6 +40,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); Object.assign(painted, file.createPainted({ calm, art })); } },
     look: { holds: false, open(file) { look = file.createLook({ calm, solid: () => figures !== painted }); } },
     'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, stable, late.ask); if (bound) stage.go(asked, wish); } }, // a page that begins with a fight is in the stable
+    ...doors,
   };
   const holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.

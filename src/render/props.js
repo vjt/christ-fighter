@@ -1,7 +1,6 @@
 import { getChar } from '../data/roster.js';
 import { T as WORDS } from '../data/strings.js';
 import { dice } from './dice.js';
-import { pieceMatrix } from './skin-cutout.js';
 import { rounded, worldToScreen } from './view.js';
 
 // The things that fly, a parcel for Babbo Natale, a fish for Gesù, a hammer for San Giuseppe; the ones that lie on
@@ -9,6 +8,20 @@ import { rounded, worldToScreen } from './view.js';
 // the parcel of the finisher is the same one, larger.
 const S = 200; // the side of the box in the picture of a parcel, in pixels
 const EDGE = 70; // room around it for the lid and the bow
+
+// Canvas matrix [a, b, c, d, e, f] that puts a piece on its segment. `frame` is { P, k, facing }:
+// P maps fighter-local units (y up) to the screen, k is screen pixels per local unit.
+// Along the bone the piece is stretched to the segment; across it, it has the scale `across`. A piece of a tail that
+// runs away from the camera (its segment has a depth) is short between its joints only: its round ends stay round.
+export function pieceMatrix(piece, seg, frame, across) {
+  const s = frame.P(seg.x1, seg.y1);
+  const dx = seg.x2 - seg.x1, dy = -(seg.y2 - seg.y1); // y down, as on the screen
+  const n = Math.hypot(dx, dy) || 1, cos = dx / n, sin = dy / n, side = across * frame.k;
+  const round = seg.z !== undefined, along = round ? ((piece.w - piece.len) * side + n * frame.k) / piece.w : (n / piece.len) * frame.k;
+  const a = frame.facing * along * cos, b = along * sin;
+  const c = -frame.facing * side * sin, d = side * cos, start = piece.ax * (round ? side / along : 1);
+  return [a, b, c, d, s.sx - a * start - c * piece.ay, s.sy - b * start - d * piece.ay];
+}
 
 export function canvas(w, h, paint) {
   const cv = document.createElement('canvas');

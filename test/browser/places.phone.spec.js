@@ -47,7 +47,7 @@ test('who goes on before the title is whole: the door of the places is asked for
   await toGuide(page); expect(await sb(page, () => window.__sb.artReady)).toBe(false);
   const pictures = PICTURES.golgotha.map((name) => `golgotha/${name}.webp`);
   await expect.poll(() => pictures.filter((p) => !asked.includes(p))).toEqual([]);
-  await expect.poll(() => asked.filter((a) => a.endsWith('.js')).sort(), 'the code that names them is asked for, and is not here').toEqual(['brushes.js', 'door.js', 'golgotha.js', 'stable.js', 'stage.js']);
+  await expect.poll(() => asked.filter((a) => a.endsWith('.js')).sort(), 'the code that names them is asked for, and is not here').toEqual(['boards.js', 'brushes.js', 'door.js', 'golgotha.js', 'stable.js', 'stage.js']);
   for (const p of pictures) expect(urgent[p], p).toBe('High');
   code(); await expect.poll(() => where(page)).toBe('golgotha'); expect(await sb(page, () => window.__sb.screen), 'behind the commands').toBe('guide');
   await page.keyboard.press('Enter'); expect(await sb(page, () => window.__sb.screen), 'the match waits for its things and for who fights, not for its place').toBe('loading');

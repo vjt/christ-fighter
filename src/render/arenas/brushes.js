@@ -12,11 +12,6 @@ export const glow = (g, x, y, r, stops) => {
 
 // What is written in a place is on a board, in this hand: the text is of the game (data/strings.js), never of a picture.
 export const FONT = 'Georgia, "Times New Roman", serif';
-// The lines of what a board says: its words, as many to a line as have no more than `most` letters.
-export const lines = (text, most) => text.split(' ').reduce((rows, word) => {
-  if (rows.length && `${rows.at(-1)} ${word}`.length <= most) rows[rows.length - 1] += ` ${word}`; else rows.push(word);
-  return rows;
-}, []);
 
 // The line of a row of hills at `x`.
 export const ridge = (base, amp, seed, x) => base - amp * (0.5 + 0.3 * Math.sin(x / 97 + seed) + 0.2 * Math.sin(x / 41 + seed * 2.3));
@@ -55,21 +50,4 @@ export function straw(g, rnd, x, y, n, w, h, bright = 1) {
     g.lineWidth = 0.7 + rnd() * 0.9;
     g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a) * len, sy + Math.sin(a) * len * 0.45); g.stroke();
   }
-}
-
-// A board with words on it, round (x, y): the pale wood and the dark letters of the one on the manger. `rows`: what it says, a line each; `size`: of its letters;
-// `wide`: no wider than this; `turn`: how crooked it is; `tone`: its wood, darker where the night is.
-export function board(g, rnd, x, y, rows, { size = 14, wide = 104, turn = -0.05, tone = [190, 160, 112] } = {}) {
-  g.save(); g.translate(x, y); g.rotate(turn);
-  g.font = `700 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const w = Math.min(wide, Math.max(...rows.map((row) => g.measureText(row).width)) + size), h = (rows.length * 1.1 + 0.6) * size;
-  wood(g, rnd, -w / 2, -h / 2, w, h, tone, 'x');
-  g.fillStyle = '#2a1608';
-  rows.forEach((row, i) => g.fillText(row, 0, (i - (rows.length - 1) / 2) * 1.1 * size + 0.5, w - size / 2));
-  g.restore();
-}
-// The string a board hangs by, from a nail over its middle.
-export function hung(g, x, y, half, up) {
-  g.strokeStyle = 'rgba(24, 14, 8, 0.85)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - half, y); g.lineTo(x, y - up); g.lineTo(x + half, y); g.stroke();
-  g.fillStyle = '#0c0806'; g.fillRect(x - 0.8, y - up - 0.8, 1.6, 1.6);
 }
