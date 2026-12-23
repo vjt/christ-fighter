@@ -81,8 +81,8 @@ function tailOf({ puppet }, look, U) {
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
-test('the game asks for no model that is not there, and no file there is nobody\'s', () => {
-  for (const f of fs.readdirSync('assets/models')) assert.ok(Object.values(MODELS).some((x) => x.file === f), f);
+test('who is shown in 3D is who has a file, and no other: the game asks for no model that is not there, and no file waits there unseen', () => {
+  assert.deepEqual(READY.map((id) => MODELS[id].file).sort(), fs.readdirSync('assets/models').sort());
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
 });
 // The page reads it when the model has come (solid/scene.js), so that the first frame of a fight does not: once, from a copy, and no other numbers than a fighter read for himself.
