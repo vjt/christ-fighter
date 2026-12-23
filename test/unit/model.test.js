@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createMeter } from '../../trial/meter.js';
 import { createPuppet, guardOf, nailsOf } from '../../src/render/figures/solid/puppet.js';
-import { followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
+import { coneOf, followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings, measureSprings } from '../../src/render/figures/solid/springs.js';
 import { createSkirt } from '../../src/render/figures/solid/skirt.js';
 import { cloneSkinned, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
@@ -89,6 +89,25 @@ test('a slow phone: three ticks at once turn the body as far as three ticks one 
 for (const file of FILES) {
   const who = modelOf(file), { c, size, look, actor, scene } = stageOf(who, MODELS[who]);
   test(`${file}: it is what docs/model.md asks for`, () => { assert.deepEqual(checkGlb(fs.readFileSync(file), look).wrong, []); });
+
+  // What is out of the cone in which a lantern looks for shadows gives none and takes none, and the end of the cone is a straight line on the floor, or across his face.
+  test(`${file}: in every move, both ways, and when he is thrown down, his skin is in the cone of a lantern, over him and far from him, and that of the other too`, async () => {
+    const a = await actor(file), b = await actor(file), axis = new Vector3(), p = new Vector3(), wrong = [];
+    const skinOf = ({ puppet: { root } }) => { const all = []; root.traverse((m) => { if (m.isSkinnedMesh) for (let i = 0; i < m.geometry.attributes.position.count; i += 9) all.push(m.applyBoneTransform(i, new Vector3().fromBufferAttribute(m.geometry.attributes.position, i)).applyMatrix4(m.matrixWorld)); }); return all; };
+    scene(b, -1).next(); const other = skinOf(b); // eight metres from the left, in guard; the lanterns hang as in the places of the game
+    for (const facing of [1, -1]) for (const id of [...Object.keys(c.moves), 'down']) {
+      const { f, next } = scene(a, facing), m = c.moves[id]; next(5);
+      Object.assign(f, m ? { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      for (let tick = 3; tick <= 60; tick += 3) {
+        next(3); const skin = [...skinOf(a), ...other];
+        for (const x of [0, 2, 9]) {
+          const lamp = new Vector3(f.x / M + x, 2.44, 1.1), least = Math.cos(coneOf(lamp, [a.puppet.root, b.puppet.root], axis)), far = skin.reduce((m, q) => Math.min(m, p.subVectors(q, lamp).normalize().dot(axis)), 1);
+          if (!(far > least - 1e-6)) wrong.push(`${id} at ${tick}, facing ${facing}, lantern at ${x}: ${((Math.acos(far) - Math.acos(least)) * 180 / Math.PI).toFixed(1)} degrees`);
+        }
+      }
+    }
+    assert.deepEqual(wrong, []);
+  });
 
   // at the end of a kick the leg is all stretched, and the hip it hangs from is turned back: a few units are missing there. So it is with the shoulders,
   // which are 6 units further back than those of the drawing. The first two ticks go from the guard to the blow.
