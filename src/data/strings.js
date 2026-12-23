@@ -183,12 +183,12 @@ export const T = {
   feedback: 'FEEDBACK',
   resume: 'RIPRENDI',
   creditsHeader: 'Riconoscimenti',
-  // Verbatim: same order, same spelling, lowercase included. The only place where another game is named.
+  // Verbatim: same order, same spelling, lowercase included.
   credits: [
     'dante alighieri per l’idea',
     'camms per il nome',
     'michele s per l’abilità resurrection',
-    'ivoermejo per mezzo gioco: tutte le musiche, la trasfigurazione, la moltiplicazione, i finali, la radio e le barre di street fighter',
+    'ivoermejo per tutte le musiche e molti altri suggerimenti',
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',
