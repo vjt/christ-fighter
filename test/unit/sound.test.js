@@ -25,6 +25,15 @@ test('what is heard of a blow: how hard it is, on the body, on the guard, on arm
   }
   const { heavy } = ROSTER.bue.commands.stand; assert.deepEqual([{}, { blocked: true }, { armored: true }].map((how) => heard([hit(heavy, how)], ['bue', 'gesu'])), [['hit_bell'], ['guard_heavy'], ['armor_hit']], 'the cowbell rings on a face, not on a guard');
 });
+// Whose the files of a sound are: '' for everybody's.
+const whose = (id) => [...new Set(Object.keys(SOUNDS[id]).map((name) => (name.includes('/') ? name.split('/')[0] : '')))].join();
+test('a sound that has the folder of a fighter is asked of him and of nobody else, and in its place there is one of everybody', () => {
+  const his = new Set(); for (const id of ROSTER_ORDER) {
+    const does = Object.keys(ROSTER[id].moves).map((move) => hit(move)); if (ROSTER[id].carisma.id === 'resurrezione') does.push(...[0, 4].map((stage) => ({ type: 'resurrection', idx: 0, stage })));
+    for (const e of does) for (const c of cuesOf({ ...newFight({ chars: [id, 'babbo'] }), events: [e] })) if (whose(c.id)) { his.add(c.id); assert.equal(whose(c.id), id, c.id); assert.equal(whose(c.or), '', c.id); }
+  }
+  assert.deepEqual([...his].sort(), IDS.filter(whose).sort());
+});
 test('two blows that land together are one sound; the tolls go up, and the last is another', () => {
   assert.deepEqual(heard([hit('H'), { ...hit('H'), attacker: 1, defender: 0 }, { type: 'ko', loser: 0 }, { type: 'ko', loser: 1 }], ['babbo', 'babbo']), ['hit_heavy']); assert.deepEqual(heard([{ type: 'fall', loser: 0 }, { type: 'fall', loser: 1 }]), ['ko']);
   const tolls = [0, 1, 2, 3, 4].map((stage) => cuesOf({ events: [{ type: 'resurrection', idx: 0, stage }] })[0]);
@@ -57,7 +66,7 @@ test('every event of the simulation has its place, and every sound its files, as
   const events = new Set(files('src/sim').flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/events\.push\(\{\s*type: '(\w+)'/g)].map((m) => m[1])));
   assert.deepEqual([...events].sort(), [...EVENTS].sort());
   assert.deepEqual(Object.keys(SOUNDS), IDS); let bytes = 0;
-  const names = Object.values(SOUNDS).flatMap(Object.entries); assert.deepEqual(names.map(([n]) => `${n}.m4a`).sort(), fs.readdirSync('assets/sfx').sort());
+  const names = Object.values(SOUNDS).flatMap(Object.entries); assert.deepEqual(names.map(([n]) => `${n}.m4a`).sort(), files('assets/sfx').map((f) => f.slice('assets/sfx/'.length)).sort());
   for (const [name, frames] of names) { const b = fs.readFileSync(`assets/sfx/${name}.m4a`); bytes += b.length; assert.equal(framesOf(b), frames, name); }
   assert.ok(bytes < 300e3, `${bytes} bytes`);
 });
@@ -78,10 +87,17 @@ test('the files are asked for once; the sound begins at a touch and not before, 
   late.touch(); late.load(); await settle(); late.hear(tick({ type: 'ko' })); assert.equal(other.played.length, 1);
 });
 test('the effects that did not come are asked for again with the next match, and no other', async () => {
-  const env = browser(), all = Object.keys(FRAMES), two = ['babbo', 'gesu']; env.missing = ['ko', 'hit_light_2']; const sound = await player(env, () => 'effects');
+  const env = browser(), all = IDS.filter((id) => !whose(id)).flatMap((id) => Object.keys(SOUNDS[id])), two = ['babbo', 'madonna']; env.missing = ['ko', 'hit_light_2']; const sound = await player(env, () => 'effects');
   assert.deepEqual([env.asked.length, sound.now.ready.length], [all.length, all.length - 2]); sound.load(); assert.equal(env.asked.length, all.length, 'not at every frame');
   let let_go; const gate = new Promise((r) => { let_go = r; }); env.missing = []; env.slow = () => gate; sound.meet(two); sound.meet(null); sound.meet(two); assert.deepEqual(env.asked.slice(all.length).sort(), ['hit_light_2', 'ko'], 'they are on their way');
   let_go(); await settle(); await settle(); assert.deepEqual(sound.now.ready.sort(), [...all].sort()); sound.meet(two); assert.equal(env.asked.length, all.length + 2);
+});
+test('the sounds of one fighter are asked for with him, before his match, by who wants only effects too; until they are here there is a sound of everybody, and no silence', async () => {
+  const env = browser(), sound = await player(env, () => 'effects'), asked = () => env.asked.filter((n) => n.includes('/')).sort(), HIS = ['gesu/resurrection', 'gesu/resurrection_day']; assert.deepEqual(asked(), []);
+  let come; const gate = new Promise((r) => { come = r; }); env.slow = () => gate; sound.meet(['babbo', 'gesu']); assert.deepEqual(asked(), HIS);
+  const rises = () => { for (const stage of [0, 4]) sound.hear(tick({ type: 'resurrection', idx: 1, stage })); return env.played.slice(-2).map((p) => p.name); };
+  assert.deepEqual(rises(), ['round_start', 'superflash']); come(); await settle(); await settle(); assert.deepEqual(rises(), ['gesu/resurrection_day', 'gesu/resurrection']);
+  sound.meet(['bue', 'gesu']); assert.deepEqual(asked(), ['bue/hit_bell', ...HIS], 'and once');
 });
 test('silenced by a call: what happens meanwhile is not played, and the next touch asks to go on', async () => {
   const env = browser(), sound = await player(env); env.state = 'interrupted'; const n = env.resumed;

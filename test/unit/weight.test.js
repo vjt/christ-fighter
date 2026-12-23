@@ -23,7 +23,7 @@ test('the first page is not heavier than it is said to be, and has nothing of th
   await e.map(); // it comes late, and its picture is counted by itself
   const code = [...modules('src/main.js')], sounds = asked.filter((f) => f.startsWith('assets/sfx/')), music = asked.filter((f) => f.startsWith('assets/music/')), all = e.images.map((i) => here(i.src)), map = all.filter((f) => f === 'assets/map.webp'), pictures = all.filter((f) => !map.includes(f)); assert.equal(map.length, 1);
   assert.deepEqual(code.filter((f) => /vendor|figures\/solid/.test(f)), []); assert.deepEqual(code.filter((f) => /render\/(look|impact|loaves|director|words|supers|comic)\.js$/.test(f)), [], 'nor of the look of a fight'); assert.ok(code.length > 50 && pictures.length > 5 && sounds.length > 10 && music.length === 1, `${[code, pictures, sounds, music].map((l) => l.length)}`);
-  assert.deepEqual(asked.filter((f) => f.startsWith('assets/') && !sounds.includes(f) && !music.includes(f)), []);
+  assert.deepEqual(asked.filter((f) => f.startsWith('assets/') && !sounds.includes(f) && !music.includes(f)), []); assert.deepEqual(sounds.filter((f) => /sfx\/.*\//.test(f)), [], 'what only one fighter can be heard doing comes with him');
   const weighs = { poster: size([fs.readFileSync('index.html', 'utf8').match(/rel="preload" as="image" href="([^"]+)"/)[1]]), code: size(['index.html', 'css/style.css', ...code]), pictures: size(pictures), map: size(map), sounds: size(sounds), music: size(music) };
   for (const [what, most] of Object.entries(MOST)) assert.ok(weighs[what] <= most * 1000, `${what}: ${weighs[what]} bytes, more than ${most}000`);
   console.log(JSON.stringify(weighs));

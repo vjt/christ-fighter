@@ -3,7 +3,7 @@ import { forceOf, strikeOf } from '../sim/moves.js';
 import { pressesOf } from '../sim/status.js';
 
 // What is heard of what happens in a match. Pure: it does not know who plays it. A cue is { id, rate, loose }: `id` is a sound of data/sounds.js, `rate` how fast it goes (1: as it is),
-// `loose`: it is heard many times in a fight, so it goes a little faster or slower each time.
+// `loose`: it is heard many times in a fight, so it goes a little faster or slower each time. `or`: what is heard until `id` is here, for a sound that comes with its fighter.
 export const HEAVY = 8; // ticks of hitstop: the quick blows of everybody are under it, the strong ones are not
 const WHOOSH = 9.6; // ticks: how long that of a strong blow is in its file. It is as long as the start-up, and ends when the blow comes
 const up = (n) => 2 ** (n / 12); // `n` half tones
@@ -15,7 +15,7 @@ const CUES = {
   // in a chain the quick blows go up by half a tone each, and the one that ends it is as it is made
   hit(e, state) {
     const light = forceOf(e, state) < HEAVY, clean = !e.blocked && !e.armored, n = clean ? (e.combo ?? 1) - 1 : 0;
-    if (clean && getChar(state.fighters[e.attacker].charId).moves[e.move].prop === 'bell') return [{ id: 'hit_bell' }];
+    if (clean && getChar(state.fighters[e.attacker].charId).moves[e.move].prop === 'bell') return [{ id: 'hit_bell', or: 'hit_heavy' }];
     return [{ id: e.armored ? 'armor_hit' : `${e.blocked ? 'guard' : 'hit'}_${light ? 'light' : 'heavy'}`, rate: light && n > 0 ? up(Math.min(n, CLIMB - 1)) : 1, loose: !(n > 0) }];
   },
   swing(e, state) {
@@ -27,7 +27,7 @@ const CUES = {
   ko: () => [], // the blow is heard, and that he is beaten when he falls (createEar)
   round: one('round_start'),
   matchEnd: one('match_end'),
-  resurrection: (e) => [e.stage < DAYS.length ? { id: 'resurrection_day', rate: DAYS[e.stage] } : { id: 'resurrection' }],
+  resurrection: (e) => [e.stage < DAYS.length ? { id: 'resurrection_day', or: 'round_start', rate: DAYS[e.stage] } : { id: 'resurrection', or: 'superflash' }],
   finishBeat: (e) => [{ id: e.ok ? 'finish_good' : 'finish_missed' }],
   fatality: one('fatality'),
   breaker: one('breaker'),
