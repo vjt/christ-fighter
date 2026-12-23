@@ -98,8 +98,8 @@ test('the keys on the commands: one that writes something goes on, and so do Ent
   for (const other of ['Tab', 'ShiftLeft', 'ControlLeft', 'AudioVolumeUp', 'F5']) { e.key(other); assert.equal(e.sb.screen, 'guide', other); }
   e.win.fire('keydown', { code: 'KeyR', key: 'r', metaKey: true, repeat: false }); assert.equal(e.sb.screen, 'guide', 'Cmd+R is for the browser');
   for (const button of ['Enter', 'Space']) { assert.equal(lit(), T.go); e.key('ArrowUp'); assert.equal(lit(), T.rules); e.key(button); assert.equal(rules(), true, button); e.key('Escape'); assert.equal(e.sb.screen, 'guide'); assert.equal(rules(), false); }
-  e.key('ArrowUp'); e.key('KeyX'); assert.equal(e.sb.screen, 'fight', 'a letter goes on, wherever the focus is');
-  const g = await boot({ hash: 'seed=1,cpu=off', coarse: false }); for (let i = 0; i < 3; i++) g.key('Space'); assert.equal(g.sb.screen, 'guide'); g.key('Space', true); assert.equal(g.sb.screen, 'guide', 'held'); g.key('Space'); assert.equal(g.sb.screen, 'fight');
+  e.key('ArrowUp'); e.key('KeyX'); e.until(() => e.sb.screen === 'fight'); // a letter goes on, wherever the focus is
+  const g = await boot({ hash: 'seed=1,cpu=off', coarse: false }); for (let i = 0; i < 3; i++) g.key('Space'); assert.equal(g.sb.screen, 'guide'); g.key('Space', true); assert.equal(g.sb.screen, 'guide', 'held'); g.key('Space'); g.until(() => g.sb.screen === 'fight');
 });
 test('REGOLE, from the commands: the five rules with who has them, in the words of what he holds; back where one was', async () => {
   const pad = newPad('Xbox'), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), tap = (i) => { push(pad, i); e.frame(2); push(pad, i, false); e.frame(2); }, rules = () => (/\brules\b/.test(page(e)?.className ?? '') ? told(e) : null), five = ['STORDITO', 'TRASFIGURAZIONE', 'RAFFICA', 'GIÙ DAL CAMINO', 'MOLTIPLICAZIONE'];
