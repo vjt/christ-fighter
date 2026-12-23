@@ -48,7 +48,7 @@ test('twist bones: the first takes no turn of the upper arm round its line, the 
   }
 });
 // Skin between two bones that are turned against each other closes: at a right angle it has seven tenths of its width, at half a turn it is a point. And where the second bone goes to the other side of
-// the arm from one tick to the next, the skin jumps: it lies between the first one and the arm, so it never moves farther than those two together. Asked of those who have the bones, in their own
+// the arm from one tick to the next, the skin jumps: it lies between the first one and the arm, so it never moves farther than those two together. So with the bone of the swing, which lies between the trunk and the first one. Asked of those who have the bones, in their own
 // moves: to the end, and cut at every tick by a hit, by one that throws him down, and by a throw. What comes after a cut is the same whenever it was: it is looked at to the end once.
 // Every blow here starts from standing. One tick is known to be over the 120: il Bue, when he throws out of a walk (125 degrees, 1 of 317394 arms in whole matches); his arm turns by 80 in a tick there.
 const CUTS = {
@@ -59,16 +59,18 @@ const CUTS = {
 for (const file of FILES) test(`${file}: the skin of an upper arm is never wrung to a point and never jumps, whenever a blow is cut`, async (t) => {
   const who = modelOf(file), c = getChar(who), model = await loadBare(file), wrong = new Set(); if (!model.getObjectByName('twistF_1')) { t.skip('he has no twist bones'); return; }
   const { bones, pose } = createPuppet(model, MODELS[who]), three = () => [0, 1, 2].map(() => new Quaternion());
-  const arms = ['F', 'B'].map((x) => { const [arm, none, half] = [`arm${x}_u`, `twist${x}_1`, `twist${x}_2`].map((b) => bones[b]); return { arm, none, half, rest: half.quaternion.clone(), was: three(), now: three() }; });
+  const arms = ['F', 'B'].map((x) => { const [arm, none, half] = [`arm${x}_u`, `twist${x}_1`, `twist${x}_2`].map((b) => bones[b]); return { arm, none, half, swing: bones[`swing${x}`], hung: new Quaternion(), rest: half.quaternion.clone(), was: three(), now: three() }; });
   // One more blow of his, to the end or cut in its tick `at`. Whether it was there to be cut.
   function fight(id, facing, how, at) {
     const s = place(newFight({ chars: [who, who] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f, o] = s.fighters, motion = createMotion();
     const show = (where) => {
       run(s, 1); const p = motion.pose(s, f, c); pose(bonesOf(c, p, 1, f.y / (c.stats.h / 200)), p, (p.flip ? -1 : 1) * f.facing, { cut: !FREE.has(f.action), held: guardOf(f.action) });
-      for (const { arm, none, half, rest, was, now } of arms) {
+      for (const { arm, none, half, swing, hung, rest, was, now } of arms) {
+        const hangs = swing?.quaternion.clone().normalize(), by = swing ? (hangs.angleTo(hung) * 180) / Math.PI : 0; if (swing) hung.copy(hangs); // the angle of two that are not of length 1 by a hundred millionth is wrong by 0.02 degrees
         now.forEach((q, i) => was[i].copy(q)); now[0].copy(arm.quaternion); now[1].multiplyQuaternions(arm.quaternion, none.quaternion); now[2].multiplyQuaternions(arm.quaternion, half.quaternion); if (!where) continue;
         const [a, n, h] = now.map((q, i) => (q.angleTo(was[i]) * 180) / Math.PI), twist = (half.quaternion.angleTo(rest) * 180) / Math.PI;
         if (!(twist < 120)) wrong.add(`${where}: ${twist.toFixed(0)} degrees between two neighbours`); if (!(h < a + n + 0.01)) wrong.add(`${where}: the second moves ${h.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)} and the arm ${a.toFixed(0)}`);
+        if (!(by < n + 0.01)) wrong.add(`${where}: the bone of the swing moves ${by.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)}`);
       }
     };
     show(); show(); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: c.moves[id].air ? 90 : 0 });
