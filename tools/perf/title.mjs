@@ -27,7 +27,8 @@ async function person(code, url, who, how) {
   const page = context.pages()[0] ?? await context.newPage(), files = [], errors = [], presses = []; page.on('pageerror', (e) => errors.push(String(e))); await page.addInitScript(watch);
   const cdp = await context.newCDPSession(page), asked = new Map(); let clock = null, origin = 0; await cdp.send('Network.enable');
   const wall = (s) => (s + clock) * 1000;
-  cdp.on('Network.requestWillBeSent', (e) => { clock ??= e.wallTime - e.timestamp; const f = { path: new URL(e.request.url).pathname, name: new URL(e.request.url).pathname.split('/').at(-1), from: wall(e.timestamp), to: null, bytes: 0, how: '' }; asked.set(e.requestId, f); files.push(f); });
+  cdp.on('Network.requestWillBeSent', (e) => { clock ??= e.wallTime - e.timestamp; const f = { path: new URL(e.request.url).pathname, name: new URL(e.request.url).pathname.split('/').at(-1), from: wall(e.timestamp), to: null, bytes: 0, how: '', id: e.requestId }; asked.set(e.requestId, f); files.push(f); });
+  const wants = new Map(); cdp.on('Network.requestWillBeSentExtraInfo', (e) => { const p = Object.entries(e.headers).find(([k]) => k.toLowerCase() === 'priority')?.[1]; if (p) wants.set(e.requestId, p.replace(', i', '')); });
   cdp.on('Network.responseReceived', (e) => { const f = asked.get(e.requestId); if (f && e.response.fromDiskCache) f.how = 'from the cache'; });
   cdp.on('Network.requestServedFromCache', (e) => { const f = asked.get(e.requestId); if (f) f.how = 'from the cache'; });
   cdp.on('Network.dataReceived', (e) => { const f = asked.get(e.requestId); if (f) f.came = (f.came ?? 0) + e.encodedDataLength; }); // of one that is given up too
@@ -56,10 +57,11 @@ async function person(code, url, who, how) {
   } catch (e) { errors.push(String(e).split('\n')[0]); }
   const seen = await page.evaluate(() => window.__seen).catch(() => []), at = (t) => (t === null ? null : Math.round(t - origin));
   const marks = await page.evaluate(() => window.__marks).catch(() => ({})), pressed = presses.find(([, what]) => what === 'the commands')?.[0] ?? null, before = files.filter((f) => at(f.from) < (marks.tick ?? 0));
-  const kB = (list) => Math.round(list.reduce((n, f) => n + f.bytes, 0) / 1000), saints = /^(babbo|gesu|giuseppe|asinello|bue|madonna)(-alt|-light)?\.webp$/, one = (f) => [f.name, at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how].join(' ').trim();
+  const kB = (list) => Math.round(list.reduce((n, f) => n + f.bytes, 0) / 1000), saints = /^(babbo|gesu|giuseppe|asinello|bue|madonna)(-alt|-light)?\.webp$/, one = (f) => [f.name, at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how, `[${wants.get(f.id) ?? '-'}]`].join(' ').trim();
   const menu = files.find((f) => f.name === 'menu.m4a' && f.to && !f.how), song = files.find((f) => SONG.test(f.path) && f.name !== 'menu.m4a' && f.to && !f.how);
+  const kinds = {}; for (const f of files) { const k = `${f.name.split('.').at(-1)} ${wants.get(f.id) ?? '-'}`; (kinds[k] ??= []).push(f.name); } console.log(`PERF kinds | ${line} | run ${run} | ${code} | ${who} ${JSON.stringify(Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, [v.length, ...new Set(v)].slice(0, 12)])))}`);
   console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, hurried: presses.find(([, what]) => what === 'painted')?.[0] ?? null, menuMusic: menu ? at(menu.to) : null, fightMusic: song ? at(song.to) : null, drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => f.bytes >= 40_000 || saints.test(f.name) || SONG.test(f.path) || ['fight.js', 'title.webp', 'solid.js', 'scene.js'].includes(f.name)).map(one), voices: kB(before.filter((f) => f.path.includes('/voices/'))), song: kB(before.filter((f) => SONG.test(f.path))), errors })}`);
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const how of ['3D']) for (const who of ['stays', 'hurry']) for (const [code, url] of order) await person(code, url, who, how);
+for (const how of ['3D']) for (const who of ['quick', 'stays', 'hurry']) for (const [code, url] of order) await person(code, url, who, how);
