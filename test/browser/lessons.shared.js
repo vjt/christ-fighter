@@ -89,7 +89,7 @@ export function looks(w, h, flags) {
   });
   test(`lessons: a special, the right one and another, ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h }); const errors = await learn(page, flags, 'special'); await begin(page); await at(page, 'special'); const L = await layout(page), special = specialOf(page, flags, L);
-    await stop(page); await special(false); await flies(page); await done(page, 1); await clear(page, w, h, !!flags); await shot(page, `lessons-special-${w}`); await go(page); await rest(page);
+    await stop(page); await special(false); await flies(page); await done(page, 1); await clear(page, w, h, !!flags); await shot(page, `lessons-special-${w}`); await go(page); await rest(page); if (flags) expect(await sb(page, () => localStorage.getItem('sb-swiped')), 'the next match does not show him how').toBe('yes');
     await special(true); await expect(page.locator('.lesson .bad')).toBeVisible({ timeout: 15_000 }); await done(page, 1); await clear(page, w, h, !!flags); await shot(page, `lessons-special-other-${w}`); expect(errors).toEqual([]);
   });
   test(`lessons: the last one, by the finisher, and what comes after it, ${w}x${h}`, async ({ page }) => {

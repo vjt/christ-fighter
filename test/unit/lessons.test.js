@@ -14,7 +14,6 @@ import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { voicesOf } from '../../src/audio/shouts.js';
 import { createEffects } from '../../src/render/effects.js';
-import { swipeMark } from '../../src/render/swipe.js';
 import { boot } from '../helpers/dom.js';
 
 // A lesson by itself, with free practice after it: `press(input, n)` holds it for n ticks, one after the other `tap` and the rest of a blow. What the course counts is seen one tick later, as in the game.
@@ -154,10 +153,9 @@ test('who knows them all practises, or does them again; the special of one fight
 test('a browser that keeps nothing teaches all the same; what was kept by who knows what is not read as a lesson', async () => {
   const e = await toPage({ storage: () => { throw new Error('no'); } }); await begin(e, WORDS.begin); assert.ok(said(e).startsWith('I. ')); const f = await toPage({ local: new Map([['sb-lessons', 'x,,y']]) }); assert.ok(f.buttons().includes(WORDS.begin));
 });
-test('a lesson says itself how a special is done: the drawing for it is not under its words, and who has done one there has found it', async () => {
-  const local = knows(...ALL.filter((m) => m !== 'special:babbo')), e = await toPage({ hash: 'touch,seed=1,p1=babbo', local }); await begin(e, T.resume); e.ticks(3); e.log.length = 0; e.frame(2);
-  assert.ok(e.log.some(([k]) => k === 'fillText')); assert.ok(!e.log.some(([k]) => k === 'setLineDash')); assert.equal(local.get('sb-swiped'), undefined);
-  const { cx, cy, arm } = swipeMark(e.sb.layout); e.down(2, cx, cy); e.frame(2); e.move(2, cx, cy + arm); e.ticks(5); e.up(2); assert.equal(e.sb.state.fighters[0].moveId, 'regalo'); assert.equal(local.get('sb-swiped'), 'yes');
+test('a lesson says itself how a special is done: the drawing for it, of a fight on the glass, is not under its words', async () => {
+  const drawn = (e) => { e.ticks(3); e.log.length = 0; e.frame(2); assert.ok(e.log.some(([k]) => k === 'fillText')); return e.log.some(([k]) => k === 'setLineDash'); };
+  const e = await toPage({ hash: 'touch,seed=1,p1=babbo' }); await begin(e, WORDS.begin); assert.equal(drawn(e), false); const f = await boot({ hash: 'autostart,cpu=off,touch,seed=1' }); f.until(() => f.sb.state.phase === 'fight'); assert.equal(drawn(f), true);
 });
 test('the dummy bears its name over its bar', async () => {
   const e = await toPage({ local: knows('walk') }); await begin(e, T.resume); e.ticks(3); const texts = e.log.filter((c) => c[0] === 'fillText').map((c) => c[1]); assert.ok(texts.includes(WORDS.dummy), `${texts.slice(-9)}`); assert.ok(!texts.includes(T.chars.giuseppe.name));
