@@ -12,7 +12,7 @@ const around = (page, facing, [left, right, down, up]) => page.evaluate(([facing
   const t = window.__trial, v = t.view.model, f = t.state.fighters[0], s = v.scale, x = v.offX + f.x * s, y = v.offY + v.floor * s, x0 = Math.max(0, x + (facing > 0 ? -left : -right) * s), y0 = Math.max(0, y - up * s);
   return { x: x0, y: y0, width: Math.min(window.innerWidth, x + (facing > 0 ? right : left) * s) - x0, height: Math.min(window.innerHeight, y + down * s) - y0 };
 }, [facing, left, right, down, up]);
-const LARGE = { width: 1400, height: 1000 }, MOVES = { spire: [12, 14, 21, 26, 31, 36], throw: [6, 20, 30] };
+const LARGE = { width: 1400, height: 1000 }, MOVES = { spire: [12, 14, 21, 26, 31, 36], throw: [6, 20, 30], coda: [6, 9, 14], peccato: [4, 13, 30], glory: [60] };
 for (const [name, more] of [['old', ',oldhome'], ['new', ',newhome'], ['none', ',notwist']]) for (const facing of [1, -1]) test(`spirelook ${name} ${facing}`, async ({ page }) => {
   test.setTimeout(300_000); await page.setViewportSize(LARGE); const errors = await open(page, more);
   for (const [moveId, ticks] of Object.entries(MOVES)) { await at(page, { action: 'idle', facing }); await page.waitForTimeout(900);
