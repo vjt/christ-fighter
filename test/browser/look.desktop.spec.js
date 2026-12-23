@@ -1,0 +1,84 @@
+import { test, expect } from '@playwright/test';
+import { boot, press, sb, shot, touchDriver } from './helpers.js';
+// Pictures only, not for main: La Madonna in 3D in the trial page, in what she does, both ways. Made as the pictures of the ox are (branch bue3d-look).
+test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
+const hit = (moveId, actionTick, more = {}) => ({ action: 'attack', moveId, actionTick, ...more });
+const LOOKS = { idle: { action: 'idle' }, walk: { action: 'walkF' }, block: { action: 'blockstun', stun: 60 }, crouch: { action: 'crouch' }, slap: hit('L1', 6), bite: hit('H', 11), whip: hit('K2', 15), coda: hit('coda', 9), super: hit('peccato', 13) };
+const GLORY = { glory60: hit('glory', 60), glory150: hit('glory', 150), super6: hit('peccato', 6), super13: hit('peccato', 13), super30: hit('peccato', 30), gold: { action: 'idle', charged: 1 } };
+const WHO = 'madonna', side = (facing) => (facing > 0 ? 'r' : 'l');
+const open = async (page, more = '') => { const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); }); await page.goto(`./trial/#touch,char=${WHO},view=model${more}`); await page.waitForFunction(() => window.__trial?.scene && window.__trial.drawnReady, null, { timeout: 30_000 }); await page.waitForTimeout(1500); return errors; };
+async function hold(page, { charged = 0, ...what }) {
+  await page.evaluate(([what, charged]) => { const { state } = window.__trial; clearInterval(window.held); const set = () => { const f = state.fighters[0]; Object.assign(f, { moveId: null, moveConnect: null, actionTick: 0, y: 0, vy: 0, facing: 1, crouching: false }, what); f.status.charged = charged; state.hitstop = 1000; }; set(); window.held = setInterval(set, 4); }, [what, charged]);
+  await page.waitForTimeout(900);
+}
+// The part of the page she is in: from `left` to `right` of where she stands, the way she faces, and from `down` under the floor to `up` over it, in units of the stage.
+const around = (page, facing, [left, right, down, up]) => page.evaluate(([facing, left, right, down, up]) => {
+  const t = window.__trial, v = t.view.model, f = t.state.fighters[0], s = v.scale, x = v.offX + f.x * s, y = v.offY + v.floor * s, x0 = Math.max(0, x + (facing > 0 ? -left : -right) * s), y0 = Math.max(0, y - up * s);
+  return { x: x0, y: y0, width: Math.min(window.innerWidth, x + (facing > 0 ? right : left) * s) - x0, height: Math.min(window.innerHeight, y + down * s) - y0 };
+}, [facing, left, right, down, up]);
+const LARGE = { width: 1400, height: 1000 }, GAME = { width: 844, height: 390 }, MIDDLE = { width: 1100, height: 600 }, BODY = [230, 270, 25, 265];
+for (const [name, size] of [['game', GAME], ['large', LARGE]]) for (const facing of [1, -1]) test(`madonnalook ${name} ${facing}`, async ({ page }) => {
+  test.setTimeout(300_000); await page.setViewportSize(size); const errors = await open(page);
+  for (const id of Object.keys(LOOKS)) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${WHO}-${name}-${id}-${side(facing)}`, name === 'large' ? await around(page, facing, BODY) : undefined); }
+  expect(errors).toEqual([]);
+});
+// The Trasfigurazione (the pose of who has won), the super and the gold after it, large, with her face.
+for (const facing of [1, -1]) test(`madonnalook glory ${facing}`, async ({ page }) => {
+  test.setTimeout(300_000); await page.setViewportSize(LARGE); const errors = await open(page);
+  for (const id of Object.keys(GLORY)) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...GLORY[id], facing }); await shot(page, `look-${WHO}-glory-${id}-${side(facing)}`, await around(page, facing, BODY)); }
+  expect(errors).toEqual([]);
+});
+// The head, large: on a large page that lies, the view is brought near until she fills its height, and only her head and shoulders are kept. In guard and blocking: the hands by the face.
+test.describe('near', () => {
+  test.use({ viewport: { width: 2000, height: 1400 }, deviceScaleFactor: 2 });
+  for (const facing of [1, -1]) test(`madonnalook head ${facing}`, async ({ page }) => {
+    test.setTimeout(300_000); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing });
+    await page.evaluate(() => { const t = window.__trial; t.zoom((0.96 * window.innerHeight) / (265 * t.view.model.scale)); }); await page.waitForTimeout(4000);
+    for (const id of ['idle', 'block', 'crouch']) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${WHO}-head-${id}-${side(facing)}`, await around(page, facing, id === 'crouch' ? [85, 85, -40, 150] : [85, 85, -115, 225])); }
+    expect(errors).toEqual([]);
+  });
+});
+// Two of her: the second in the other colour.
+test('madonnalook second colour', async ({ page }) => {
+  test.setTimeout(300_000); await page.setViewportSize(LARGE); const errors = await open(page, ',two');
+  await page.evaluate(() => { const { state } = window.__trial; clearInterval(window.held); const set = () => { state.fighters.forEach((f, i) => Object.assign(f, { x: i ? 890 : 710, y: 0, vx: 0, vy: 0, facing: i ? -1 : 1, action: 'idle', actionTick: 0, moveId: null, moveConnect: null, crouching: false })); state.hitstop = 1000; }; set(); window.held = setInterval(set, 4); });
+  await page.waitForTimeout(2500); await shot(page, `look-${WHO}-two`); expect(errors).toEqual([]);
+});
+// Coils and slither as they go: the clock of the page is stopped and moved by hand, one frame a picture, so that the veil is where its springs have it in that tick.
+for (const [move, frames] of [['spire', 50], ['strisciata', 44]]) for (const facing of [1, -1]) test(`madonnalook ${move} goes ${facing}`, async ({ page }) => {
+  test.setTimeout(600_000); await page.clock.install(); await page.setViewportSize(MIDDLE); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing });
+  await page.clock.pauseAt(Date.now() + 3000);
+  await page.evaluate(([facing, move]) => { const { state } = window.__trial, [f, o] = state.fighters; clearInterval(window.held); o.x = facing > 0 ? 1550 : 50; f.x = facing > 0 ? 700 : 900; state.hitstop = 0; Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null, facing }); window.held = setInterval(() => { f.facing = facing; }, 4); }, [facing, move]);
+  for (let i = 0; i < frames; i++) {
+    await page.clock.runFor(16); const at = await page.evaluate(() => { const f = window.__trial.state.fighters[0]; return `${f.action}${f.actionTick}`; });
+    await shot(page, `look-${WHO}-${move}${side(facing)}-${String(i).padStart(2, '0')}-${at}`, await around(page, facing, [250, 330, 25, 265]));
+  }
+  expect(errors).toEqual([]);
+});
+// La Conversione, in the game, in 3D: as finish.phone.spec.js gets to a finisher on touch. The clock of the phase stands still for each tap, and then goes.
+const stay = (page, from = 0) => page.waitForFunction((from) => {
+  const s = window.__sb.state, at = s.phaseTicks; if (at < from) return false;
+  const run = (value) => Object.defineProperty(s, 'phaseTicks', { value, writable: true, configurable: true, enumerable: true });
+  Object.defineProperty(s, 'phaseTicks', { get: () => at, set: (n) => { if (n !== at + 1) run(n); }, configurable: true, enumerable: true }); return true;
+}, from, { timeout: 60_000 });
+const run = (page) => sb(page, () => { const s = window.__sb.state; s.phaseTicks = s.phaseTicks; });
+test('madonnalook the convert', async ({ page }) => {
+  test.setTimeout(600_000); await page.setViewportSize(GAME); const { errors } = await boot(page, 'p1=madonna,p2=babbo,cpu=off,seed=1,touch,figures=3d');
+  await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
+  await page.waitForFunction(() => window.__sb.solid.count >= 2, null, { timeout: 120_000 }); await press(page, 'BOTTE!');
+  await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
+  expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
+  await sb(page, () => { const s = window.__sb.state, [a, b] = s.fighters; a.x = 440; b.x = 520; b.hp = 5; b.carisma.used = true; s.wins = [1, 0]; });
+  const L = await sb(page, () => JSON.parse(JSON.stringify(window.__sb.layout))), td = touchDriver(page);
+  await td.tap(L.buttons.light.cx, L.buttons.light.cy);
+  await page.waitForFunction(() => window.__sb.state.phase === 'finish', null, { timeout: 60_000 });
+  for (const [i, beat] of [90, 180, 270].entries()) {
+    await stay(page, beat - 2); await shot(page, `look-${WHO}-convert-${i}0-beat`);
+    await td.tap(L.swipeZone.x + 80, L.swipeZone.y + 120);
+    await page.waitForFunction((n) => window.__sb.state.finish.results.length === n, i + 1, { timeout: 60_000 });
+    expect(await sb(page, () => window.__sb.state.finish.results.every(Boolean))).toBe(true);
+    if (i < 2) { await run(page); for (let k = 1; k <= 3; k++) { await page.waitForTimeout(450); await shot(page, `look-${WHO}-convert-${i}${k}`); } }
+  }
+  for (let k = 1; k <= 30; k++) { await page.waitForTimeout(450); const at = await sb(page, () => `${window.__sb.screen}-${window.__sb.state.phase}${window.__sb.state.phaseTicks}`); if (!at.startsWith('fight')) break; await shot(page, `look-${WHO}-convert-3${String(k).padStart(2, '0')}-${at}`); }
+  expect(errors).toEqual([]);
+});
