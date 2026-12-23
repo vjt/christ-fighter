@@ -81,7 +81,7 @@ jobs:
           mkdir -p /tmp/pw && cd /tmp/pw
           npm install --no-audit --no-fund @playwright/test@1.66.0
           ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
-      - run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 menus commands feedback tv poster letters
+      - run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 menus commands feedback tv poster letters radio
       - name: Screenshots (base64 in the log, extracted by tools/ci-shots.sh)
         if: always()
         run: |

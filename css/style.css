@@ -165,6 +165,14 @@ html, body {
 #ui .panel .pill:focus { position: relative; z-index: 1; } /* its ring is over the two beside it */
 .panel [aria-pressed="true"] { background: #f2e6c0; color: #1b1b3a; }
 .panel .credits { list-style: none; margin: 0; padding: 0; font-size: max(var(--small), 3.2vmin); line-height: 1.5; }
+/* The radio: the list moves under the finger, not the page. The row that plays fills with cream as far as its piece has been heard, and its sign is that of a stop. */
+.panel.radio { padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom, 0px)); gap: 0.375rem; }
+.panel .list { display: flex; flex-direction: column; gap: 0.5rem; box-sizing: border-box; width: min(var(--broad), 40rem); min-height: 0; padding: 0.5rem; scroll-padding: 0.5rem; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(242, 230, 192, 0.55) transparent; }
+.panel .tune { flex: none; display: flex; align-items: center; gap: 0.75rem; }
+.panel .tune::before { content: ""; width: 0.7em; height: 0.7em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.panel .tune span + span { margin-left: auto; }
+.panel .tune[aria-pressed="true"] { background: #a89c7c linear-gradient(#f2e6c0 0 0) 0 / 0 100% no-repeat; }
+.panel .tune[aria-pressed="true"]::before { clip-path: none; }
 .panel .keys { display: grid; grid-template-columns: auto auto; column-gap: 1rem; align-items: baseline; margin: 0; text-align: left; font-size: max(var(--small), 3vmin); line-height: 1.5; }
 .panel kbd {
   display: inline-block; box-sizing: border-box; min-width: 1.6em; padding: 0 0.35em;

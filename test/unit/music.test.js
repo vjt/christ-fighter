@@ -7,6 +7,7 @@ import { createEye, lineOf, PIECES } from '../../src/audio/herald.js';
 import { SPEAKS, voicesOf, WORTH } from '../../src/audio/shouts.js';
 import '../../src/audio/speech.js'; // the player asks for it: here it is read already
 import { MUSIC } from '../../src/data/music.js';
+import { RADIO } from '../../src/data/radio.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { SOUNDS } from '../../src/data/sounds.js';
 import { T } from '../../src/data/strings.js';
@@ -278,8 +279,9 @@ test('whole matches of all of them with everything on: no error, one voice at a 
 
 test('the files: every piece and every voice is there, as long as it is said to be, and none is there for nothing; each place has a piece of its own; 1.6 MB a piece, 420 KB of voices for two fighters, the announcer no more than they', () => {
   const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []), size = (f) => fs.statSync(f).size;
-  assert.deepEqual(list('assets/music'), [...new Set(Object.values(MUSIC).map((p) => `${p.file}.m4a`))].sort()); assert.deepEqual(list('assets/voices'), [...Object.keys(VOICES), ...(Object.keys(HERALD).length ? ['prete'] : [])].sort());
+  assert.deepEqual(list('assets/music'), RADIO.map(({ piece }) => `${piece.file}.m4a`).sort()); assert.deepEqual(list('assets/voices'), [...Object.keys(VOICES), ...(Object.keys(HERALD).length ? ['prete'] : [])].sort());
   for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
+  for (const { piece: { file, gain } } of RADIO) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(gain > 0 && gain <= 1, file); }
   const { menu, ...places } = MUSIC; assert.deepEqual(Object.keys(places).sort(), [...new Set(Object.values(HOME))].sort()); assert.equal(new Set(Object.values(MUSIC).map((p) => p.file)).size, 6);
   assert.deepEqual(Object.keys(VOICES), ROSTER_ORDER); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody is silent');
   const bytes = {};
