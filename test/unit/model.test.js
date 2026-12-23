@@ -59,12 +59,10 @@ function hangsRight(a, scene, c) {
     }
   }
 }
-// A tail (serpent.js). `low()`: how high over the floor the lowest of its skin is, in units. `rolled`: how much wider than deep its bones are at most, half and half: the root
-// rolls with the hips and is laid by its belly, so on its side it is that much in the floor.
+// A tail (serpent.js). `low()`: how high over the floor the lowest of its skin is, in units.
 function tailOf({ puppet }, look, U) {
   const pts = followers(puppet.root), p = new Vector3(), skin = (look.tail ?? []).map((id) => [puppet.bones[id], pts[id].filter(([, w]) => w > 0.5).map(([q]) => q)]);
-  const rolled = Math.max(0, ...skin.map(([, own]) => Math.max(...own.map((q) => Math.abs(q.x))) - Math.max(...own.map((q) => q.z)))) / puppet.size;
-  return { rolled, low: () => Math.min(...skin.map(([b, own]) => own.reduce((l, q) => Math.min(l, p.copy(q).applyMatrix4(b.matrixWorld).y), Infinity))) * U };
+  return { low: () => Math.min(...skin.map(([b, own]) => own.reduce((l, q) => Math.min(l, p.copy(q).applyMatrix4(b.matrixWorld).y), Infinity))) * U };
 }
 const bonesWith = (look, what) => Object.values(look.chains).filter((x) => x[what]).map((x) => x.bones);
 
@@ -196,7 +194,7 @@ for (const file of FILES) {
         run(s, 1, what === 'crouch' ? IN.DOWN : what === 'walk' ? IN.RIGHT : 0); show();
         for (const x of feet) assert.ok(low(x) > (pts[`toe${x}`] ? -2 : -1), `${what}, tick ${i}: boot ${x} at ${low(x).toFixed(1)}`);
         if (!tail) continue;
-        const at = tail.low(); assert.ok(at > -1 - tail.rolled, `${what}, tick ${i}: the tail is at ${at.toFixed(1)}`);
+        const at = tail.low(); assert.ok(at > -1, `${what}, tick ${i}: the tail is at ${at.toFixed(1)}`);
         if (!m && what !== 'crouch') assert.ok(at < 1, `${what}, tick ${i}: the tail is ${at.toFixed(1)} over the floor`); // going down and coming up it may lift (serpent.js)
       }
     }
