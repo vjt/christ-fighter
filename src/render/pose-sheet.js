@@ -10,7 +10,7 @@ export function posesOnSheet(c) {
   const usedBy = (d) => Object.values(d.moves).flatMap((m) => [m.pose, m.via, m.then]), mine = new Set(usedBy(c)), theirs = new Set(Object.values(ROSTER).flatMap(usedBy));
   return Object.keys(rigOf(c).poses).filter((name) => mine.has(name) || !theirs.has(name));
 }
-export const SHEET = { cols: 12, cw: 80, ch: 132, t: 0.5 }; // forty-eight poses
+export const SHEET = { cols: 13, cw: 73, ch: 132, t: 0.5 }; // fifty-two poses
 
 // flags.poses: the key poses of a fighter (`poses=<id>`, Babbo without a name) in a grid, facing right, with the
 // hitbox of the moves that use an attack pose outlined in debug.
