@@ -51,10 +51,10 @@ function leap(att, f, move, way) {
 }
 // The two of such a throw. `att`: who throws, `f`: the other one, `t`: ticks since he has him. `one`: which of them is asked for.
 function carried(att, f, move, way, t, one) {
-  const much = muchOf(way, move, t), up = Math.min(1, much), off = (much - up) / (way.off - 1), { x, y: high } = leap(att, f, move, way), y = high * (1 - off);
+  const much = muchOf(way, move, t), up = Math.min(1, much), off = (much - up) / (way.off - 1), { x, y: high } = leap(att, f, move, way);
+  const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off, has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn), y = Math.max(high * (1 - off), at.y - has.y); // the feet of the other one are not under the floor
   if (one === att) return { x: inside(att.x + att.facing * x), y, lifted: much, astride: !!way.leaps };
-  const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off, has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn);
-  return { x: f.x + (inside(att.x + att.facing * (x + has.x - at.x)) - f.x) * up, y: Math.max(0, (y + has.y - at.y) * Math.sin((Math.PI * up) / 2)), turn }; // up before over: there is a head on the way
+  return { x: f.x + (inside(att.x + att.facing * (x + has.x - at.x)) - f.x) * up, y: (y + has.y - at.y) * Math.sin((Math.PI * up) / 2), turn }; // up before over: there is a head on the way
 }
 
 // `f`, as he is drawn in such a throw, his own (`throws`) or that of the other one.
