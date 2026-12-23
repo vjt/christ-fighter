@@ -22,20 +22,15 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     one.file.then(() => { one.here = true; one.part = 1; }, () => { one.lost = true; });
     return one;
   }
-  const giveUp = (id) => { const one = files.get(id); if (one && !one.here) { one.stop.abort(); files.delete(id); } };
   // Two on the graphics chip and no more, 13 MB each: who is not on the stage is read again when he is back, from his file, a tenth of that.
   const tidy = (here) => { for (const [id, { model }] of kept) if (model && !here.includes(id)) { dropModel(model); kept.delete(id); } };
   return {
     sheet,
-    // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`): nobody's file is asked for then, and one that
-    // is coming is given up, because the line is for what a painted match needs. A file that ahead() has asked for already is taken as it is, whole or not.
-    // A promise, kept when each of them is here or did not come.
+    // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`), and nobody's file is asked for. A file that
+    // ahead() has asked for already is taken as it is, whole or not. A promise, kept when each of them is here or did not come.
     load(ids) {
-      const painted = ids.some((id) => !READY.includes(id));
-      for (const id of ids) {
-        const was = kept.get(id);
-        if (painted) { if (was && !was.model && !was.lost) { giveUp(id); kept.delete(id); } continue; }
-        if (was && !was.lost) continue;
+      if (ids.every((id) => READY.includes(id))) for (const id of ids) {
+        const was = kept.get(id); if (was && !was.lost) continue;
         const one = { model: null, lost: false, done: null }; kept.set(id, one);
         one.done = fileOf(id).file.then(async (file) => { await quiet(); return modelIn(file); }).then((model) => { readModel(model, MODELS[id]); one.model = model; }).catch(() => { one.lost = true; });
       }
@@ -51,7 +46,7 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     },
     // He has chosen to be painted: nobody is on the stage, nobody's file goes on coming or stays, and the chip has its memory back.
     rest() {
-      for (const id of [...files.keys()]) giveUp(id);
+      for (const { stop } of files.values()) stop.abort();
       if (standing) { standing = null; scene.stand([]); }
       tidy([]); kept.clear(); files.clear();
     },

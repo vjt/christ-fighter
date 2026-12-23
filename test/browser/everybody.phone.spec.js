@@ -25,12 +25,12 @@ test('GRAFICA: DIPINTA counts from the next match, and so does the way back; pai
   const errors = await title(page), of = (name) => page.getByRole('button', { name: `GRAFICA: ${name}`, exact: true }), again = async () => { await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); };
   await toFight(page); await inFight(page); await page.keyboard.press('Escape'); await of('ALTA').click(); await of('LEGGERA').click(); await expect(of('DIPINTA (DAL PROSSIMO)'), 'this match is in 3D').toBeVisible(); await everySize(page, 'pause-3d');
   await press(page, 'RIPRENDI'); await page.waitForTimeout(500); expect(await solid(page), 'this match stays as it began').toEqual({ count: 1, on: true });
-  await again(); expect(await solid(page)).toEqual({ count: 0, on: false }); expect(models.length).toBe(1);
+  await again(); expect(await solid(page)).toEqual({ count: 0, on: false }); const asked = models.length; expect(new Set(models).size, 'nobody twice').toBe(asked);
   const tick = await sb(page, () => { window.chip = document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context'); window.chip.loseContext(); return window.__sb.state.tick; });
   await page.waitForFunction((t) => window.__sb.state.tick > t + 60, tick, { timeout: 5000 }); expect(await sb(page, () => window.__sb.paused)).toBe(false);
   await sb(page, () => window.chip.restoreContext()); await page.waitForTimeout(300);
   await page.keyboard.press('Escape'); await expect(of('DIPINTA')).toBeVisible(); await of('DIPINTA').click(); await expect(of('ALTA (DAL PROSSIMO)'), 'and this one is not').toBeVisible(); await everySize(page, 'pause');
-  await press(page, 'RIPRENDI'); await page.waitForTimeout(500); expect((await solid(page)).on, 'nor does this one change').toBe(false);
+  await press(page, 'RIPRENDI'); await page.waitForTimeout(500); expect((await solid(page)).on, 'nor does this one change').toBe(false); expect(models.length, 'painted, nobody is asked for').toBe(asked);
   await again(); expect(await solid(page)).toEqual({ count: 1, on: true }); expect(errors.filter((e) => !/context/i.test(e))).toEqual([]);
 });
 test('who saves data is painted: nothing of the 3D is asked for until he chooses it', async ({ page }) => {
