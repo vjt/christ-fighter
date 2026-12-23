@@ -30,7 +30,7 @@ export function commandsOf(hands, side, { ask, move, did }) {
   const { way } = hands, stick = WORDS.stick[way], all = (...whats) => whats.map((w) => ({ cap: hands.all(w)[0] })), to = (key, word) => (stick ? [`${stick}, ${word}`] : all(key)), either = (quick, strong) => (way === 'touch' ? [WORDS.right] : [...hands.how(quick), 'o', ...hands.how(strong)]);
   return {
     walk: () => (stick ? [stick] : all('left', 'right')), up: () => to('up', T.dirs.up), down: () => to('down', T.dirs.down), back: () => to(side > 0 ? 'left' : 'right', T.dirs.back),
-    punch: () => either('L', 'H'), kick: () => either('K', 'KH'), throw: () => hands.how('throw'), super: () => hands.how('super'), special: () => hands.how(ask), hit: () => (way === 'touch' ? [WORDS.finger] : hands.how('L')), pause: () => [way === 'touch' ? WORDS.bars : { cap: hands.pause }],
+    punch: () => either('L', 'H'), kick: () => either('K', 'KH'), throw: () => hands.how('throw'), super: () => hands.how('super'), special: () => hands.how(ask), hit: () => (way === 'touch' ? [WORDS.finger] : hands.how('L')), pause: () => [way === 'touch' ? WORDS.pause : { cap: hands.pause }],
     name: () => [T.moves[move]], did: () => [T.moves[did]],
   };
 }

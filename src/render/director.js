@@ -1,5 +1,5 @@
 import { RULES, STAGE } from '../sim/constants.js';
-import { getMove } from '../sim/moves.js';
+import { attackOf } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { whereHit } from './grab.js';
@@ -22,7 +22,7 @@ const NEVER = -1e9;
 // Who does the super the game stands still for, or null.
 function owner(state) {
   if (!(state.freeze > 0)) return null;
-  for (const f of state.fighters) if (f.action === 'attack' && getMove(f)?.kind === 'super') return f;
+  for (const f of state.fighters) if (attackOf(f)?.kind === 'super') return f;
   return null;
 }
 const sinceOf = (state) => RULES.FLASH_TICKS - state.freeze; // ticks since it began

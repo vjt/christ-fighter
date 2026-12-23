@@ -77,3 +77,9 @@ test('nobody breaks the combo of a dead man: Gesu goes on rising', () => {
   tap(s, 0, IN.HEAVY);
   assert.deepEqual([g.action, g.hp, b.meter], ['risorge', 0, 900]);
 });
+test('nor the one of a man who is on the floor himself: he does not stand up for it', () => {
+  for (const action of ['knockdown', 'down']) {
+    const s = place(newFight({ chars: ['gesu', 'babbo'] }), 400, 480), [g, b] = s.fighters; Object.assign(b, structuredClone(reeling)); Object.assign(g, { action, y: action === 'down' ? 0 : 60 });
+    tap(s, 0, IN.HEAVY); assert.deepEqual([g.action, b.meter], [action, 900]);
+  }
+});

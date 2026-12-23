@@ -13,12 +13,23 @@ node --test "test/unit/*.test.js"   # unit tests, Node 24
 tools/test-browser.sh          # browser tests (Playwright, docker only)
 ```
 
+## On Batocera
+
+For a PC with [Batocera](https://batocera.org) 44 (x86_64): download `Christ-Fighter.squashfs` from
+[its release](https://github.com/vjt/christ-fighter/releases/tag/batocera), put it in the `roms/ports`
+directory of the share, and update the game lists. The game is in Ports, for pad and TV. It is the
+page above, so it needs the internet and is always the latest one. What is in the file:
+[tools/batocera/](tools/batocera/build.sh).
+
+## More
+
 The fighters in 3D, a trial: [docs/model.md](docs/model.md).
 
 ## License
 
 [GPL-3.0-or-later](LICENSE), or other terms on request to the author.
 Not ours: `src/vendor/three.js` is [MIT](src/vendor/three.LICENSE).
+The file for Batocera has [WebKitGTK](https://webkitgtk.org) and its libraries from Debian, with their licences in `licenses/`.
 The letters, `assets/fonts/`, are [Barlow Condensed](https://github.com/jpt/barlow), cut to what the game writes ([SIL OFL 1.1](assets/fonts/OFL.txt)).
 `assets/poster.webp`, what a phone held upright shows, is ours, painted with [Z-Image](https://github.com/Tongyi-MAI/Z-Image) (Apache 2.0).
 `assets/voices/` are ours: voices of nobody, invented with [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Apache 2.0).

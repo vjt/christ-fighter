@@ -82,7 +82,15 @@ test('START opens a fight that runs; a button held while the phone turns is no n
   const other = newPad(), g = await inFight('', { coarse: false, pads: () => [other] }), [f] = g.sb.state.fighters;
   push(other, 2, true); g.frame(3); assert.equal(f.moveId, 'L1');
   g.until(() => f.action === 'idle');
-  g.win.fire('resize'); g.frame(5); assert.equal(f.action, 'idle');
+  g.win.fire('orientationchange'); g.frame(5); assert.equal(f.action, 'idle');
+});
+
+test('a new size of the window lets go of nothing: the bars of a browser come and go under a thumb, or while a key is down; a phone that is turned, or a page that is hidden, does', async () => {
+  const bars = (e) => { for (const h of [340, 390]) { e.h = h; e.win.fire('resize'); e.win.visualViewport.fire('resize'); e.frame(3); assert.equal(e.sb.held, IN.RIGHT, `${h}`); assert.equal(e.sb.paused, false); } };
+  const k = await inFight('', { coarse: false }); k.key('KeyD'); k.frame(2); bars(k); k.win.fire('keyup', { code: 'KeyD' }); k.frame(2); assert.equal(k.sb.held, 0);
+  const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick, thumb = () => { e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2); assert.equal(e.sb.held, IN.RIGHT); };
+  thumb(); bars(e); e.move(1, c.cx - 0.6 * R, c.cy); e.frame(2); assert.equal(e.sb.held, IN.LEFT, 'and it goes on to be read'); e.up(1); e.frame(2); assert.equal(e.sb.held, 0);
+  for (const goes of ['orientationchange', 'blur']) { thumb(); e.win.fire(goes); e.frame(2); assert.equal(e.sb.held, 0, goes); e.win.fire('focus'); if (e.sb.paused) e.button(T.resume).click(); e.frame(2); assert.equal(e.sb.held, 0, goes); e.up(1); }
 });
 
 test('the title: any letter and any button go on, not only Enter; not what the browser is asked for', async () => {
@@ -274,6 +282,16 @@ test('GRAFICA: three values, in the pause and after a match, where there is any 
   const at = (solid, says) => { const b = texts('pause', { solid }).find((x) => x.textContent === says); assert.ok(b, says); return b; }, b = at(true, 'GRAFICA: ALTA'); b.click(); assert.equal(b.textContent, 'GRAFICA: LEGGERA'); assert.deepEqual([kept.get('sb-detail'), changed], ['no', ['detail']]);
   assert.deepEqual(told(), ['Va a scatti? Prova GRAFICA: DIPINTA']); b.click(); assert.equal(b.textContent, 'GRAFICA: DIPINTA (DAL PROSSIMO)', 'this match is in 3D'); assert.equal(kept.get('sb-detail'), 'painted'); assert.deepEqual(told(), [], 'he has chosen it already');
   const p = at(false, 'GRAFICA: DIPINTA'); b.click(); assert.equal(b.textContent, 'GRAFICA: ALTA'); p.click(); assert.equal(p.textContent, 'GRAFICA: LEGGERA (DAL PROSSIMO)', 'this one is painted'); p.click(); assert.equal(p.textContent, 'GRAFICA: DIPINTA');
+});
+
+test('one name of the credits is a link, the only one there is: in a page of its own, which is told nothing of this one; the arrows and the pad go past it, and who gets to it with Tab opens it as in any page', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); }, links = () => e.ui.querySelectorAll('a');
+  e.frame(2); assert.equal(links().length, 0); e.button(T.credits_btn).click(); const [a] = links(); assert.equal(links().length, 1);
+  assert.deepEqual([a.textContent, a.href, a.target, a.rel], ['IvoErMejo', 'https://allmylinks.com/ivo-grimaldi', '_blank', 'noopener noreferrer']);
+  assert.deepEqual(e.ui.querySelectorAll('li').map((li) => li.textContent || li.children.map((x) => x.textContent).join('')), T.credits, 'and every line says what it said');
+  for (const go of [() => e.key('ArrowUp'), () => e.key('ArrowDown'), () => push1(12), () => push1(13)]) { go(); assert.equal(focus(e), T.back); }
+  a.focus(); for (const code of ['Enter', 'NumpadEnter']) assert.equal(e.key(code).defaultPrevented, false, `${code} is for the browser`); e.key('Space'); assert.equal(links()[0], a, 'none of them goes back');
+  e.key('ArrowDown'); assert.equal(focus(e), T.back); assert.equal(e.key('Enter').defaultPrevented, true); assert.equal(links().length, 0);
 });
 
 test('every screen of the flow has an entry in the table, with a page or a reason not to; who has MOSSE says whose card it is', async () => {

@@ -44,6 +44,11 @@ test('full: freeze, then 320', () => {
   assert.equal(f1.hp, HP(s, 1) - 320);
   assert.equal(f1.action, 'knockdown');
 });
+test('ended by a blow on its very first tick: the FEDE is spent, and nothing stands still for a super that is no more', () => {
+  const s = place(newFight(), 400, 480), [, g] = s.fighters; g.meter = 1000;
+  tap(s, IN.LIGHT); run(s, 3); tap(s, 0, IN.SUPER);
+  assert.ok(s.events.some((e) => e.type === 'superflash')); assert.deepEqual([g.action, s.freeze], ['hitstun', 0]); assert.ok(g.meter < 100);
+});
 test('blocked: 40', () => {
   const s = near(); s.fighters[0].meter = 1000;
   tap(s, IN.SUPER, IN.RIGHT); run(s, 46, 0, IN.RIGHT);

@@ -1,6 +1,6 @@
 import { getChar } from '../data/roster.js';
 import { wayOut } from '../sim/fighter.js';
-import { getMove } from '../sim/moves.js';
+import { attackOf, getMove } from '../sim/moves.js';
 import { noise, soft } from './effects.js';
 import { putTuft, tuft } from './props.js';
 import { worldToScreen } from './view.js';
@@ -8,7 +8,7 @@ import { worldToScreen } from './view.js';
 // What is seen of who goes down one chimney and up another (`gone`): soot closes on him, a hearth glows where he was, a line of soot runs on the floor to where he comes out, and embers go up there
 // just before him, so that the other can read it. All of it is told by the tick of his move.
 const FIRE = '#ff7a1a', PUFFS = 8, CLEARS = 18, EMBERS = 10, WARNS = 6, TAIL = 0.35; // ticks until a cloud is gone; ticks before he is up; a part of the way
-const going = (state) => state.fighters.filter((f) => f.action === 'attack' && getMove(f).gone).map((f) => { const [from, to] = getMove(f).gone; return { f, from, to, t: f.actionTick }; });
+const going = (state) => state.fighters.filter((f) => attackOf(f)?.gone).map((f) => { const [from, to] = getMove(f).gone; return { f, from, to, t: f.actionTick }; });
 
 export function drawHearths(ctx, view, state, calm = false) {
   for (const { f, from, to, t } of going(state)) {

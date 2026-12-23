@@ -13,7 +13,7 @@ export default {
     super:   'aratura',
   },
   ai: { melee: 138, antiAir: 'cU', far: ['u', 'n'], vsProjectile: 'f', route: ['L', 'f'],
-        near: [['L', 45], ['H', 25], ['K', 15], ['KH', 15]], nearSpecial: ['b', 'n'] },
+        near: [['L', 55], ['H', 20], ['K', 10], ['KH', 15]], nearSpecial: ['b', 'n'] },
   moves: {
     L1: { kind: 'normal', startup: 5, active: 3, recovery: 10, damage: 45, chip: 0,
           hitstun: 18, blockstun: 12, hitstop: 7, push: 6, guard: 'mid',
@@ -65,7 +65,7 @@ export default {
                hitbox: { x: 70, y: 30, w: 120, h: 150 }, advance: 12, runs: true, cancel: [], pose: 'gore' },
 
     fiato: { kind: 'special', startup: 16, recovery: 20, guard: 'mid',
-             hazard: { x: 120, y: 50, w: 130, h: 130, life: 180, max: 2, damage: 60, chip: 6,
+             hazard: { x: 120, y: 50, w: 130, h: 130, life: 180, max: 2, thin: true, damage: 60, chip: 6,
                        hitstun: 22, blockstun: 16, hitstop: 8, push: 6 },
              cancel: ['super'], pose: 'blow', via: 'bray' },
     incornata: { kind: 'special', startup: 14, active: 14, recovery: 26, damage: 115, chip: 12,

@@ -117,7 +117,9 @@ export function createArts({ calm = () => false } = {}) {
       }
       for (const one of cast) {
         const { f } = one, move = f.action === 'attack' ? getMove(f) : null, from = cast.find((x) => x !== one);
-        if (from && move?.kind === 'throw' && move.by === 'head' && f.moveConnect === 'hit') { ctx.save(); units(ctx, view, f.x, f.facing); tear(ctx, one, from, state); ctx.restore(); }
+        if (from && !from.wood && move?.kind === 'throw' && move.by === 'head' && f.moveConnect === 'hit') { // who is carved wears no cloth
+          ctx.save(); units(ctx, view, f.x, f.facing); tear(ctx, one, from, state); ctx.restore();
+        }
       }
     },
   };

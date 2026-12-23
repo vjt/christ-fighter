@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { boot, endMatch, press, sb, shot, synthPointer, touchDriver } from './helpers.js';
+import { theBars } from './touch.shared.js';
 
 const HASH = 'autostart,cpu=off,seed=1,touch';
 const RIGHT = 2;
@@ -33,6 +34,8 @@ test('drag walks, release stops', async ({ page }) => {
   expect(await f0(page, 'x')).toBe(x1);
   expect(errors).toEqual([]);
 });
+
+test('the bars of the browser come and go under a thumb, and he walks on', async ({ page }) => { await theBars(page, touchDriver(page)); });
 
 test('a thumb left on the stick through the result screen still walks in the rematch', async ({ page }) => {
   await boot(page, HASH);

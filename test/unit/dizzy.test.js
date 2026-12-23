@@ -27,10 +27,10 @@ test('thrown on the floor, he is dizzy when he is on his feet again', () => {
   const s = near(), [, o] = s.fighters; o.shock = AT(s); tap(s, IN.DOWN | IN.LOW_HEAVY); const ways = []; for (let i = 0; i < 200 && o.action !== 'dizzy'; i++) { run(s, 1); if (ways.at(-1) !== o.action) ways.push(o.action); }
   assert.deepEqual(ways.slice(-4), ['knockdown', 'down', 'getup', 'dizzy']);
 });
-test('left alone it lasts as long as it is said; each button that is pressed takes off some, held ones nothing, and none is a blow when he wakes', () => {
+test('left alone it lasts as long as it is said; each press takes off some, held buttons nothing, and none is a blow when he wakes', () => {
   const lasts = (inputs) => { const s = dizzy(), [a, o] = s.fighters; a.x = 200; let n = 0; while (o.action === 'dizzy') { run(s, 1, 0, inputs(n)); n += 1; } assert.ok(['idle', 'walkF'].includes(o.action), o.action); const { hp } = o; run(s, 10); assert.deepEqual([o.moveId, o.hp], [null, hp], 'nothing comes of it'); return n; };
   assert.equal(lasts(() => 0), RULES.DIZZY_TICKS); assert.equal(lasts(() => IN.LEFT), RULES.DIZZY_TICKS, 'a direction is no button');
-  const every = 6, tapping = lasts((n) => (n % every ? 0 : IN.LIGHT)); assert.ok(tapping < 0.6 * RULES.DIZZY_TICKS, String(tapping)); assert.ok(lasts((n) => (n % every ? 0 : IN.LIGHT | IN.LOW_LIGHT)) < tapping, 'two at once are two');
+  const every = 6, tapping = lasts((n) => (n % every ? 0 : IN.LIGHT)); assert.ok(tapping < 0.6 * RULES.DIZZY_TICKS, String(tapping)); assert.equal(lasts((n) => (n % every ? 0 : IN.LIGHT | IN.LOW_LIGHT)), tapping, 'two at once are one');
 });
 test('what he presses wakes him also while everything stands still, in the flash of a super or in the stop of a blow', () => {
   const left = (still) => { const s = dizzy(), [a, o] = s.fighters; a.x = 200; run(s, 5); const { stun } = o; s[still] = 40; for (let i = 0; i < 40; i++) run(s, 1, 0, i % 4 ? 0 : IN.LIGHT); assert.equal(s[still], 0); return stun - o.stun; };

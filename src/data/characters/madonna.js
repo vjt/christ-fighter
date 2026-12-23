@@ -15,7 +15,7 @@ export default {
     super:   'peccato',
   },
   ai: { melee: 180, antiAir: 'u', far: ['n'], vsProjectile: 'f', route: ['L', 'H', 'f'],
-        near: [['K', 40], ['L', 20], ['KH', 25], ['H', 15]], close: { within: 72, near: [['L', 50], ['K', 25], ['KH', 15], ['H', 10]] }, nearSpecial: ['b', 'f'] },
+        near: [['K', 40], ['L', 20], ['KH', 25], ['H', 15]], close: { within: 72, near: [['L', 50], ['K', 25], ['KH', 15], ['H', 10]] }, nearSpecial: ['b', 'b', 'f'] },
   moves: {
     L1: { kind: 'normal', startup: 5, active: 3, recovery: 9, damage: 25, chip: 0,
           hitstun: 16, blockstun: 10, hitstop: 5, push: 5, guard: 'mid',

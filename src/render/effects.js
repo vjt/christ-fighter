@@ -6,10 +6,10 @@ import { T } from '../data/strings.js';
 import { rigOf } from '../data/rigs/index.js';
 import { solve } from './rig.js';
 import { createBlood } from './blood.js';
-import { VENOM } from './props.js';
+import { VENOM, drawHazard } from './props.js';
 import { worldToScreen } from './view.js';
 
-const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44 }; // ticks
+const LIFE = { spark: 14, block: 12, breaker: 16, dust: 24, text: 26, bray: 22, venom: 44, steam: 12 }; // ticks
 const BLOCK_COLOR = '#7fd0ff', DUST = '#c4ac8a', CREAM = '#fff3b0';
 const DASH_DUST_EVERY = 4; // ticks
 const GOLD = '#ffd54a', DROP_EVERY = 14; // ticks between the drops that rise from who is poisoned
@@ -70,6 +70,8 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       if (!ev.blocked && !ev.armored && getChar(att.charId).moves[ev.move].prop === 'bell') list.push({ kind: 'breaker', born, x: ev.x, y: ev.y, color: GOLD }); // it rings
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
+    } else if (ev.type === 'cleared') {
+      const from = state.fighters[ev.hazard.owner]; list.push({ kind: 'steam', born, x: 0, y: 0, hazard: ev.hazard, from, color: getChar(from.charId).skin.fx });
     } else if (ev.type === 'letGo') { // they push each other away
       const [a, b] = state.fighters; list.push({ kind: 'block', born, x: (a.x + b.x) / 2, y: 130, dir: a.facing, force: 7, color: BLOCK_COLOR });
     } else if (ev.type === 'ko' && struck[ev.loser] && !state.fighters[ev.loser].wood) {
@@ -196,6 +198,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f1e2ff'; ctx.beginPath(); ctx.arc(x - 0.3 * r, y - 0.35 * r, 0.32 * r, 0, Math.PI * 2); ctx.fill();
     },
+    steam(ctx, a, p, t, k, view) { drawHazard(ctx, view, { ...p.hazard, life: 30 * (1 - t) }, p.color, { from: p.from, calm: calm() }); },
     breaker(ctx, a, p, t, k) {
       ctx.globalAlpha = 1 - t;
       glow(ctx, a, p.color, (60 + 90 * t) * k);
@@ -218,7 +221,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
     for (const p of list) {
       if (!kinds.includes(p.kind) || age(p, tick) < 0) continue;
       ctx.save();
-      DRAW[p.kind](ctx, worldToScreen(view, p.x, p.y), p, age(p, tick) / LIFE[p.kind], view.scale);
+      DRAW[p.kind](ctx, worldToScreen(view, p.x, p.y), p, age(p, tick) / LIFE[p.kind], view.scale, view);
       ctx.restore();
     }
   }
@@ -226,7 +229,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
   return {
     add, watch, glint, bleed,
     drawFloor(ctx, view, tick) { blood.drawFloor(ctx, view, tick); draw(ctx, view, tick, ['dust']); },
-    drawHits(ctx, view, tick) { draw(ctx, view, tick, ['venom', 'bray', 'spark', 'block', 'breaker']); blood.drawAir(ctx, view, tick); draw(ctx, view, tick, ['text']); },
+    drawHits(ctx, view, tick) { draw(ctx, view, tick, ['steam', 'venom', 'bray', 'spark', 'block', 'breaker']); blood.drawAir(ctx, view, tick); draw(ctx, view, tick, ['text']); },
     count: (kind) => (kind === 'blood' ? blood.count : list.filter((p) => p.kind === kind).length),
   };
 }

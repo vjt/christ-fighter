@@ -189,6 +189,8 @@ export const SCREENS = {
 
 // The pages that open over a screen, and go back to it. They have no way on, but for the one to write to us.
 const close = ({ open }) => open(null), toCommands = ({ open, game }) => open(game.page === 'guide' ? null : 'keys');
+// The only link of the game: it opens in a page of its own.
+const IVO = 'IvoErMejo', linked = (line) => { const li = el('li'); li.append(Object.assign(el('a', '', IVO), { href: 'https://allmylinks.com/ivo-grimaldi', target: '_blank', rel: 'noopener noreferrer' }), el('span', '', line.slice(IVO.length))); return li; };
 export const SHEETS = {
   keys: { hands: true, back: close, page(s, app) { commands(s, app, T.back, () => close(app)).dataset.back = '1'; } },
   rules: { hands: true, back: toCommands, page(s, app) { s.className += ' big rules'; const back = button(T.back, () => toCommands(app)); back.dataset.back = '1'; s.append(...rulesPage({ hands: app.hands, back })); } },
@@ -197,7 +199,7 @@ export const SHEETS = {
     back: close,
     page(s, app) {
       const ul = el('ul', 'credits'), back = button(T.back, () => close(app)); back.dataset.back = '1';
-      for (const line of T.credits) ul.append(el('li', '', line));
+      for (const line of T.credits) ul.append(line.startsWith(IVO) ? linked(line) : el('li', '', line));
       s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, back);
     },
   },

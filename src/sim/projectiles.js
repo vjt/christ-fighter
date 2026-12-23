@@ -1,7 +1,7 @@
 import { getChar } from '../data/roster.js';
 import { STAGE } from './constants.js';
 import { overlap } from './boxes.js';
-import { getMove } from './moves.js';
+import { attackOf } from './moves.js';
 
 // A projectile is {owner, move, x, y, vx, vy, g, w, h, life}: x is the box centre, y its bottom, g what vy loses
 // on each tick.
@@ -33,7 +33,7 @@ export function updateProjectiles(state) {
   }
   if (dead.size) state.projectiles = list.filter((p) => !dead.has(p));
   for (const f of state.fighters) {
-    const m = f.action === 'attack' ? getMove(f) : null;
-    if (m && m.projectile && f.actionTick === m.startup) { spawnProjectile(state, f.idx, f.moveId); state.events.push({ type: 'launch', idx: f.idx, move: f.moveId }); }
+    const m = attackOf(f);
+    if (m?.projectile && f.actionTick === m.startup) { spawnProjectile(state, f.idx, f.moveId); state.events.push({ type: 'launch', idx: f.idx, move: f.moveId }); }
   }
 }
