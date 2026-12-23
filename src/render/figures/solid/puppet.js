@@ -32,7 +32,7 @@ export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].include
 export const nailsOf = (action) => ({ nail1: 1, nail2: 2, crucified: 2 })[action] ?? 0;
 export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
-const HOME = new Vector3(0.93, -0.36, 0.09).normalize(); // from the trunk, where his left arm hangs when its turn is counted: the way opposite to it, from where no way back is the short one, is 24 degrees or more from all the arms in the poses and the moves
+export const HOME = new Vector3(0.62, -0.75, 0.25).normalize(); // from the trunk, where his left arm hangs when its turn is counted: a way from which twister() keeps the skin of every arm under 120 degrees in every move, and with others round it that do (tools/ways-home.mjs)
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
 
 const LIMBS = ['F', 'B'].flatMap((s) => [
@@ -48,6 +48,24 @@ const basis = (way, front) => {
 // How far under the ankle a point of the foot is, [behind, under] in the rest pose, when the toes are `up` by so much.
 const under = ([back, down], up) => down * Math.cos(up) + back * Math.sin(up);
 const rotation = (rest, way, front) => new Quaternion().setFromRotationMatrix(basis(way, front).multiply(rest.clone().transpose()));
+
+// For its elbow to fold where it has to, an upper arm turns round its own line, in some moves by more than half a turn. Skin that takes all of that at the shoulder is wrung there, so a model
+// may have two bones that take less of it (docs/model.md). They hang from the upper arm, at its joint, and turn back round its line: `twistF_1` takes none of the turn, `twistF_2` half of it.
+// No turn is what the arm has that swings, the short way, from rest to `home` and from there to where it points: the first bone is there. Halfway from it to the arm there are two places, one on each
+// side of the arm. The second bone takes the one on the short way, which wrings the skin less, unless it moved farther to get there than its two neighbours together: the skin would jump, and it stays on
+// its side. So an arm that goes on turning, past half a turn, keeps the skin where it is, and one that a hit or a throw takes elsewhere in one tick takes it along.
+// `line`: the arm's own line, `rest`: where it hangs, `trunk`: from the stage to the trunk, `way`: HOME, or another one to try (tools/ways-home.mjs). Asked in every tick, it says where the first bone is and how far the arm turns from there.
+export function twister(s, line, rest, trunk, way = HOME) {
+  const home = new Vector3(s === 'F' ? -way.x : way.x, way.y, way.z).applyQuaternion(trunk), swung = new Quaternion().setFromUnitVectors(line.clone().applyQuaternion(rest), home).multiply(rest), over = new Quaternion().setFromAxisAngle(line, Math.PI);
+  const first = new Quaternion(), second = new Quaternion(), other = new Quaternion(), aim = new Vector3(), was = [0, 1, 2].map(() => rest.clone()), moved = (q, i) => q.angleTo(was[i]), part = { first, turn: 0 };
+  return (arm) => {
+    first.setFromUnitVectors(home, aim.copy(line).applyQuaternion(arm)).multiply(swung);
+    const { x, y, z, w } = second.copy(first).invert().multiply(arm);
+    let turn = 2 * Math.atan((x * line.x + y * line.y + z * line.z) / w); second.setFromAxisAngle(line, turn / 2).premultiply(first); other.multiplyQuaternions(second, over);
+    if (moved(second, 1) > Math.max(moved(first, 0) + moved(arm, 2), moved(other, 1))) { turn -= 2 * Math.PI * Math.sign(turn); second.copy(other); }
+    [first, second, arm].forEach((q, i) => was[i].copy(q)); part.turn = turn; return part;
+  };
+}
 
 // `model`: the scene of the file, `look`: what is his own (models/). `stands`: the turn of the pose in which he stands: there the model is turned by `look.shown`, the poses
 // near that one go along, up to side on, and the others, where the arms need it all, are left as they are. `root` goes on the stage: its position is where the feet are, its scale the size.
@@ -217,22 +235,14 @@ export function createPuppet(model, look, stands = 0.8) {
     return Object.assign(reach, { near: wide(sockets.handB), far: wide(sockets.handF), high });
   }
 
-  // For its elbow to fold where it has to, an upper arm turns round its own line, in some moves by more than half a turn. Skin that takes all of that at the shoulder is wrung there, so a model
-  // may have two bones that take less of it (docs/model.md). They hang from the upper arm, at its joint, and turn back round its line: `twistF_1` takes none of the turn, `twistF_2` half of it.
-  // No turn is what the arm has that swings, the short way, from rest to `home` and from there to where it points. Which way round it went cannot be read in a pose, because half a turn is the
-  // same both ways: it goes on from the pose before, or the half would be on the other side of the arm from one tick to the next. In guard it is counted from rest: a blow that cuts another may
-  // leave an arm a whole turn too far.
   const TWISTS = ['F', 'B'].filter((s) => bones[`twist${s}_1`]).map((s) => {
-    const arm = bones[`arm${s}_u`], [none, half] = [1, 2].map((i) => bones[`twist${s}_${i}`]).map((b) => ({ b, rest: b.quaternion.clone() })), line = bones[`arm${s}_l`].position.clone().normalize();
-    const home = new Vector3(s === 'F' ? -HOME.x : HOME.x, HOME.y, HOME.z).applyQuaternion(turned.torso.clone().invert());
-    return { arm, line, home, swung: new Quaternion().setFromUnitVectors(line.clone().applyQuaternion(arm.quaternion), home).multiply(arm.quaternion), none, half, turn: 0 };
+    const arm = bones[`arm${s}_u`].quaternion, line = bones[`arm${s}_l`].position.clone().normalize();
+    return { swing: bones[`swing${s}`], arm, line, part: twister(s, line, arm, turned.torso.clone().invert()), takers: [1, 2].map((i) => bones[`twist${s}_${i}`]).map((b, i) => ({ b, own: b.quaternion.clone(), share: i / 2 })) };
   });
-  const moved = new Quaternion(), aim = new Vector3();
   function untwist() {
-    for (const t of TWISTS) {
-      const { x, y, z, w } = moved.setFromUnitVectors(t.home, aim.copy(t.line).applyQuaternion(t.arm.quaternion)).multiply(t.swung).invert().multiply(t.arm.quaternion);
-      const from = t.turn * (1 - guard.on), more = 2 * Math.atan2(x * t.line.x + y * t.line.y + z * t.line.z, w) - from; t.turn = from + Math.atan2(Math.sin(more), Math.cos(more));
-      for (const [{ b, rest: own }, takes] of [[t.none, 0], [t.half, t.turn / 2]]) b.quaternion.setFromAxisAngle(t.line, takes - t.turn).multiply(own);
+    for (const { swing, arm, line, part, takers } of TWISTS) {
+      const { first, turn } = part(arm); swing?.quaternion.identity().slerp(first, 0.5); // halfway from the trunk
+      for (const { b, own, share } of takers) b.quaternion.setFromAxisAngle(line, turn * share - turn).multiply(own);
     }
   }
 
