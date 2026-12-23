@@ -188,7 +188,7 @@ export const T = {
     'dante alighieri per l’idea',
     'camms per il nome',
     'michele s per l’abilità resurrection',
-    'ivoermejo per le barre di street fighter',
+    'ivoermejo per mezzo gioco: tutte le musiche, la trasfigurazione, la moltiplicazione, i finali, la radio e le barre di street fighter',
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',
