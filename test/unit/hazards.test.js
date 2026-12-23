@@ -130,7 +130,8 @@ test('his own blows leave it there, and nobody clears a nail', () => {
 test('the computer clears a cloud that is in its way, and does not walk into it', () => {
   for (const v of ROSTER_ORDER) for (const level of ['parroco', 'inquisitore']) for (let seed = 1; seed <= 5; seed++) {
     const s = place(newFight({ chars: ['bue', v], cpu: [null, level], seed }), 200, 1000), seen = []; s.hazards.push(cloud(500), cloud(560));
-    const his = () => s.hazards.filter((h) => h.owner === 0); while (his().length && s.fighters[1].x > 200) { step(s, [0, cpuInput(s, 1)]); for (const h of his()) h.life = 170; seen.push(...s.events); }
-    assert.deepEqual([his(), hits(seen.filter((e) => e.attacker === 0))], [[], []], `${v} ${level} ${seed}`);
+    const his = () => s.hazards.filter((h) => h.owner === 0); let over = false; // by the chimney Babbo Natale comes down on the other side of them
+    while (his().length && s.fighters[1].x > 200) { step(s, [0, cpuInput(s, 1)]); over ||= s.fighters[1].moveId === 'comignolo'; for (const h of his()) h.life = 170; seen.push(...s.events); }
+    assert.deepEqual([over ? [] : his(), hits(seen.filter((e) => e.attacker === 0))], [[], []], `${v} ${level} ${seed}`);
   }
 });
