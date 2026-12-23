@@ -24,27 +24,28 @@ export function createShell({ onPause, onResume, onResize, onPoster, releaseAll,
     return { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
   }
 
+  function stop(why) { releaseAll(); onPause(why); }
+
   function updateRotate() {
     const up = isPortraitPhone(window.innerWidth, window.innerHeight, isCoarse());
     rotate.dataset.up = up ? 'yes' : 'no';
-    if (up) onPause('rotate'); else onResume('rotate');
+    if (up) stop('rotate'); else onResume('rotate');
   }
   rotate.addEventListener('click', onPoster);
 
+  // A new size alone lets go of nothing: the bars of a browser come and go under a thumb that is down.
   function layoutChanged() {
-    releaseAll();
     onResize();
     updateRotate();
   }
   window.addEventListener('resize', layoutChanged);
-  window.addEventListener('orientationchange', layoutChanged);
+  window.addEventListener('orientationchange', () => { releaseAll(); layoutChanged(); });
   window.visualViewport?.addEventListener('resize', layoutChanged);
 
   let gone = false;
   function hide() {
     gone = true;
-    releaseAll();
-    onPause('hidden');
+    stop('hidden');
   }
   // Somebody is there again: the page is seen, or has the keys, or something is pressed on it.
   function here() { if (gone) { gone = false; onResume('hidden'); } }
