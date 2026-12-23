@@ -135,3 +135,20 @@ test.describe('shoulders', () => {
     expect(errors).toEqual([]);
   });
 });
+// The near arm in block, at the size of the game (a phone, and its pixels): two of her in block, standing and crouched, with the hands as they are and 2, 4 and 8 higher.
+test.describe('cover', () => {
+  test.use({ viewport: GAME, deviceScaleFactor: 3 });
+  test('madonnacover', async ({ page }) => {
+    test.setTimeout(400_000); const errors = [];
+    await page.goto(`./trial/#touch,full,view=model,char=${WHO},two,place=stable`);
+    await page.waitForFunction(() => window.__trial?.scene && window.__trial.drawnReady && window.__trial.stage.ready, null, { timeout: 60_000 });
+    for (const crouching of [false, true]) for (const lower of [0, -2, -4, -8]) {
+      await page.evaluate(async ([crouching, lower, who]) => {
+        const { MODELS } = await import(new URL('../src/render/figures/solid/models/index.js', location.href.split('#')[0]).href); MODELS[who].holds.cover.lower = lower;
+        const t = window.__trial; clearInterval(window.held); const set = () => t.state.fighters.forEach((f, i) => { t.state.hitstop = 1000; Object.assign(f, { x: 640 + (i ? 1 : -1) * 110, y: 0, vy: 0, facing: i ? -1 : 1, action: 'blockstun', stun: 60, actionTick: 0, moveId: null, moveConnect: null, crouching }); }); set(); window.held = setInterval(set, 4);
+      }, [crouching, lower, WHO]);
+      await page.waitForTimeout(3000); await shot(page, `look-${WHO}-cover-${crouching ? 'c' : ''}block-up${-lower}`);
+    }
+    expect(errors).toEqual([]);
+  });
+});
