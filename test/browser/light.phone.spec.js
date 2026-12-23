@@ -35,9 +35,9 @@ for (const [place, a, b] of PLACES) for (const solid of [true, false]) test(`lam
   await sb(page, () => { const { fighters } = window.__sb.state; fighters[0].x = 380; fighters[1].x = 620; }); await go(page, 60);
   await sb(page, () => { window.__sb.state.hitstop = 1000; }); await go(page, 1);
   if (!solid) await shot(page, `lamp-${place}-painted`);
-  else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await sb(page, () => window.__clock.go(0)); await shot(page, `lamp-${place}-${name}`); }
+  else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await go(page, 1); await shot(page, `lamp-${place}-${name}`); }
   if (solid) { // the place without them
-    await sb(page, () => { const { prototype: it } = CanvasRenderingContext2D, draw = it.drawImage; it.drawImage = function (im, ...at) { if (im !== globalThis.__sheet) draw.call(this, im, ...at); }; window.__clock.go(0); });
+    await sb(page, () => { const { prototype: it } = CanvasRenderingContext2D, draw = it.drawImage; it.drawImage = function (im, ...at) { if (im !== globalThis.__sheet) draw.call(this, im, ...at); }; window.__clock.go(1); });
     await shot(page, `lamp-${place}-bare`);
   }
   expect(errors).toEqual([]);
