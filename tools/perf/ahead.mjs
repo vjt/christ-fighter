@@ -9,7 +9,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-const [line, ...given] = process.argv.slice(2), { keys, run, ...codes } = Object.fromEntries(given.map((x) => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
+const [line, ...given] = process.argv.slice(2), { keys, run, pages, ...codes } = Object.fromEntries(given.map((x) => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
 const READS = 15_000, FIGHTS = 20_000, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function watch() {
   const seen = []; let last = '';
@@ -76,5 +76,6 @@ async function person(code, url, who) {
   console.log(`PERF ahead | ${line} | run ${run} | ${code} | ${who} ${JSON.stringify({ matches, ends, hurried: presses.find(([, what]) => what === 'painted')?.[0] ?? null, title: one('title.webp'), film: one('intro.mp4'), menuMusic: one('menu.m4a'), map: one('map.webp'), song: song ? [song.name, at(song.to)] : null, presses, solid: whole3d, models: files.filter((f) => f.name.endsWith('.glb')).map((f) => [f.name.replace('.glb', ''), at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how]), kB: [...matches.map((m) => kB(m.tick)), kB(Infinity)], errors })}`);
   await context.close();
 }
+if (pages) pages.trim().split(/\s+/).forEach((url, i) => { codes[['live', 'was'][i]] = url; }); // published builds: this one, and the one before
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const who of ['picks', 'just', 'begun', 'menus', 'once', 'hurry', 'other', 'reads']) for (const [code, url] of order) await person(code, url, who);
+for (const who of pages ? ['menus'] : ['picks', 'just', 'begun', 'menus', 'once', 'hurry', 'other', 'reads']) for (const [code, url] of order) await person(code, url, who);
