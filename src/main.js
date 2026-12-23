@@ -70,7 +70,8 @@ window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') h
 const spare = !!navigator.connection?.saveData; // who pays for what comes, and says so, gets nothing that he may not need. Safari does not say it
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
   { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
-const sound = createSound({ level: () => options.value('sound'), free: () => !renderer.needs() });
+const hungry = () => !spare && renderer.hungry(); // the first two models go before the music of the pages; the others come after it
+const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
@@ -167,7 +168,7 @@ function askMap(again = false) {
   if (mapAt && !(again && mapAt === 'lost')) return;
   mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
-const likely = () => game.likely, before = (two) => film.busy || sound.waits(two); // for renderer.ahead(): who may be needed, and what goes before them
+const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
 // No match goes on without what it needs: else the page that waits comes, in the middle too, if the graphics chip is gone.
 const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };

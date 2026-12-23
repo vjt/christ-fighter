@@ -314,6 +314,13 @@ for (const ranges of [true, false]) test(`a match that waits for something has t
   free = true; await calm(); sound.line(); await calm(); assert.deepEqual(music(net), ['pages', 'pages']); assert.equal(net.asks.findLast((x) => x.name === 'pages').Range, 'bytes=10-'); assert.equal(sound.now.music, null);
   net.comes('pages'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.equal(env.read.at(-1), 'pages', 'its bytes are whole: the browser can read them'); assert.equal(times(env, 'pages'), 0, 'from this line, no other');
 });
+test('others may go before the music: it does not begin then, but if it has begun it goes on, after it was given up too; and nobody comes between it and them', async () => {
+  const env = browser(), net = slow(env); let first = true, match = false; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => 'yes', get: net.get, music: BOTH, voices: {}, herald: {}, free: (begun) => !match && (begun || !first) });
+  sound.load(); sound.touch(); await calm(); sound.line(); await calm(); assert.deepEqual(music(net), []); assert.equal(sound.waits(null), true, 'it is wanted');
+  first = false; sound.line(); assert.equal(sound.waits(null), true, 'in the frame in which it has the line too'); await calm(); assert.deepEqual(music(net), ['pages']); net.comes('pages', 10); await calm();
+  first = true; sound.line(); await calm(); assert.equal(net.asks.findLast((x) => x.name === 'pages').stopped, false, 'it has begun'); match = true; sound.line(); await calm(); assert.equal(net.asks.findLast((x) => x.name === 'pages').stopped, true, 'a match has the line');
+  match = false; sound.line(); await calm(); assert.deepEqual(music(net), ['pages', 'pages']); assert.equal(net.asks.at(-1).Range, 'bytes=10-'); net.comes('pages'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.equal(sound.waits(null), false);
+});
 test('what was given up is asked for again only by who still wants it: a fight has begun, and the music of the pages comes when he is back on one', async () => {
   const env = browser(), net = slow(env), two = ['babbo', 'gesu']; let free = true, level = 'yes'; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => level, get: net.get, music: BOTH, voices: {}, herald: {}, free: () => free });
   sound.load(); sound.touch(); await calm(); net.comes('pages', 10); await calm(); free = false; sound.line(); sound.scene('quiet'); await calm();

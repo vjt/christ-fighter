@@ -197,6 +197,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
       asked = [...ids]; wish = chosen; plain = false; models(); dress(true); retry();
       if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
+    // Whether the first two of those are still to come, on the pages before a match is asked for: they go before the music of the pages, because without them he waits once he has pressed.
+    hungry: () => wants && !broken && title() && (solid ? !solid.two : coming),
     // The files of whoever may be needed later come meanwhile, from the title on and in a fight too (solid.js). The line is first for the page that is open and for this match: not while something of them is
     // still to come. `busy(ids)`: whether there is more of that, which the caller knows of; `ids` are the two of the match, null while there is none.
     ahead(likely, busy) { if (wants && !broken) solid?.ahead(likely, due() || busy(title() ? null : asked)); },
