@@ -16,7 +16,7 @@ import { createScene, loadModel, readModel } from '../src/render/figures/solid/s
 
 const PAIRS = [['prima coppia', ['babbo', 'asinello']], ['la stessa', ['babbo', 'asinello']], ['uno nuovo', ['babbo', 'gesu']]], LAMPS = [{ x: 400, y: 310 }, { x: 1200, y: 310 }]; // near where those of the stable are; y: up from the floor, in units of the game
 const ROUNDS = [['libero', false], ['a passi', true], ['libero, di nuovo', false]];
-const SMALL = 'assets/madonna.webp', LARGE = 'assets/intro.mp4', RACES = [['da solo', false], ['accanto a uno basso', true, 'low'], ['accanto a uno normale', true]], LATER = 150, TIMES = 4; // ms that the large one has the line for itself; the kept address of each, for a server nearby has it
+const SMALL = 'assets/madonna.webp', LARGE = 'assets/intro.mp4', RACES = [['da solo', false], ['accanto a uno basso', true, 'low'], ['accanto a uno normale', true]], REST = 150, TIMES = 4; // ms between two trials; each by its own address, which a server nearby has
 const KINDS = {
   programmi: ['createShader', 'shaderSource', 'compileShader', 'attachShader', 'linkProgram', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation', 'useProgram'],
   figure: ['texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap'], maglia: ['bufferData', 'bufferSubData'], disegno: ['drawElements', 'drawArrays', 'clear'],
@@ -61,11 +61,11 @@ async function round(models, wait) {
   } finally { waits = false; gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
 
-// The small file, alone or LATER than the large one, which is given up when the small one is here: how many ms it takes.
+// The small file, alone or when the large one has begun to come, which is given up when the small one is here: how many ms it takes.
 async function race(beside, priority) {
-  const get = (path, how) => fetch(fileAt(path), { cache: 'no-store', ...how }).then((r) => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.arrayBuffer(); });
-  const stop = new AbortController(), other = beside ? get(LARGE, { signal: stop.signal, ...(priority && { priority }) }).then(() => true, () => false) : null;
-  if (other) await pause(LATER); const t = performance.now(); await get(SMALL); const took = performance.now() - t; stop.abort(); return { took, over: await other }; // `over`: the large one was here already
+  const get = async (path, how) => { const r = await fetch(fileAt(path), { cache: 'no-store', ...how }); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r; };
+  const stop = new AbortController(), large = beside && await get(LARGE, { signal: stop.signal, ...(priority && { priority }) }); let over = false; const rest = large && large.arrayBuffer().then(() => { over = true; }, () => {});
+  const t = performance.now(); await (await get(SMALL)).arrayBuffer(); const one = { took: performance.now() - t, over }; stop.abort(); await rest; return one; // `over`: the large one was here before it
 }
 
 // What it found, as text, and whatever went wrong, by its step: it says what it has.
@@ -87,8 +87,8 @@ async function run() {
   await say(T.line); lines.push('', 'LA LINEA (ms per un file piccolo)');
   await step('linea', async () => {
     const took = RACES.map(() => []); let over = 0;
-    for (let n = 0; n < TIMES; n++) for (const [i, [, beside, priority]] of RACES.entries()) { const one = await race(beside, priority); took[i].push(ms(one.took)); if (one.over) over += 1; await pause(LATER); }
-    RACES.forEach(([name], i) => lines.push(`${name}: ${took[i].join(', ')}`)); lines.push(`${performance.getEntriesByName(fileAt(SMALL)).at(-1)?.nextHopProtocol || '?'}${over ? `, il file grande era già tutto qui ${over} volte su ${2 * TIMES}` : ''}`);
+    for (let n = 0; n < TIMES; n++) for (const [i, [, beside, priority]] of RACES.entries()) { const one = await race(beside, priority); took[i].push(ms(one.took)); if (one.over) over += 1; await pause(REST); }
+    RACES.forEach(([name], i) => lines.push(`${name}: ${took[i].join(', ')}`)); lines.push(`${performance.getEntriesByName(fileAt(SMALL)).at(-1)?.nextHopProtocol || '?'}${over ? `, il file grande è arrivato prima ${over} volte su ${2 * TIMES}` : ''}`);
   });
   document.removeEventListener('visibilitychange', left); if (away) wrong.push(T.away);
   home([`Christ Fighter, ${T.title.toLowerCase()}`, `build ${/\/b\/([^/]+)\//.exec(import.meta.url)?.[1] ?? '?'}`, ...(wrong.length ? [T.wrong, ...wrong] : []), ...lines, '', navigator.userAgent].join('\n'), wrong);
