@@ -7,7 +7,7 @@ export default {
   stats: { hp: 950, walkF: 12, walkB: 7, jumpVy: 19, jumpVx: 9, gravity: 1,
            jumpSquat: 3, w: 60, h: 195, crouchH: 125 },
   carisma: { id: 'testardo', label: 'Testardo', params: {} },
-  hold: { pose: 'nip', then: 'jerk', by: 'head' }, // with his teeth, by the clothes
+  hold: { via: 'coil', pose: 'snatch', then: 'rip', by: 'head' }, // with his teeth, by the clothes
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },

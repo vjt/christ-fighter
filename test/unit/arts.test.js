@@ -38,6 +38,13 @@ test('the fish in the face is one, and two, four, eight while the game stands st
     assert.ok(seen.every((x) => x.made === 0), 'nothing is painted at the blow');
   }
 });
+test('what his teeth have taken is his when the other flies, until the end of the throw', () => {
+  for (const side of [1, -1]) {
+    const seen = watch('asinello', IN.LIGHT | IN.LOW_LIGHT, { side }), free = seen.filter((x) => x.stop === 0 && x.action === 'attack'); assert.ok(free.length > 20);
+    assert.ok(seen.filter((x) => x.stop > 0).every((x) => x.put.length === 0 && x.calls > 10), 'the cloth is drawn tight'); assert.ok(free.every((x) => x.put.length === 1 && x.put[0].up > 60)); assert.ok(seen.filter((x) => x.action !== 'attack').every((x) => !x.calls));
+  }
+  assert.ok(watch('gesu', IN.LIGHT | IN.LOW_LIGHT).every((x) => !x.calls), 'nobody else has any');
+});
 test('on a guard nothing comes out, and with less motion nothing goes on after the blow', () => {
   for (const who of ['gesu']) {
     const held = watch(who, IN.HEAVY, { guard: true }); assert.ok(held.length > 60 && held.every((x) => !x.calls), who);
