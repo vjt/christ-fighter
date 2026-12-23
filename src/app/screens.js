@@ -3,7 +3,6 @@ import { ROSTER_ORDER } from '../data/roster.js';
 import { CPU_LEVELS } from '../ai/cpu.js';
 import { cardPage } from './card.js';
 import { button, choice, el, face } from './elements.js';
-import { LIMITS } from './feedback.js';
 import { guidePage, rulesPage } from './guide.js';
 
 // A button with a short line under its name that says what it does.
@@ -34,38 +33,15 @@ function grid(chosen, onPick, open) {
 
 const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
-// The page to write to us. `send()` sends it, and says how it went. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
-function letter({ feedback, send, open }) {
-  const text = el('textarea'), nick = el('input'), said = el('p', 'said'), write = el('div', 'write'), side = el('div', 'side');
-  for (const [field, key, ask] of [[text, 'text', T.feedbackAsk], [nick, 'nick', T.feedbackNick]]) {
-    field.value = feedback[key]; field.maxLength = LIMITS[key]; field.placeholder = ask;
-    field.setAttribute('aria-label', ask); field.setAttribute('autocomplete', 'off');
-    field.addEventListener('input', () => { feedback[key] = field.value; });
-    // what is typed is no command; a key that comes up is let through, it may have gone down in the fight
-    field.addEventListener('keydown', (e) => { e.stopPropagation(); if (field === nick && e.key === 'Enter' && !e.isComposing) go.click(); });
-  }
-  const go = button(T.send, async () => {
-    if (!feedback.ready) { text.focus(); return; }
-    go.focus(); go.textContent = T.sending; said.textContent = ''; // the focus leaves the field, and the keyboard the screen
-    const how = await send();
-    if (!how || how === 'sent') return;
-    go.textContent = T.send; said.textContent = how === 'many' ? T.tooMany : T.notSent;
-  });
-  said.setAttribute('role', 'status');
-  side.append(go, button(T.back, () => open(null)));
-  write.append(text, side, nick);
-  return { go, parts: [el('h1', 'compact', T.feedback), write, said, el('p', 'hint', T.feedbackWhat)] };
-}
-
 const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
-const write = ({ feedback, open }) => (feedback?.can ? button(T.feedback, () => open('feedback')) : '');
+const letter = ({ write }) => (write ? button(T.feedback, write) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
 // 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
 const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');
 // The line with the last two, where there is one of them.
-const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.renderer.able && !app.feedback?.can; return r; };
+const extras = (app) => { const r = row(detail(app), letter(app)); r.hidden = !app.renderer.able && !app.write; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
@@ -112,7 +88,7 @@ export const SCREENS = {
     page(s, app) {
       const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
@@ -219,7 +195,7 @@ export const SHEETS = {
       s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, back);
     },
   },
-  feedback: { back: close, page(s, app) { const { go, parts } = letter(app); s.className += ' feedback'; s.append(...parts); return go; } },
+  feedback: { back: close, page: (s, app) => app.letter.page(s, app) },
 };
 // What is on the page now.
 export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page]);
