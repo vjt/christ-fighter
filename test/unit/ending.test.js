@@ -37,7 +37,10 @@ const never = ({ signal }) => new Promise((r, no) => { signal?.addEventListener(
 const sees = (e) => (e.sb.screen === 'ending' ? e.film() && 'the film' : e.sb.screen);
 const FINALE = T.ending, heavy = `${FINALE} (${(FILM.bytes / 1e6).toFixed(1).replace('.', ',')} MB)`;
 
-test('there is one for each of them', () => { assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); });
+test('there is something to say of each of them, and there may be no film yet: then nothing is asked for, there is no button for it, and at the top is his sentence', async () => {
+  assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); assert.ok(Object.values(ENDINGS).every(({ says }) => says)); ENDINGS.babbo = { says: 'La sua frase.' };
+  try { const e = await top(await page('plays')); await calm(e); assert.deepEqual([e.asked, e.heard, sees(e), e.buttons()], [[], [], 'summit', [T.changeSaint]]); assert.ok(e.ui.all().some((x) => x.textContent === 'La sua frase.')); } finally { ENDINGS.babbo = FILM; }
+});
 test('it is his who climbs, and it is asked for once, from the last rung but one on', async () => {
   const e = await page('plays'); e.button('SCALA SANTA').click();
   for (let i = 0; i < LAST - 1; i++) { await begins(e); assert.deepEqual(e.asked, [], `rung ${i + 1}`); await won(e); }

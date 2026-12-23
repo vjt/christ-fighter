@@ -29,7 +29,7 @@ export function createEnding({ game, spare, rate, free, store = null, films = EN
     says: (id) => films[id]?.says, // of who has no film the same is said as of everybody (T.summitLine), and so it is when this file has not come
     // At every frame.
     frame() {
-      const { ladder, config: { chars: [id] } } = game, near = !!ladder && ladder.at >= ladder.rungs.length - RUNGS && !!films[id];
+      const { ladder, config: { chars: [id] } } = game, near = !!ladder && ladder.at >= ladder.rungs.length - RUNGS && !!films[id]?.bytes;
       if (ladder && ladder !== last && ladder.at === ladder.rungs.length) { last = ladder; keepWon(store, id); }
       if (near && !film) {
         let go = null; const tries = createTries(() => go(true)); // the net broke it off: it goes on from there
