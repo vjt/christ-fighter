@@ -52,7 +52,8 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
     async decodeAudioData(data) { if (!data.byteLength) throw new TypeError('read already'); const { name, frames: many } = JSON.parse(new TextDecoder().decode(data)), n = reads(many, name); structuredClone(data, { transfer: [data] }); if (n instanceof Error) throw n; env.read.push(name); return { name, duration: (n * 1024) / 48000 }; }
   };
   env.get = async (url) => {
-    const [, dir, name] = url.match(/assets\/(sfx|.+(?=\/))\/([\w/-]+)\.m4a$/); // an effect that is of one fighter has his folder in its name env.asked.push(name); (env.dirs ??= new Set()).add(dir); await env.slow?.(name);
+    // an effect that is of one fighter has his folder in its name
+    const [, dir, name] = url.match(/assets\/(sfx|.+(?=\/))\/([\w/-]+)\.m4a$/); env.asked.push(name); (env.dirs ??= new Set()).add(dir); await env.slow?.(name);
     if (env.missing?.includes(name)) return { ok: false, status: 404 };
     const bytes = fileOf(name, frames[name]), left = [bytes]; return { ok: true, status: 200, arrayBuffer: async () => bytes.buffer, body: { getReader: () => ({ read: async () => ({ done: !left.length, value: left.pop() }) }) } };
   };
