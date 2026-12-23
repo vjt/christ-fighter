@@ -32,7 +32,7 @@ export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].include
 export const nailsOf = (action) => ({ nail1: 1, nail2: 2, crucified: 2 })[action] ?? 0;
 export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
-export const HOME = new Vector3(0.62, -0.75, 0.25).normalize(); // from the trunk, where his left arm hangs when its turn is counted: of the ways all round, in the middle of those from which twister() keeps the skin of every arm under 120 degrees in every move (tools/ways-home.mjs)
+export const HOME = new Vector3(0.62, -0.75, 0.25).normalize(); // from the trunk, where his left arm hangs when its turn is counted: a way from which twister() keeps the skin of every arm under 120 degrees in every move, and with others round it that do (tools/ways-home.mjs)
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
 
 const LIMBS = ['F', 'B'].flatMap((s) => [
