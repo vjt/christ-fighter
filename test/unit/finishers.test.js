@@ -43,10 +43,10 @@ function frame(door, motion, s) {
 }
 // The last blow of a match and its finisher, a frame a tick. `hits`: the beats that are tapped, the others pass; `skips`: he sees nothing of the last picture, only what is left of it;
 // `comes`: the tick of the finisher at which the pictures of the scenes come, `never`: they do not; `door`: one that has seen other matches; `second`: it is the second of the two who wins, from the right.
-async function play(chars, { hits = 3, calm = false, skips = false, more = 30, comes = null, never = false, door = null, second = false } = {}) {
+async function play(chars, { hits = 3, calm = false, skips = false, more = 30, comes = null, never = false, door = null, second = false, solid = false } = {}) {
   const s = place(newFight({ chars }), 620, 710), w = second ? 1 : 0, l = s.fighters[1 - w]; s.wins[w] = 1; l.hp = 5; if (l.carisma) l.carisma.used = true;
   const motion = createMotion(), bled = [], seen = [], hud = new Set(), mine = pictures.length; arrive = comes === null && !never;
-  door ??= createFinishers({ calm: () => calm });
+  door ??= createFinishers({ calm: () => calm, solid: () => solid });
   const things = { bleed: (state, at, wait) => bled.push({ at: state.tick + wait, ...at }) };
   door.behind(paper().ctx, VIEW, s); arrive = true; // the first frame of the match: its pictures are asked for
   for (let i = 0; i < 1500 && !(s.phase === 'matchEnd' && s.phaseTicks >= more); i++) {
@@ -82,8 +82,19 @@ test('the pictures of the scenes of the two of a match are asked for at its firs
   door.behind(ctx(), VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked().length, 2, 'another match of the same two');
   door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.deepEqual(asked().slice(2), ['assets/finishers/ultima-cena.webp'], 'what Gesù does to him; In Croce is not one of these');
   for (const first of ['bue', 'madonna', 'giuseppe', 'gesu']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
+  createFinishers({ solid: () => true }).behind(ctx(), VIEW, newFight({ chars: ['madonna', 'babbo'] })); // and her own in 3D
   for (const file of asked()) { const { size } = fs.statSync(file); assert.ok(size > 5000 && size < 60000, `${file}: ${size} bytes`); }
   assert.deepEqual(fs.readdirSync('assets/finishers').map((name) => `assets/finishers/${name}`).filter((file) => !asked().includes(file)), [], 'and no sheet is there for nobody');
+});
+
+test('La Conversione has the coils of the skin she has: the sheet of a match in 3D is asked for in it, the painted one in a painted match, never both; when the chip is taken away the other one is', async () => {
+  let solid = true; const door = createFinishers({ solid: () => solid }), from = pictures.length, asked = () => pictures.slice(from).map(({ file }) => file.replace(/^.*\//, '')), ctx = () => paper().ctx, match = () => newFight({ chars: ['madonna', 'giuseppe'] });
+  const s = match(); for (let i = 0; i < 3; i++) door.behind(ctx(), VIEW, s); assert.deepEqual(asked(), ['conversione-3d.webp', 'regola-arte.webp'], 'the scenes that show none of a body have one sheet');
+  solid = false; for (let i = 0; i < 3; i++) door.behind(ctx(), VIEW, s); assert.deepEqual(asked().slice(2), ['conversione.webp'], 'in the middle of a match');
+  solid = true; door.behind(ctx(), VIEW, match()); solid = false; door.behind(ctx(), VIEW, match()); assert.equal(asked().length, 3, 'each once');
+  const seen = async (way) => { const since = pictures.length, { at } = await play(['madonna', 'babbo'], { solid: way }); return { files: pictures.slice(since).map(({ file }) => file).filter((file) => file.includes('conversione')), at }; };
+  const [model, paint] = [await seen(true), await seen(false)]; assert.deepEqual([model.files, paint.files], [['assets/finishers/conversione-3d.webp'], ['assets/finishers/conversione.webp']]);
+  for (const [phase, p] of [['finish', 120], ['fatality', 20], ['fatality', 50]]) { const [a, b] = [model.at(phase, p), paint.at(phase, p)]; assert.ok(a.sheet.length > 0, `${phase} ${p}`); assert.deepEqual([a.sheet, a.under], [b.sheet, b.under], `${phase} ${p}: the same picture of the other skin`); }
 });
 
 test('a scene whose pictures are not here when its finisher begins: the finisher goes on as the game makes it, words included, and nothing breaks', async () => {

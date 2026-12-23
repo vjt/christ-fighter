@@ -25,8 +25,8 @@ const ROCKS = 14, ROCK = 0.12;         // when all is done: ticks of one rock, r
 
 const wall = (x) => Math.max(STAGE.WALL_L + 10, Math.min(STAGE.WALL_R - 10, x));
 
-export function createScene({ calm }) {
-  const sheet = sheetOf('conversione'), copies = [], shown = [];
+export function createScene({ calm, solid }) {
+  const sheet = sheetOf(solid ? 'conversione-3d' : 'conversione'), copies = [], shown = [];
   const at = { side: 1, spot: 0, home: 0, near: 0, a0: -1, a1: -1, a2: -1, gone: -1, size: 1, coils: 0, neck: 0 };
   function places(state, play) {
     const fin = state.finish, w = state.fighters[fin.winner], l = state.fighters[1 - fin.winner], body = getChar(l.charId), held = Math.max(0, play.missed);

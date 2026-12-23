@@ -39,7 +39,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // `open(file)`: what is made of the file, when it is here with all that it needs.
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); Object.assign(painted, file.createPainted({ calm, art })); } },
-    look: { holds: false, open(file) { look = file.createLook({ calm }); } },
+    look: { holds: false, open(file) { look = file.createLook({ calm, solid: () => figures !== painted }); } },
     'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, stable, late.ask); if (bound) stage.go(asked, wish); } }, // a page that begins with a fight is in the stable
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
