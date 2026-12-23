@@ -60,5 +60,5 @@ test('on a phone that is upright the road waits until it is turned', async () =>
 });
 test('as long as the map is not here no page speaks of it, and the ladder goes on to the commands; a picture that does not come leaves the names and the roads', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }); e.key('Enter'); assert.notEqual(e.sb.map, 'here'); e.button('SFIDA').click(); assert.ok(!e.buttons().includes(T.place)); e.key('Escape'); e.button('SCALA SANTA').click(); assert.equal(e.sb.screen, 'guide');
-  const bare = await toFoe({ image: (url) => (url.includes('map.webp') ? 'error' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, 5); assert.ok(bare.ui.all().every((x) => x.className !== 'chart painted')); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
+  const bare = await toFoe({ image: (url) => (url.includes('map.webp') ? 'never' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, 5); assert.ok(bare.ui.all().every((x) => x.className !== 'chart painted')); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
 });
