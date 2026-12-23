@@ -127,6 +127,8 @@ export const TOOLS = {
     g.fillStyle = shades(g, 0, -2, 0, 2, STEEL); g.beginPath(); g.moveTo(1, -1.7); g.lineTo(23, -1.5); g.lineTo(30, 0); g.lineTo(23, 1.5); g.lineTo(1, 1.7); g.closePath(); g.fill(); edge(g);
     g.fillStyle = shades(g, 0, -6, 0, 6, STEEL); g.beginPath(); g.roundRect(-2, -6, 3.4, 12, 1.2); g.fill(); edge(g);
   } },
+  // the fish that slaps, by its tail
+  fish: { box: [-10, -17, 60, 34], paint(g) { g.translate(-10, -17); g.scale(1 / T, 1 / T); paintFish(g); } },
 };
 const tool = (name) => picture(name, () => {
   const { box: [x, y, w, h], paint } = TOOLS[name];
@@ -142,8 +144,8 @@ export function putTool(ctx, name, { sx, sy }, k, dir, angle) {
 }
 
 // How a tool is held in each pose: degrees from the forearm, up for a hand that points forward.
-export const GRIP = { idle: 45, tap: 44, bash: 39, hook: 49, drop: 47, slide: 38.8, sawUp: 9 };
-export const HELD = ['hammer', 'saw', 'plane'];
+export const GRIP = { idle: 45, tap: 44, bash: 39, hook: 49, drop: 47, slide: 38.8, sawUp: 9, fishSlap: -4 };
+export const HELD = ['hammer', 'saw', 'plane', 'fish'];
 // The forearm that holds it, and the angle of the tool, from the way he faces.
 export function held(segs, pose) {
   const arm = segs.find((s) => s.id === 'armF_l');

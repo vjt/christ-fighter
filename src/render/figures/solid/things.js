@@ -1,9 +1,11 @@
-import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from '../../../vendor/three.js';
 import { held } from '../../props.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
 const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 };
+const BLUE = { color: 0x4d7c9b, roughness: 0.45 }, WHITE = { color: 0xd9e4ea, roughness: 0.45 }, DARK = { color: 0x10151a, roughness: 0.3 };
+const FISH = [[-1, 2.2, 1.6], [6, 5, 3], [16, 8.6, 4.8], [27, 9.4, 5.4], [37, 7.6, 4.6], [45, 4, 2.8], [49, 0.8, 0.8]];
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
     [WOOD, 'bar', [46, 2.2], [15, 0, 0], 0],
@@ -12,8 +14,21 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
   ],
   saw: [[STEEL, 'box', [57, 8, 0.9], [36, -0.5, 0], 1.5], [WOOD, 'box', [18, 13, 5], [1, -0.5, 0], 0]],
   plane: [[WOOD, 'box', [56, 10, 13], [10, -4, 0], 0], [WOOD, 'bar', [9, 3], [27, 4.5, 0], 90], [WOOD, 'bar', [10, 3], [-10, 5, 0], 90], [STEEL, 'box', [4, 19, 9], [9, 6, 0], 22], [STEEL, 'box', [56, 1.6, 13], [10, -9.8, 0], 0]],
+  // round, from one end to the other, [x, half as high, half as wide, how high its middle is]: the upper half, the lower half, or both
+  fish: [
+    [BLUE, 'round', [FISH, 0, 1], [0, 0, 0], 0], [WHITE, 'round', [FISH, 1, 2], [0, 0, 0], 0],
+    [BLUE, 'round', [[[-10, 10, 0.5], [-5, 6, 0.8], [1, 2, 1.2]], 0, 2], [0, 0, 0], 0], [BLUE, 'round', [[[12, 0.4, 0.3], [18, 4, 0.5], [27, 3, 0.5], [31, 0.4, 0.3]], 0, 2], [0, 9, 0], 0], // tail and back fin
+    ...[-3.4, 3.4].map((z) => [DARK, 'round', [[[-1.8, 0.1, 0.1], [0, 1.8, 1.2], [1.8, 0.1, 0.1]], 0, 2], [39.5, 2, z], 0]),
+  ],
 };
+const AROUND = 10; // corners of what is round
 const SHAPES = {
+  round: ([rows, from, to]) => {
+    const at = [], faces = [], wide = AROUND + 1;
+    for (const [x, high, deep] of rows) for (let i = 0; i < wide; i++) { const a = Math.PI * (from + ((to - from) * i) / AROUND); at.push(x, high * Math.sin(a), deep * Math.cos(a)); }
+    for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < AROUND; i++) { const a = r * wide + i, b = a + wide; faces.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(faces); g.computeVertexNormals(); return g;
+  },
   box: ([x, y, z]) => new BoxGeometry(x, y, z),
   bar: ([long, r]) => new CylinderGeometry(r, r, long, 10).rotateZ(Math.PI / 2), // along x
 };

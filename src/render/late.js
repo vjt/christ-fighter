@@ -6,8 +6,8 @@ export const LATE = {
   'skin-dummy': [], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'stars'],
   // its look, which is ornament (look.js)
-  impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'],
-  look: ['comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
+  impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'], arts: ['supers'],
+  look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
