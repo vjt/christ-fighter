@@ -38,7 +38,7 @@ function drawing(stops, at) {
 }
 
 export function createMap() {
-  const picture = loadPicture('assets/map.webp');
+  const picture = loadPicture('assets/map.webp', true); // the page of the road shows it. Untold, the browser would hold it back behind all of the models, if they are asked for before it is here
   // The map with its title and these stops on it: `stop(place)` makes each, and `who(place)` says whose faces are there, { id, beaten }.
   function chart(head, stops, at, stop, who) {
     const c = el('div', 'chart'), roads = el('div', 'roads'), show = () => { c.className = 'chart painted'; c.style.backgroundImage = `url("${picture.src}")`; };
