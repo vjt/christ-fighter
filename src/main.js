@@ -161,7 +161,7 @@ document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
-  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight';
+  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight'; ui.inert = game.reasons.has('rotate'); // what is under the poster is not there for who hears the page, either
   // what was pressed while the ticks stood still is not a command; directions still held are
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
