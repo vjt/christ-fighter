@@ -41,7 +41,8 @@ function specialOf(page, flags, { swipeZone: z }) {
   const x = z.x + 60, y = z.y + 100, td = touchDriver(page);
   return async (up) => { if (flags) { await td.swipe(x, up ? y + 40 : y - 40, x, up ? y - 40 : y + 40, 90); return; } if (up) await page.keyboard.down('KeyW'); await page.keyboard.press('KeyL', { delay: 60 }); if (up) await page.keyboard.up('KeyW'); };
 }
-const flies = (page) => page.waitForFunction(() => window.__sb.state.projectiles.length > 0, null, { timeout: 15_000 });
+// Two seconds later on this machine it would be gone: while the parcel flies everything stands still, for the picture. `go` lets it fly on.
+const flies = (page) => page.waitForFunction(() => { const s = window.__sb.state; if (!s.projectiles.length) return false; s.hitstop = 100_000; return true; }, null, { timeout: 15_000 }), go = (page) => sb(page, () => { window.__sb.state.hitstop = 1; });
 async function finish(page, flags, name) {
   await near(page); await tapLight(page, !!flags); await page.waitForFunction(() => window.__sb.state.phase === 'finish', null, { timeout: 30_000 }); expect(await page.locator('.lesson').isVisible(), 'the rings are alone').toBe(false);
   for (const [n, beat] of [90, 180, 270].entries()) { await page.waitForFunction((p) => window.__sb.state.phaseTicks >= p - 3, beat, { timeout: 60_000 }); await tapLight(page, !!flags); await page.waitForFunction((n) => (window.__sb.state.finish?.results.length ?? 9) > n, n); }
@@ -52,7 +53,7 @@ export function carved(w, h, flags) {
   test(`lessons: the wooden dummy in 3D, ${w}x${h}`, async ({ page }) => {
     test.setTimeout(300_000); await page.setViewportSize({ width: w, height: h }); const errors = await learn(page, `figures=3d${flags && ','}${flags}`), to = async (id) => { while (!(await page.locator('.lesson .head').textContent()).includes(nameOf(id))) await press(page, 'SALTA'); await page.waitForTimeout(500); };
     await begin(page); await page.waitForFunction(() => window.__sb.solid.on); await page.waitForTimeout(1500); await shot(page, `lessons-3d-first-${w}`);
-    await to('special'); await sb(page, () => { const [a, b] = window.__sb.state.fighters; a.x = 300; b.x = 900; }); await specialOf(page, flags, await layout(page))(false); await done(page, 1); await flies(page); await shot(page, `lessons-3d-special-${w}`); await rest(page);
+    await to('special'); await sb(page, () => { const [a, b] = window.__sb.state.fighters; a.x = 300; b.x = 900; }); await specialOf(page, flags, await layout(page))(false); await flies(page); await done(page, 1); await shot(page, `lessons-3d-special-${w}`); await go(page); await rest(page);
     await to('fatality'); if (flags) { await finish(page, flags, `lessons-3d-fatality-${w}`); await done(page, 1); } await shot(page, `lessons-3d-last-${w}`); await press(page, 'SALTA'); await at(page, 'free'); await page.waitForTimeout(800); await shot(page, `lessons-3d-end-${w}`); expect(errors).toEqual([]);
   });
 }
@@ -67,7 +68,7 @@ export function looks(w, h, flags) {
   });
   test(`lessons: a special, the right one and another, ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h }); const errors = await learn(page, flags, 'special'); await begin(page); await at(page, 'special'); const L = await layout(page), special = specialOf(page, flags, L);
-    await special(false); await done(page, 1); await flies(page); await clear(page, w, h, !!flags); await shot(page, `lessons-special-${w}`); await rest(page);
+    await special(false); await flies(page); await done(page, 1); await clear(page, w, h, !!flags); await shot(page, `lessons-special-${w}`); await go(page); await rest(page);
     await special(true); await expect(page.locator('.lesson .bad')).toBeVisible({ timeout: 15_000 }); await done(page, 1); await clear(page, w, h, !!flags); await shot(page, `lessons-special-other-${w}`); expect(errors).toEqual([]);
   });
   test(`lessons: the last one, by the finisher, and what comes after it, ${w}x${h}`, async ({ page }) => {
