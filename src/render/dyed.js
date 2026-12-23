@@ -8,18 +8,18 @@ const SCREEN = Uint8ClampedArray.from({ length: FINE + 1 }, (_, i) => { const v 
 const lightOf = (hex) => [1, 3, 5].map((at) => LINEAR[parseInt(hex.slice(at, at + 2), 16)]);
 
 // `px`: the points of a picture, as a canvas gives them; `colours`: of the parts, see data/dyes.js. `share(i, w)`: writes in `w` how much of point `i` is on each of the parts.
-// How light a part usually is (`usual`) is measured on the picture itself.
+// How light a part usually is (`usual`) is measured on the picture itself; the last of them is of what lies on none of the first three.
 export function dye(px, colours, share) {
-  const w = [0, 0, 0, 0, 0], sum = [0, 0, 0], all = [0, 0, 0], n = px.length / 4;
+  const w = [0, 0, 0, 0, 0], sum = [0, 0, 0, 0], all = [0, 0, 0, 0], n = px.length / 4;
   for (let i = 0; i < n; i++) {
     if (px[4 * i + 3] < 128) continue; share(i, w); const bright = LINEAR[Math.max(px[4 * i], px[4 * i + 1], px[4 * i + 2])];
-    for (let k = 0; k < 3; k++) { sum[k] += bright * w[k]; all[k] += w[k]; }
+    w[3] = w[4] * (1 - w[1]) * (1 - w[2]); for (let k = 0; k < 4; k++) { sum[k] += bright * w[k]; all[k] += w[k]; }
   }
   const usual = sum.map((s, k) => (s > 0 ? s / all[k] : 1)), to = colours.map((hex) => (hex ? lightOf(hex) : null));
-  const shade = usual.map((own, k) => { const a = to[k] ? Math.min(1.5, Math.max(0.5, (own / Math.max(...to[k])) ** 0.25)) : 1; return LINEAR.map((v) => (Math.max(v, 0.001) / own) ** a); });
+  const shade = usual.slice(0, 3).map((own, k) => { const a = to[k] ? Math.min(1.5, Math.max(0.5, (own / Math.max(...to[k])) ** 0.25)) : 1; return LINEAR.map((v) => (Math.max(v, 0.001) / own) ** a); });
   for (let i = 0; i < n; i++) {
     const at = 4 * i; if (px[at + 3] === 0) continue; share(i, w); if (!(w[0] + w[1] + w[2] + w[3] + w[4] > 0)) continue;
-    const top = Math.max(px[at], px[at + 1], px[at + 2]), over = Math.max(LINEAR[top], 0.001) * (((1 - w[1]) / usual[0] + w[1] / usual[1]) * (1 - w[2]) + w[2] / usual[2]);
+    const top = Math.max(px[at], px[at + 1], px[at + 2]), over = Math.max(LINEAR[top], 0.001) * (((1 - w[1]) / usual[w[0] > 0 ? 0 : 3] + w[1] / usual[1]) * (1 - w[2]) + w[2] / usual[2]);
     for (let c = 0; c < 3; c++) {
       let v = LINEAR[px[at + c]];
       for (let k = 0; k < to.length; k++) if (to[k] && w[k] > 0) v += w[k] * (to[k][c] * (k < 3 ? shade[k][top] : over) - v);

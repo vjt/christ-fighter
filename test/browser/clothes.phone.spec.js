@@ -34,6 +34,46 @@ for (const place of ['stable', 'pole', 'golgotha', 'grotto', 'workshop']) test(`
   expect(errors).toEqual([]);
 });
 
+// The same, painted, which is what a phone without WebGL 2 shows: his four, and under them the coils of la Madonna, which are pictures of her tail.
+test('the twenty-four, painted', async ({ page }) => {
+  test.setTimeout(120_000); const { errors } = await boot(page, 'seed=1,figures=painted');
+  const url = await sb(page, async ({ IDS }) => {
+    const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href), [{ createArt }, { createPainted }, { castOf }, { createMotion }, { createMatch }, { STAGE }, { getChar }, { tailOf }, { loadPicture, isHere }] = await Promise.all(
+      ['render/skin-cutout', 'render/figures/painted', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/supers', 'render/picture'].map(at));
+    const out = document.createElement('canvas'), g = Object.assign(out, { width: 1280, height: 1000 }).getContext('2d'), until = async (is) => { while (!is()) await new Promise((go) => { setTimeout(go, 20); }); }; g.fillStyle = '#3a4664'; g.fillRect(0, 0, 1280, 1000);
+    for (const [n, id] of IDS.entries()) {
+      const art = createArt(), painted = createPainted({ calm: () => true, art }), motion = createMotion(), state = createMatch({ chars: [id, id], seed: 1 }), pose = motion.pose(state, state.fighters[0], getChar(id), { win: false }), pairs = [[id, id], [id, id]];
+      art.draws(pairs, true, [[0, 1], [2, 3]]); await until(() => art.has([id, id], [0, 1]) && art.has([id, id], [2, 3]));
+      for (let k = 0; k < 4; k++) {
+        const view = { scale: 1.3, offX: 80 + (n % 2) * 640 + 150 * k - 1.3 * 400, offY: 300 + Math.floor(n / 2) * 270 - 1.3 * STAGE.FLOOR_Y };
+        painted.draw(g, view, [{ ...castOf(state, [{ ...state.fighters[0], x: 400 }], [pose])[0], set: k }], [{ x: 500, y: 200 }], state);
+      }
+    }
+    for (const [n, [file, wide]] of [['supers/coil'], ['supers/coil-3d'], ['finishers/conversione', 604], ['finishers/conversione-3d', 604]].entries()) {
+      const img = loadPicture(`assets/${file}.webp`); await until(() => isHere(img));
+      for (let set = 0; set < 4; set++) { tailOf(img, set, wide); await until(() => !set || tailOf(img, set, wide) !== img); const cv = tailOf(img, set, wide), k = 0.45; g.drawImage(cv, [0, 330, 0, 640][n] + (n < 2 ? 80 * set : 155 * set), n < 2 ? 850 : 930, img.naturalWidth * (n < 2 ? k : 0.2), img.naturalHeight * (n < 2 ? k : 0.2)); }
+    }
+    return out.toDataURL('image/png');
+  }, { IDS });
+  fs.mkdirSync('test-results/screens', { recursive: true }); fs.writeFileSync('test-results/screens/clothes-painted.png', Buffer.from(url.split(',')[1], 'base64')); expect(errors).toEqual([]);
+});
+
+// What it costs, each fighter: bytes and time of his model and of the picture of his parts, what that is on the chip, and the time to paint one coat.
+test('what a set of clothes costs', async ({ page }) => {
+  test.setTimeout(120_000); const { errors } = await boot(page, 'seed=1');
+  const all = await sb(page, async ({ IDS }) => {
+    const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href), [{ loadFile, modelIn, whereIn }, { urlOf, whereOf }, { coatOf }, { loadPicture, isHere }] = await Promise.all(['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/dyed', 'render/picture'].map(at)), said = {};
+    const timed = async (what) => { const t = performance.now(), made = await what(); return [made, Math.round((performance.now() - t) * 10) / 10]; }, until = async (is) => { while (!is()) await new Promise((go) => { setTimeout(go, 20); }); };
+    for (const id of IDS) {
+      const file = await loadFile(urlOf(id)), bytes = file.byteLength, [model, read] = await timed(() => modelIn(file)), little = await loadFile(whereOf(id)), size = little.byteLength, [where, more] = await timed(() => whereIn(little, model));
+      const img = loadPicture(`assets/${id}.webp`), parts = loadPicture(`assets/clothes/${id}-painted.webp`); await until(() => isHere(img) && isHere(parts)); const [, coat] = await timed(() => coatOf(img, id, 1, parts));
+      said[id] = { model: [bytes, read], parts: [size, more, Math.round((where.image.width * where.image.height * 4 * 4) / 3)], coat };
+    }
+    return said;
+  }, { IDS });
+  console.log('CLOTHES cost', JSON.stringify(all)); for (const [id, { model, parts }] of Object.entries(all)) expect(parts[0], `${id}: little beside his model`).toBeLessThan(model[0] / 20); expect(errors).toEqual([]);
+});
+
 // In a match as it is played: each in the set that is the farthest from his own, in a move of his, against another; and what of his clothes is not on him, as what he throws.
 const WITH = {
   babbo: ['tormenta', 1, 'gesu', 14], gesu: ['ascensione', 1, 'giuseppe', 10], giuseppe: ['sega', 2, 'madonna', 12], asinello: ['impennata', 2, 'babbo', 9], bue: ['incornata', 1, 'asinello', 22], madonna: ['peccato', 1, 'bue', 40],

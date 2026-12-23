@@ -97,8 +97,8 @@ def giuseppe(p):
     return trousers, p.piece_at((0, 0.9, 0.18)), np.where(trousers, ring(p.y, 0.43), np.where(p.dyed > 0.5, np.where(arms, ring(arm(p), 0.2), ring(p.y, 1.36)), 0))
 
 def madonna(p):
-    head, tail = p.piece == p.piece[p.of('head')][0], p.piece == p.piece[p.of('tail_5')][0]; pale = (p.s < 0.35) & (p.v > 0.35)
-    face = (p.x / 0.1) ** 2 + ((p.y - 1.95) / 0.16) ** 2 + ((p.z - 0.12) / 0.13) ** 2 < 1
+    head, tail = p.piece == p.piece[p.of('head')][0], p.piece == p.piece[p.of('tail_5')][0]; pale = (p.s < 0.42) & (p.v > 0.35) | (p.s < 0.22) & (p.v > 0.22)
+    face = (p.x / 0.13) ** 2 + ((p.y - 2) / 0.19) ** 2 + ((p.z - 0.13) / 0.15) ** 2 < 1; face |= (np.abs(p.x) < 0.085) & (p.y > 1.6) & (p.y < 1.85) & (p.z > -0.02) # and her neck
     return tail & (p.dyed > 0.05), pale & (head & ~face | (p.piece == p.piece[p.of('handF')][0]) & ~p.of('handF', 'handB') & (p.y > 1.3)), tail & (p.dyed <= 0.05)
 
 def bue(p):
