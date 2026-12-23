@@ -68,8 +68,9 @@ function onGlass(layout, out, rules, id) {
   const says = (place, what, how) => { const p = el('p', `at ${place}`); p.append(el('b', '', how ? `${what}: ` : what)); if (how) p.append(el('span', '', how)); return at(p, places[place]); };
   // At each arrow the special of who plays; forward and back are said too, because they are not always right and left.
   const own = id && getChar(id).commands.special, arrow = (d, way) => { const p = el('p', `at ${d}`); if (!own) p.append(el('b', '', T.dirs[way])); else p.append(...(d === 'f' || d === 'b' ? [el('span', '', T.dirs[way]), el('br')] : []), el('b', '', T.moves[own[d]])); return at(p, places[d]); };
+  const special = says('special', g.special, `${T.swipe} ${g.swipeHow}`); special.append(el('br'), el('span', '', g.swipeToo)); // two short lines: on the smallest phone a name stands beside the second
   const guard = says('guard', g.guard, g.guardHow); guard.append(el('br'), el('b', '', `${g.super}: `), el('span', '', g.superHow));
   const foot = at(el('div', 'at out'), places.out), more = at(el('div', 'at out'), places.rules); foot.append(out); more.append(rules ?? '');
-  return [glass, guard, says('special', g.special, `${T.swipe} ${g.swipeHow}`), arrow('u', 'up'), arrow('f', 'forward'), arrow('n', 'down'), arrow('b', 'back'), says('throw', g.throw, `${T.spot}, ${g.throwHow}`),
+  return [glass, guard, special, arrow('u', 'up'), arrow('f', 'forward'), arrow('n', 'down'), arrow('b', 'back'), says('throw', g.throw, `${T.spot}, ${g.throwHow}`),
     says('move', g.move), says('jump', g.jump), says('crouch', g.crouch), says('left', T.caps.ArrowLeft), says('right', T.caps.ArrowRight), more, foot];
 }
