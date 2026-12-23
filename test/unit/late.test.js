@@ -48,5 +48,5 @@ test('a scene at rest is asked the same things as a fight, and answers as one th
   const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'gesu'], seed: 1 });
   assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 9);
   assert.equal(fight.placed(state), state.fighters); assert.deepEqual(fight.held(state, state.fighters).map((f, i) => f === state.fighters[i]), [true, true]);
-  assert.deepEqual(names('PLAIN'), Object.keys(createLook({ calm: () => false })).sort()); assert.equal(names('PLAIN').length, 9);
+  assert.deepEqual(names('PLAIN'), Object.keys(createLook({ calm: () => false })).sort()); assert.equal(names('PLAIN').length, 10);
 });
