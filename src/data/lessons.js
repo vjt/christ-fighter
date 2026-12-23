@@ -39,7 +39,7 @@ export const LESSONS = [
   },
   {
     id: 'throw', name: 'AMA IL PROSSIMO TUO', how: 'Da vicino, abbraccialo: {throw}',
-    says: 'È chiuso in parata: i pugni non passano. L’amore sì.',
+    says: 'È in parata: i pugni non passano. L’amore sì.',
     good: ['Scambiatevi un segno di pace.', 'Che bell’abbraccio. Gli è partita la schiena.', 'Amen. Ora lavati le mani, come Pilato.'],
     bad: ['Quello lo para. Stringilo, non picchiarlo.'],
   },
