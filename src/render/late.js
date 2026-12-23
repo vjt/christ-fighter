@@ -3,10 +3,10 @@
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
   lighting: [], blood: [], effects: ['blood'], chimney: ['effects'], glory: ['effects'], grab: [], 'in-croce': ['lighting'], stars: [],
-  'skin-dummy': [], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
+  tools: [], 'skin-dummy': ['tools'], 'figures/shadows': ['lighting'], 'figures/painted': ['figures/shadows', 'skin-dummy'],
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'stars'],
   // its look, which is ornament (look.js)
-  impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'], arts: ['supers'],
+  impact: [], supers: [], words: [], comic: ['words'], director: ['words'], loaves: ['effects'], arts: ['supers', 'tools'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers'],
   // the finishers that are a scene (finishers.js)
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],

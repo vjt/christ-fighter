@@ -1,0 +1,37 @@
+import { edge, paintFish, shades, STEEL, T, timber, TOOLS } from './props.js';
+
+// The things that are held in a hand and nowhere else, beside those of props.js, which fly and lie too: the saw and the plane, a fish by its tail, and the load of the donkey, a sack with a pot and an anvil on it, full and `emptied`. Who paints a body needs them, and nothing in the first page does. In 3D they are in figures/solid/things.js.
+export const HELD = ['hammer', 'saw', 'plane', 'fish', 'load', 'emptied'];
+function bag(g, r) { // half as high as `r`
+  g.fillStyle = shades(g, 0, -r, 0, r, SACK); g.beginPath(); g.moveTo(-5, 0); g.bezierCurveTo(-2, -r, 10, 1 - r, 18, 2 - r); g.bezierCurveTo(32, 2 - r, 33, r - 3, 24, r); g.bezierCurveTo(12, r + 2, -3, r, -5, 0); g.fill(); edge(g);
+  g.strokeStyle = 'rgba(70, 44, 18, 0.6)'; g.lineWidth = 0.8; for (const x of [4, 12, 20]) { g.beginPath(); g.moveTo(x, 3 - r); g.quadraticCurveTo(x + 4, 1, x, r - 1); g.stroke(); }
+}
+const COPPER = [[0, '#f0a26a'], [0.4, '#b5652f'], [1, '#5e2f12']], SACK = [[0, '#dcbf8c'], [0.5, '#b08d58'], [1, '#6b4f2a']], IRON = [[0, '#8d97a3'], [0.25, '#4a525c'], [1, '#1d2127']];
+// Its middle at (0, 0), 26 long and 20 high, the horn at the right.
+export function anvil(g) {
+  g.fillStyle = shades(g, 0, -10, 0, 10, IRON); g.beginPath(); g.moveTo(-13, -10); g.lineTo(6, -10); g.quadraticCurveTo(12, -9.5, 13, -8); g.quadraticCurveTo(10, -3, 4, -2.5); g.lineTo(3.5, 4); g.lineTo(9, 7); g.lineTo(9, 10); g.lineTo(-10, 10); g.lineTo(-10, 7); g.lineTo(-4.5, 4); g.lineTo(-5, -2.5); g.lineTo(-13, -4); g.closePath(); g.fill(); edge(g);
+  g.fillStyle = 'rgba(255, 255, 255, 0.45)'; g.fillRect(-12, -9.6, 18, 1.2);
+}
+Object.assign(TOOLS, {
+  saw: { box: [-9, -9, 76, 20], paint(g) {
+    g.fillStyle = shades(g, 0, -4, 0, 8, STEEL);
+    g.beginPath(); g.moveTo(8, -5); g.lineTo(64, -3); g.lineTo(64, 1);
+    for (let x = 64; x > 10; x -= 3) { g.lineTo(x - 1.5, 7.5 - (x - 8) * 0.075); g.lineTo(x - 3, 5.2 - (x - 8) * 0.075); }
+    g.closePath(); g.fill(); edge(g);
+    timber(g, -8, -6, 18, 13, 5);
+    g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.roundRect(-3.5, -2.6, 7.5, 5.6, 2.5); g.fill(); g.globalCompositeOperation = 'source-over';
+  } },
+  plane: { box: [-20, -16, 60, 28], paint(g) {
+    g.fillStyle = shades(g, 0, -14, 0, 0, STEEL); // the iron, leaning back out of the mouth
+    g.beginPath(); g.moveTo(10, 2); g.lineTo(3, -15); g.lineTo(7, -15.6); g.lineTo(15, 2); g.closePath(); g.fill(); edge(g);
+    timber(g, -18, -1, 56, 10, 1.6); g.beginPath(); g.roundRect(-18, -1, 56, 10, 1.6); edge(g);
+    timber(g, 24, -8, 6, 8, 2.5); timber(g, -13, -9, 6, 9, 2.5); // the two grips
+    g.fillStyle = shades(g, 0, 8, 0, 10.6, STEEL); g.fillRect(-18, 8.4, 56, 2);
+  } },
+  fish: { box: [-10, -17, 60, 34], paint(g) { g.translate(-10, -17); g.scale(1 / T, 1 / T); paintFish(g); } },
+  load: { box: [-7, -23, 66, 42], paint(g) {
+    g.scale(1.15, 1.15); g.fillStyle = shades(g, 0, -20, 0, -8, COPPER); g.beginPath(); g.roundRect(4, -19, 15, 10, 3); g.fill(); edge(g);
+    bag(g, 15); g.translate(39, 0); anvil(g);
+  } },
+  emptied: { box: [-7, -10, 40, 20], paint(g) { bag(g, 7); } },
+});

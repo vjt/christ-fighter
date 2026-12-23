@@ -38,12 +38,12 @@ test('the fish in the face is one, and two, four, eight while the game stands st
     assert.ok(seen.every((x) => x.made === 0), 'nothing is painted at the blow');
   }
 });
-test('the load comes down on him, the anvil over the rest and first on the floor, and the sack stays empty in the hand', () => {
+test('the load comes down on him, the anvil over the rest and first on the floor, and what stays in the hand is an empty sack', () => {
   for (const side of [1, -1]) {
     const seen = watch('asinello', IN.HEAVY, { side }), low = (x, row) => x.put.find((p) => p.wide === 46 && p.row === row)?.up; // not the dust
     assert.ok(seen.slice(0, 62).every((x) => x.put.length >= 5) && !seen[62].put.length); assert.ok(Math.max(...seen.map((x) => x.calls)) <= 24);
     const lands = (row) => seen.findIndex((x, i) => i > 9 && low(x, row) === low(seen[60], row)); for (const row of [1, 2, 3, 4]) assert.ok(lands(0) < lands(row), `${lands(0)}, ${lands(row)}`);
-    assert.equal(seen[0].put[4].row, 0); assert.equal(seen[1].tool, 'sack'); assert.ok(seen.every((x) => x.made === 0));
+    assert.equal(seen[0].put[4].row, 0); assert.equal(seen[1].tool, 'emptied'); assert.ok(seen.every((x) => x.made === 0));
   }
 });
 test('what his teeth have taken is his when the other flies, until the end of the throw', () => {
@@ -55,7 +55,7 @@ test('what his teeth have taken is his when the other flies, until the end of th
 });
 test('on a guard nothing comes out, and with less motion nothing goes on after the blow', () => {
   for (const who of ['gesu', 'asinello']) {
-    const held = watch(who, IN.HEAVY, { guard: true }); assert.ok(held.length > 60 && held.every((x) => !x.calls && x.tool !== 'sack'), who);
+    const held = watch(who, IN.HEAVY, { guard: true }); assert.ok(held.length > 60 && held.every((x) => !x.calls && x.tool !== 'emptied'), who);
     const calm = watch(who, IN.HEAVY, { calm: true }); assert.ok(calm.every((x) => (x.put.length > 0) === (x.stop > 0)), who);
   }
 });

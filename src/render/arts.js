@@ -2,8 +2,9 @@ import { getChar } from '../data/roster.js';
 import { STAGE } from '../sim/constants.js';
 import { getMove } from '../sim/moves.js';
 import { createCut } from './cut.js';
-import { anvil, drawFish } from './props.js';
+import { drawFish } from './props.js';
 import { dustOf, noise, put, sheetOf } from './supers.js';
+import { anvil } from './tools.js';
 
 // What a strong blow leaves over the bodies when it lands: the fish of Gesù, which multiplies in the face of who takes it; the load of the donkey, which comes down on him, anvil and all; and what
 // the donkey has torn off with his teeth. The clock is the tick of the match: they go on while the game stands still for the blow, and that is when they are seen.

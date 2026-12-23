@@ -14,7 +14,8 @@ import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
 import { FATALITIES } from '../../src/data/fatalities.js';
 import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
-import { CROSS, HELD, SPENT } from '../../src/render/props.js';
+import { CROSS } from '../../src/render/props.js';
+import { HELD } from '../../src/render/tools.js';
 import { tipOfTool } from '../helpers/tool.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
@@ -576,11 +577,10 @@ test('what he may have in a match is made when he comes on the stage: all that t
     }
     things.leave(); assert.deepEqual(stage.children, []);
   }
-  assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD, ...Object.values(SPENT)].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
+  assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
 });
-// The poses and the tools of each, with the body of Babbo.
-for (const c of Object.values(ROSTER).filter((x) => Object.values(x.moves).some((m) => m.prop))) test(`${c.id}: a tool is in the fist, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
-  const size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
+for (const c of Object.values(ROSTER).filter((x) => thingsOf(x).tools.length)) test(`a tool is in the fist of ${c.id}, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
+  const size = c.stats.h / 200, puppet = createPuppet(await loadBare(`assets/models/${c.id}.glb`), MODELS[c.id], rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
   puppet.root.scale.setScalar(size / M / puppet.size); stage.add(puppet.root);
   for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves).filter(([, x]) => x.prop)) {
     const s = place(newFight({ chars: [c.id, 'babbo'] }), facing > 0 ? 300 : 800, facing > 0 ? 800 : 300), [f] = s.fighters, motion = createMotion(); run(s, 1);
@@ -588,7 +588,7 @@ for (const c of Object.values(ROSTER).filter((x) => Object.values(x.moves).some(
     for (let i = 0; i < m.startup + 1; i++) {
       run(s, 1); const [one] = castOf(s, [f], [motion.pose(s, f, c)]), segs = bonesOf(c, one.pose, 1, f.y / size), way = one.body.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(segs, one.pose, way, { cut: true }); things.put(one, segs, way, size / M); if (i < 3) continue;
-      const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => t.visible === (k === m.prop)), `${id}: one tool at a time`);
+      const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => k === 'halo' || t.visible === (k === m.prop)), `${id}: one tool at a time`);
       const its = []; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) its.push(new Vector3().fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld)); });
       const front = Math.max(...its.map((p) => way * p.x));
       for (const x of [0, 2, 9]) {
@@ -599,7 +599,7 @@ for (const c of Object.values(ROSTER).filter((x) => Object.values(x.moves).some(
       assert.ok(Math.abs(off) < 10, `${id}, facing ${facing}, tick ${f.actionTick}: the front of the ${m.prop} is ${off.toFixed(1)} off`); // the drawn one is held at the wrist, this one in the fist
     }
   }
-  assert.deepEqual([...used].sort(), [...new Set(Object.values(c.moves).map((m) => m.prop).filter(Boolean))].sort()); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
+  assert.deepEqual([...used, ...Object.values(c.moves).flatMap((m) => m.snaps ?? [])].sort(), thingsOf(c).tools.sort(), 'and what is left of one that broke'); things.put({ halo: false, tool: null }); assert.ok(Object.values(things.made).every((t) => !t.visible));
   const over = () => { puppet.root.updateMatrixWorld(true); things.put({ halo: true, tool: null }, null, 1, 1 / M); return things.made.halo.position.clone().sub(new Vector3().setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); };
   puppet.bones.torso.rotateZ(1); const leaning = over(); assert.ok(things.made.halo.visible && Math.abs(leaning.x) < 1e-6 && leaning.y > 0.05, 'over his head, whichever way it leans');
   puppet.root.rotation.z = Math.PI; const turned = over(); assert.ok(turned.add(leaning).length() < 1e-6, 'and under it, when a scene has turned him upside down');

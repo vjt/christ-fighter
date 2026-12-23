@@ -1,5 +1,5 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from '../../../vendor/three.js';
-import { held, SPENT } from '../../props.js';
+import { held } from '../../props.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
@@ -25,7 +25,7 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
     [COPPER, 'round', [[[-8, 6, 6], [-7, 7.5, 7.5], [6, 7.5, 7.5], [7, 1, 1]], 0, 2], [13, 17, 0], 0],
     [IRON, 'box', [22, 7.5, 13], [41, 7.5, 0], 0], [IRON, 'round', [[[0, 3.7, 6], [5, 3, 4], [9, 0.7, 0.9]], 0, 2], [51.8, 7.6, 0], 0], [IRON, 'box', [10, 10, 8], [44, -0.5, 0], 0], [IRON, 'box', [23, 5, 14], [44, -8, 0], 0],
   ],
-  sack: [[CLOTH, 'round', [[[-6, 2, 2], [2, 6, 8], [12, 7, 12], [16, 6, 12]], 0, 2], [0, 0, 0], 0], [CLOTH, 'round', [[[-6, 6, 12], [6, 6, 13], [20, 7, 14], [24, 3, 12]], 0, 2], [15, -3, 0], -58]], // empty, and it hangs
+  emptied: [[CLOTH, 'round', [[[-6, 2, 2], [2, 6, 8], [12, 7, 12], [16, 6, 12]], 0, 2], [0, 0, 0], 0], [CLOTH, 'round', [[[-6, 6, 12], [6, 6, 13], [20, 7, 14], [24, 3, 12]], 0, 2], [15, -3, 0], -58]], // empty, and it hangs
 };
 const AROUND = 10; // corners of what is round
 const SHAPES = {
@@ -54,7 +54,7 @@ function createHalo() {
 }
 
 // What a character may have in a match that is not in his file: read from what he is, as cast.js gives it to each pose.
-export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat === 'halo', tools: [...new Set(Object.values(moves).flatMap((m) => [m.prop, SPENT[m.prop]]).filter(Boolean))] });
+export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat === 'halo', tools: [...new Set(Object.values(moves).flatMap((m) => [m.prop, m.snaps]).filter(Boolean))] });
 
 // The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it, and then given to `ready`.
 export function createThings(stage, puppet, ready = () => {}) {
