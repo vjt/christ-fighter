@@ -87,6 +87,12 @@ test('it is not there, or it breaks: the top', async () => {
   const lost = await top(await page('plays', { answer: async () => ({ ok: false, status: 404 }) })); assert.equal(sees(lost), 'summit'); assert.equal(lost.asked.length, 1, 'once');
   for (const how of ['breaks', 'refuses']) { const e = await top(await page(how)); await e.settle(); assert.equal(sees(e), 'summit', how); }
 });
+test('he asks for it and it does not come: the top says so, once, and the button asks for it again; by itself it says nothing, nor does one that he has skipped', async () => {
+  const e = await top(await page('breaks')), said = () => e.ui.all().filter((x) => x.className === 'note').map((x) => x.textContent); await e.settle(); assert.deepEqual([sees(e), said()], ['summit', []], 'he has asked for nothing');
+  for (let i = 0; i < 2; i++) { const n = e.videos.length; e.button(FINALE).click(); await e.settle(); assert.deepEqual([sees(e), said(), e.videos.length], ['summit', [T.notComing], n + 1]); }
+  const w = await top(await page('waits', { answer: never })); w.button(FINALE).click(); w.film().fire('touchend'); assert.deepEqual([sees(w), w.ui.all().some((x) => x.className === 'note')], ['summit', false]);
+  const p = await top(await page('plays')); last(p).fire('ended'); p.button(FINALE).click(); last(p).fire('ended'); assert.ok(!p.ui.all().some((x) => x.className === 'note'), 'it came to its end');
+});
 test('the net breaks it off: what came of it stays, it goes on from there after a second, and it is shown from memory; who has left the ladder has no more of it', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] }); const answer = async ({ headers: { Range } }) => { let n = 0; return { ok: true, status: Range ? 206 : 200, body: { getReader: () => ({ read: async () => { if (n++ === 0) return { done: false, value: new Uint8Array(8) }; if (!Range) throw new TypeError('The network connection was lost.'); return { done: true }; } }) } }; };
   const e = await climb(await page('plays', { answer })), asks = () => e.asked.map((a) => a.headers.Range ?? 'whole'); assert.deepEqual(asks(), ['whole']); t.mock.timers.tick(1000); await calm(e); assert.deepEqual(asks(), ['whole', 'bytes=8-']); await won(e); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /^blob:/);
