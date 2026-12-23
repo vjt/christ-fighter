@@ -24,14 +24,24 @@ export const PICTURES = {
   pole: ['sky', 'mid', 'floor', 'wall', 'front'], golgotha: ['sky', 'mid', 'floor', 'wall', 'front'],
 };
 
+// The bytes of a file before its turn: the browser fetches it and reads it, does not start it, and the import that comes in its turn finds it there
+// (modulepreload: Chromium 66, Firefox 115, Safari 17). A browser that does not know it does nothing here.
+export function ahead(name) {
+  const link = document.createElement('link'); if (!link.relList.supports('modulepreload')) return;
+  link.rel = 'modulepreload'; link.href = new URL(`./${name}.js`, import.meta.url).href; link.onload = link.onerror = () => link.remove(); document.head.append(link);
+}
+
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again
 // asks for it and for those that waited for it, and for no other. Asked all at once, a file that fails because another did not come is not asked for again by WebKit in
 // that visit, only the one that did not come itself is (measured in CI).
-export function createLate(get = (name) => import(`./${name}.js`), needs = LATE) {
+// `bring(name)`: called for a file that must wait for others, when it is asked for: with `ahead` its bytes come meanwhile, so a chain is one trip on the line and
+// not one for each of its levels, and it is still started in its order.
+export function createLate(get = (name) => import(`./${name}.js`), needs = LATE, bring = () => {}) {
   const asked = new Map(), here = new Set();
   // A promise of the file.
   function ask(name) {
     if (!asked.has(name)) {
+      if (needs[name].some((need) => !here.has(need))) bring(name);
       const file = Promise.all(needs[name].map(ask)).then(() => get(name));
       asked.set(name, file); file.then(() => here.add(name), () => asked.delete(name));
     }

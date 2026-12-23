@@ -5,7 +5,7 @@ import { createPainted } from './figures/painted.js';
 import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
-import { createLate, HOME, PICTURES } from './late.js';
+import { ahead, createLate, HOME, LATE, PICTURES } from './late.js';
 import { createMotion } from './motion.js';
 import { loadAhead } from './picture.js';
 import { createStage } from './stage.js';
@@ -39,7 +39,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
     'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, cssW, cssH, dpr, view); stage.go(asked); } },
   };
-  const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
+  const late = createLate(undefined, LATE, ahead), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.
   function ask(name, again = false) {
     if (!at[name] || (again && at[name] === 'lost')) {

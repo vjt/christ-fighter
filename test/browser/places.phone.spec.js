@@ -47,11 +47,12 @@ test('who goes on before the title is whole: the door of the places is asked for
   await toGuide(page); expect(await sb(page, () => window.__sb.artReady)).toBe(false);
   const pictures = PICTURES.golgotha.map((name) => `golgotha/${name}.webp`);
   await expect.poll(() => pictures.filter((p) => !asked.includes(p))).toEqual([]);
-  await expect.poll(() => asked.filter((a) => a.endsWith('.js')).sort(), 'the code that names them is not here').toEqual(['brushes.js', 'stage.js']);
+  await expect.poll(() => asked.filter((a) => a.endsWith('.js')).sort(), 'the code of the door and of the place: on the line with what it waits for').toEqual(['brushes.js', 'door.js', 'golgotha.js', 'stage.js']);
   for (const p of pictures) expect(urgent[p], p).toBe('High');
   code(); await expect.poll(() => where(page)).toBe('golgotha'); expect(await sb(page, () => window.__sb.screen), 'behind the commands').toBe('guide');
   await page.keyboard.press('Enter'); expect(await sb(page, () => window.__sb.screen), 'the match waits for its things, not for its place').toBe('loading');
   things(); await inFight(page); expect(await where(page)).toBe('golgotha');
   expect(asked.filter((a) => a.endsWith('.webp')).sort(), 'each picture once').toEqual([...pictures].sort()); expect(await sb(page, () => window.__sb.artReady)).toBe(false);
+  expect(asked.filter((a) => a.endsWith('.js')).sort(), 'and each file of the code').toEqual(['brushes.js', 'door.js', 'golgotha.js', 'stage.js']);
   whole(); await page.waitForFunction(() => window.__sb.artReady); expect(errors).toEqual([]);
 });

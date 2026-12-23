@@ -44,6 +44,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k] ?? null; }
     focus() { doc.activeElement = this; }
+    get relList() { return { supports: () => false }; } // of a link: this browser brings nothing ahead (late.js)
     closest(tag) { return this.tagName === tag.toUpperCase() ? this : this.parent?.closest(tag) ?? null; }
     click() { // down to it from the top of the page, and up again, by the way that was there when it began
       const up = [], e = { target: this, stopPropagation() { this.stopped = true; } }; for (let x = this.parent; x; x = x.parent) up.push(x);

@@ -44,6 +44,15 @@ test('a file is asked for when those that it needs are here; one that does not c
   asked.length = 0; await late.ask('door'); await late.ask('c'); assert.deepEqual(asked, [], 'what is here is not asked for twice');
 });
 
+test('the bytes of a file that waits for others are brought at once, when it is asked for; one that waits for nobody has its import, and what is here is not brought again', async () => {
+  const table = { a: [], b: ['a'], c: ['b'], d: [], door: ['c', 'd'] }, brought = [], started = [], away = new Set(['b']);
+  const late = createLate(async (name) => { started.push(name); if (away.has(name)) throw new Error('away'); return { name }; }, table, (name) => brought.push(`${name} with ${started.length} started`));
+  const first = late.ask('door'); assert.deepEqual(brought, ['door with 0 started', 'c with 0 started', 'b with 0 started'], 'the whole chain, before any of it has come');
+  await assert.rejects(first, /away/); assert.deepEqual(started.sort(), ['a', 'b', 'd'], 'and none is started before those it needs');
+  away.clear(); brought.length = 0; await late.ask('door'); assert.deepEqual(brought.map((b) => b.split(' ')[0]), ['door', 'c'], 'b waits for nobody now');
+  brought.length = 0; await late.ask('door'); await late.ask('c'); assert.deepEqual(brought, []);
+});
+
 test('a scene at rest is asked the same things as a fight, and answers as one that has not begun; a fight without its look, the same as one with it', () => {
   const names = (what) => [...renderer.match(new RegExp(`^const ${what} = \\{ (.*) \\};$`, 'm'))[1].matchAll(/(\w+)(?:\(\) \{\}|: \()/g)].map((m) => m[1]).sort();
   const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'gesu'], seed: 1 });
