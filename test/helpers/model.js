@@ -38,6 +38,8 @@ export function fleshOf(root, which) {
   });
   return {
     triangles: tris.length,
+    // Its triangles as they are now: the middle of each, and how large it is. What is counted by these does not depend on how finely a part of it is cut.
+    pieces: () => tris.map(([a, b, c]) => ({ at: new Vector3().add(a).add(b).add(c).divideScalar(3), area: u.subVectors(b, a).cross(v.subVectors(c, a)).length() / 2 })),
     // How far before each of the points its skin is, as seen from the front of the stage: -Infinity where there is none.
     before(points) {
       const most = new Float64Array(points.length).fill(-Infinity), xs = Float64Array.from(points, (p) => p.x), ys = Float64Array.from(points, (p) => p.y), left = Math.min(...xs), right = Math.max(...xs), low = Math.min(...ys), high = Math.max(...ys);

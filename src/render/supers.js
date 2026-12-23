@@ -36,9 +36,10 @@ function put(ctx, { img, w, h, px }, col, row, x, up, size = 1) {
   ctx.drawImage(img, col * w * px, row * h * px, w * px, h * px, x - (w * size) / 2, -up - h * size, w * size, h * size);
 }
 // The paintings: [units a cell is wide and high, pixels a unit]. To `put`, as a sheet made here. Each is asked for with the fighter whose super is made of it, at the
-// first frame he is in, so that his first super finds it there.
-const PAINTED = { deer: [204, 184, 1.5], coil: [88, 100, 2], apple: [74, 80, 2], clods: [24, 24, 4] };
+// first tick of a match, so that his first super finds it there: before it, behind the page that waits for the models, nobody knows yet how the bodies will be.
+const PAINTED = { deer: [204, 184, 1.5], coil: [88, 100, 2], 'coil-3d': [88, 100, 2], apple: [74, 80, 2], clods: [24, 24, 4] };
 const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NONE = [];
+const SOLID = { coil: 'coil-3d' }; // a painting that is of a fighter's own body has another beside it, in the skin of the model: a match in 3D asks for that one and draws it, and not for the first
 const asked = {};
 export const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
@@ -200,8 +201,8 @@ let venom = null;
 function paintVenom(g) { g.fillStyle = VENOM; dot(g, 6, 6, 4.2); g.fillStyle = '#ecdcff'; dot(g, 4.8, 7.4, 1.3); }
 export const venomOf = () => (venom ??= sheetOf(12, 12, 1, 1, paintVenom));
 const COILS = 5, TURN = 2, FIRST_COIL = 40, COIL_GAP = 38, EDEN = { x: 125, up: 118, fall: 26 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens, where the first is and units to the next, each over half of the one before: her box is 20 to 230 ahead; the apple: where it stops, units a tick it falls; ticks to the end
-function peccato(ctx, t, tick, f) {
-  const coil = painted('coil'), apple = painted('apple'), venom = venomOf();
+function peccato(ctx, t, tick, f, move, run, hand, solid) {
+  const coil = painted(solid ? SOLID.coil : 'coil'), apple = painted('apple'), venom = venomOf();
   const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
   ctx.globalAlpha = much;
   for (let i = 0; i < COILS; i++) {
@@ -228,7 +229,8 @@ const DRAWN = {
 };
 
 const LONGEST = 64; // ticks of a run that are kept: more than the box of any of them is open for
-export function createSupers() {
+// `solid()`: whether the bodies are in 3D now.
+export function createSupers({ solid = () => false } = {}) {
   // By the fighter, the run of his super: where he stood when he called it, how far from there he has got at most, and where he was at each tick since its box opened.
   // The state does not tell them: the other one and a wall slow him and stop him before his ticks say, and a body that comes down at a wall pushes him back.
   const hand = { x: 0, up: 0 }, runs = [], runOf = (f) => (runs[f.idx] ??= { from: f.x, far: 0, n: 0, at: new Int16Array(LONGEST) });
@@ -236,8 +238,9 @@ export function createSupers() {
     note(ev, state) { if (ev.type === 'superflash') { const f = state.fighters[ev.idx], run = runOf(f); run.from = f.x; run.far = 0; run.n = 0; } },
     // Over the bodies. `view`: that of the stage; `cast`: who is drawn in this frame, with his bones (cast.js).
     draw(ctx, view, state, cast) {
+      const way = solid();
       for (const f of state.fighters) {
-        for (const name of WITH[f.charId] ?? NONE) painted(name);
+        if (state.tick > 0) for (const name of WITH[f.charId] ?? NONE) painted((way && SOLID[name]) || name);
         const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
         if (!made) continue;
         const move = getMove(f), t = f.actionTick - move.startup - state.freeze, k = view.scale, run = runOf(f); // the game stands still before it, at its tick 0: those ticks are counted too
@@ -245,7 +248,7 @@ export function createSupers() {
         if (t >= 0) { for (const last = Math.min(t, LONGEST - 1); run.n <= last; run.n++) run.at[run.n] = f.x; run.far = Math.max(run.far, (f.x - run.from) * f.facing); } // a tick that was not drawn: he was here, as far as is known
         ctx.save();
         ctx.transform(k * f.facing, 0, 0, k, view.offX + f.x * k, view.offY + STAGE.FLOOR_Y * k); // from here on: units from the floor under him, x the way he looks, y down
-        made.draw(ctx, t, state.tick, f, move, run, handOf(cast, f, hand));
+        made.draw(ctx, t, state.tick, f, move, run, handOf(cast, f, hand), way);
         ctx.restore();
       }
     },

@@ -81,6 +81,12 @@ export function createGame(flags = {}) {
     // What is on the page: the screen, or over the fight the pause that the player can end.
     get page() { return game.screen === 'fight' && (game.reasons.has('user') || game.reasons.has('hidden')) ? 'pause' : game.screen; },
     screens: Object.keys(FLOW),
+    // Who may be needed from here on, the likeliest first, some of them twice: he who is chosen, or lit; whom he meets, on the ladder from this rung on; and the others. Until the page that asks for the opponent
+    // of the duel, he is only the first who is not him: then whom the ladder has goes before him.
+    get likely() {
+      const { screen, ladder, config: { chars: [me, him] } } = game, asked = !['title', 'film', 'select'].includes(screen);
+      return [me, ...(ladder ? ladder.rungs.slice(ladder.at) : asked ? [him] : []), ...ladderOf(me)];
+    },
     // `resume` without a reason ends what the player can end.
     dispatch(a) {
       if (a.type === 'resume') { if (a.reason) game.reasons.delete(a.reason); else forgetPause(); }

@@ -21,18 +21,22 @@ import { createScene as ultimaCena } from './ultima-cena.js';
 // `play`, the clock of a finisher, in ticks: `t[i]` since the good tap of each beat, less than zero if it has not come; `last`: of the last picture, or -1;
 // `missed`: since a beat was missed, or -1. They go on when the match is over: a scene goes on to its end, and stays there.
 const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena };
+// A scene that shows a part of a body has two sheets, alike in all but the skin: as the body is painted, and `-3d`, as its model is. Which one is said when the scene is made, `solid`.
+const BODY = new Set(['conversione']);
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
 
-export function createFinishers({ calm = () => false } = {}) {
-  const scenes = {}, taps = [Infinity, Infinity, Infinity]; // a scene by the id of its finisher, made when its pictures are asked for
-  let match = null, of = null, scene = null; // the match the pictures were asked for; the finisher these taps are of, and its scene if its pictures were here when it began
+// `solid()`: whether the bodies are in 3D now: a match keeps it to its end, but for a phone that takes the graphics chip away.
+export function createFinishers({ calm = () => false, solid = () => false } = {}) {
+  const scenes = { true: {}, false: {} }, taps = [Infinity, Infinity, Infinity]; // a scene by whether its sheet is that of the model, and by the id of its finisher, made when its pictures are asked for
+  let match = null, way = false, of = null, scene = null; // the match the pictures were asked for, and whether it was in 3D; the finisher these taps are of, and its scene if its pictures were here when it began
   const play = { t: [-1, -1, -1], last: -1, missed: -1 };
-  function ask(a, b) { const id = findFatality(a.charId, b.charId)?.id; if (SCENES[id]) scenes[id] ??= SCENES[id]({ calm }); }
+  const kept = (id) => scenes[way && BODY.has(id)];
+  function ask(a, b) { const id = findFatality(a.charId, b.charId)?.id; if (SCENES[id]) kept(id)[id] ??= SCENES[id]({ calm, solid: way }); }
   function sceneOf(state) {
-    if (match !== state && state.tick > 0) { match = state; ask(state.fighters[0], state.fighters[1]); ask(state.fighters[1], state.fighters[0]); }
+    if ((match !== state || way !== solid()) && state.tick > 0) { match = state; way = solid(); ask(state.fighters[0], state.fighters[1]); ask(state.fighters[1], state.fighters[0]); }
     const fin = state.finish;
     if (!fin || !ACTS.has(state.phase)) return null;
-    if (of !== fin) { of = fin; taps.fill(Infinity); const made = scenes[fin.fatality]; scene = fin.beat === 0 && made && made.sheet.naturalWidth > 0 ? made : null; } // no beat of it has passed
+    if (of !== fin) { of = fin; taps.fill(Infinity); const made = kept(fin.fatality)[fin.fatality]; scene = fin.beat === 0 && made && made.sheet.naturalWidth > 0 ? made : null; } // no beat of it has passed
     if (!scene) return null;
     const end = state.phase === 'matchEnd', done = end && !!state.result.fatality;
     for (let i = 0; i < taps.length; i++) play.t[i] = state.tick - taps[i];

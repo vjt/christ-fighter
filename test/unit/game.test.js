@@ -170,3 +170,11 @@ test('where a duel is fought: at the home of who is fought, unless another place
   assert.deepEqual(goes('fight'), ['guide', null], 'without the map, at his home'); ask(g, 'guided'); ask(g, 'quit'); ask(g, 'next'); ask(g, 'map'); ask(g, 'fight', { place: 'pole' }); ask(g, 'guided'); ask(g, 'quit'); ask(g, 'ladder');
   assert.deepEqual(goes('climb'), ['guide', null], 'the Scala Santa is at the home of each'); assert.deepEqual(goes('place', { place: 'pole' }), ['guide', null]);
 });
+
+test('who may be needed next, the likeliest first, on every page', () => {
+  const g = createGame({}), next = () => [...new Set(g.likely)], [him, ...others] = ladderOf('giuseppe');
+  assert.deepEqual(next(), ['babbo', ...ladderOf('babbo')], 'the title'); g.dispatch({ type: 'start' }); g.dispatch({ type: 'pick', char: 'giuseppe' }); assert.deepEqual(next(), ['giuseppe', him, ...others], 'who is lit, then his ladder');
+  g.dispatch({ type: 'next' }); g.dispatch({ type: 'pickOpponent', char: 'madonna' }); assert.deepEqual(next().slice(0, 3), ['giuseppe', 'madonna', him], 'who is lit to be met'); g.dispatch({ type: 'back' });
+  g.dispatch({ type: 'ladder', map: true }); assert.deepEqual(next(), ['giuseppe', him, ...others]); g.dispatch({ type: 'climb' }); g.dispatch({ type: 'guided' }); g.dispatch({ type: 'matchEnd', result: { winner: 0 }, map: true });
+  assert.deepEqual(next(), ['giuseppe', ...others, him], 'the next rung; who is beaten comes last'); assert.equal(next().length, ROSTER_ORDER.length);
+});

@@ -67,9 +67,11 @@ function holds(way, id = '') {
 }
 const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
+const spare = !!navigator.connection?.saveData; // who pays for what comes, and says so, gets nothing that he may not need. Safari does not say it
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
-  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: navigator.connection?.saveData ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
-const sound = createSound({ level: () => options.value('sound'), free: () => !renderer.needs() });
+  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
+const hungry = () => !spare && renderer.hungry(); // the first two models go before the music of the pages; the others come after it
+const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
@@ -135,7 +137,7 @@ async function send() {
   return how;
 }
 
-const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData, rate: () => rateOf(performance.getEntriesByType('resource')) });
+const film = createFilm({ store: kept, spare, rate: () => rateOf(performance.getEntriesByType('resource')) });
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
 function hold() { const out = away(); film.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
@@ -166,6 +168,7 @@ function askMap(again = false) {
   if (mapAt && !(again && mapAt === 'lost')) return;
   mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
+const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
 // No match goes on without what it needs: else the page that waits comes, in the middle too, if the graphics chip is gone.
 const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
@@ -335,7 +338,7 @@ function onFrame() {
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') film.leave();
-  renderer.more(game.config.chars[0], game.ladder?.rungs[game.ladder.at + 1], sound.waits); // on the Scala Santa it is known who comes after this one; in a duel nobody is until he is chosen
+  if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);
   const gv = gestures.view();
   const menu = game.page !== 'fight';

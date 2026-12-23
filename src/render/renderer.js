@@ -39,7 +39,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // `open(file)`: what is made of the file, when it is here with all that it needs.
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); Object.assign(painted, file.createPainted({ calm, art })); } },
-    look: { holds: false, open(file) { look = file.createLook({ calm }); } },
+    look: { holds: false, open(file) { look = file.createLook({ calm, solid: () => figures !== painted }); } },
     'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, stable, late.ask); if (bound) stage.go(asked, wish); } }, // a page that begins with a fight is in the stable
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
@@ -71,7 +71,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   }
   const retry = () => { for (const name of Object.keys(DOORS)) if (DOORS[name].holds || DOORS[name].early || at[name]) ask(name, true); };
   // Whether something of this match is still on its way: the painted pictures, a file that comes late, its place.
-  const due = () => { if (!art.ready() || stage.waits?.()) return true; for (const name in at) if (at[name] === 'coming') return true; return false; };
+  const due = () => { if (!ready() || stage.waits?.()) return true; for (const name in at) if (at[name] === 'coming') return true; return false; };
   let still = null; // the two of the title, once it is seen
   const ready = () => art.ready() && still?.ready() !== false, faces = () => { if (ready()) loadFaces(); }, art = createArt(faces), painted = { floor() {}, draw() {} }; // `painted`: who draws the painted bodies, nobody until the things of a fight are here
   const charsOf = (state) => state.fighters.map((f) => f.charId);
@@ -196,8 +196,11 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
       asked = [...ids]; wish = chosen; plain = false; models(); dress(true); retry();
       if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
-    // Who fights whom after this match, if that is known: his model comes meanwhile, in the fight too. The line is first for this match: not while something of it is still to come, nor what is heard in it: `hears(ids)` says that.
-    more(me, him, hears) { if (wants) solid?.more(me, him, hears(asked) || due()); },
+    // Whether the first two of those are still to come, on the pages before a match is asked for: they go before the music of the pages, because without them he waits once he has pressed.
+    hungry: () => wants && !broken && title() && (solid ? !solid.two : coming),
+    // The files of whoever may be needed later come meanwhile, from the title on and in a fight too (solid.js). The line is first for the page that is open and for this match: not while something of them is
+    // still to come. `busy(ids)`: whether there is more of that, which the caller knows of; `ids` are the two of the match, null while there is none.
+    ahead(likely, busy) { if (wants && !broken) solid?.ahead(likely, due() || busy(title() ? null : asked)); },
     // The graphics chip is taken away: painted at once, in the middle of a match too; it says whether somebody was in 3D. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { const seen = figures === solid; broken = true; dropped = seen ? match : null; by(painted); dress(true); return seen; },
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },

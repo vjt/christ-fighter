@@ -29,17 +29,21 @@ import { newFight, place, run, tap } from '../helpers/sim.js';
 // The models in 3D and what moves them (docs/model.md), without a screen.
 const LIFTS = ['H', 'cU', 'L3', 'K1', 'K2', 'cH']; // the moves that lift a thigh to the belt: of each fighter those he has
 const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).map((f) => `${dir}/${f}`)), M = 100;
-// Where an arm is before the face, by the move or by what he does: how much of the face at most, in 100, and for how many ticks in one go; no number: as long as he does it. It is what it was when this
+// Where an arm is before the face, by the move or by what he does: how much of the surface of the face at most, in 100, and for how many ticks in one go; no number: as long as he does it. It is what it was when this
 // was written, to the next 5. It is right there: in a blow to the height of the head the arm crosses it on the way to the other man, in a block and in a crouch the fists are before the face to guard it,
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
-  babbo: { idle: [15, 5], crouch: [65], blockstun: [95], L1: [15, 5], L2: [15, 5], L3: [35, 15], H: [20, 15], cL: [25, 10], cH: [95, 5], K1: [10, 5], K2: [90, 10], cK: [15, 5], cU: [70, 30], jL: [45, 5], jH: [80, 5], tormenta: [90, 20], regalo: [25, 25], slitta: [30, 20], camino: [100, 20], comignolo: [100, 50], throw: [25, 20], glory: [95, 15] },
-  gesu: { cacciata: [100, 5], glory: [95, 5] },
-  bue: { cH: [15, 5], K2: [45, 5], cU: [10, 5], glory: [80, 10] },
-  asinello: { crouch: [50], blockstun: [50], cH: [10, 5], K2: [15, 5], cU: [30, 10], jH: [20, 5], rotolata: [20, 20], impennata: [10, 10], doppio: [50, 5], glory: [60, 10] },
-  giuseppe: { blockstun: [30], cU: [20, 10], bottega: [55, 10], glory: [90, 5] },
-  madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [70, 10], throw: [60, 10], glory: [70, 10] },
+  babbo: { idle: [10, 5], crouch: [60], blockstun: [95], L3: [30, 15], H: [15, 15], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [85, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [70, 5], tormenta: [85, 20], regalo: [15, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [15, 20], glory: [95, 15] },
+  gesu: { cacciata: [100, 5], glory: [85, 5], moltiplica: [20, 10] },
+  bue: { cH: [20, 5], K2: [45, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
+  asinello: { crouch: [45], blockstun: [45], cH: [10, 5], K2: [20, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [50, 5], glory: [70, 10] },
+  giuseppe: { blockstun: [25], cU: [15, 10], bottega: [55, 5], glory: [90, 5] },
+  madonna: { crouch: [10], H: [10, 5], K1: [45, 10], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
+// Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
+const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
+// How far the front of the skirt may be from his skin when he lies, in cm, the mean of its points: a cloth has folds, and not all of it lies on him.
+const LIES = { babbo: 7.5, gesu: 9.5, bue: 5.5, giuseppe: 7.4 };
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
   const c = getChar(who), size = c.stats.h / 200;
@@ -238,13 +242,15 @@ for (const file of FILES) {
   if (file.startsWith('assets/')) test(`${file}: in no move and in no finisher an arm stands before his face, but where that is right`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, names = []; root.traverse((o) => o.isBone && names.push(o)); root.updateMatrixWorld(true);
     const isArm = (b) => { while (b && !/^(arm|hand)[FB]/.test(b.name)) b = b.parent; return !!b; }, arms = fleshOf(root, new RegExp(`^(${names.filter(isArm).map((b) => b.name).join('|')})$`)), head = fleshOf(root, /^head/);
-    // the face: the front half of the head, from the chin to the brow
-    const foot = a.at('head').y, high = a.at('head_top').y - foot, rest = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => [p, p.clone().applyMatrix4(bones.head.matrixWorld)]), mid = rest.reduce((sum, [, q]) => sum + q.z, 0) / rest.length;
-    const face = rest.filter(([, q]) => q.z > mid && q.y > foot + 0.1 * high && q.y < foot + 0.7 * high).map(([p]) => p); assert.ok(face.length > 30, `${face.length} points`);
-    // of what one sees of the face, how much is behind an arm, in 100; who looks away has none to show
+    // The face: from the chin to the brow, what is before the middle of the way from the joint of the head to its foremost point there. It is made of the triangles of the mesh, each as large as it is, and not
+    // of its points: a model that is built again has other points, in other places, and the same face.
+    const joint = a.at('head'), high = a.at('head_top').y - joint.y, between = ({ y }) => y > joint.y + 0.1 * high && y < joint.y + 0.7 * high, points = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones.head.matrixWorld)).filter(between);
+    head.bend(); const from = (joint.z + points.reduce((most, { z }) => Math.max(most, z), -Infinity)) / 2, rest = head.pieces(), face = rest.flatMap(({ at }, i) => (between(at) && at.z > from ? [i] : [])), sum = (list, f) => list.reduce((n, x, i) => n + f(x, i), 0), whole = sum(face, (i) => rest[i].area);
+    assert.ok(face.length > 30, `${face.length} triangles`);
+    // of what one sees of the face, how much is behind an arm, in 100 of its surface; who looks away has none to show
     const hidden = () => {
-      arms.bend(); const points = face.map((p) => p.clone().applyMatrix4(bones.head.matrixWorld)), behind = arms.before(points).map((far) => +(far > 0)); if (!behind.includes(1)) return 0;
-      head.bend(); const seen = head.before(points).map((far) => +(far < 0.004)), all = seen.reduce((n, x) => n + x); return all < face.length / 10 ? 0 : (100 * seen.reduce((n, x, i) => n + x * behind[i], 0)) / all;
+      arms.bend(); head.bend(); const now = head.pieces(), its = face.map((i) => now[i]), middles = its.map(({ at }) => at), behind = arms.before(middles); if (!behind.some((far) => far > 0)) return 0;
+      const over = head.before(middles), seen = sum(its, ({ area }, i) => (over[i] < 0.004 ? area : 0)); return seen < whole / 10 ? 0 : (100 * sum(its, ({ area }, i) => (over[i] < 0.004 && behind[i] > 0 ? area : 0))) / seen;
     };
     const wrong = [], right = COVERS[who] ?? {}; let since = 0;
     const look = (id, where) => {
@@ -382,6 +388,51 @@ for (const file of FILES) {
       if (!holds[top.j].has(top.tick)) wrong.push(`${move}, facing ${facing}: ${ring.limbs[top.j].id} is highest at ${top.tick} and holds no flap there`);
     }
     assert.deepEqual(wrong, []);
+  });
+
+  // A flap that swings goes with its end; it does not turn about its own length on the way. Asked in the belt, from one tick to the next: how much farther its bone turns than its end does.
+  if (look.chains.hem && file.startsWith('assets/')) test(`${file}: no flap of the skirt turns about its own length in one tick`, async () => {
+    const a = await actor(file), hem = a.springs.rods.filter((r) => /^hemL?_/.test(r.id)), hips = a.puppet.bones.hips, stood = hips.getWorldQuaternion(new Quaternion()).invert(), wrong = [];
+    for (const facing of [1, -1]) for (const id of [...Object.keys(c.moves), 'down', 'crouch', 'walk']) {
+      const { s, f, show } = scene(a, facing), m = c.moves[id], bits = id === 'crouch' ? IN.DOWN : id === 'walk' ? IN.RIGHT : 0; for (let i = 0; i < 5; i++) { run(s, 1); show(); }
+      if (m) Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 }); else if (id === 'down') Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      let was = null;
+      for (let i = 1; i <= 60; i++) {
+        run(s, 1, i < 25 ? bits : 0); const away = m?.gone && f.actionTick <= m.gone[1]; if (away) a.springs.reset(); show(); // out of sight the page lets nothing swing
+        const belt = hips.getWorldQuaternion(new Quaternion()).multiply(stood).invert(), now = hem.map((r) => belt.clone().multiply(r.b.getWorldQuaternion(new Quaternion())));
+        if (was && !away) hem.forEach((r, k) => { const more = ((now[k].angleTo(was[k]) - r.axis.clone().applyQuaternion(now[k]).angleTo(r.axis.clone().applyQuaternion(was[k]))) * 180) / Math.PI; if (!(more < 60)) wrong.push(`${id} at ${i}, facing ${facing}: ${r.id} ${more.toFixed(0)} degrees`); });
+        was = now;
+      }
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  // How deep the cloth of the skirt is under his skin, more than at rest: the mean of all its points, over a move that lifts a thigh for long, or when he is thrown down.
+  if (SINKS[who]) test(`${file}: the skirt lies on him, not in him, when he is thrown down and in the moves that bend him most`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, body = fleshOf(root, /^(hips|torso|belly|leg|foot|toe)/), points = followers(root), wrong = [];
+    const cloth = a.springs.rods.filter((r) => /^hemL?_/.test(r.id)).flatMap((r) => points[r.id].filter(([, w]) => w > 0.5).map(([p]) => [bones[r.id], p])).filter((_, i) => i % 4 === 0);
+    const inHim = () => { body.bend(); return cloth.map(([b, p]) => Math.max(0, (body.depth(b.localToWorld(p.clone())) / root.scale.x) * M)); }, rest = inHim();
+    for (const [id, [from, to, most]] of Object.entries(SINKS[who])) {
+      let all = 0, looks = 0;
+      for (const facing of [1, -1]) {
+        const { f, next } = scene(a, facing); next(5); Object.assign(f, c.moves[id] ? { action: 'attack', moveId: id, actionTick: 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+        for (let i = 1; i <= to; i++) { next(); if (i < from || (i - from) % 5) continue; looks++; all += inHim().reduce((sum, d, k) => sum + Math.max(0, d - rest[k]), 0) / cloth.length; }
+      }
+      if (!(all / looks < most)) wrong.push(`${id}: ${(all / looks).toFixed(2)} cm`);
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  // The flaps that hang before him, up to 60 degrees to each side: how far their cloth is from his skin when he lies on his back. It comes down on his legs, it does not stand over them as it hung.
+  if (LIES[who]) test(`${file}: when he lies, the front of the skirt lies on his thighs, not over them`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, body = fleshOf(root, /^(hips|torso|belly|leg|foot|toe)/), points = followers(root), at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld);
+    const hem = a.springs.rods.map((r) => r.id).filter((id) => /^hemL?_/.test(id)), belt = hem.filter((id) => /^hem_/.test(id)), middle = belt.reduce((sum, id) => sum.add(at(id)), new Vector3()).divideScalar(belt.length);
+    const front = hem.filter((id) => { const p = at(id).sub(middle).setY(0); return p.z > p.length() / 2; }), cloth = front.flatMap((id) => points[id].filter(([, w]) => w > 0.5).map(([p]) => [bones[id], p])).filter((_, i) => i % 4 === 0); let all = 0, looks = 0;
+    for (const facing of [1, -1]) {
+      const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      for (let i = 1; i <= 44; i++) { next(); if (i < 36 || i % 4) continue; body.bend(); looks++; all += cloth.reduce((sum, [b, p]) => sum + Math.max(0, (-body.depth(b.localToWorld(p.clone())) / root.scale.x) * M), 0) / cloth.length; }
+    }
+    assert.ok(all / looks < LIES[who], `${front}: ${(all / looks).toFixed(1)} cm`);
   });
 
   // Seen from the middle of the belt, what hangs over a skirt is behind the cloth of that: on the way out from a point of it no more of the skirt comes.

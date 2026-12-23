@@ -98,18 +98,17 @@ test('the models that come while the player reads the commands: the fight begins
   go(); await page.waitForFunction(() => window.__sb.solid.count === 1, null, { timeout: 30_000 }); expect(await sb(page, () => window.__sb.screen), 'nobody goes on for him').toBe('guide');
   await press(page, 'BOTTE!'); expect(await sb(page, () => window.__sb.screen)).toBe('fight'); await inFight(page); expect(await sb(page, () => window.__sb.solid.on)).toBe(true); expect(errors).toEqual([]);
 });
-test('one of the two is in no file: both are painted and the match waits for no model; the file of the other, asked for when he was chosen, is given up', async ({ page }) => {
+test('one of the two is in no file: both are painted and the match waits for no model; the file of the other has come ahead, and nobody asks for it again', async ({ page }) => {
   const gone = []; page.on('requestfailed', (r) => { if (r.url().endsWith('.glb')) gone.push(r.failure()?.errorText); });
   await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/export const READY = \[[^\]]*\]/, "export const READY = ['babbo']") }); });
   let asked = 0; await page.route('**/*.glb', () => { asked += 1; }); // it never comes
   await page.setViewportSize(SIZES.phone); const { errors } = await boot(page, 'p1=babbo,p2=gesu,cpu=off,seed=1,touch,figures=3d'); await page.waitForFunction(() => window.__sb.artReady && window.__sb.solid);
-  await press(page, 'TOCCA PER INIZIARE', 'SFIDA'); await expect.poll(() => asked, 'his file, when he is chosen').toBe(1); expect(gone).toEqual([]);
-  await press(page, 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await expect.poll(() => gone).toEqual(['net::ERR_ABORTED']);
+  await expect.poll(() => asked, 'his file, on the title').toBe(1); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible();
   await press(page, 'BOTTE!'); expect(await sb(page, () => window.__sb.screen), 'no page that waits').toBe('fight'); await inFight(page);
-  expect(await sb(page, () => window.__sb.solid)).toEqual({ count: 0, on: false }); expect(asked).toBe(1); expect(errors).toEqual([]);
+  expect(await sb(page, () => window.__sb.solid)).toEqual({ count: 0, on: false }); expect([asked, gone]).toEqual([1, []]); expect(errors).toEqual([]);
 });
 // All the saints in 3D, each with a file of his own name (what is in it is Babbo). The files whose name is in `slow` come when they are let go; and so does the wall of Golgotha.
-test('whose model is asked for: in a duel those of the two; on the Scala Santa, while he reads the commands, the one who comes next and no other, after what this match needs. He is asked for once, and given up by who leaves', async ({ page }) => {
+test('whose model is asked for: ahead, one at a time, the likeliest first; for a match those of the two at once; on the Scala Santa the one who comes next goes before the others, after what this match needs. Each is asked for once, and nobody is given up', async ({ page }) => {
   test.setTimeout(120_000); const asked = [], gone = [], free = {}, slow = Object.fromEntries(['gesu', 'giuseppe', 'wall'].map((name) => [name, new Promise((go) => { free[name] = go; })])), who = (url) => /\.glb\?(\w+)/.exec(url)?.[1];
   page.on('request', (r) => { if (who(r.url())) asked.push(who(r.url())); }); page.on('requestfailed', (r) => { if (who(r.url())) gone.push(who(r.url())); });
   await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ${JSON.stringify(ROSTER_ORDER)}) { MODELS[id] = { ...babbo, file: \`babbo.glb?\${id}\` }; if (!READY.includes(id)) READY.push(id); }\n` }); });
@@ -118,14 +117,15 @@ test('whose model is asked for: in a duel those of the two; on the Scala Santa, 
   const frames = (n) => sb(page, (n) => new Promise((done) => { const next = (left) => (left ? requestAnimationFrame(() => next(left - 1)) : done()); next(n); }), n), in3D = () => page.waitForFunction(() => window.__sb.solid.on, null, { timeout: 30_000 });
   await page.setViewportSize(SIZES.phone); const { errors } = await boot(page, 'p1=babbo,p2=bue,cpu=off,seed=1,figures=3d'); await page.waitForFunction(() => window.__sb.artReady && window.__sb.solid); await mapHere(page);
   expect(ladderOf('babbo').slice(0, 3)).toEqual(['asinello', 'gesu', 'giuseppe']);
-  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await in3D(); await sb(page, () => window.__sb.look); await frames(60); expect(asked, 'a duel').toEqual(['babbo', 'bue']);
-  await press(page, 'BOTTE!'); await inFight(page); await endMatch(page, 0); await press(page, 'CAMBIA SANTO'); await frames(30); expect(asked).toEqual(['babbo', 'bue']);
-  await press(page, 'SCALA SANTA', 'AVANTI'); await expect.poll(() => asked.slice(2), 'the first of the Scala Santa, then the second').toEqual(['asinello', 'gesu']); await in3D(); await frames(30); expect(asked.length, 'and no other').toBe(4);
+  await expect.poll(() => asked, 'on the title: he, and the first two of his Scala Santa').toEqual(['babbo', 'asinello', 'gesu']);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); await expect(page.locator('.guide')).toBeVisible(); await in3D(); await sb(page, () => window.__sb.look); await frames(60); expect(asked.slice(3), 'a duel').toEqual(['bue']);
+  await press(page, 'BOTTE!'); await inFight(page); await endMatch(page, 0); await press(page, 'CAMBIA SANTO'); await frames(30); expect(asked.length, 'one is on his way: no other').toBe(4);
+  await press(page, 'SCALA SANTA', 'AVANTI'); await expect(page.locator('.guide')).toBeVisible(); await in3D(); await frames(30); expect(asked.length).toBe(4);
   await press(page, 'BOTTE!'); await inFight(page); await endMatch(page, 0); await press(page, 'AVANTI'); await expect(page.locator('.guide')).toBeVisible(); await frames(30); expect([asked.length, gone], 'his file goes on coming').toEqual([4, []]);
   free.gesu(); await in3D(); await frames(30); expect(asked.length, 'the place of this match is still on its way').toBe(4);
   free.wall(); await expect.poll(() => asked.slice(4)).toEqual(['giuseppe']);
-  await press(page, 'BOTTE!'); await inFight(page); await page.keyboard.press('Escape'); await press(page, 'ESCI'); await expect.poll(() => gone, 'he has left').toEqual(['giuseppe']);
-  await frames(30); expect(asked.length).toBe(5); expect(errors).toEqual([]);
+  await press(page, 'BOTTE!'); await inFight(page); await page.keyboard.press('Escape'); await press(page, 'ESCI'); await frames(30); expect([asked.length, gone], 'he has left').toEqual([5, []]);
+  free.giuseppe(); await expect.poll(() => asked.slice(5), 'and then the last of all').toEqual(['madonna']); expect(errors).toEqual([]);
 });
 test('a browser without WebGL: painted, and nobody waits', async ({ page }) => {
   await page.addInitScript(() => { const { getContext } = HTMLCanvasElement.prototype; HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : getContext.call(this, type, ...rest); }; });

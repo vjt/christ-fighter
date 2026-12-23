@@ -37,7 +37,7 @@ export function begin(ctx, into, buffer, { loop: [from, to], gain }) {
 }
 
 // `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address, asked for as `how` says.
-// `free()`: whether the line is, for what is only heard. `home(chars)`: where these two fight, a name of the table of the music: the stable, until the game says where.
+// `free(begun)`: whether the line is, for what is only heard: to begin, or to go on if it has `begun`. `home(chars)`: where these two fight, a name of the table of the music: the stable, until the game says where.
 export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable', free = () => true }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
@@ -50,15 +50,17 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   const song = { id: null, piece: null, turn: 0, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `on`: while it is heard; `silent`: when the last one has ended
   const files = new Map(); // the files of the music, as they came: by name
   const begun = new Map(), queue = [], giveUp = new Set(); // of the voices and the music: what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way
+  let due = 0; // how many of those files are wanted and not here
 
   // What a file holds, as soon as it is here and the browser lets us read it: null if it is missing, or if it cannot.
   let open; const opened = new Promise((r) => { open = r; });
   const fetched = async (path) => { try { const r = await get(urlOf(`assets/${path}.m4a`)); return r.ok ? await r.arrayBuffer() : null; } catch { return null; } };
   // A voice, or a piece of music. Nobody waits for it, so it waits for what a match waits for: if that begins while it is on its way it is given up, and goes on later from where it was, if
   // it is `wanted` still. So no byte comes twice, and it does not matter how much of it was here.
-  async function patient(path, wanted = () => true, how = {}) {
+  async function patient(...one) { due += 1; try { return await inTime(...one); } finally { due -= 1; } }
+  async function inTime(path, wanted = () => true, how = {}) {
     for (;;) {
-      while (!free()) await new Promise((r) => { queue.push(r); });
+      while (!free(begun.has(path))) await new Promise((r) => { queue.push(r); });
       if (level() !== 'yes' || !wanted()) return null;
       const parts = begun.get(path) ?? [], long = () => parts.reduce((n, p) => n + p.length, 0), size = long(), stop = new AbortController(); begun.delete(path); giveUp.add(stop);
       try {
@@ -153,10 +155,10 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
 
   const sound = {
-    // Whether something of what is heard in a match between these two is still to come, asked for or not yet, or something else is on its way.
-    waits: (two) => !broken && level() === 'yes' && (served[0] !== two[0] || served[1] !== two[1] || giveUp.size + queue.length > 0),
-    // At every frame: who waits for the line has it, once it is free; if it is not, what is on its way is given up.
-    line() { if (free()) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
+    // Whether something of what is heard in a match between these two (null: there is none) is still to come, asked for or not yet, or something else is on its way.
+    waits: (two) => !broken && level() === 'yes' && ((two && (served[0] !== two[0] || served[1] !== two[1])) || due > 0),
+    // At every frame: who waits for the line has it, once it is free for him; if it is for nobody, what is on its way is given up.
+    line() { if (free(true)) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
     // Asks for the effects, once.
     load() {
       if (asked || level() === 'no') return;

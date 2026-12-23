@@ -96,9 +96,9 @@ export function readModel(model, look) {
   }
   return read.get(model);
 }
-// The file of a model. `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say, or has packed it: then it says how large the packed file is. `signal`: of who may give it up.
-export async function loadFile(url, got = () => {}, signal = undefined) {
-  const answer = await fetch(url, { signal }); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
+// The file of a model. `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say, or has packed it: then it says how large the packed file is. `how`: what fetch() is told.
+export async function loadFile(url, got = () => {}, how = {}) {
+  const answer = await fetch(url, how); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
   const all = answer.headers.get('content-encoding') ? 0 : Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got(bytes += value.length, all); }
   return new Blob(parts).arrayBuffer();

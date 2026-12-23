@@ -24,6 +24,16 @@ export function followers(model) {
   });
   return out;
 }
+// The lowest place of the mesh that each of the bones `ids` moves, by a fifth or more: with two thighs, where the trunk ends. In the rest pose, how high it is. (By a twentieth or by three tenths it is nearly the same place.)
+export function lowest(model, ids) {
+  let low = Infinity; const p = new Vector3();
+  model.traverse((m) => {
+    if (!m.isSkinnedMesh) return;
+    const { position, skinIndex, skinWeight } = m.geometry.attributes, wanted = ids.map((id) => m.skeleton.bones.findIndex((b) => b.name === id));
+    for (let i = 0; i < position.count; i++) if (wanted.every((j) => { let w = 0; for (let k = 0; k < 4; k++) if (skinIndex.getComponent(i, k) === j) w += skinWeight.getComponent(i, k); return w >= 0.2; })) low = Math.min(low, p.fromBufferAttribute(position, i).applyMatrix4(m.matrixWorld).y);
+  });
+  return low;
+}
 export function mean(list, f) {
   let sum = 0, all = 0;
   for (const [p, w] of list) { sum += w * f(p); all += w; }

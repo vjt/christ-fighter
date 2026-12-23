@@ -29,11 +29,14 @@ export function rowsOf({ painted = {}, solid = {} }) {
     row('in ritardo su 100', (r) => count(r.late, 1)), row('il più lungo', (r) => ms(r.longest)), row('al secondo', (r) => count(r.aSecond)),
   ];
 }
+// Where the first picture falls: the page before the fight is still there until it is made, and the clock of the fight begins after it.
+const UNDER = 'il primo fotogramma si fa sotto la pagina che aspetta, non nel combattimento';
 // What is one number, or one word, and what went wrong.
 export function linesOf({ screen = {}, model = {}, painted = {}, solid = {} }) {
   const size = (wh) => (wh ? `${wh[0]}×${wh[1]}` : NONE), out = [`leggere il modello: ${ms(model.read)}`, `due in piedi: ${ms(model.stand)}`, `chip: ${model.chip ?? solid.chip ?? NONE}`];
   out.push(`schermo: ${size(screen.size)} ×${screen.dpr ?? NONE}, ${screen.period ? count(1000 / screen.period) : NONE} al secondo`);
   out.push(`immagine: ${size(painted.canvas ?? solid.canvas)}${solid.sheet ? `, 3D ${size(solid.sheet)}` : ''}`);
+  if (solid.first != null) out.push(UNDER);
   for (const [name, r] of [['gioco', screen], ['modello', model], ['disegno', painted], ['3D', solid]]) {
     if (r.error) out.push(`${name}: ${r.error}`);
     else if (r.cut) out.push(`${name}: misurati solo ${count(r.seconds, 1)} s`);
