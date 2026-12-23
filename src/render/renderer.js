@@ -96,9 +96,9 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   if (wants) bring();
   const title = () => asked.length < 2, first = () => title() && !(match?.tick > 0); // no match has been asked for; and none has been fought, which would still be there behind the pages
   const skips = (ids) => !paints(ids) && !solid?.has(ids);
-  // The pictures of who is drawn painted, now and in the next match, and no others. `now`: a match waits for them, and what did not come is asked for again.
+  // The pictures of who is drawn painted, now and in the next match, and no others: not of a match that had not begun when another one was asked for, as that of the title never does. `now`: a match waits for them, and what did not come is asked for again.
   function dress(now = false) {
-    const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (!title() && paints(ids))), next = paints(asked);
+    const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (asked === fought && !title() && paints(ids))), next = paints(asked);
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
     if (match && first()) still ??= createStill(then);
   }
