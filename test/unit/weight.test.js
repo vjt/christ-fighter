@@ -7,6 +7,7 @@ import { boot } from '../helpers/dom.js';
 
 // What a page asks for before anybody has touched it, in the order in which it does: thousands of bytes at most, as the files are. A server sends the code packed, a third of this.
 // A number here goes up only in a commit that says why. The film has its own place, it is not in the repository.
+// What is published weighs 27 kB more than what is counted here: docs/weight.md.
 // 465 and not 460: how a special is done is drawn in the commands and in the first fight, by the owner's order, and the end of the ladder has its film.
 const MOST = { poster: 250, code: 465, pictures: 280, map: 60, sounds: 165, music: 1000 };
 
