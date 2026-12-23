@@ -25,6 +25,20 @@ export function pieceMatrix(piece, seg, frame, across) {
   return [a, b, c, d, s.sx - a * start - c * piece.ay, s.sy - b * start - d * piece.ay];
 }
 
+// Where a loose piece hangs from the segment of its bone, in the units of the segment, and the angle at
+// which it would rest. `follow`: how much it turns with the bone instead of hanging straight down. The rest
+// of its data: `limit` degrees each way, `period` of a swing in ticks, `damping` (1: no swing back), `jolt`:
+// how much of the hinge's jolts it takes, `r`: half its thickness at the end, in rig units.
+export function hinge(piece, seg, scale) {
+  const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+  const [along, across] = piece.at;
+  const lean = (((Math.atan2(dy, dx) * 180) / Math.PI - piece.upright + 540) % 360) - 180;
+  return {
+    x: seg.x1 + (along * ux + across * uy) * scale, y: seg.y1 + (along * uy - across * ux) * scale,
+    angle: piece.rest + piece.follow * lean,
+  };
+}
+
 // The torso is painted with the chest open. Turned, it is as wide as an oval seen from that side:
 // `depth` is its width side on against its width from the front.
 export const turnedWidth = (turn, depth) => Math.sqrt(turn * turn + depth * depth * (1 - turn * turn));

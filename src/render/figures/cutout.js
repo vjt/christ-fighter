@@ -1,7 +1,6 @@
 import { ATLAS } from '../../data/atlas/index.js';
 import { rigOf } from '../../data/rigs/index.js';
-import { hinge } from '../loose.js';
-import { BACK_TINT, FLASH_ALPHA, gilded, PALE, PALED, pieceMatrix, tinted, turnedWidth, WOOD } from '../skin-cutout.js';
+import { BACK_TINT, FLASH_ALPHA, gilded, hinge, PALE, PALED, pieceMatrix, tinted, turnedWidth, WOOD } from '../skin-cutout.js';
 
 const isBack = (bone) => bone.includes('B');
 

@@ -1,9 +1,8 @@
 import { ATLAS } from '../data/atlas/index.js';
 import { rigOf } from '../data/rigs/index.js';
-import { hinge } from './loose.js';
 import { poseFor } from './poses.js';
 import { solve } from './rig.js';
-import { headTop } from './skin-cutout.js';
+import { headTop, hinge } from './skin-cutout.js';
 
 const HALO = 22; // rig units from the top of a head to the top of the halo over it (skin-dummy.js)
 const known = new Map();

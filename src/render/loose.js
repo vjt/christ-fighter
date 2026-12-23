@@ -1,24 +1,11 @@
 import { createCut } from './cut.js';
 import { ATLAS } from '../data/atlas/index.js';
+import { hinge } from './skin-cutout.js';
 
 // What hangs from a body and lags behind it: the tail of the hat, the beard, the hair
 // ("secondary motion"). Each is a pendulum on a spring: the spring pulls it to where it hangs in the
 // picture, the hinge drags it along, and it goes past and comes back.
 const rad = Math.PI / 180;
-
-// Where a loose piece hangs from the segment of its bone, in the units of the segment, and the angle at
-// which it would rest. `follow`: how much it turns with the bone instead of hanging straight down. The rest
-// of its data: `limit` degrees each way, `period` of a swing in ticks, `damping` (1: no swing back), `jolt`:
-// how much of the hinge's jolts it takes, `r`: half its thickness at the end, in rig units.
-export function hinge(piece, seg, scale) {
-  const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-  const [along, across] = piece.at;
-  const lean = ((Math.atan2(dy, dx) / rad - piece.upright + 540) % 360) - 180;
-  return {
-    x: seg.x1 + (along * ux + across * uy) * scale, y: seg.y1 + (along * uy - across * ux) * scale,
-    angle: piece.rest + piece.follow * lean,
-  };
-}
 
 // The nearest angle to `a` that keeps the end of a piece out of the floor; the hinge is `up` over it.
 export function overFloor(a, up, len, r) {
