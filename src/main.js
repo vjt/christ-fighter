@@ -68,7 +68,7 @@ function holds(way, id = '') {
   if (!here().hands) return false;
   anew(); return true;
 }
-const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
+const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => { sound.touch(); shell.here(); } });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const spare = !!navigator.connection?.saveData; // who pays for what comes, and says so, gets nothing that he may not need. Safari does not say it
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },

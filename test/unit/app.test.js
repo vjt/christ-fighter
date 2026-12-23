@@ -81,6 +81,13 @@ test('the right button of the pad goes back where a page has a back, once howeve
   tap(9); assert.equal(e.sb.paused, true); hold(1); assert.equal(e.sb.paused, false); assert.equal(f.action, 'idle', 'the button that closed the pause is no blow'); free(1); hold(1); assert.equal(e.sb.paused, false);
 });
 
+test('another window, and back: a page knows that he is there again by the focus, by a finger, by a key and by the pad, a fight waits for RIPRENDI', async () => {
+  const pad = newPad(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), gone = () => e.sb.game.reasons.has('hidden'), see = (v) => { e.doc.visibilityState = v; e.doc.fire('visibilitychange'); }; e.frame(2);
+  for (const back of [() => e.win.fire('focus'), () => e.win.fire('pointerdown', { pointerType: 'mouse' }), () => e.key('ShiftLeft'), () => see('visible'), () => { push(pad, 0, true); e.frame(2); push(pad, 0, false); e.frame(2); }]) { e.win.fire('blur'); assert.equal(gone(), true); e.frame(3); assert.equal(gone(), true); back(); assert.equal(gone(), false); }
+  const f = await inFight(''), { game } = f.sb; for (const away of [() => f.win.fire('blur'), () => { f.doc.visibilityState = 'hidden'; f.doc.fire('visibilitychange'); }]) {
+    away(); const { tick } = f.sb.state; f.frame(5); f.doc.visibilityState = 'visible'; f.doc.fire('visibilitychange'); f.win.fire('focus'); f.frame(5); assert.deepEqual([game.page, f.sb.state.tick], ['pause', tick]); f.button('RIPRENDI').click(); f.frame(5); assert.ok(f.sb.state.tick > tick);
+  }
+});
 test('Enter presses what has the focus, once however long it is held', async () => {
   const e = await boot({ hash: 'seed=1', coarse: false });
   e.key('Enter'); for (let i = 0; i < 5; i++) e.key('Enter', true);

@@ -40,20 +40,25 @@ export function createShell({ onPause, onResume, onResize, onPoster, releaseAll,
   window.addEventListener('orientationchange', layoutChanged);
   window.visualViewport?.addEventListener('resize', layoutChanged);
 
+  let gone = false;
   function hide() {
+    gone = true;
     releaseAll();
     onPause('hidden');
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') hide();
-  });
+  // Somebody is there again: the page is seen, or has the keys, or something is pressed on it.
+  function here() { if (gone) { gone = false; onResume('hidden'); } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hide(); else here(); });
   window.addEventListener('blur', hide);
   window.addEventListener('pagehide', hide);
+  window.addEventListener('focus', here);
+  for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, here, { capture: true, passive: true });
 
   updateRotate();
 
   return {
     insets,
+    here,
     // Both calls may be missing or refuse (iPhone has neither). A page that has the whole screen already does not ask: the browser would write over it how to get out.
     async requestImmersive() {
       if (!matchMedia('(display-mode: fullscreen)').matches) try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { /* refused */ }
