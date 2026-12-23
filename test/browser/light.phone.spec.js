@@ -34,7 +34,7 @@ const PLACES = [['workshop', 'bue', 'babbo'], ['stable', 'gesu', 'babbo'], ['gol
 for (const [place, a, b] of PLACES) for (const solid of [true, false]) test(`lamplook ${solid ? 'solid' : 'painted'} ${place}`, async ({ page }) => {
   const errors = await begin(page, a, b, place, solid);
   await sb(page, () => { const { fighters } = window.__sb.state; fighters[0].x = 380; fighters[1].x = 620; }); await go(page, 60);
-  await sb(page, () => { window.__sb.state.hitstop = 1000; }); const again = () => sb(page, () => { window.__sb.state.tick = 5000; window.__clock.go(1); }); await again(); // always the same tick: the fire of the lamps stands still
+  await sb(page, () => { window.__sb.state.hitstop = 1000; }); const again = () => sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await again(); // always the same tick: the fire of the lamps stands still
   if (!solid) await shot(page, `lamp-${place}-painted`);
   else for (const [name, k] of [['now', 0], ['half', 0.5], ['three', 0.75], ['white', 1]]) { console.log(place, name, await lamp(page, k)); await again(); await shot(page, `lamp-${place}-${name}`); }
   if (solid) { // the place without them
