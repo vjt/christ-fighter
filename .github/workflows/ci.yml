@@ -49,7 +49,7 @@ jobs:
       - name: Browser suite
         env:
           ONLY: ${{ inputs.only }}
-        run: /tmp/pw/node_modules/.bin/playwright test -c test/browser/playwright.config.js --workers=1 --shard=${{ matrix.shard }}/3 ${ONLY:+--grep "$ONLY" --pass-with-no-tests}
+        run: tools/ci-browser.sh ${{ matrix.shard }} 3
       - name: Screenshots (base64 in the log, extracted by tools/ci-shots.sh)
         if: always()
         run: |
