@@ -46,6 +46,19 @@ test('a picture that never comes, nor fails: the page that waits has a way back 
     never = false; toFight(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 4, 'at addresses of their own: WebKit would give them the requests that are not answered'); assert.ok(e.images.every((i) => his.test(i.src) || !i.src.includes('?')), 'and nobody else');
   }
 });
+test('painted, what their clothes are made with never comes: the page that waits lets him go on without after a second, and the match begins; while a picture of who fights is missing too it does not', async () => {
+  for (const [never, goes] of [[/clothes.*painted/, true], [/clothes.*painted|babbo-light/, false]]) {
+    const e = await boot({ hash: 'seed=1,p1=babbo,p2=babbo,clothes=2-3', coarse: false, image: (file) => (never.test(file) ? 'never' : 'load') }), way = () => e.button(T.playNow);
+    e.key('Enter'); for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); for (let i = 0; i < 50; i++) await e.settle(); e.frame(30); assert.equal(e.sb.screen, 'loading'); assert.equal(way().disabled, true, 'not at once');
+    e.frame(60); assert.equal(way().disabled, !goes); if (!goes) continue;
+    way().click(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(e.sb.artReady, true);
+  }
+});
+test('who goes back from the wait for their clothes: the picture of the parts is given up like the others, and the next match asks for it at an address of its own', async () => {
+  const parts = /clothes.*painted/; let never = true; const e = await boot({ hash: 'seed=1,p1=babbo,p2=babbo,clothes=2-3', coarse: false, image: (file) => (never && parts.test(file) ? 'never' : 'load') }), asked = () => e.images.filter((i) => parts.test(i.src)), toFight = () => { for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); };
+  e.key('Enter'); toFight(); assert.equal(e.sb.screen, 'loading'); e.button(T.back).click(); e.frame(3); assert.equal(e.sb.screen, 'select'); assert.deepEqual(asked().map((i) => i.emptied), [true]);
+  never = false; toFight(); for (let i = 0; i < 50; i++) await e.settle(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 2);
+});
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
   const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
   e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2);

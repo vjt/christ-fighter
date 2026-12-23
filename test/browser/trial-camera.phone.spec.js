@@ -31,11 +31,11 @@ const calls = (page) => page.evaluate(() => {
   return { flat, card: window.__trial.mode.view === 'model' ? window.__trial.scene.calls : 0 };
 });
 
-// How bright the coat of each of the two is, 0 to 255: the mean of what is red round the middle of the first, and of what is blue round the other's: he is his double.
+// How bright the coat of each of the two is, 0 to 255: the mean of what is red round the middle of the first, and of what is green round the other's: he is his double.
 const coats = (page) => page.evaluate(() => {
   const t = window.__trial, h = innerHeight, k = t.view.model.scale, c = new OffscreenCanvas(innerWidth, h), g = c.getContext('2d'); t.draw(); g.drawImage(document.getElementById('model'), 0, 0, innerWidth, h);
   return t.state.fighters.map((f, i) => {
-    const own = i ? 2 : 0, others = i ? [0] : [1, 2], { x, y } = t.onPage('model', f.x, f.y + 110), r = 55 * k, { data } = g.getImageData(x - r, y - r, 2 * r, 2 * r); let sum = 0, n = 0;
+    const own = i ? 1 : 0, others = i ? [0, 2] : [1, 2], { x, y } = t.onPage('model', f.x, f.y + 110), r = 55 * k, { data } = g.getImageData(x - r, y - r, 2 * r, 2 * r); let sum = 0, n = 0;
     for (let at = 0; at < data.length; at += 4) { const c = data[at + own]; if (data[at + 3] > 200 && c > 30 && others.every((k) => c > 1.6 * data[at + k])) { sum += c; n += 1; } }
     return { bright: Math.round(sum / n), part: n / (data.length / 4) };
   });
@@ -50,7 +50,7 @@ for (const [name, size] of Object.entries(SIZES)) for (const view of ['drawn', '
     if (view === 'model') { // under one lantern: who is far is darker, and his coat still has its colour
       const seen = await coats(page); console.log(name, look, JSON.stringify(seen)); all[look] = seen;
       const shaded = { corner: 1, left: 0 }[look]; // at a wall the one behind stands in the shadow of the other
-      seen.forEach(({ bright, part }, i) => { expect(bright, `${look}: the coat of ${i}`).toBeGreaterThan(i === shaded ? 68 : 85); expect(part, `${look}: the coat of ${i}`).toBeGreaterThan(0.15); });
+      seen.forEach(({ bright, part }, i) => { expect(bright, `${look}: the coat of ${i}`).toBeGreaterThan([[85, 68], [55, 50]][i][Number(i === shaded)]); expect(part, `${look}: the coat of ${i}`).toBeGreaterThan(0.15); });
     }
   }
   if (view === 'model') expect(all.near[0].bright, 'near the lantern is brighter').toBeGreaterThan(all.far[0].bright * 1.1);

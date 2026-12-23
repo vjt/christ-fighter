@@ -2,6 +2,7 @@ import { getChar } from '../data/roster.js';
 import { STAGE } from '../sim/constants.js';
 import { getMove } from '../sim/moves.js';
 import { createCut } from './cut.js';
+import { colorIn } from './palette.js';
 import { drawFish } from './props.js';
 import { dustOf, noise, put, sheetOf } from './supers.js';
 import { anvil } from './tools.js';
@@ -75,7 +76,7 @@ function ragOf(color) {
 // While the game stands still the cloth is between his mouth and the chest of the other; then it is his.
 function tear(ctx, { f, bones, size }, from, state) {
   const { x1, y1, x2, y2 } = bones.find((b) => b.id === 'head'), k = size / Math.hypot(x2 - x1, y2 - y1), ux = k * (x2 - x1), uy = k * (y2 - y1), x = x1 + RAG.up * ux + RAG.ahead * uy, up = f.y + y1 + RAG.up * uy - RAG.ahead * ux;
-  const { skin } = from.char, color = from.other ? skin.alt : skin.color;
+  const color = colorIn(from.char.id, from.set);
   if (state.hitstop === 0) { put(ctx, ragOf(color), (state.tick >> 2) % RAG.ways, 0, x, up - RAG.h); return; }
   const his = from.bones.find((b) => b.id === 'torso'), to = (from.f.x - f.x) * f.facing + from.body.facing * f.facing * (0.3 * his.x1 + 0.7 * his.x2), at = from.f.y + 0.3 * his.y1 + 0.7 * his.y2;
   const mid = (x + to) / 2, y = -(up + at) / 2; // drawn tight: narrow at his teeth, and the threads run to them
