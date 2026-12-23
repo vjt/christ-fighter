@@ -36,6 +36,11 @@ export function measureSkirt({ model, bones, points, chain, rods, body, above, b
     // the cloth to the next one: from end to end, and how wide it is with its folds; null: it is cut
     f.seam = cut ? null : { span: next.end.clone().sub(f.end), wide: Math.max(f.end.distanceTo(next.end), clothBetween(f.end, next.end)) };
   });
+  // How far round the belt its cloth goes from it, toward the one before it and toward the next: half way, or, over a cut, as far as there is any of its own.
+  flaps.forEach((f, i) => {
+    const own = points[f.id].filter(([, w]) => w > 0.5).map(([p]) => halfTurn(sense * (bearing(bones[f.id].localToWorld(p.clone()).sub(middle)) - start) - f.place)), before = flaps[(i + n - 1) % n];
+    f.wide = [before.seam ? before.gap / 2 : Math.max(0, ...own.map((x) => -x)), f.seam ? f.gap / 2 : Math.max(0, ...own)];
+  });
   // For each leg: the side of it on which each flap hangs, and how deep that one is in it there, half way down and at its end.
   const limbs = chain.clear.map(([a, b]) => {
     const t = { ...measureLimb(bones, points, a, b, middle), next: below && below.clear.find(([c]) => c === b)[1] }, toSkin = bones[a].matrixWorld.clone().invert().multiply(new Matrix4().makeTranslation(middle));
@@ -118,20 +123,29 @@ export function createSkirt(measured, bones, above = null) {
     return low;
   }
 
-  // The cloth that hangs from the belt at the angle `x`, over a thigh: `laid.hinge`, where it hangs, `laid.up`, how far up it lies, asked at its middle and at its
-  // end, `laid.out`, how far the belt goes out there, `laid.clear`, how far over the thigh it is then. As it is at rest nothing pushes it: a place of the cloth
-  // that is under the skin there, in the thigh or behind it, may be as far under it wherever the thigh goes.
-  const hinge = vector(), hang = vector(), home = vector(), cloth = vector(), down = vector(), laid = { hinge: vector(), up: 0, out: 0, clear: 0 };
-  function lay(t, x) {
-    const i = flapAt(x), part = partOf(x, i), a = flaps[i], b = flaps[(i + 1) % n]; laid.up = -Infinity; laid.out = laid.clear = 0;
-    home.lerpVectors(a.home, b.home, part).sub(t.home); hang.lerpVectors(a.hang, b.hang, part); // at rest
+  // The cloth that hangs from the belt at the angle `x`, over a thigh, asked for the flap `f`: `laid.up`, how far up that flap lies for it, asked at the middle
+  // and at the end of the cloth, `laid.hinge`, where what turns it hangs, `laid.out`, how far the belt goes out there, `laid.clear`, how far over the thigh it
+  // is then. As it is at rest nothing pushes it: a place of the cloth that is under the skin there, in the thigh or behind it, may be as far under it wherever
+  // the thigh goes. Between two flaps the cloth goes with both. Beside a cut it is all of `f`, and `aside` from it, as a stiff piece: it is turned round the
+  // joint of that flap, not round its own place on the belt.
+  const hinge = vector(), hang = vector(), home = vector(), cloth = vector(), down = vector(), aside = vector(), laid = { hinge: vector(), up: 0, out: 0, clear: 0 };
+  function lay(t, x, f) {
+    const i = flapAt(x), part = partOf(x, i), a = flaps[i], b = flaps[(i + 1) % n], own = !a.seam && (f === a || f === b); laid.up = -Infinity; laid.out = laid.clear = 0;
+    home.lerpVectors(a.home, b.home, part); aside.set(0, 0, 0);
+    if (own) { aside.copy(home).sub(f.home); laid.hinge.copy(f.at); hang.copy(f.hang); down.copy(f.falls); }
+    else { laid.hinge.lerpVectors(a.at, b.at, part); hang.lerpVectors(a.hang, b.hang, part); down.lerpVectors(a.falls, b.falls, part); }
     // now; the belt gives way to a thigh, the knee of the cloth is where it is
-    hinge.copy(laid.hinge.lerpVectors(a.at, b.at, part)).sub(t.base);
-    const side = hinge.dot(t.side), aslant = down.lerpVectors(a.falls, b.falls, part).dot(t.side), ahead = hinge.dot(t.toward), { y } = hinge, from = along(ahead, y, t.angle), bare = over(ahead, y, t.angle);
-    const reach = Math.min(a.reach + (b.reach - a.reach) * part, t.long - from); if (reach <= 0) return; // the belt is past the knee
-    const skin = height(t, Math.max(0, from), side) - under(t, home), pushed = above ? bare : Math.max(bare, skin);
+    home.sub(t.home); cloth.copy(laid.hinge).sub(t.base).add(aside); let from = along(cloth.dot(t.toward), cloth.y, t.angle), bare = over(cloth.dot(t.toward), cloth.y, t.angle);
+    const reach = Math.min(own ? f.reach : a.reach + (b.reach - a.reach) * part, t.long - from); if (reach <= 0) return; // the belt is past the knee
+    const skin = height(t, Math.max(0, from), cloth.dot(t.side)) - under(t, home), pushed = above ? bare : Math.max(bare, skin);
     laid.out = pushed - bare; laid.clear = Math.max(0, pushed - skin);
-    for (let s = reach / 2; s <= reach; s += reach / 2) laid.up = Math.max(laid.up, t.angle + Math.atan2(height(t, from + s, side + aslant * s) - under(t, cloth.copy(home).addScaledVector(hang, s)) - pushed, s));
+    // Seen from the joint, how far the thigh lifts a place of the cloth from where it is with no leg under it: so far the flap goes up. `far`: how far from the joint that place is.
+    hinge.copy(laid.hinge).sub(t.base); from = along(hinge.dot(t.toward), hinge.y, t.angle); bare = over(hinge.dot(t.toward), hinge.y, t.angle);
+    for (let s = reach / 2; s <= reach; s += reach / 2) {
+      const deep = under(t, cloth.copy(home).addScaledVector(hang, s)); cloth.copy(aside).addScaledVector(down, s);
+      const far = Math.hypot(cloth.dot(t.toward), cloth.y), skin = height(t, from + far, hinge.dot(t.side) + cloth.dot(t.side)) - deep;
+      laid.up = Math.max(laid.up, tilt(f.falls, t.toward) + t.angle + Math.atan2(skin - bare - laid.out, far) - tilt(cloth, t.toward));
+    }
   }
 
   const lies = vector();
@@ -178,9 +192,9 @@ export function createSkirt(measured, bones, above = null) {
   }
   // One flap, if it got all of the thigh, that is under the belt from `low` to `high` beside `middle`.
   function give(t, c, middle, low, high) {
-    // It carries the cloth half way to the next one, so it takes it from there, on the side of the middle of the thigh.
-    const f = flaps[c], d = halfTurn(f.place - middle), nearer = flaps[d > 0 ? (c + n - 1) % n : c], half = nearer.seam ? nearer.gap / 2 : 0, out = t.out[c];
-    lay(t, middle + between(low, Math.sign(d) * Math.max(0, Math.abs(d) - half), high));
+    // It takes it from where its cloth begins on the side of the middle of the thigh.
+    const f = flaps[c], d = halfTurn(f.place - middle), half = f.wide[d > 0 ? 0 : 1], out = t.out[c];
+    lay(t, middle + between(low, Math.sign(d) * Math.max(0, Math.abs(d) - half), high), f);
     // As far as the trunk over it lets it: the belt slides along the trunk, not into it, and the flap does not go up into it.
     const steep = t.angle + Math.PI / 2, slope = trunk ? Math.min(steep, roof(laid.hinge, f.reach)) : steep;
     out.copy(t.toward).multiplyScalar(Math.sin(slope)).setY(-Math.cos(slope)).multiplyScalar(laid.out * Math.max(0, Math.cos(steep - slope)));
@@ -235,7 +249,6 @@ export function createSkirt(measured, bones, above = null) {
   }
 
   // `low`, that points under the height `y`, turned toward `high`, that points over it, until it is there.
-  const aside = vector();
   function sinkTo(low, high, y) {
     aside.copy(high).addScaledVector(low, -high.dot(low)).normalize(); const most = Math.hypot(low.y, aside.y), angle = Math.atan2(aside.y, low.y) - Math.acos(between(-1, y / most, 1));
     low.multiplyScalar(Math.cos(angle)).addScaledVector(aside, Math.sin(angle));
