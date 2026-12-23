@@ -27,10 +27,10 @@ function reach(att, f, move) {
 
 // The throws that are not done with two hands on his shoulders, by the `by` of the throw. `by`: the bones that have him, at their ends; `at`: where they have him, in heights of his from the middle of
 // him, up and behind; `turn`: radians he is turned by, his head to where he looks, once he is lifted and when he is let go; `ticks`: when he is lifted, and when the throw begins; `off`: how far who throws
-// is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws; units, at most.
+// is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws.
 export const WAYS = {
   sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1], ticks: [10, 13], off: 1.35 },             // by the feet: on the back, as the sack is carried, and over the head
-  legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: 60 }, // two legs round the neck
+  legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
 };
 const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
 const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
@@ -43,11 +43,11 @@ function clasp(own, move, { by }, much) {
 }
 const point = ({ stats: { h } }, { at: [up, behind] }, turn) => ({ x: h * (behind * Math.cos(turn) - up * Math.sin(turn)), y: h * (0.5 + up * Math.cos(turn) + behind * Math.sin(turn)) });
 const inside = (x) => Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, x));
-// Units who leaps is from his place, ahead and up, when his legs are round the neck of `f`, or as near to it as he gets.
+// Units who leaps is from his place, ahead and up, when his legs are round the neck of `f`, or, if the throw cannot take him there, as far as it could.
 function leap(att, f, move, way) {
   if (!way.leaps) return { x: 0, y: 0 };
   const has = clasp(getChar(att.charId), move, way, 0), neck = point(getChar(f.charId), way, 0);
-  return { x: Math.max(0, Math.min(way.leaps, (f.x - att.x) * att.facing + neck.x - has.x)), y: neck.y - has.y };
+  const { x, w } = move.hitbox, far = x + (w + getChar(f.charId).stats.w) / 2; return { x: Math.max(0, Math.min(far, (f.x - att.x) * att.facing) + neck.x - has.x), y: neck.y - has.y };
 }
 // The two of such a throw. `att`: who throws, `f`: the other one, `t`: ticks since he has him. `one`: which of them is asked for.
 function carried(att, f, move, way, t, one) {
@@ -87,6 +87,12 @@ export function inHands(state, actors) {
     const hold = holdOf(getChar(att.charId), move), at = Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, att.x + att.facing * hold.x));
     return { ...f, action: 'hitstun', actionTick: since, x: f.x + (at - f.x) * much, y: hold.up * much, held: true };
   });
+}
+
+// A hit, as it is to be seen: that of such a throw is on him where he is drawn, not where the match has him, or who has him on his back would strike himself.
+export function whereHit(e, state) {
+  if (e.type !== 'hit' || !WAYS[getChar(state.fighters[e.attacker].charId).moves[e.move]?.by]) return e;
+  const { x, y, charId } = inHands(state, state.fighters)[e.defender]; return { ...e, x, y: y + getChar(charId).stats.h / 2 };
 }
 
 // The same from one frame to the next: who gets free is not at once where the simulation has him, he goes the rest of the way in SWING ticks; and who is thrown from over the head of the other one,

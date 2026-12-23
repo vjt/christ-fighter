@@ -112,7 +112,7 @@ export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm
   const outer = bones.hips.parent, outerTurn = outer.getWorldQuaternion(new Quaternion()), toOuter = outer.matrixWorld.clone().invert();
 
   // Where every bone is for this pose: the place of the hips, and the turn of each in its parent.
-  function solve(segs, pose, face) {
+  function solve(segs, pose, face, apart = 0) {
     const turn = pose.turn;
     const by = Object.fromEntries(segs.map((s) => [s.id, s])), k = size, world = {};
     const flat = (x, y, z = 0) => new Vector3(face * x, y, z); // from the game's way of counting, x toward the opponent
@@ -152,6 +152,7 @@ export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm
       const a = offset(lower, upper).length(), b = offset(end, lower).length(), goal = by[l.lower];
       const e = flat(goal.x2 * k, goal.y2 * k, s.z);
       const near = l.upper.endsWith('F_u') ? 1 : -1; // of the pose, not of the man
+      if (l.kind === 'leg') e.z += near * apart * k;
       if (l.kind === 'arm') {
         const g = by[l.upper], drawn = Math.hypot(goal.x2 - g.x1, goal.y2 - g.y1) / ARM, off = Math.hypot(e.x - s.x, e.y - s.y);
         const back = guard.on * Math.max(0, 1 - (guard.bent * drawn * (a + b)) / off); // of the way to the shoulder
@@ -273,13 +274,13 @@ export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm
   let was = 0, since = TURN;
   return {
     root, bones, size, look, spread, fists,
-    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf).
-    pose(segs, pose, facing, { cut = false, held = null, nailed = 0, ticks = 1 } = {}) {
+    // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf), `apart`: units each foot goes to its own side, one to the camera and one from it.
+    pose(segs, pose, facing, { cut = false, held = null, nailed = 0, apart = 0, ticks = 1 } = {}) {
       if (was && facing !== was) since = 0;
       since = cut ? TURN : Math.min(TURN, since + ticks); was = facing;
       lookAtBeard(); raise(look.holds[held] ?? null, ticks);
       ['handB', 'handF'].forEach((id, i) => { nails[id] = nailed > i ? Math.min(1, nails[id] + ticks / NAILED) : 0; });
-      const now = solve(segs, pose, facing);
+      const now = solve(segs, pose, facing, apart);
       if (since < TURN) {
         const old = solve(segs, pose, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
         now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(i ? old.turns[i].slerp(q, t) : round(old.turns[0], q, t)));

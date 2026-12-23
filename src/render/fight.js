@@ -2,7 +2,7 @@ import { createEffects } from './effects.js';
 import { drawHearths, drawSoot } from './chimney.js';
 import { createGlory } from './glory.js';
 import { createStars } from './stars.js';
-import { createHands } from './grab.js';
+import { createHands, whereHit } from './grab.js';
 import { createInCroce } from './in-croce.js';
 
 export { createPainted } from './figures/painted.js';
@@ -15,7 +15,7 @@ export function createFight({ calm, reach }) {
   return {
     // Before a frame is drawn, and for each thing that happened since the last one.
     watch(state) { effects.watch(state); },
-    note(e, state) { effects.add(e, state); cross.note(e, state, effects); },
+    note(e, state) { effects.add(whereHit(e, state), state); cross.note(e, state, effects); },
     bleed: effects.bleed, // a little blood where a scene of the look asks for it (finishers.js)
     // The fighters as the scene wants them; and of those, who is drawn where while one is in the hands of the other.
     placed: (state) => cross.cast(state),

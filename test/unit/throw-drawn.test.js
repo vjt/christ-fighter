@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { bonesOf } from '../../src/render/body.js';
-import { createHands, WAYS } from '../../src/render/grab.js';
+import { createHands, WAYS, whereHit } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
 import { lowestSupport } from '../../src/render/rig.js';
 import { lowestOf, tailOf } from '../../src/render/tail.js';
@@ -60,6 +60,11 @@ test('who throws stands on the floor in every tick of it, whoever he is; who lea
       assert.equal(f.y, 0); assert.ok(Math.abs(low) < 0.5, `${a}, side ${side}, free ${free}, frame ${i}, ${f.action} ${f.actionTick}: ${low}`);
     });
   }
+});
+test('the star of a throw is on him where he is drawn, also when he is on a back; of any other blow it is where the match has it', () => {
+  const at = (a, bits, n) => { const s = place(newFight({ chars: [a, 'gesu'] }), 480, 480 + (wide(a) + wide('gesu')) / 2), all = []; for (let i = 0; i < n; i++) { step(s, [i ? 0 : bits, 0]); for (const e of s.events) if (e.type === 'hit') all.push([e, whereHit(e, s), createHands()(s, s.fighters)[1]]); } assert.equal(all.length, 1, a); return all[0]; };
+  const [match, seen, he] = at('babbo', BOTH, 30); assert.ok(match.x > 480 && seen.x < 480, `${match.x}, ${seen.x}`); assert.deepEqual([seen.x, seen.y], [he.x, he.y + getChar('gesu').stats.h / 2]); assert.deepEqual({ ...seen, x: 0, y: 0 }, { ...match, x: 0, y: 0 });
+  for (const [a, bits] of [['babbo', IN.HEAVY], ['gesu', BOTH]]) { const [match, seen] = at(a, bits, 30); assert.equal(seen, match, a); }
 });
 test('at the walls he is not held behind them', () => {
   for (const [side, at] of [[1, STAGE.WALL_R - 100], [-1, STAGE.WALL_L]]) for (const { seen } of film('gesu', 'babbo', { side, at, gap: 0 })) for (const f of seen) assert.ok(f.x >= STAGE.WALL_L && f.x <= STAGE.WALL_R, `${f.x}`);
