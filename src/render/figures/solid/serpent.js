@@ -195,6 +195,19 @@ export function createSerpent({ lens, deep }) {
     return out;
   }
 
+  // After lay(): the turn of each bone in the one before, the first in `hips`, as quaternions x, y, z, w one after the other in `out`.
+  // (qx, qy, qz, qw): how `hips` is turned in the pose. In the file the bones of the tail are not turned in `hips` (docs/model.md).
+  function turn(qx, qy, qz, qw, out) {
+    F[0] = 1 - 2 * (qy * qy + qz * qz); F[1] = 2 * (qx * qy + qz * qw); F[2] = 2 * (qx * qz - qy * qw);
+    F[3] = -2 * (qx * qy - qz * qw); F[4] = 2 * (qx * qx + qz * qz) - 1; F[5] = -2 * (qy * qz + qx * qw); // the tail leaves the hips downward
+    F[6] = 2 * (qx * qz + qy * qw); F[7] = 2 * (qy * qz - qx * qw); F[8] = 1 - 2 * (qx * qx + qy * qy);
+    turnsOf(Q, turns);
+    for (let i = 0; i < n; i++) {
+      const u = turns[2 * i], v = turns[2 * i + 1], turn = Math.sqrt(u * u + v * v), k = turn > 1e-12 ? Math.sin(turn / 2) / turn : 0.5;
+      out[4 * i] = u * k; out[4 * i + 1] = 0; out[4 * i + 2] = v * k; out[4 * i + 3] = Math.cos(turn / 2);
+    }
+  }
+
   return {
     joints: Q, // where they are after lay(), the hip first: for who measures
     pelvis, // the way the hips point after lay(): halfway between the back and the first bone, so the waist and the root of the tail share the bend
@@ -209,17 +222,15 @@ export function createSerpent({ lens, deep }) {
       pelvis[0] = l > 1e-9 ? px / l : sx; pelvis[1] = l > 1e-9 ? py / l : sy; pelvis[2] = l > 1e-9 ? pz / l : 0;
       pose = null;
     },
-    // After lay(): the turn of each bone in the one before, the first in `hips`, as quaternions x, y, z, w one after the other in `out`.
-    // (qx, qy, qz, qw): how `hips` is turned in the pose. In the file the bones of the tail are not turned in `hips` (docs/model.md).
-    turn(qx, qy, qz, qw, out) {
-      F[0] = 1 - 2 * (qy * qy + qz * qz); F[1] = 2 * (qx * qy + qz * qw); F[2] = 2 * (qx * qz - qy * qw);
-      F[3] = -2 * (qx * qy - qz * qw); F[4] = 2 * (qx * qx + qz * qz) - 1; F[5] = -2 * (qy * qz + qx * qw); // the tail leaves the hips downward
-      F[6] = 2 * (qx * qz + qy * qw); F[7] = 2 * (qy * qz - qx * qw); F[8] = 1 - 2 * (qx * qx + qy * qy);
-      turnsOf(Q, turns);
-      for (let i = 0; i < n; i++) {
-        const u = turns[2 * i], v = turns[2 * i + 1], turn = Math.sqrt(u * u + v * v), k = turn > 1e-12 ? Math.sin(turn / 2) / turn : 0.5;
-        out[4 * i] = u * k; out[4 * i + 1] = 0; out[4 * i + 2] = v * k; out[4 * i + 3] = Math.cos(turn / 2);
-      }
+    turn,
+    // She turns round (puppet.js): `t` of the way from the tail as it was laid for the other way she faces to the one laid for `facing`, the hips turned as in turn(). From where
+    // she faces now the first is on her other side, half a turn further round her: it comes round her as every tail does that changes side, and neither through her nor the floor.
+    round(facing, t, qx, qy, qz, qw, out) {
+      const to = sides[facing > 0 ? 0 : 1], from = sides[facing > 0 ? 1 : 0], a = (mixes[0] ??= new Float64Array(2 * n + 1)), b = (mixes[1] ??= new Float64Array(2 * n + 1));
+      A[FACE] = facing; Q.set(from.Q); shape(Math.PI - from.swung[0], a); Q.set(to.Q); shape(to.swung[0], b);
+      for (let i = 0; i <= SWING; i++) a[i] += (b[i] - a[i]) * t;
+      away(); jointsOf(a, T); swing(T, a[SWING]); chain();
+      turn(qx, qy, qz, qw, out);
     },
   };
 }

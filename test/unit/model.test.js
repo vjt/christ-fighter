@@ -225,8 +225,12 @@ for (const file of FILES) {
     const { s, f, next } = scene(a); next(20);
     const way = (v) => [Math.sign(v.x), Math.sign(v.z)];
     assert.deepEqual(way(chest()), [1, 1], 'to the right and to the camera'); assert.ok(a.at('handF').z > a.at('handB').z, 'his right hand is the near one');
-    s.fighters[1].x = 100; const seen = [];
-    for (let i = 0; i < 12; i++) { next(); seen.push(chest()); }
+    s.fighters[1].x = 100; const seen = [], tail = look.tail && tailOf(a, look, M / size), half = look.tail?.[look.tail.length >> 1], round = [];
+    for (let i = 0; i < 12; i++) {
+      next(); seen.push(chest()); if (!tail) continue;
+      round.push(a.at(half).sub(a.at('hips'))); assert.ok(tail.low() > -1, `tick ${i}: the tail is at ${tail.low().toFixed(1)}`); assert.ok(round.at(-1).z < 0, `tick ${i}: the middle of the tail is before her`);
+    }
+    if (tail) assert.ok(round.some((v) => Math.abs(v.x) < 0.5 * Math.abs(round[0].x)) && Math.sign(round.at(-1).x) === -Math.sign(round[0].x), 'the tail comes round her by degrees, on the far side');
     assert.equal(f.facing, -1); assert.deepEqual(way(chest()), [-1, 1]); assert.ok(a.at('handF').z < a.at('handB').z, 'his left hand is the near one');
     assert.ok(seen.every((v) => v.z > 0), 'the chest passes before the camera'); assert.ok(seen.some((v, i) => i && Math.abs(v.x) < 0.5 * Math.abs(seen[0].x)), 'by degrees');
   });

@@ -242,6 +242,13 @@ export function createPuppet(model, look, stands = 0.8) {
     }
   }
 
+  // Who turns round has his front to the camera on the way. Hips that look to one side and then to the other have two ways round, as short as each other: before him, and behind.
+  const front = new Vector3(0, 0, 1).applyQuaternion(turned.hips.clone().invert()), half = new Quaternion(), ahead = new Vector3();
+  function round(a, b, t) {
+    const d = a.dot(b) < 0 ? -1 : 1; half.set(a.x + d * b.x, a.y + d * b.y, a.z + d * b.z, a.w + d * b.w).normalize();
+    if (ahead.copy(front).applyQuaternion(half).applyQuaternion(outerTurn).z < 0) half.set(a.x - d * b.x, a.y - d * b.y, a.z - d * b.z, a.w - d * b.w).normalize();
+    return t < 0.5 ? a.slerp(half, 2 * t) : half.slerp(b, 2 * t - 1);
+  }
   let was = 0, since = TURN;
   return {
     root, bones, size, look, spread,
@@ -254,7 +261,11 @@ export function createPuppet(model, look, stands = 0.8) {
       const now = solve(segs, pose, facing);
       if (since < TURN) {
         const old = solve(segs, pose, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
-        now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(old.turns[i].slerp(q, t)));
+        now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(i ? old.turns[i].slerp(q, t) : round(old.turns[0], q, t)));
+        if (tail) { // and a tail comes round her whole (serpent.js), not bone by bone
+          const q = half.copy(outerTurn).multiply(now.turns[0]); tail.round(facing, t, q.x, q.y, q.z, q.w, tailTurns);
+          for (let i = tailFrom; i < order.length; i++) now.turns[i].fromArray(tailTurns, 4 * (i - tailFrom));
+        }
       }
       bones.hips.position.copy(now.hips);
       order.forEach((id, i) => bones[id].quaternion.copy(now.turns[i])); untwist();
