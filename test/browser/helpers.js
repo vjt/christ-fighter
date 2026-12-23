@@ -45,7 +45,8 @@ export const endMatch = (page, winner) => sb(page, (w) => {
 export async function shot(page, name, clip) {
   const dir = path.resolve('test-results/screens');
   fs.mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${test.info().project.name}-${name}.png`), clip });
+  const plain = name.normalize('NFD').replace(/[^A-Za-z0-9._-]/g, ''); // GESÙ is GESU: tools/ci-shots.sh takes no other letters
+  await page.screenshot({ path: path.join(dir, `${test.info().project.name}-${plain}.png`), clip });
 }
 
 // Real multi-touch through the DevTools protocol (Chromium only). Keeps its own map of live
