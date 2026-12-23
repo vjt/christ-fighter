@@ -76,4 +76,4 @@ async function person(code, url, who) {
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const who of ['just', 'begun', 'hurry', 'other']) for (const [code, url] of order) await person(code, url, who);
+for (const who of ['just', 'begun', 'menus', 'once', 'hurry', 'other', 'reads']) for (const [code, url] of order) await person(code, url, who);
