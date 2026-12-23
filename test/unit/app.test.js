@@ -161,7 +161,9 @@ test('on the glass the buttons go in the last picture of a finisher, and any fin
 // 23.2 more with a computer that goes on with its string: the drawing is the same, the fight has 21 hits in place of 13; the quietest frames and the fullest ask for as much as before.
 // 1.8 more since the stable is a place as the others are (arenas/stable.js): each of its two lanterns is a picture of its own, which a blow can swing, and no longer
 // paint on the wall. One call for each while it is on the screen, and nothing else.
-const CALLS = 653.7;
+// 3.5 more since its lanterns answer a blow that shakes the stage, as those of every place do (lights.js): while one swings it is turned about its hook, four calls,
+// and while its flame is low a shade lies on it, two. Nothing at rest, nothing with less motion.
+const CALLS = 657.2;
 test('the drawing of a fight does not grow', async () => {
   const e = await boot({ hash: 'autostart,cpu=parroco,cpu1=parroco,seed=3,touch' });
   await e.settle(); await e.sb.look; // the look of a fight is here from its first frame: the page asks for it later, and without it a fight is fewer calls

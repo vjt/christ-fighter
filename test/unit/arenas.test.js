@@ -189,9 +189,10 @@ function lit(one, tick) {
 }
 const same = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} against ${b}`);
 
-test('a blow that shakes the workshop sends its lanterns out on their cords, the way it went, and their flames are low: the pools and what the game is told of the lamps go with them', async () => {
-  const p = places.workshop, { sway, gutter, steady } = p.lamp, hooks = p.lamps.map(({ hook }) => hook), cord = p.lamps[0].cord;
+for (const id of ['workshop', 'stable']) test(`a blow that shakes the ${id} sends its lanterns out on their cords, the way it went, and their flames are low: the pools and what the game is told of the lamps go with them`, async () => {
+  const p = places[id], { sway, gutter, steady } = p.lamp, hooks = p.lamps.map(({ hook }) => hook), cord = p.lamps[0].cord;
   assert.ok(sway[0] > 0.1 && sway[0] < 0.4 && sway[2] > sway[1] && gutter[0] > 0 && gutter[0] < 1, 'they swing as lanterns do, and no flame goes out');
+  assert.ok(Math.abs(sway[1] / Math.sqrt(cord) - places.workshop.lamp.sway[1] / Math.sqrt(places.workshop.lamps[0].cord)) < 0.1, 'a shorter cord swings faster, as a pendulum does');
   const [plain, one] = [undefined, () => [BLOW]].map((blows) => onPaper(p, PHONE, { blows })); await settle(); plain.fit(); one.fit();
   const rest = lit(plain, 0); assert.equal(rest.pools.length, 2, 'both are on this screen'); assert.deepEqual(rest.turns, []);
   for (const tick of [0, 99, 100, 104, 110, 118, 126, 140, 160, 200, 259, 280, 400]) {
@@ -208,7 +209,7 @@ test('a blow that shakes the workshop sends its lanterns out on their cords, the
   }
   // the blow went to our right at 700: the nearer one answers first, to our right; both swing back; then both hang still
   const late = hooks.map(([x]) => Math.abs(x - BLOW.at) / 40); assert.ok(late[0] + 2 < late[1], `it comes to them after ${late} ticks`);
-  const first = lit(one, 100 + Math.ceil(late[0]) + 1), out = lit(one, 100 + Math.ceil(late[1]) + 10), back = lit(one, 100 + Math.ceil(late[1]) + 34);
+  const first = lit(one, 100 + Math.ceil(late[0]) + 1), out = lit(one, 100 + Math.ceil(late[1]) + Math.round(sway[1] / 6)), back = lit(one, 100 + Math.ceil(late[0]) + Math.round(0.75 * sway[1])); // early in its first swing; three quarters through it
   assert.equal(first.turns.length, 1, 'only the nearer one, the blow is on its way to the other'); assert.ok(out.turns.every((t) => t < 0) && out.lamps.every((l, i) => l.x > rest.lamps[i].x), 'out to our right');
   assert.ok(back.lamps[0].x < rest.lamps[0].x, 'and back past straight down');
   assert.ok(lit(one, 100 + 10).lamps[0].power < 0.9 * lit(plain, 110).lamps[0].power && steady > 0, 'its flame is low at once');
