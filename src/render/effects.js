@@ -198,7 +198,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#f1e2ff'; ctx.beginPath(); ctx.arc(x - 0.3 * r, y - 0.35 * r, 0.32 * r, 0, Math.PI * 2); ctx.fill();
     },
-    steam(ctx, a, p, t, k, view) { drawHazard(ctx, view, { ...p.hazard, life: 30 * (1 - t) }, p.color, p); },
+    steam(ctx, a, p, t, k, view) { drawHazard(ctx, view, { ...p.hazard, life: 30 * (1 - t) }, p.color, { from: p.from, calm: calm() }); },
     breaker(ctx, a, p, t, k) {
       ctx.globalAlpha = 1 - t;
       glow(ctx, a, p.color, (60 + 90 * t) * k);
