@@ -48,5 +48,7 @@ test('a line where neither the models nor the code of a fight have come: the way
 });
 test('after a match in 3D that went by fits and starts the page names the next one down, and it is all on the smallest screen', async ({ page }) => {
   const errors = await title(page); await toFight(page); await inFight(page); await page.waitForTimeout(3000); // the machine of the tests has no graphics card: it is slow enough
-  await endMatch(page, 0); await expect(page.getByText('Va a scatti? Prova GRAFICA: LEGGERA')).toBeVisible(); await everySize(page, 'result'); expect(errors).toEqual([]);
+  // lost on the Scala Santa to a finisher: the most lines that the page may have
+  await sb(page, () => { const { state: s, game } = window.__sb; game.ladder = { rungs: ['babbo', 'bue'], at: 0 }; s.phase = 'matchEnd'; s.phaseTicks = 119; s.result = { winner: 1, fatality: 'pacco_regalo', forgiven: false }; });
+  await expect(page.getByText('Va a scatti? Prova GRAFICA: LEGGERA')).toBeVisible(); expect(await page.locator('#ui .panel > p').count()).toBe(3); await everySize(page, 'result'); expect(errors).toEqual([]);
 });
