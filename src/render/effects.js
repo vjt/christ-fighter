@@ -35,7 +35,7 @@ export function soft(color) {
 const DRY = new Set(['raglio', 'fiato', 'sputo']);
 function cuts(ev, state) {
   const { commands, moves } = getChar(state.fighters[ev.attacker].charId), move = moves[ev.move];
-  if (ev.blocked || ev.armored || move.grab || DRY.has(ev.move)) return false;
+  if (ev.blocked || ev.armored || move.grab || DRY.has(ev.move) || state.fighters[ev.defender].wood) return false;
   return move.kind !== 'normal' || ['stand', 'crouch', 'air'].some((s) => [commands[s].heavy, commands[s].kickHeavy].includes(ev.move));
 }
 const KO = { count: 16, force: 14 }; // the last blow adds these to its own
@@ -71,7 +71,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
     } else if (ev.type === 'letGo') { // they push each other away
       const [a, b] = state.fighters; list.push({ kind: 'block', born, x: (a.x + b.x) / 2, y: 130, dir: a.facing, force: 7, color: BLOCK_COLOR });
-    } else if (ev.type === 'ko' && struck[ev.loser]) {
+    } else if (ev.type === 'ko' && struck[ev.loser] && !state.fighters[ev.loser].wood) {
       blood.spray(born, struck[ev.loser], KO);
     }
   }

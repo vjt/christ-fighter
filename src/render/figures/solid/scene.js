@@ -48,15 +48,21 @@ function clothesOf({ own, other }, second) {
   const wear = (golden) => { dye.value = golden ? gold : his; worn.value = golden || second ? 1 : 0; }; wear(false);
   return { dye, worn, wear };
 }
-function skinOf(material, { dye, worn }, flash) {
+// `wood`: he is carved. The light and the dark of his own colours stay, and the folds; the rings of the trunk go through all of him, as he stood when he was made. Another shader, which no other body has.
+const GRAIN = { vertex: 'varying vec3 grain;\nvoid main() {\n  grain = position;', fragment: `
+      float own = sqrt(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), ring = fract(length(grain.xz * vec2(0.6, 1.0) + vec2(0.05 * sin(grain.y * 2.3), 0.4 + 0.03 * sin(grain.y * 5.0 + grain.x * 3.0))) * 34.0);
+      diffuseColor.rgb = mix(vec3(0.09, 0.035, 0.012), vec3(0.62, 0.33, 0.13), clamp(0.3 + own, 0.0, 1.0)) * mix(0.6, 1.0, smoothstep(0.0, 0.3, ring) * smoothstep(1.0, 0.85, ring)); roughnessFactor = 0.6;` };
+function skinOf(material, { dye, worn }, flash, wood = false) {
   const m = material.clone();
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { dye, worn, flash: { value: flash.color }, flashes: flash.on });
     shader.fragmentShader = `uniform vec3 dye, flash;\nuniform float worn, flashes;\n${shader.fragmentShader.replace('#include <roughnessmap_fragment>', `$&
       #ifdef USE_ROUGHNESSMAP
         diffuseColor.rgb = mix(diffuseColor.rgb, dye * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), texelRoughness.r * worn);
-      #endif`).replace('#include <colorspace_fragment>', '$&\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, flash, flashes);')}`;
+      #endif${wood ? GRAIN.fragment : ''}`).replace('#include <colorspace_fragment>', '$&\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, flash, flashes);')}`;
+    if (wood) { shader.vertexShader = shader.vertexShader.replace('void main() {', GRAIN.vertex); shader.fragmentShader = `varying vec3 grain;\n${shader.fragmentShader}`; }
   };
+  if (wood) m.customProgramCacheKey = () => 'wood';
   return m;
 }
 
@@ -126,12 +132,12 @@ export function createScene(canvas) {
   scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), FILL), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0, fresh = false; // `fresh`: the chip has not been given all that those on the stage may show (rehearse)
   canvas.addEventListener('webglcontextrestored', () => { fresh = true; });
-  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour. `buried`: he may end in the floor.
-  function actor({ model, look, char, other }, buried) {
+  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour. `wood`: carved. `buried`: he may end in the floor.
+  function actor({ model, look, char, other, wood }, buried) {
     const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look.dye, other), skins = []; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
-      skins.push(o.material = skinOf(o.material, clothes, flash)); own.push(o.material);
+      skins.push(o.material = skinOf(o.material, clothes, flash, wood)); own.push(o.material);
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
@@ -215,7 +221,7 @@ export function createScene(canvas) {
   return {
     get cast() { return cast; },
     get triangles() { return triangles; },
-    // Who is on the stage: for each { model, look, stands, other }, see actor().
+    // Who is on the stage: for each { model, look, stands, other, wood }, see actor().
     stand(who) { for (const a of cast) a.leave(); cast = who.map((one, i) => actor(one, who.some(({ char }, j) => j !== i && BURIES.has(char.id)))); weigh(who.map((x) => x.model)); fresh = true; },
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
