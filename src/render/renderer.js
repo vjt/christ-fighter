@@ -196,8 +196,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
       asked = [...ids]; wish = chosen; plain = false; models(); dress(true); retry();
       if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
-    // Who fights whom after this match, if that is known: his model comes meanwhile, in the fight too. The line is first for this match: not while something of it is on its way, nor what is heard in it (`busy`).
-    more(me, him, busy) { if (wants) solid?.more(me, him, busy || due()); },
+    // Who fights whom after this match, if that is known: his model comes meanwhile, in the fight too. The line is first for this match: not while something of it is still to come, nor what is heard in it: `hears(ids)` says that.
+    more(me, him, hears) { if (wants) solid?.more(me, him, hears(asked) || due()); },
     // The graphics chip is taken away: painted at once, in the middle of a match too; it says whether somebody was in 3D. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { const seen = figures === solid; broken = true; dropped = seen ? match : null; by(painted); dress(true); return seen; },
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },

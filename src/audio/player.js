@@ -45,6 +45,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let out = null, more = null, effects = null, tune = null; // the switch of all, that of the music and the voices; what is turned down while somebody speaks
   let match = null; // { chars, place, over }
   let speech = null, learning = null, waiting = null; // who speaks (speech.js), when he is here, and the promise of it; the two of whom the announcer will say who they are, when he can
+  let served = []; // the two of whom all that is heard in their match is here: their voices and the music, or what came of them
   let moved = null; // the last sound of a move on a page: { nodes, volume }
   const song = { id: null, piece: null, turn: 0, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `on`: while it is heard; `silent`: when the last one has ended
   const files = new Map(); // the files of the music, as they came: by name
@@ -134,8 +135,10 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   async function bring() {
     const mine = match; if (level() !== 'yes') return;
     if (!mine) { tuneIn(); return; }
-    await gather(mine.chars); if (match === mine) tuneIn();
+    await gather(mine.chars); if (match !== mine) return;
+    tuneIn(); await tuneOf(mine.chars); if (match === mine) served = mine.chars;
   }
+  const tuneOf = async (two) => { const piece = music[home(two)]; if (piece) await fileOf(piece); };
   function endMusic(seconds) {
     if (!song.on) return;
     const { node, volume: { gain } } = song.on, now = ctx.currentTime, end = now + (ctx.state === 'running' && !asleep ? seconds : 0); song.on = null; // if time stands still, the end would be heard when it goes on again
@@ -150,8 +153,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
 
   const sound = {
-    // Whether a voice or the music is on its way, or waits for the line.
-    get busy() { return giveUp.size + queue.length > 0; },
+    // Whether something of what is heard in a match between these two is still to come, asked for or not yet, or something else is on its way.
+    waits: (two) => !broken && level() === 'yes' && (served[0] !== two[0] || served[1] !== two[1] || giveUp.size + queue.length > 0),
     // At every frame: who waits for the line has it, once it is free; if it is not, what is on its way is given up.
     line() { if (free()) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
     // Asks for the effects, once.
@@ -195,7 +198,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
     async meet(chars) {
       const two = chars && [...chars]; waiting = two; if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
-      gather(two).then(() => { const piece = music[home(two)]; if (waiting === two && piece) fileOf(piece); }); // the file of the place, while he reads this page: after their voices, and read only when they fight
+      gather(two).then(() => waiting === two && tuneOf(two)).then(() => { if (waiting === two) served = two; }); // the file of the place, while he reads this page: after their voices, and read only when they fight
       await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
     // The page that says how the match went is left: who was still speaking of it stops.

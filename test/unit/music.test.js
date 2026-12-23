@@ -323,6 +323,13 @@ test('what was given up is asked for again only by who still wants it: a fight h
   const other = browser(), late = slow(other); globalThis.AudioContext = other.Audio; level = 'yes'; free = false; const quiet = createSound({ level: () => level, get: late.get, music: BOTH, voices: {}, herald: {}, free: () => free });
   quiet.load(); quiet.touch(); await calm(); level = 'effects'; quiet.follow(); free = true; quiet.line(); await calm(); assert.deepEqual(music(late), []);
 });
+test('whether something that is heard in a match of these two is still to come: before it is asked for too, and between the voices and the music; not for who wants no voices', async () => {
+  const env = browser(), net = slow(env), two = ['babbo', 'gesu'], of = (n) => net.asks.filter((x) => x.name === n); let level = 'yes'; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => level, get: net.get, music: { stable: PIECE }, voices: CAST, herald: {} });
+  sound.load(); sound.touch(); await calm(); assert.equal(sound.waits(two), true, 'nobody has asked for it yet'); sound.meet(two);
+  for (let i = 0; i < 100 && !of('tune').length; i++) { for (const x of net.asks) if (x.upTo === undefined && /^(babbo|gesu)_/.test(x.name)) net.comes(x.name); await settle(); assert.equal(sound.waits(two), true, `${i}: ${net.asks.at(-1).name}`); }
+  assert.equal(of('tune').length, 1); await calm(); assert.equal(sound.waits(two), true, 'its music'); net.comes('tune'); await calm(); assert.equal(sound.waits(two), false); assert.equal(sound.waits(['babbo', 'bue']), true);
+  level = 'effects'; assert.equal(sound.waits(['babbo', 'bue']), false);
+});
 test('in the page: the match ends, the winner has his say over that page, and is silent once it is left', async () => {
   const env = browser(), e = await boot({ hash: 'seed=1,cpu=off,p1=babbo,p2=babbo', coarse: false, local: new Map(), audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }) }), wait = async () => { for (let i = 0; i < 3; i++) await e.settle(); }; e.frame(3); await wait();
   e.key('Enter'); await wait(); e.button('SFIDA').click(); e.button('BOTTE!').click(); await wait(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); await wait(); const n = env.played.length;
