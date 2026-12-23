@@ -189,12 +189,13 @@ export function createScene(canvas) {
   // The shader for the shadow of what has no bones is of Three.js too, and it stays when they go. The floor gives a shadow here so that it is made with the first
   // two, whatever they hold: later matches add nothing to the chip.
   function rehearse() {
-    const all = cast.flatMap(({ things, copies }) => [...Object.values(things.made), ...copies]), was = all.map((o) => o.visible), under = cast.filter((a) => a.buried);
-    const seen = scene.children.filter((o) => !o.isLight && o.visible); for (const o of seen) o.visible = false; gl.render(scene, camera); for (const o of seen) o.visible = true;
+    const those = scene.children.filter((o) => !o.isLight), was = those.map((o) => o.visible), under = cast.filter((a) => a.buried);
+    const all = [...(shades ? [ground] : []), ...cast.flatMap(({ things, copies }) => [...Object.values(things.made), ...copies]), ...under.map((a) => a.puppet.root)];
     const anywhere = (on) => { for (const o of all) o.traverse((x) => { if (x.isMesh && !x.isSkinnedMesh) x.frustumCulled = !on; }); }; // also where the camera does not look
+    for (const o of those) o.visible = false; gl.render(scene, camera);
     for (const o of all) o.visible = true; for (const a of under) a.clip(true); ground.castShadow = true;
     anywhere(true); gl.render(scene, camera); anywhere(false); ground.castShadow = false;
-    all.forEach((o, i) => { o.visible = was[i]; }); for (const a of under) a.clip(a.cut);
+    those.forEach((o, i) => { o.visible = was[i]; }); for (const a of under) a.clip(a.cut);
   }
   // A lantern looks where they are, and its shadow takes in all of them, and what they hold (mesh.js).
   function aim(spot, lamp, shown) {
