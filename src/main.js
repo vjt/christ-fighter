@@ -45,7 +45,8 @@ function newMatch() {
   fps.reset();
   const seed = flags.seed ? Number(flags.seed) + matches : (Date.now() & 0x7fffffff);
   matches += 1;
-  return createMatch({ ...game.config, seed });
+  const match = createMatch({ ...game.config, seed }); if (game.mode === 'lessons') lessons.begin(match);
+  return match;
 }
 let state = newMatch();
 
@@ -108,7 +109,7 @@ const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }
 // What the pages may need (screens.js).
 const app = () => ({
   game, act, open, send, film, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
-  map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
+  map, lessons, study, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
 try { store = window.sessionStorage; } catch { /* the browser keeps nothing: this build stays until the page is opened again */ }
@@ -168,6 +169,13 @@ let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
 function askMap(again = false) {
   if (mapAt && !(again && mapAt === 'lost')) return;
   mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
+}
+// The lessons too, but at the press that wants them: few do, and once.
+let lessons = null;
+async function study() {
+  try { lessons ??= (await import('./app/lessons.js')).createLessons({ store: kept, hands: () => hands, act }); } catch { /* the line is gone */ }
+  if (game.page !== 'title' || sheet) return; // he has gone on
+  if (lessons) act('lessons'); else { note = T.notComing; anew(); }
 }
 const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
@@ -287,7 +295,7 @@ function onTick() {
   // who has lost to the computer has seen its finisher often enough: once it is done, a press of his goes on to the end of the match, all in one. Between two people the winner has earned it.
   const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
   do {
-    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
+    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : game.mode === 'lessons' ? lessons.play() : 0]);
     sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
   const dt = performance.now() - t0;

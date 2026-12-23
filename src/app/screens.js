@@ -21,7 +21,7 @@ function plate(id, open) {
 }
 
 // One tile per saint with his face, and under them who the chosen one is.
-function grid(chosen, onPick, open) {
+export function grid(chosen, onPick, open) {
   const tiles = el('div', 'tiles');
   for (const id of ROSTER_ORDER) {
     const b = button('', () => onPick(id), 'tile');
@@ -111,10 +111,13 @@ export const SCREENS = {
     page(s, app) {
       const { fine, film, open, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.lessons, () => { app.study(); immersive(); }), button(T.commands, () => open('keys')), button(T.credits_btn, () => open('credits')), noise(app), write(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
+  },
+  lessons: { // CATECHISMO (lessons.js), which comes late: nobody is here before it
+    music: true, back: ({ act }) => act('back'), wants: ({ config: { chars } }) => [chars[0]], card: ({ config: { chars } }) => [chars[0], 'moves'], page: (s, app) => app.lessons.page(s, app),
   },
   film: { any: ({ film }) => film.skip(), whole: ({ film, fine, options, act }) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') }) },
   select: {
@@ -160,14 +163,14 @@ export const SCREENS = {
       s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way); waiting(app, s);
     },
   },
-  fight: { plays: true, fights: true, back: ({ pause }) => pause() },
+  fight: { plays: true, fights: true, back: ({ pause }) => pause(), whole: ({ game, lessons }) => (game.mode === 'lessons' ? lessons.strip() : null) },
   pause: {
     fps: true, fights: true, still: true,
     back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
     card: ({ config: { chars } }) => [chars[0], 'moves'],
     page(s, app) {
       const { act, open } = app, main = button(T.resume, () => act('resume'));
-      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), button(T.quit, () => act('quit'))); // two lines: the smallest phone has no room for a sixth
+      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), row(app.game.mode === 'lessons' ? app.lessons.skip() : '', button(T.quit, () => act('quit')))); // two lines: the smallest phone has no room for a sixth
       return main;
     },
   },

@@ -259,6 +259,20 @@ html, body {
 .map .feet [data-main] { margin-left: auto; }
 .map .feet button:not([data-main]) { background: #1c0f08; }
 .map .fps { position: absolute; left: calc(1rem + env(safe-area-inset-left, 0px)); bottom: max(0.875rem, env(safe-area-inset-bottom, 0px)); padding: 0 0.5rem; border-radius: 0.5rem; background: #1c0f08; opacity: 1; }
+/* What is said over a lesson (app/lessons.js): under the bars (BARS_END of render/hud.js), --k is a unit of the picture (render/view.js). Only its button takes a touch. */
+.panel.lesson {
+  --k: min(100vw / 960, 100dvh / 540); inset: calc(50dvh - 174 * var(--k)) auto auto 50%; transform: translateX(-50%);
+  flex-direction: row; gap: 0.75rem; width: max-content; max-width: calc(100vw - 1rem); padding: 0.25rem 0.375rem 0.25rem 1rem; border-radius: 0.875rem; background: rgba(11, 16, 38, 0.72);
+}
+#ui > .lesson { pointer-events: none; }
+.lesson button { pointer-events: auto; }
+.lesson[hidden], .lesson[data-quiet="true"] .lines { display: none; }
+.lesson[data-quiet="true"] { background: none; }
+.panel.lesson p { font-size: var(--small); opacity: 1; }
+.lesson .head { font-weight: 900; }
+.lesson .dots i { display: inline-block; box-sizing: border-box; width: 0.7em; height: 0.7em; margin-left: 0.3em; border: 0.125rem solid; border-radius: 50%; }
+.lesson .on { background: #f2e6c0; }
+.lesson .bad { color: #ff9c8a; }
 .film { position: fixed; inset: 0; background: #000; }
 .film video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .film span {

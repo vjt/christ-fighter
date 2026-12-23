@@ -6,6 +6,7 @@ import { HOME } from '../render/late.js';
 // says how each of them looks, and the seed of every match comes from outside.
 // The film, once or when asked for: title -> film -> select | title
 // Sfida:       title -> select -> opponent (-> map, to choose where) -> fight -> result -> (rematch -> fight | change -> select)
+// Catechismo:  title -> lessons -> fight, with nobody who ends it but the player (course.js) -> lessons -> title; what was chosen for a duel is put aside meanwhile
 // Scala Santa: select -> rung -> fight -> (won: rung -> fight ... -> summit | lost: result -> the same fight again)
 // `map` and `rung` are the map of the places (map.js), which comes late: who asks says whether it is here (`map`), and without it a rung goes on to its fight.
 // Before every fight the player is shown the commands (`guide`), until he goes on (`guided`): the models that this match needs may come meanwhile.
@@ -13,6 +14,7 @@ import { HOME } from '../render/late.js';
 const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
 
 const PLACES = new Set(Object.values(HOME));
+const DUMMY = 'giuseppe'; // after whom the wooden one of the lessons is made: anybody but who rises again
 const otherOf = (id) => ROSTER_ORDER.find((c) => c !== id) || id;
 
 export function createGame(flags = {}) {
@@ -24,12 +26,13 @@ export function createGame(flags = {}) {
   const forgetPause = () => { game.reasons.delete('user'); game.reasons.delete('hidden'); };
   let after = null; // the screen that follows the film
   let rival = null; // of the duel, put aside while the ladder has its own
+  let duel = null; // all of its config, put aside during the lessons
   const go = (screen) => { game.screen = screen; };
   const enter = () => { go('fight'); game.result = null; forgetPause(); };
   const begin = () => { game.bout += 1; go('guide'); game.result = null; forgetPause(); };
   const toSelect = () => {
     if (game.ladder) { game.config.chars = [game.config.chars[0], rival]; game.ladder = null; game.mode = 'duel'; }
-    go('select'); game.result = null; forgetPause();
+    go(game.mode === 'lessons' ? 'lessons' : 'select'); game.result = null; forgetPause();
   };
   const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.place = null; begin(); };
   const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
@@ -42,7 +45,12 @@ export function createGame(flags = {}) {
     if (game.ladder.at < game.ladder.rungs.length) climb(map); else go('summit');
   };
   const FLOW = {
-    title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); } },
+    title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); },
+      lessons() { duel = game.config; game.mode = 'lessons'; game.config = { ...duel, chars: [duel.chars[0], DUMMY], cpu: [null, null], place: 'workshop' }; go('lessons'); } },
+    lessons: {
+      pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, DUMMY]; },
+      learn() { game.bout += 1; enter(); }, back() { game.config = duel; game.mode = 'duel'; go('title'); },
+    },
     film: { filmEnd: () => go(after) },
     select: {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
@@ -66,7 +74,7 @@ export function createGame(flags = {}) {
   };
   const game = {
     screen: (flags.autostart || flags.poses) ? 'fight' : 'title',
-    mode: 'duel', // or 'ladder', with who is on it and how many of them are beaten
+    mode: 'duel', // or 'lessons'; or 'ladder', with who is on it and how many of them are beaten
     ladder: null, // { rungs: [ids], at }
     config: {
       chars: [p1, chosen ? flags.p2 : otherOf(p1)],
