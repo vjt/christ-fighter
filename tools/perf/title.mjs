@@ -62,4 +62,4 @@ async function person(code, url, who, how) {
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const how of ['3D']) for (const who of ['stays', 'hurry']) for (const [code, url] of order) if (code !== (who === 'stays' ? 'models' : 'base')) await person(code, url, who, how);
+for (const how of ['3D']) for (const who of ['stays', 'hurry']) for (const [code, url] of order) await person(code, url, who, how);

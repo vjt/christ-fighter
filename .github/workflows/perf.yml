@@ -10,6 +10,7 @@ on:
     inputs:
       parts: { description: 'which parts, as a JSON list', default: '["net","start","frame2d","frame3d","still","published"]' }
       pages: { description: 'instead: addresses of published pages, with spaces between, for the slow line', default: '' }
+      rates: { description: 'which of the slow lines, by their Mbit, with spaces between; all if empty', default: '' }
       script: { description: 'what looks at those pages over the slow line', default: 'tools/perf/line.mjs' }
   push:
     branches: [perf]
@@ -50,7 +51,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: for x in base mine models; do git worktree add /tmp/$x origin/film-m-$x; done
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -66,6 +66,14 @@ jobs:
           PAGES: ${{ inputs.pages }}
           SCRIPT: ${{ inputs.script }}
         run: |
-          node tools/perf/slow-serve.mjs /tmp/base 8441 > /tmp/k1 & node tools/perf/slow-serve.mjs /tmp/mine 8442 > /tmp/k2 & node tools/perf/slow-serve.mjs /tmp/models 8443 > /tmp/k3 &
-          for i in $(seq 1 50); do [ -s /tmp/k1 ] && [ -s /tmp/k2 ] && [ -s /tmp/k3 ] && break; sleep 0.2; done
-          sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" tools/perf/line.sh "keys=$(cat /tmp/k1),$(cat /tmp/k2),$(cat /tmp/k3)" "run=${{ matrix.run }}" "pages=$PAGES" base=https://10.199.0.1:8441/ mine=https://10.199.0.1:8442/ models=https://10.199.0.1:8443/
+          # `pages`: the codes to measure, <name>=<branch>[:packed], each with a server of its own; or addresses of published pages, for the scripts that look at a server
+          codes=(); others=(); for w in $PAGES; do case "$w" in http*|*/*) others+=("$w");; *=*) codes+=("$w");; *) others+=("$w");; esac; done
+          [ ${#codes[@]} -gt 0 ] || codes=(base=film-m-base)
+          port=8440; keys=; args=()
+          for c in "${codes[@]}"; do
+            name=${c%%=*} what=${c#*=}; branch=${what%%:*}; port=$((port + 1)); [ -d "/tmp/t-$branch" ] || git worktree add "/tmp/t-$branch" "origin/$branch"
+            [ "$what" = "$branch" ] || export PACKS=1; node tools/perf/slow-serve.mjs "/tmp/t-$branch" $port > "/tmp/k-$name" & unset PACKS
+            for i in $(seq 1 100); do [ -s "/tmp/k-$name" ] && break; sleep 0.2; done
+            keys="$keys${keys:+,}$(cat "/tmp/k-$name")"; args+=("$name=https://10.199.0.1:$port/")
+          done
+          sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" "RATES=${{ inputs.rates }}" tools/perf/line.sh "keys=$keys" "run=${{ matrix.run }}" ${others[@]:+"pages=${others[*]}"} "${args[@]}"

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const [line, ...given] = process.argv.slice(2), { keys, run, ...codes } = Object.fromEntries(given.map((x) => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
-const READS = 15_000, FIGHTS = 20_000, MATCHES = 3, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const READS = 15_000, FIGHTS = 20_000, MATCHES = 2, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function watch() {
   const seen = []; let last = '';
   const look = () => {
@@ -62,4 +62,4 @@ async function person(code, url, who) {
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const who of ['quick', 'reader']) for (const [code, url] of order) await person(code, url, who);
+for (const who of ['quick']) for (const [code, url] of order) await person(code, url, who);
