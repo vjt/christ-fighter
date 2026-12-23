@@ -6,6 +6,8 @@ import { projectileBox } from './projectiles.js';
 // What a fighter leaves on the floor for the other to step on: { owner, move, x, y, w, h, life }, x the centre of
 // the box and y its bottom, as in a projectile.
 export const hazardBox = projectileBox;
+// Its numbers.
+export const hazardOf = (state, h) => getChar(state.fighters[h.owner].charId).moves[h.move].hazard;
 
 export function spawnHazard(state, owner, moveId) {
   const f = state.fighters[owner], z = getChar(f.charId).moves[moveId].hazard;

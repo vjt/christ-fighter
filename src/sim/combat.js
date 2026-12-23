@@ -3,7 +3,7 @@ import { RULES } from './constants.js';
 import { worldBox, hurtbox, overlap } from './boxes.js';
 import { getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { projectileBox } from './projectiles.js';
-import { hazardBox } from './hazards.js';
+import { hazardBox, hazardOf } from './hazards.js';
 import { dropDoubles, strikeDoubles } from './doubles.js';
 import { dealsOf, endByBlow, setStatus } from './status.js';
 import { become } from './state.js';
@@ -73,7 +73,7 @@ function collectHits(state) {
   // the ones of `list` that touch the opponent of their owner; `kind` is where their numbers are in the move
   const touching = (list, kind, boxOf, passes) => list.filter((p) => {
     const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
-    const hb = isInvulnerable(def) || passes(def) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
+    const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
     const owning = getChar(att.charId).moves[p.move];
     hits.push({ att, def, data: { ...owning[kind], guard: owning.guard }, moveId: p.move, ...contact(box, hb) });
@@ -82,7 +82,7 @@ function collectHits(state) {
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
   if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
   state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)); });
-  const sprung = touching(state.hazards, 'hazard', hazardBox, () => false);
+  const sprung = touching(state.hazards, 'hazard', hazardBox, (def, h) => def.safe > 0 && hazardOf(state, h).unblockable);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
   for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
   return hits;

@@ -79,7 +79,7 @@ export function wayOut(state, f) {
 function recover(state, f) {
   const dizzy = state.phase === 'fight' && f.comboHits > 0 && isShaken(f);
   become(f, dizzy ? 'dizzy' : 'idle', { comboHits: 0, comboMoves: [] });
-  if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; } // no guard is good against a grab, so he has the time to leave the ground first
+  if (!dizzy) { f.safe = getChar(f.charId).stats.jumpSquat + 1; return; } // what no guard stops leaves him the time to leave the ground first
   Object.assign(f, { stun: RULES.DIZZY_TICKS, shock: 0, dazed: true }); state.events.push({ type: 'dizzy', idx: f.idx });
 }
 // He takes no command: what he presses, whatever it is, only wakes him sooner (step.js), and is no blow when he does.

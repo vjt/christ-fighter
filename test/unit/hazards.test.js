@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { spawnHazard } from '../../src/sim/hazards.js';
+import { step } from '../../src/sim/step.js';
 import { newFight, place, run, runCollect, tap, HP } from '../helpers/sim.js';
 
 const NAIL = IN.SPECIAL | IN.SW_LEFT;
@@ -53,6 +56,11 @@ test('jump it, or go over it while nothing can touch you', () => {
   assert.deepEqual(hits(runCollect(s, 3)), []); assert.equal(s.hazards.length, 1);
   const t = fight(); t.fighters[1].invuln = 5; t.hazards.push(nail(t.fighters[1].x));
   assert.deepEqual(hits(runCollect(t, 3)), []); assert.equal(t.hazards.length, 1);
+});
+test('who gets up on it can jump away; it holds who stands there, and the computer jumps as often as its level guards', () => {
+  const up = (v, level, press, seed) => { const s = place(newFight({ chars: ['giuseppe', v], cpu: [null, level], seed }), 300, 700), [, o] = s.fighters; Object.assign(o, { action: 'getup', actionTick: 0 }); s.hazards.push(nail(o.x)); const seen = []; for (let i = 0; i < 30; i++) { step(s, [0, press(s, i)]); seen.push(...s.events); } return hits(seen).length; };
+  for (const v of ROSTER_ORDER) for (const [held, n] of [[IN.UP | IN.LEFT, 0], [IN.UP | IN.RIGHT, 0], [0, 1]]) assert.equal(up(v, null, () => held), n, `${v} ${held}`);
+  for (const [level, { blockPct }] of Object.entries(CPU_LEVELS)) { let away = 0; for (let seed = 1; seed <= 200; seed++) away += 1 - up('babbo', level, (s) => cpuInput(s, 1), seed); assert.ok(Math.abs(away / 2 - blockPct) <= 9, `${level}: ${away} of 200`); }
 });
 test('two nails under the same foot are two hits', () => {
   const s = fight(300, 400), [, b] = s.fighters;

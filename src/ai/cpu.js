@@ -3,6 +3,7 @@ import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
 import { getMove, hasLiveProjectile, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
 import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
+import { hazardOf } from '../sim/hazards.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
 
 // The parameters of each level. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one.
@@ -56,31 +57,34 @@ function isOut(state, f, token) {
 // The numbers of the first trap of the other fighter just ahead of `f`, or null.
 function trapAhead(state, f) {
   const trap = state.hazards.find((h) => { const d = (h.x - f.x) * f.facing; return h.owner !== f.idx && d > 0 && d <= TRAP_RANGE; });
-  return trap ? getChar(state.fighters[trap.owner].charId).moves[trap.move].hazard : null;
+  return trap ? hazardOf(state, trap) : null;
 }
 
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
-// coming toward us. Returns { key, at, low, grab, proj } or null. It is the same threat as long as `key` is the same
+// coming toward us. Returns { key, at, low, jump, proj } or null (`jump`: no guard stops it). It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
-// Who gets up beside somebody who has a grab in his hands does not wait for it to begin.
+// Who gets up on a trap, or beside somebody who has a grab in his hands, does not wait for more.
 function threatOf(state, f, o) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && dist <= THREAT_RANGE && !isOpen(o)) {
     const m = getMove(o);
     if (m && m.kind !== 'throw' && (m.hitbox || m.projectile)) {
-      return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', grab: !!m.grab, proj: false };
+      return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab };
     }
   }
   for (const p of state.projectiles) {
     const toward = Math.sign(f.x - p.x);
     if (p.owner !== f.idx && Math.abs(p.x - f.x) <= PROJ_RANGE && Math.sign(p.vx) === toward) {
       const { guard } = getChar(state.fighters[p.owner].charId).moves[p.move];
-      return { key: `proj@${p.move}`, at: 0, low: guard === 'low', grab: false, proj: true };
+      return { key: `proj@${p.move}`, at: 0, low: guard === 'low', proj: true };
     }
   }
-  const isGrab = (m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m);
-  if (f.action === 'getup' && isActionable(o) && Object.values(getChar(o.charId).moves).some(isGrab)) return { key: 'grab', at: 0, low: false, grab: true, proj: false };
+  if (f.action === 'getup') {
+    const trap = state.hazards.find((h) => h.owner !== f.idx && Math.abs(h.x - f.x) < (h.w + getChar(f.charId).stats.w) / 2);
+    if (trap) return { key: trap.move, at: 0, jump: hazardOf(state, trap).unblockable };
+    if (isActionable(o) && Object.values(getChar(o.charId).moves).some((m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m))) return { key: 'grab', at: 0, jump: true };
+  }
   return null;
 }
 
@@ -150,7 +154,7 @@ export function cpuInput(state, idx) {
   if (f.action === 'dizzy') return chance(state, level.wakePct) ? IN.LIGHT : 0;
 
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
-  // the threat is over plus 4 ticks. No guard stops a grab: jump away from it. Some have an answer of their own
+  // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one: behind him he is out of it. Some have an answer of their own
   // to a projectile: they press it once, when the guard would begin
   const th = threatOf(state, f, o);
   if (th) {
@@ -163,7 +167,7 @@ export function cpuInput(state, idx) {
         if (th.proj && plan.vsProjectile) ai.answerAt = from;
         else {
           ai.blockFrom = from;
-          ai.blockHold = backBit(state, f) | (th.grab ? IN.UP : th.low ? IN.DOWN : 0);
+          ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low ? IN.DOWN : 0);
           ai.blockUntil = ai.blockFrom + 4;
         }
       }
