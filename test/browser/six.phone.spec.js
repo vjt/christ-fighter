@@ -17,16 +17,16 @@ const look = (page) => sb(page, () => { const [f, o] = window.__sb.state.fighter
 const changed = (page, file, from, to) => page.route(`**/${file}`, async (route) => { const r = await route.fetch(), js = await r.text(); if (!js.includes(from)) throw new Error(`${file} is another`); await route.fulfill({ response: r, body: js.replace(from, to) }); });
 
 // A fight in 3D that goes on only when it is told, in the place that is asked for.
-async function begin(page, a, b, place = null) {
+async function begin(page, a, b, place = null, painted = false) {
   test.setTimeout(400_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install);
   if (place) await changed(page, 'arenas/door.js', "HOME[ids[1]] ?? 'stable'", `'${place}'`);
   await changed(page, 'figures/solid.js', 'cut = createCut();', 'cut = createCut(); globalThis.__scene = scene;');
-  const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch,figures=3d`);
+  const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch${painted ? '' : ',figures=3d'}`);
   await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
-  await page.waitForFunction((n) => window.__sb.solid.count >= n, new Set([a, b]).size, { timeout: 90_000 });
+  if (!painted) await page.waitForFunction((n) => window.__sb.solid.count >= n, new Set([a, b]).size, { timeout: 90_000 });
   if (place) await page.waitForFunction((p) => (document.documentElement.dataset.place ?? 'stable') === p, place, { timeout: 60_000 });
   await press(page, 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
-  expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
+  if (!painted) expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
   await sb(page, () => window.__clock.hold()); await sb(page, () => { for (const f of window.__sb.state.fighters) if ('used' in f.carisma) f.carisma.used = true; });
   const stand = async (x, y) => { await sb(page, ([x, y]) => { const { fighters, timer } = window.__sb.state; fighters[0].x = x; fighters[1].x = y; window.__sb.state.timer = Math.max(timer, 2400); }, [x, y]); await go(page, 48); };
   return { errors, stand, see: (name) => shot(page, `six-${name}`) };
@@ -67,6 +67,13 @@ for (const place of PLACES) test(`six: tail, ${place}`, async ({ page }) => {
   await sb(page, () => { const [f, o] = window.__sb.state.fighters; [f.x, o.x] = [o.x, f.x]; }); await film('turn', place === 'stable' ? [2, 4, 6, 9, 12, 16, 22, 30] : [6, 12]);
   await stand(480, 760); await page.keyboard.down('KeyD'); await go(page, 18); await see('walk'); await page.keyboard.up('KeyD'); await page.keyboard.down('KeyA'); await film('back', [4, 10, 18]); await page.keyboard.up('KeyA');
   await stand(480, 580); await page.keyboard.down('KeyS'); await go(page, 20); await see('crouch'); await page.keyboard.up('KeyS');
+  expect(errors).toEqual([]);
+});
+
+// She crouches close to him, painted and in 3D: how near her face comes is the pose's, or the body's.
+for (const how of ['painted', 'solid']) test(`six: crouch, ${how}`, async ({ page }) => {
+  const { errors, stand } = await begin(page, 'madonna', 'babbo', 'stable', how === 'painted'), clip = { x: 172, y: 150, width: 500, height: 240 };
+  for (const apart of [100, 140]) { await stand(480, 480 + apart); await page.keyboard.down('KeyS'); await go(page, 20); await shot(page, `six-crouch-${how}-${apart}`, clip); console.log('SIX crouch', how, apart, JSON.stringify(await sb(page, () => window.__sb.state.fighters.map((f) => [Math.round(f.x), f.action])))); await page.keyboard.up('KeyS'); await go(page, 30); }
   expect(errors).toEqual([]);
 });
 
