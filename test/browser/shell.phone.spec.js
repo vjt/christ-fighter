@@ -134,7 +134,7 @@ for (const [what, kept, reloads] of [['a page kept from an older build loads the
       const r = await route.fetch(), html = await r.text();
       await route.fulfill({ response: r, body: html.replace(/(name="sb-build" content=")[^"]+/, `$1${own ? 'old' : 'new'}`) });
     });
-    const { errors } = await boot(page, 'fps');
+    const { errors } = await boot(page, 'fps', { asIs: true });
     await expect.poll(() => [documents, asked]).toEqual([1 + reloads, 1 + reloads]);
     await frames(page, 30);
     expect([documents, asked]).toEqual([1 + reloads, 1 + reloads]);

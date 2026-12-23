@@ -43,7 +43,7 @@ test('who goes on before the title is whole: the door of the places is asked for
   const asked = [], urgent = {}, cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable');
   cdp.on('Network.requestWillBeSent', (e) => { const m = e.request.url.match(/(?:src\/render|assets)\/arenas\/(.*)$/); if (m) { asked.push(m[1]); urgent[m[1]] = e.request.initialPriority; } });
   const errors = []; page.on('pageerror', (e) => errors.push(String(e))); await page.addInitScript(() => localStorage.setItem('sb-film', 'seen'));
-  await page.goto('./#seed=1,cpu=off,p1=babbo,p2=gesu', { waitUntil: 'commit' }); await page.waitForFunction(() => window.__sb); // not its `load`: a picture is on its way
+  await page.goto('./#seed=1,cpu=off,p1=babbo,p2=gesu,figures=painted', { waitUntil: 'commit' }); await page.waitForFunction(() => window.__sb); // not its `load`: a picture is on its way
   await toGuide(page); expect(await sb(page, () => window.__sb.artReady)).toBe(false);
   const pictures = PICTURES.golgotha.map((name) => `golgotha/${name}.webp`);
   await expect.poll(() => pictures.filter((p) => !asked.includes(p))).toEqual([]);
