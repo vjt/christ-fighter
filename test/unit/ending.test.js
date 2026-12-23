@@ -114,7 +114,7 @@ test('what is said in the film changes with its own time: forward, back, while i
   const dumb = await top(await page('plays', { said: given, kept: [['sb-sound', 'no']] })); await calm(dumb); assert.equal(at(dumb, 3), 'due e mezzo', 'without sound too');
 });
 test('nothing is said over a film that has no picture yet', async () => {
-  const e = await top(await page('waits', { said: given, line: 1e9 })); await calm(e); assert.equal(sees(e), 'the film'); assert.equal(line(e), ''); last(e).readyState = 4; e.frame(); assert.equal(line(e), 'uno');
+  const e = await top(await page('waits', { said: given, line: 1e9 })); await calm(e); assert.equal(sees(e), 'the film'); assert.equal(at(e, 0), ''); last(e).readyState = 4; assert.equal(at(e, 0), 'uno');
 });
 test('without the file of the lines the film is shown all the same; one that did not come for the net is asked for again when it is shown again', async () => {
   for (const [said, then] of [[undefined, ''], [async (n) => { if (n < 3) throw new TypeError('net'); return given(); }, 'uno']]) {
