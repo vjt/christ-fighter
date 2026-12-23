@@ -9,7 +9,9 @@ import { dye, STEP } from '../../src/render/dyed.js';
 import { DYES, NAMES } from '../../src/render/dyes.js';
 import { MODELS } from '../../src/render/figures/solid/models/index.js';
 import { late } from '../../src/render/late.js';
+import { wear } from '../../src/render/palette.js';
 import { createArt } from '../../src/render/skin-cutout.js';
+import { tailOf } from '../../src/render/supers.js';
 
 const HEX = /^#[0-9a-f]{6}$/, linear = (hex) => [1, 3, 5].map((at) => { const v = parseInt(hex.slice(at, at + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const luma = (hex) => { const [r, g, b] = linear(hex); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -103,6 +105,13 @@ test('his clothes do not come: no match waits for them, he goes on in the first 
   t.mock.method(late, 'ask', async () => { throw new Error('away'); }); art.draws([['bue', 'gesu']], true, [[1, 0]]); await come(); assert.equal(art.has(['bue', 'gesu'], [1, 0]), true); assert.equal(art.get('bue', 1).coats[1], art.get('bue', 1).coats[0]);
   t.mock.restoreAll(); art.draws([['bue', 'gesu']], true, [[1, 0]]); await come(); assert.notEqual(art.get('bue', 1).coats[1], art.get('bue', 1).coats[0]);
 }));
+test('what dyes the coils of la Madonna does not come: they stay as they were painted, it is asked for once in a match, and in the next one they are of her set', async (t) => {
+  let away = true; const img = { complete: true, naturalWidth: 4, naturalHeight: 4 }, cv = {}, settle = () => new Promise((go) => { setImmediate(go); }), match = () => { const s = { fighters: [{ charId: 'madonna' }, { charId: 'babbo' }] }; wear(s, [2, 0]); return s; };
+  const asks = t.mock.method(late, 'ask', async () => { if (away) throw new Error('away'); return { coilsOf: async () => cv }; }), one = match(), two = match();
+  for (let i = 0; i < 3; i++) { assert.equal(tailOf(img, one, 0), img); await settle(); } assert.equal(asks.mock.callCount(), 1);
+  away = false; assert.equal(tailOf(img, one, 0), img); await settle(); assert.equal(asks.mock.callCount(), 1, 'not in that one'); assert.equal(tailOf(img, two, 0), img); await settle(); assert.equal(tailOf(img, two, 0), cv); assert.equal(tailOf(img, match(), 0), cv);
+  assert.equal(asks.mock.callCount(), 2); assert.equal(tailOf(img, two, 1), img, 'who is as he came');
+});
 test('a coat that nobody wants any more when it is done is not put on; one that is being made is not begun twice', () => painter(async ({ come }) => {
   const art = createArt(); art.draws([['bue', 'gesu']], true, [[1, 0]]); const was = art.count(), coming = come(); art.draws([['bue', 'gesu']], true, [[1, 0]]); art.draws([['bue', 'gesu']], true, [[3, 0]]); await coming; await come();
   assert.deepEqual([1, 3].map((set) => !!art.get('bue', set)), [false, true]); assert.ok(art.count() > was); assert.equal(art.ready(), true);

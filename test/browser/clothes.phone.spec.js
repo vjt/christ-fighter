@@ -38,8 +38,8 @@ for (const place of ['stable', 'pole', 'golgotha', 'grotto', 'workshop']) test(`
 test('the twenty-four, painted', async ({ page }) => {
   test.setTimeout(120_000); const { errors } = await boot(page, 'seed=1,figures=painted');
   const url = await sb(page, async ({ IDS }) => {
-    const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href), [{ createArt }, { createPainted }, { castOf }, { createMotion }, { createMatch }, { STAGE }, { getChar }, { tailOf }, { loadPicture, isHere }] = await Promise.all(
-      ['render/skin-cutout', 'render/figures/painted', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/supers', 'render/picture'].map(at));
+    const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href), [{ createArt }, { createPainted }, { castOf }, { createMotion }, { createMatch }, { STAGE }, { getChar }, { tailOf }, { loadPicture, isHere }, { wear }] = await Promise.all(
+      ['render/skin-cutout', 'render/figures/painted', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/constants', 'data/roster', 'render/supers', 'render/picture', 'render/palette'].map(at));
     const out = document.createElement('canvas'), g = Object.assign(out, { width: 1280, height: 1000 }).getContext('2d'), until = async (is) => { while (!is()) await new Promise((go) => { setTimeout(go, 20); }); }; g.fillStyle = '#3a4664'; g.fillRect(0, 0, 1280, 1000);
     for (const [n, id] of IDS.entries()) {
       const art = createArt(), painted = createPainted({ calm: () => true, art }), motion = createMotion(), state = createMatch({ chars: [id, id], seed: 1 }), pose = motion.pose(state, state.fighters[0], getChar(id), { win: false }), pairs = [[id, id], [id, id]];
@@ -51,7 +51,7 @@ test('the twenty-four, painted', async ({ page }) => {
     }
     for (const [n, [file, wide]] of [['supers/coil'], ['supers/coil-3d'], ['finishers/conversione', 604], ['finishers/conversione-3d', 604]].entries()) {
       const img = loadPicture(`assets/${file}.webp`); await until(() => isHere(img));
-      for (let set = 0; set < 4; set++) { tailOf(img, set, wide); await until(() => !set || tailOf(img, set, wide) !== img); const cv = tailOf(img, set, wide), k = 0.45; g.drawImage(cv, [0, 330, 0, 640][n] + (n < 2 ? 80 * set : 155 * set), n < 2 ? 850 : 930, img.naturalWidth * (n < 2 ? k : 0.2), img.naturalHeight * (n < 2 ? k : 0.2)); }
+      for (let set = 0; set < 4; set++) { const hers = createMatch({ chars: ['madonna', 'babbo'], seed: 1 }), tail = () => tailOf(img, hers, 0, wide); wear(hers, [set, 0]); await until(() => !set || tail() !== img); const cv = tail(), k = 0.45; g.drawImage(cv, [0, 330, 0, 640][n] + (n < 2 ? 80 * set : 155 * set), n < 2 ? 850 : 930, img.naturalWidth * (n < 2 ? k : 0.2), img.naturalHeight * (n < 2 ? k : 0.2)); }
     }
     return out.toDataURL('image/png');
   }, { IDS });
