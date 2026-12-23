@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, press, sb, shot, touchDriver } from './helpers.js';
+import { boot, climb, endMatch, mapHere, press, sb, shot, touchDriver } from './helpers.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
 const touchHash = 'autostart,cpu=off,seed=1,touch';
@@ -98,7 +98,7 @@ for (const v of VIEWPORTS) {
 async function menuFits(page, v) {
   const seen = await page.evaluate(() => [...document.querySelectorAll('#ui *')].map((e) => {
     const r = e.getBoundingClientRect(), text = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
-    return { t: e.getAttribute('aria-label') || text || e.className, text, button: e.tagName === 'BUTTON', main: !!e.dataset.main, x: r.x, y: r.y, w: r.width, h: r.height,
+    return { t: e.getAttribute('aria-label') || text || (e.className.baseVal ?? e.className), text, button: e.tagName === 'BUTTON', main: !!e.dataset.main, x: r.x, y: r.y, w: r.width, h: r.height,
       font: parseFloat(getComputedStyle(e).fontSize), over: Math.max(e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight) };
   }));
   for (const b of seen) {
@@ -123,8 +123,8 @@ for (const v of VIEWPORTS) {
     await page.getByRole('button', { name: 'COMANDI' }).click();
     await menuFits(page, v);
     await page.getByRole('button', { name: 'INDIETRO' }).click();
-    await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
-    for (const [screen, buttons] of [['select', 6], ['opponent', 3]]) {
+    await mapHere(page); await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
+    for (const [screen, buttons] of [['select', 6], ['opponent', 4]]) {
       await page.waitForFunction((s) => window.__sb.screen === s, screen);
       for (const saint of await page.locator('.tile').all()) { // the longest line has to fit too
         await saint.click();
@@ -134,7 +134,7 @@ for (const v of VIEWPORTS) {
       if (screen === 'select') await page.getByRole('button', { name: 'SFIDA' }).click();
     }
     await page.getByRole('button', { name: 'INDIETRO' }).click();
-    await press(page, 'SCALA SANTA', 'BOTTE!');
+    await climb(page);
     for (;;) { // every rung, then the top
       await page.waitForFunction(() => window.__sb.screen === 'fight');
       await endMatch(page, 0);

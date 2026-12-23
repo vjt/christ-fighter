@@ -368,6 +368,7 @@ window.__sb = {
   get stats() { return stats.summary(); },
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
+  get map() { return mapAt; }, // the map of the places: '' until it is asked for, then 'coming', and 'here' or 'lost'
   get look() { return renderer.look(); }, // the look of a fight: a promise, kept when it is here or did not come. Who reads this asks for it
   get things() { return renderer.things(); }, // the same, for what no match begins without
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them

@@ -124,6 +124,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.up = (id, x = 0, y = 0) => win.fire('pointerup', pt(id, x, y));
   env.key = (code, repeat = false) => win.fire('keydown', { code, repeat, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code });
   env.keyup = (code) => win.fire('keyup', { code });
+  // The map of the places, which comes late: a test that goes through it says so, or it would have it or not by luck. It is asked for in the first frame with the pictures.
+  env.map = async (at = 'here') => { for (let i = 0; env.sb.map !== at; i++) { if (i > 500) throw new Error(`the map is '${env.sb.map}'`); env.frame(); await env.settle(); } };
   env.film = () => env.ui.children.find((c) => c.className === 'film');
   env.button = (t) => { const b = env.ui.querySelectorAll('button').find((e) => e.textContent === t || e.getAttribute('aria-label') === t); if (!b) throw new Error('no button ' + t); return b; };
   env.buttons = () => env.ui.querySelectorAll('button').map((e) => e.textContent || e.getAttribute('aria-label'));

@@ -7,7 +7,7 @@ import { boot } from '../helpers/dom.js';
 
 // What a page asks for before anybody has touched it, in the order in which it does: thousands of bytes at most, as the files are. A server sends the code packed, a third of this.
 // A number here goes up only in a commit that says why. The film has its own place, it is not in the repository.
-const MOST = { poster: 250, code: 460, pictures: 1050, sounds: 160, music: 1000 };
+const MOST = { poster: 250, code: 460, pictures: 1080, sounds: 160, music: 1000 };
 
 const size = (files) => files.reduce((n, f) => n + fs.statSync(f).size, 0), here = (url) => decodeURIComponent(new URL(url, 'file:///').pathname).replace(/^.*\/(?=assets\/)/, '');
 // A module and all that it cannot start without: what is imported on the way, when it is needed, is not in it.
@@ -19,6 +19,7 @@ function modules(file, all = new Set()) {
 test('the first page is not heavier than it is said to be, and has nothing of the 3D in it', async () => {
   const env = browser(), asked = [], e = await boot({ hash: 'seed=1', audio: env.Audio, fetch: async (url) => { asked.push(here(url)); return { ok: true, text: async () => '', arrayBuffer: async () => new ArrayBuffer(8) }; } });
   for (let i = 0; i < 3; i++) { await e.settle(); await settle(); e.frame(3); }
+  await e.map(); // its code is late, its picture is one of these
   const code = [...modules('src/main.js')], sounds = asked.filter((f) => f.startsWith('assets/sfx/')), music = asked.filter((f) => f.startsWith('assets/music/')), pictures = e.images.map((i) => here(i.src));
   assert.deepEqual(code.filter((f) => /vendor|figures\/solid/.test(f)), []); assert.deepEqual(code.filter((f) => /render\/(look|impact|loaves|director|words|supers|comic)\.js$/.test(f)), [], 'nor of the look of a fight'); assert.ok(code.length > 50 && pictures.length > 5 && sounds.length > 10 && music.length === 1, `${[code, pictures, sounds, music].map((l) => l.length)}`);
   assert.deepEqual(asked.filter((f) => f.startsWith('assets/') && !sounds.includes(f) && !music.includes(f)), []);
