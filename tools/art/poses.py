@@ -119,6 +119,10 @@ POSES = {
     'chamber':     ((-6, 97),  94, 82, (-42, 120),  (50, 160),   (36, 76, -30), (-12, 0), {'legs': 0}),
     'lowkick':     ((28, 84), 114, 94, (-42, 108),  (28, 152),   (113, 47, 18), (2, 0)),
     'stamp':       ((34, 74),  72, 74, (14, 88),    (66, 142),   (92, 0),    (-14, 0, -40)),
+    # the cowbell on his fist: drawn back with the other hand before him, then the fist goes out as that hand comes to his hip, and on through him
+    'draw':        ((-14, 84), 98, 84, (-62, 138),  (52, 150),   (-44, 0),   (22, 0)),
+    'clang':       ((18, 82),  68, 74, (101, 139),  (8, 104),   (-40, 0, -30), (52, 0)),
+    'through':     ((28, 78),  52, 62, (114, 124),  (6, 98),     (-40, 0, -40), (54, 0)),
     # his throw: both hands behind the neck, and the knee comes up as they pull him down on it
     'clinch':      ((14, 92),  62, 50, (90, 146),   (99, 153),   (26, 44, -40), (-6, 0), {'arms': 0}),
     'kneeUp':      ((30, 96), 102, 62, (62, 126),   (70, 132),   (72, 92, -28), (4, 0), {'arms': 0}),

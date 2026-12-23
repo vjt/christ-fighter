@@ -26,7 +26,7 @@ export default {
     H: { kind: 'normal', startup: 13, active: 5, recovery: 24, damage: 110, chip: 0,
           hitstun: 24, blockstun: 18, hitstop: 12, push: 11, guard: 'mid',
           hitbox: { x: 95, y: 110, w: 102, h: 56 },
-          cancel: ['special', 'super'], pose: 'heavy' },
+          cancel: ['special', 'super'], pose: 'clang', via: 'draw', then: 'through', prop: 'bell' },
     cL: { kind: 'normal', startup: 6, active: 3, recovery: 10, damage: 35, chip: 0,
           hitstun: 15, blockstun: 10, hitstop: 6, push: 5, guard: 'mid',
           hitbox: { x: 80, y: 52, w: 80, h: 32 },

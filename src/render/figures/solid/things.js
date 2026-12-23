@@ -4,6 +4,7 @@ import { held } from '../../props.js';
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
 const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 };
+const BRASS = { color: 0xe0a63a, roughness: 0.35, metalness: 0.25 }, LEATHER = { color: 0x7a4a2a, roughness: 0.8 };
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
     [WOOD, 'bar', [46, 2.2], [15, 0, 0], 0],
@@ -12,10 +13,15 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
   ],
   saw: [[STEEL, 'box', [57, 8, 0.9], [36, -0.5, 0], 1.5], [WOOD, 'box', [18, 13, 5], [1, -0.5, 0], 0]],
   plane: [[WOOD, 'box', [56, 10, 13], [10, -4, 0], 0], [WOOD, 'bar', [9, 3], [27, 4.5, 0], 90], [WOOD, 'bar', [10, 3], [-10, 5, 0], 90], [STEEL, 'box', [4, 19, 9], [9, 6, 0], 22], [STEEL, 'box', [56, 1.6, 13], [10, -9.8, 0], 0]],
+  bell: [
+    [BRASS, 'cup', [26, 9, 14], [16, 0, 0], -90], [BRASS, 'bar', [4, 15], [16, -13, 0], 90], [BRASS, 'box', [9, 5, 4], [16, 15, 0], 0], // its side before the knuckles; the rim, and what it hangs by
+    [LEATHER, 'box', [11, 21, 21], [-1, 0, 0], 0], [STEEL, 'bar', [6, 4], [16, -17, 0], 90], // the strap, and the clapper
+  ],
 };
 const SHAPES = {
   box: ([x, y, z]) => new BoxGeometry(x, y, z),
   bar: ([long, r]) => new CylinderGeometry(r, r, long, 10).rotateZ(Math.PI / 2), // along x
+  cup: ([long, r, wide]) => new CylinderGeometry(r, wide, long, 12).rotateZ(Math.PI / 2), // the same, wider ahead
 };
 function createTool(name) {
   const tool = new Group(), made = new Map(), of = (what) => { if (!made.has(what)) made.set(what, new MeshStandardMaterial(what)); return made.get(what); };

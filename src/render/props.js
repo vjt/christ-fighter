@@ -123,6 +123,14 @@ export const TOOLS = {
     timber(g, 24, -8, 6, 8, 2.5); timber(g, -13, -9, 6, 9, 2.5); // the two grips
     g.fillStyle = shades(g, 0, 8, 0, 10.6, STEEL); g.fillRect(-18, 8.4, 56, 2);
   } },
+  bell: { box: [-10, -23, 42, 44], paint(g) { // a cowbell strapped on the fist, its side before the knuckles
+    g.fillStyle = shades(g, 0, -10, 0, 10, [[0, '#8f5a34'], [0.4, '#a86c40'], [1, '#4a2a14']]); g.beginPath(); g.roundRect(-7, -10, 14, 20, 3); g.fill(); edge(g); // the strap
+    g.strokeStyle = '#a07a1c'; g.lineWidth = 2.6; g.beginPath(); g.arc(16, -16, 4.6, Math.PI, 0); g.stroke(); // what it hangs by
+    g.fillStyle = '#3a2a1c'; g.beginPath(); g.arc(16, 16, 4, 0, Math.PI * 2); g.fill(); // the clapper
+    g.fillStyle = shades(g, 2, 0, 30, 0, [[0, '#8a5a12'], [0.35, '#e0a63a'], [0.62, '#ffe9a0'], [1, '#9a6a18']]);
+    g.beginPath(); g.moveTo(7, -14); g.quadraticCurveTo(16, -18, 25, -14); g.quadraticCurveTo(26.5, 0, 30, 12); g.lineTo(2, 12); g.quadraticCurveTo(5.5, 0, 7, -14); g.fill(); edge(g);
+    g.beginPath(); g.roundRect(1, 10.5, 30, 4, 2); g.fill(); edge(g); // the rim
+  } },
   nail: { box: [-3, -7, 34, 14], paint(g) { // held at the head, the point at the right
     g.fillStyle = shades(g, 0, -2, 0, 2, STEEL); g.beginPath(); g.moveTo(1, -1.7); g.lineTo(23, -1.5); g.lineTo(30, 0); g.lineTo(23, 1.5); g.lineTo(1, 1.7); g.closePath(); g.fill(); edge(g);
     g.fillStyle = shades(g, 0, -6, 0, 6, STEEL); g.beginPath(); g.roundRect(-2, -6, 3.4, 12, 1.2); g.fill(); edge(g);
@@ -142,8 +150,8 @@ export function putTool(ctx, name, { sx, sy }, k, dir, angle) {
 }
 
 // How a tool is held in each pose: degrees from the forearm, up for a hand that points forward.
-export const GRIP = { idle: 45, tap: 44, bash: 39, hook: 49, drop: 47, slide: 38.8, sawUp: 9 };
-export const HELD = ['hammer', 'saw', 'plane'];
+export const GRIP = { idle: 45, tap: 44, bash: 39, hook: 49, drop: 47, slide: 38.8, sawUp: 9, clang: 0 };
+export const HELD = ['hammer', 'saw', 'plane', 'bell'];
 // The forearm that holds it, and the angle of the tool, from the way he faces.
 export function held(segs, pose) {
   const arm = segs.find((s) => s.id === 'armF_l');
