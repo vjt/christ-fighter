@@ -95,7 +95,7 @@ export function createArt(then = () => {}) {
         const done = () => { if (kept.get(id) === art && whole(art)) { art.dress(); came += 1; then(); } };
         const make = (again = false) => {
           if (!stands(art)) return;
-          if (art.bare && !(isHere(art.where) && late.part(['dyed']) === 1)) for (const set of art.sets) art.coats[set] ??= art.coats[0];
+          if (art.bare && art.where && !(isHere(art.where) && late.part(['dyed']) === 1)) for (const set of art.sets) art.coats[set] ??= art.coats[0];
           done(); for (const set of art.sets) if (lacks(set, again)) sew(id, art, set).then(done);
         };
         if (whole(art)) art.dress();

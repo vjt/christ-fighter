@@ -115,6 +115,7 @@ test('a file of his clothes that never answers: who does not wait for it goes on
   art.draws(bue, true, [[1, 0]], true); assert.equal(art.has(bue[0], [1, 0]), true); assert.equal(wears('bue', 1), false); assert.equal(art.ready(), true);
   // he goes on without his model, and his clothes are here before his picture
   t.mock.restoreAll(); await late.ask('dyed'); art.draws([['madonna', 'madonna']], true, [[0, 1]], true); await come('madonna.webp'); await come(); assert.equal(art.has(['madonna', 'madonna'], [0, 1]), true); assert.equal(wears('madonna', 1), true, 'two of the same are not one');
+  art.draws([['giuseppe', 'asinello']], true, [[0, 0]], true); await come(); assert.equal(art.has(['giuseppe', 'asinello'], [0, 0]), true, 'and who is as he came has no clothes to wait for');
 }));
 test('somebody else is met while the coat is being made: the copies of it are those of his blows', () => painter(async ({ come }) => {
   const art = createArt(), of = (id) => ROSTER[id].skin.fx + FLASH_ALPHA; art.draws([['bue', 'gesu']], true, [[1, 0]]); const coming = come(); art.draws([['bue', 'madonna']], true, [[1, 0]]); await coming; await come();
