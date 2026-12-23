@@ -7,12 +7,13 @@ import { recorder } from '../helpers/dom.js';
 
 globalThis.document ??= { createElement: () => { const cv = {}; cv.getContext = () => recorder(cv, null); return cv; } };
 const [ID, { startup, active, recovery }] = Object.entries(ROSTER.madonna.moves).find(([, m]) => m.pose === LASHES), LAST = startup + active + recovery;
-const longOf = (t) => { let at = { x: 0, y: 0 }, long = 0; for (const p of beadsOf(t, startup).beads) { long += Math.hypot(p.x - at.x, p.y - at.y); at = p; } return long; };
+const longOf = (t) => { let at = { x: 0, y: 0 }, long = 0; for (const p of beadsOf(t, { startup, active }).beads) { long += Math.hypot(p.x - at.x, p.y - at.y); at = p; } return long; };
 
-test('the rosary: as long at every tick, straight and before her at the blow, over her head on the way, hanging at both ends', () => {
+test('the rosary: as long at every tick, straight and before her for as long as it strikes, over her head on the way, hanging at both ends', () => {
   for (let t = 0; t <= LAST; t++) assert.ok(Math.abs(longOf(t) - longOf(startup)) < 1e-9, `${t}`);
-  const end = (t) => beadsOf(t, startup).beads.at(-1), blow = end(startup);
+  const end = (t) => beadsOf(t, { startup, active }).beads.at(-1), blow = end(startup);
   assert.ok(Math.abs(Math.hypot(blow.x, blow.y) - longOf(startup)) < 1e-9, 'straight'); assert.ok(blow.x > 0.98 * longOf(startup));
+  for (let t = startup; t < startup + active; t++) assert.deepEqual(end(t), blow, `${t}: out as long as its box`);
   assert.ok(Math.max(...Array.from({ length: startup }, (_, t) => end(t).y)) > 0.7 * longOf(startup)); for (const t of [0, LAST]) assert.ok(end(t).y < -0.98 * longOf(startup), `${t}`);
 });
 

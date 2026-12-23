@@ -134,7 +134,7 @@ test('what she strikes with is in the box: a hand, her teeth, the tip of the tai
   for (const [mid, m] of Object.entries(HER.moves)) {
     if (!m.hitbox) continue;
     const e = hers(m.pose, m.air ? 40 : 0), h = m.hitbox, front = h.x + h.w / 2, ends = ['armF_l', 'armB_l', 'head', 'tail8'].map((id) => ({ id, x: e[id].x2, y: e[id].y2 }));
-    if (m.pose === LASHES) { const { x, y } = beadsOf(m.startup, m.startup).beads.at(-1); ends.push({ id: 'cross', x: e.armF_l.x2 + x, y: e.armF_l.y2 + y }); }
+    if (m.pose === LASHES) { const { x, y } = beadsOf(m.startup, m).beads.at(-1); ends.push({ id: 'cross', x: e.armF_l.x2 + x, y: e.armF_l.y2 + y }); }
     const inside = ends.filter((p) => Math.abs(p.x - h.x) <= h.w / 2 + R && p.y >= h.y - R && p.y <= h.y + h.h + R);
     assert.ok(inside.length, `${mid} ${m.pose}: ${JSON.stringify(ends)}`);
     if (m.kind === 'normal') assert.ok(inside.some((p) => Math.abs(front - p.x) <= R), `${mid} ${m.pose}: nothing at the front of the box, ${front}: ${JSON.stringify(inside)}`);

@@ -8,13 +8,15 @@ const BACK = 270, DOWN = 5, ON = 450, STOPS = 18; // degrees: how far it comes, 
 const LATE = 1.6, SMEAR = 0.8; // ticks: how late its end is on its beginning, on the way; of the way that is seen behind it
 const PX = 4, HALF = 11; // of the pictures: points for a unit, half their size
 
-// Where it points at tick `t` of a blow that lands at `lands`: degrees over straight ahead.
-const turned = (t, lands) => (t < lands ? BACK * (1 - Math.max(0, t / lands) ** 1.7) : -ON * (1 - (1 - Math.min(1, (t - lands) / STOPS)) ** 2) * (1 - DOWN / ON)) - DOWN;
+// How far tick `t` is from a blow that `lands`, and strikes for `active` ticks: 0 in all of them, the rosary is out as long as its box is.
+const from = (t, lands, active) => Math.min(0, t - lands) + Math.max(0, t - lands - active + 1);
+// Where it points then: degrees over straight ahead.
+const turned = (off, lands) => (off < 0 ? BACK * (1 - Math.max(0, 1 + off / lands) ** 1.7) : -ON * (1 - (1 - Math.min(1, off / STOPS)) ** 2) * (1 - DOWN / ON)) - DOWN;
 // Its beads and then its cross, from the hand: units ahead and up, and the way of the cross.
-export function beadsOf(t, lands) {
-  const late = LATE * Math.min(1, Math.abs(t - lands) / 2), out = []; let x = 0, y = 0, a = 0;
+export function beadsOf(t, { startup, active }) {
+  const off = from(t, startup, active), late = LATE * Math.min(1, Math.abs(off) / 2), out = []; let x = 0, y = 0, a = 0;
   for (let i = 0; i <= BEADS; i++) {
-    a = (turned(t - (late * i) / BEADS, lands) * Math.PI) / 180; const far = i < BEADS ? GAP : CROSS;
+    a = (turned(off - (late * i) / BEADS, startup) * Math.PI) / 180; const far = i < BEADS ? GAP : CROSS;
     x += far * Math.cos(a); y += far * Math.sin(a); out.push({ x, y });
   }
   return { beads: out, a };
@@ -32,10 +34,10 @@ export function drawRosary(ctx, view, cast) {
   for (const { f, body, bones } of cast) {
     if (f.action !== 'attack') continue;
     const m = getMove(f); if (m.pose !== LASHES) continue;
-    const hand = bones.find((b) => b.id === 'armF_l'), k = view.scale, way = f.facing, at = worldToScreen(view, f.x + body.facing * hand.x2, f.y + hand.y2), t = f.actionTick, { beads, a } = beadsOf(t, m.startup), h = HALF * k;
-    const { bead, big, cross } = (made ??= paint()), from = (-turned(t - SMEAR, m.startup) * Math.PI) / 180, to = (-turned(t, m.startup) * Math.PI) / 180, far = (GAP * BEADS + CROSS) * k;
+    const hand = bones.find((b) => b.id === 'armF_l'), k = view.scale, way = f.facing, at = worldToScreen(view, f.x + body.facing * hand.x2, f.y + hand.y2), t = f.actionTick, { beads, a } = beadsOf(t, m), h = HALF * k;
+    const { bead, big, cross } = (made ??= paint()), [was, is] = [t - SMEAR, t].map((x) => (-turned(from(x, m.startup, m.active), m.startup) * Math.PI) / 180), far = (GAP * BEADS + CROSS) * k;
     ctx.save(); ctx.translate(at.sx, at.sy); ctx.scale(way, 1);
-    ctx.strokeStyle = 'rgba(255, 240, 190, 0.5)'; ctx.lineCap = 'round'; for (const [r, w] of [[far, 3], [0.72 * far, 2]]) { ctx.lineWidth = w * k; ctx.beginPath(); ctx.arc(0, 0, r, from, to); ctx.stroke(); } // the way it has just come
+    ctx.strokeStyle = 'rgba(255, 240, 190, 0.5)'; ctx.lineCap = 'round'; for (const [r, w] of [[far, 3], [0.72 * far, 2]]) { ctx.lineWidth = w * k; ctx.beginPath(); ctx.arc(0, 0, r, was, is); ctx.stroke(); } // the way it has just come
     ctx.strokeStyle = '#1c120a'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(0, 0); for (const p of beads) ctx.lineTo(p.x * k, -p.y * k); ctx.stroke();
     for (let i = 0; i < BEADS; i++) ctx.drawImage(i === 4 ? big : bead, beads[i].x * k - h, -beads[i].y * k - h, 2 * h, 2 * h);
     ctx.translate(beads[BEADS].x * k, -beads[BEADS].y * k); ctx.rotate(-a); ctx.drawImage(cross, -h, -h, 2 * h, 2 * h);
