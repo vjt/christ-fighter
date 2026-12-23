@@ -50,7 +50,7 @@ for (const [name, size] of Object.entries(SIZES)) for (const view of ['drawn', '
     if (view === 'model') { // under one lantern: who is far is darker, and his coat still has its colour
       const seen = await coats(page); console.log(name, look, JSON.stringify(seen)); all[look] = seen;
       const shaded = { corner: 1, left: 0 }[look]; // at a wall the one behind stands in the shadow of the other
-      seen.forEach(({ bright, part }, i) => { expect(bright, `${look}: the coat of ${i}`).toBeGreaterThan((i === shaded ? 68 : 85) * (i ? 0.4 : 1)); expect(part, `${look}: the coat of ${i}`).toBeGreaterThan(0.15); });
+      seen.forEach(({ bright, part }, i) => { expect(bright, `${look}: the coat of ${i}`).toBeGreaterThan([[85, 68], [55, 50]][i][Number(i === shaded)]); expect(part, `${look}: the coat of ${i}`).toBeGreaterThan(0.15); });
     }
   }
   if (view === 'model') expect(all.near[0].bright, 'near the lantern is brighter').toBeGreaterThan(all.far[0].bright * 1.1);
