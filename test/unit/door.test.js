@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createCamera } from '../../src/render/camera.js';
 import { computeView } from '../../src/render/view.js';
 import { createPlaces } from '../../src/render/arenas/door.js';
-import { HOME } from '../../src/render/late.js';
-import { createLate } from '../../src/render/late.js';
+import { createLate, HOME, PICTURES } from '../../src/render/late.js';
+import { loadAhead } from '../../src/render/picture.js';
 import { createStage } from '../../src/render/stage.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { newFight } from '../helpers/sim.js';
@@ -20,6 +20,7 @@ function world({ real = false } = {}) {
     constructor() { this.on = {}; this.complete = false; this.naturalWidth = 0; }
     addEventListener(what, f) { (this.on[what] ??= []).push(f); }
     async decode() {}
+    removeAttribute() {}
     set src(v) { asked.push(v.replace(/^.*\/assets\/arenas\//, '')); queueMicrotask(() => { if (w.lost(v)) { this.onerror?.(); this.on.error?.forEach((f) => f()); } else { this.complete = true; this.naturalWidth = 2880; this.on.load?.forEach((f) => f()); } }); }
   };
   const camera = createCamera(), view = computeView(844, 390); camera.resize(844, 390);
@@ -79,6 +80,17 @@ test('a picture that does not come: the match is fought in the stable, and the p
   assert.equal(times(), 4, 'given up: the asking that was on its way, and no other');
   w.lost = () => false; w.door.go(['bue', 'babbo']); await w.settle();
   assert.equal(w.frame(s).where, 'stable'); assert.deepEqual(w.frame(w.match(['bue', 'babbo'])), { where: 'pole', of: 'pole', stable: ['rests'] });
+});
+
+for (const before of [1, 2]) test(`a picture asked for ahead of the door, which fails ${before === 1 ? 'once' : 'twice'} before the door looks at it, is given up at the third time too: the next match asks for it anew, and does not wait for what was asked for the one before`, async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const w = world(), wall = 'golgotha/wall.webp', times = () => w.asked.filter((f) => f === wall).length, breath = () => new Promise((r) => { setImmediate(r); });
+  const until = async (done) => { for (let i = 0; i < 100 && !done(); i++) { await breath(); if (!done()) t.mock.timers.tick(100); } await breath(); }; // ten seconds at most
+  w.lost = (v) => v.includes(wall); loadAhead(PICTURES.golgotha.map((name) => `assets/arenas/golgotha/${name}.webp`)); await breath(); // as the renderer does, when it is known who is fought
+  if (before === 2) await until(() => times() === 2); // and the code of the place is here only now
+  w.door.go(['bue', 'gesu']); await until(() => !w.door.waits());
+  assert.deepEqual([w.door.waits(), times()], [false, 3]); const first = w.match(['bue', 'gesu']); assert.equal(w.frame(first).where, 'stable'); first.tick = 300;
+  w.lost = () => false; w.door.go(['bue', 'gesu']); await w.settle(); assert.equal(w.frame(w.match(['bue', 'gesu'])).where, 'golgotha', 'the net is back, and so is the place, with no time gone by');
 });
 
 test('a match that begins before its place is here goes on in the stable to its end; the next one is there', async () => {
