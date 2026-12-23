@@ -7,7 +7,8 @@ export const madonna = {
   file: 'madonna.glb',
   dye: { own: '#395a83', other: '#c084d8' }, // bodice and scales
   shown: 27, waist: 90,
-  holds: { guard: { bent: 1, lower: 0 }, cover: { bent: 1, lower: 0 }, hurt: { bent: 0.8, lower: 0 } },
+  // In guard her near hand lies before her breast: where the game has it, a finger was in it by a unit.
+  holds: { guard: { bent: 1, lower: -2 }, cover: { bent: 1, lower: 0 }, hurt: { bent: 0.8, lower: 0 } },
   tail: row('tail', 20), // its bones from the hips on: serpent.js lays them
   chains: { veil: { bones: row('veil', 3), ...VEIL } },
 };
