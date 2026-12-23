@@ -237,14 +237,15 @@ html, body {
 .panel .stop.next::before { animation: next 1s ease-in-out infinite; }
 @keyframes next { 50% { opacity: 0.1; } }
 @media (prefers-reduced-motion: reduce) { .chart .now, .panel .stop.next::before { animation: none; } }
-.stop .faces { position: absolute; right: -10%; top: 12%; width: 72%; display: flex; flex-direction: row-reverse; }
+.stop .faces { position: absolute; right: -10%; top: 30%; width: 72%; display: flex; flex-direction: row-reverse; }
 .stop .faces span { position: relative; box-sizing: border-box; width: 50%; aspect-ratio: 1; margin-left: -6%; border: max(0.125rem, 0.3vmin) solid var(--ink); border-radius: 50%; background: #ecd9a8; }
 .stop .faces canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .stop .faces .beaten canvas { filter: grayscale(1); opacity: 0.5; }
 .stop .faces .beaten::after { content: ""; position: absolute; inset: -12%; background: linear-gradient(48deg, transparent 43%, #c1121f 44% 56%, transparent 57%), linear-gradient(-42deg, transparent 43%, #c1121f 44% 56%, transparent 57%); }
-/* On parchment the light that moves is seen between two dark lines. */
+/* On parchment the light that moves is seen between two dark lines, and the ring inside it is as straight as they are. */
+#ui:is([data-way="pad"], [data-way="keys"]) .stop:focus::before { inset: 0; transform: none; }
 #ui:is([data-way="pad"], [data-way="keys"]) .stop:focus { box-shadow: 0 0 0 max(0.625rem, 1.5vmin) #1c0f08; }
-.panel.map h1 { position: absolute; left: 50%; top: calc(50% - min(24.5vw, 49vh) + min(5.4vw, 10.8vh) / 2); transform: translateX(-50%); color: var(--ink); line-height: 1; white-space: nowrap; }
+.panel.map h1 { position: absolute; left: 50%; top: calc(50% - min(24.5vw, 49vh) + min(5.4vw, 10.8vh) / 2.6); transform: translateX(-50%); color: var(--ink); line-height: 1; white-space: nowrap; }
 .panel.map h1 small { display: block; font-size: max(var(--small), 3.4vmin); font-weight: 700; line-height: 1.1; }
 .map .feet { position: absolute; left: calc(1rem + env(safe-area-inset-left, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); bottom: max(0.875rem, env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; pointer-events: none; }
 .map .feet button { pointer-events: auto; }

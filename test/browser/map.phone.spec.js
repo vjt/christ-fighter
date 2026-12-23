@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, climb, endMatch, mapHere, press, sb, shot } from './helpers.js';
 
 // The map of the places on the smallest phone, on a common one and on a large screen: everything is inside, and nothing lies on anything else.
@@ -10,6 +11,9 @@ async function clear(page, w, h) {
   for (const b of [...one, ...all.face]) expect(b.l >= 0 && b.t0 >= 0 && b.r <= w && b.b <= h, `${JSON.stringify(b)} is outside`).toBe(true);
   for (const [i, a] of one.entries()) for (const b of one.slice(i + 1)) expect(cross(a, b), `${a.t} lies on ${b.t} ${where}`).toBe(false);
   for (const f of all.face) for (const b of one) expect(cross(f, b), `a face lies on ${b.t} ${where}`).toBe(false);
+  // the roads, a point every half unit
+  const road = await page.evaluate(() => { const svg = document.querySelector('.chart svg'), r = svg.getBoundingClientRect(), k = r.width / 200, all = []; for (const p of svg.querySelectorAll('.ahead, .walked')) for (let i = 0, n = p.getTotalLength(); i <= n; i += 0.5) { const { x, y } = p.getPointAtLength(i); all.push([r.left + x * k, r.top + y * k]); } return all; });
+  expect(road.length).toBeGreaterThan(50); for (const b of one) expect(road.find(([x, y]) => x > b.l && x < b.r && y > b.t0 && y < b.b), `the road goes through ${b.t}`).toBeUndefined();
   expect(all.stop.length).toBe(5); return all;
 }
 const painted = (page) => expect(page.locator('.chart.painted')).toBeVisible();
@@ -21,16 +25,17 @@ for (const [w, h] of SIZES) {
     await shot(page, `map-duel-${w}`); await page.keyboard.press('ArrowRight'); expect(await sb(page, () => [window.__sb.screen, window.__sb.game.config.place])).toEqual(['map', 'pole']); await clear(page, w, h); await shot(page, `map-duel-other-${w}`); // his face stays at his home
     await page.getByRole('button', { name: 'LA GROTTA' }).tap(); await page.waitForFunction(() => window.__sb.screen === 'guide'); expect(await sb(page, () => window.__sb.game.config.place)).toBe('grotto'); expect(errors).toEqual([]);
   });
-  test(`map: the Scala Santa, ${w}x${h}`, async ({ page }) => {
-    test.setTimeout(90_000); await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3,cpu=off'); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA');
-    for (let i = 1; ; i++) {
-      await expect(page.getByText(`GRADINO ${i} / 5`)).toBeVisible(); await painted(page); await clear(page, w, h); await page.waitForTimeout(1400); await shot(page, `map-road-${i}-${w}`); // the road is drawn by then
-      await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i === 5) break;
-      await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'rung');
-    }
-    expect(errors).toEqual([]);
-  });
 }
+// Everybody has a road of his own: each of them on the smallest phone, and one on the others.
+for (const [w, h, id] of [...ROSTER_ORDER.map((id) => [568, 320, id]), [844, 390, 'babbo'], [1920, 1080, 'babbo']]) test(`map: the Scala Santa of ${id}, ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, `touch,seed=3,cpu=off,p1=${id}`); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA');
+  for (let i = 1; ; i++) {
+    await expect(page.getByText(`GRADINO ${i} / 5`)).toBeVisible(); await painted(page); await clear(page, w, h); await page.waitForTimeout(1400); await shot(page, `map-road-${id}-${i}-${w}`); // the road is drawn by then
+    await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i === 5) break;
+    await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'rung');
+  }
+  expect(errors).toEqual([]);
+});
 test('map: with the keys, the one chosen is ringed and in the light', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); const { errors } = await boot(page, 'seed=3,cpu=off'); await mapHere(page); for (const k of ['Enter', 'Enter']) await page.keyboard.press(k); await expect(page.getByRole('button', { name: 'LUOGO' })).toBeVisible();
   await press(page, 'LUOGO'); await page.keyboard.press('ArrowRight'); await painted(page); await clear(page, 1920, 1080); await shot(page, 'map-keys-1920'); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__sb.screen === 'guide'); expect(errors).toEqual([]);

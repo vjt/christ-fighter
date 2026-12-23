@@ -11,9 +11,10 @@ import { button, el, face } from './elements.js';
 // Where things are on the picture, in hundredths of its height, and its width is 200 of them. The middle of each drawing, which is 34 wide and 23 high; in this order one goes round the map.
 export const PLACES = { golgotha: [40, 29], pole: [100, 30], workshop: [160, 32], stable: [108, 64], grotto: [40, 67] };
 // The roads, from the edge of one drawing to that of another: where each begins, where it bends to, where it ends. The other way round it is the same road.
+// None goes through a name, also on the smallest phone, where the names are the largest (test/browser/map.phone.spec.js).
 const ROADS = {
-  'stable golgotha': [91, 59, 70, 54, 57, 38], 'golgotha pole': [58, 28, 70, 22, 82, 29], 'pole workshop': [118, 30, 130, 23, 142, 30], 'workshop stable': [143, 38, 140, 54, 126, 61],
-  'stable grotto': [90, 67, 74, 73, 58, 68], 'stable pole': [91, 60, 80, 46, 84, 36.5], 'golgotha workshop': [57, 36, 100, 62, 143, 38], 'workshop grotto': [143, 38, 100, 50, 57, 62],
+  'stable golgotha': [91, 59, 70, 54, 57, 38], 'golgotha pole': [58, 28, 70, 22, 82, 29], 'pole workshop': [118, 30, 130, 23, 142, 30], 'workshop stable': [140, 36, 137, 54, 126, 61],
+  'stable grotto': [90, 67, 74, 73, 58, 68], 'stable pole': [91, 60, 67, 46, 82, 33], 'golgotha workshop': [57, 36, 100, 62, 140, 36], 'workshop grotto': [140, 36, 98, 64, 57, 62],
   'stable chest': [91, 69, 80, 74, 77, 83], 'grotto chest': [58, 72, 62, 74, 63.6, 78.4],
 };
 const STEP = 4.4, DRAWN = 1200; // from a dash to the next; and how long the last road takes to be drawn, in milliseconds
