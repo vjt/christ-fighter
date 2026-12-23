@@ -12,7 +12,7 @@ import { computeView } from '../../src/render/view.js';
 import { STAGE } from '../../src/sim/constants.js';
 import { newFight, place as put } from '../helpers/sim.js';
 
-// What every place of the fights must be (src/render/arenas/stage.js says what its data mean), without a screen: canvases that paint nothing and count.
+// What every place of the fights must be (docs/places.md says what its data mean), without a screen: canvases that paint nothing and count.
 const KB = 400;   // what a place may ask of the line, pictures and all
 // Counted: for every picture and rectangle drawn in a frame, the pixels of it that fall on the canvas, hidden by a later one or not; as so many canvases.
 const SCREENS_A_FRAME = 4;   // with the two of them near each other
