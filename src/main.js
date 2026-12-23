@@ -67,14 +67,16 @@ function holds(way, id = '') {
 }
 const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
-const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
-const sound = createSound({ level: () => options.value('sound') });
+const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
+  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: navigator.connection?.saveData ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
+const sound = createSound({ level: () => options.value('sound'), free: () => !renderer.needs() });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
-const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail'), watch: (sheet) => watchContext(sheet, {
-  lost: () => { renderer.lose(); again(); onPause('context'); }, goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
+const renderer = createRenderer(canvas, { solid: flags.figures !== 'painted', detail: options.value('detail'), watch: (sheet) => watchContext(sheet, {
+  lost: () => { if (!renderer.lose()) return; again(); onPause('context'); }, // a painted match goes on
+  goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
 }) });
 const stats = createStats();
 const acc = createAccumulator({ rate: () => paceOf(state) });
@@ -135,13 +137,13 @@ async function send() {
 
 const film = createFilm({ store: kept, spare: !!navigator.connection?.saveData, rate: () => rateOf(performance.getEntriesByType('resource')) });
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
-let since = 0; // when the page that is open came in sight, the last time
-function hold() { film.hold(away()); sound.hold(away()); since = performance.now(); }
+let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
+function hold() { const out = away(); film.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
-  const running = game.screen === 'fight' && !game.paused;
+  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight';
   // what was pressed while the ticks stood still is not a command; directions still held are
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
@@ -165,13 +167,15 @@ function askMap(again = false) {
   mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 let bout = game.bout;
+// No match goes on without what it needs: else the page that waits comes, in the middle too, if the graphics chip is gone.
+const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
   game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
-  if (from === 'guide' && game.screen === 'fight' && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); // what this match needs and is not here yet
+  halt();
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
@@ -186,7 +190,7 @@ function roll() {
   poster = false; if (game.page === 'title' && !sheet && film.rolls()) act('film');
 }
 function onResume(r) {
-  game.dispatch({ type: 'resume', reason: r }); syncUi(); hold();
+  game.dispatch({ type: 'resume', reason: r }); halt(); syncUi(); hold();
   roll();
 }
 
@@ -217,8 +221,8 @@ ui.addEventListener('click', () => { was = seen(); }, true);
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
-const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null); // those that are seen
-function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]') || buttons()[0]; }
+const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); // those that are seen
+function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]'); }
 const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
 function moveFocus(d, across) {
@@ -330,6 +334,7 @@ function onFrame() {
   roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
+  sound.line();
   if (stands() && matches > 1) renderer.more(game.config.chars[0], game.ladder?.rungs[game.ladder.at + 1]); // on the Scala Santa it is known who comes after this one; in a duel nobody is until he is chosen
   fps.frame(t0, !still);
   const gv = gestures.view();
@@ -349,9 +354,10 @@ function onFrame() {
   if (acc.clamped !== seenClamped) { stats.clamp(); seenClamped = acc.clamped; }
 }
 
+renderer.choose(state); // the pictures of the title are asked for before its first frame: a page that is not in sight has none
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
-if (game.screen === 'fight' && !flags.poses && !(await renderer.things())) game.dispatch({ type: 'wait' });
-loopCtl = startLoop({ onTick, onFrame, acc });
+if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars);
+loopCtl = startLoop({ onTick, onFrame, acc }); halt();
 syncUi();
 lookForNew();
 

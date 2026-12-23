@@ -22,6 +22,6 @@ export default {
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[-204, 452, -108, 548], [1164, 452, 1260, 548], [276, 476, 468, 548], [2004, 476, 2172, 548], [492, 500, 564, 548], [1740, 500, 1788, 548]] },
   ],
   lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }],
-  lamp: { color: 0xffb45a, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.8, waves: [[0.05, 11], [0.03, 3.7]], gutter: [0.9, 12, 52] }, // street lamps: they blink
-  night: { sky: 0x9dc1bd, bounce: 0.5 },
+  lamp: { color: 0xcdb9aa, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.8, waves: [[0.05, 11], [0.03, 3.7]], gutter: [0.9, 12, 52] }, // street lamps: they blink
+  night: { sky: 0x8caca9, bounce: 0.5 },
 };

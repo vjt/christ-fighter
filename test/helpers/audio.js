@@ -22,6 +22,8 @@ class Param {
   }
 }
 
+// What is in the pretended file of a sound: its name, and how many frames it has.
+export const fileOf = (name, frames = 48) => Uint8Array.from(new TextEncoder().encode(JSON.stringify({ name, frames })));
 // `reads(frames, name)`: how many frames it finds in a file that has so many, or an error. `frames`: of each file, by name. `state`: that of the context at the beginning.
 export function browser({ state = 'running', reads = (frames) => frames - 1, frames = {} } = {}) {
   let now = 0; const ending = new Set();
@@ -47,11 +49,12 @@ export function browser({ state = 'running', reads = (frames) => frames - 1, fra
       return n;
     }
     // What it reads it takes away, as a browser does: the same bytes cannot be read twice. `env.read`: the names, in the order in which they were read.
-    async decodeAudioData(data) { if (data.taken) throw new TypeError(`${data.name}: read already`); data.taken = true; const { name, frames: many } = data, n = reads(many, name); if (n instanceof Error) throw n; env.read.push(name); return { name, duration: (n * 1024) / 48000 }; }
+    async decodeAudioData(data) { if (!data.byteLength) throw new TypeError('read already'); const { name, frames: many } = JSON.parse(new TextDecoder().decode(data)), n = reads(many, name); structuredClone(data, { transfer: [data] }); if (n instanceof Error) throw n; env.read.push(name); return { name, duration: (n * 1024) / 48000 }; }
   };
   env.get = async (url) => {
     const [, dir, name] = url.match(/assets\/(.+)\/([\w-]+)\.m4a$/); env.asked.push(name); (env.dirs ??= new Set()).add(dir); await env.slow?.(name);
-    return env.missing?.includes(name) ? { ok: false } : { ok: true, arrayBuffer: async () => ({ name, frames: frames[name] ?? 48, slice() { return { ...this, taken: false }; } }) };
+    if (env.missing?.includes(name)) return { ok: false, status: 404 };
+    const bytes = fileOf(name, frames[name]), left = [bytes]; return { ok: true, status: 200, arrayBuffer: async () => bytes.buffer, body: { getReader: () => ({ read: async () => ({ done: !left.length, value: left.pop() }) }) } };
   };
   env.names = () => env.played.map((p) => p.name);
   return env;

@@ -15,7 +15,8 @@ packages, only node. Without the character it goes by how the name of the file b
 - One skinned mesh, or two; one material each. At most 20 thousand triangles in all. At most four weights a vertex (`JOINTS_0`,
   no `JOINTS_1`). Normals and tangents, or normals alone.
 - Textures: base colour, normal, roughness (metal in the same picture), 1024 at most, WebP, JPEG or PNG. **No light in the base colour**:
-  no lantern, no shadow; the page lights him.
+  no lantern, no shadow; the page lights him. Colours taken from a painting have its shade in them, and the page would put him in the shade a second time: they are made lighter by one
+  number, red, green and blue alike, until he is as light on the page as the painted one (Il Bue, L'Asinello and San Giuseppe 1.67). A point stops where its strongest channel is full, so that no hue moves.
 - **The mask of the cloth**, for the second colour of who fights his double: in the **red** of the picture of the roughness (green roughness, blue metal, as glTF wants), 255 where the
   cloth is dyed, 0 where it is not, in between on the edges. So no `occlusionTexture`, and that picture is saved without loss (PNG, or lossless WebP); 512 is enough. The page dyes it in the material
   (`skinOf` in `scene.js`): the colour `dye.other` of his data, as light or as dark as the cloth is in that point against `dye.own`, its mean colour. The checker sees that the picture is there and
@@ -91,23 +92,25 @@ that is not his. If a lock of hair comes out fused with the head, its bones go a
 | **San Giuseppe** | `hem_1` to `_8` (the leather apron, longer in front), `beard_1`, `_2` | `belly`, `hat`; the tools in his hands |
 | **Il Bue** | `belly`; `hem_1` to `_8` (the fur, in four panels of two bones each: front, left, back, right); `earF_1`, `earB_1`; the twist bones, because his shoulders are bare | `hat`, `beard`; horns, ring and the rope at his neck go with `head` or `torso`. The mask is on the whole hide: his double is grey |
 | **L'Asinello** | `earF_1`, `_2`, `earB_1`, `_2`; `tail_1` to `_3` from `hips`; the twist bones and those of the swing, because his shoulders are bare | `belly`, `hat`, `beard`; the waistcoat is tight and has the weights of the skin under it, its armholes are cut where the arm begins to move that skin. The mask is on the whole hide: his double is white, and he is the golden ass. Muzzle, eyes, mane, tuft, hooves, waistcoat and trousers keep their colours. He stands on his hooves: `foot` is the ankle, `toe` the front of the hoof on the floor |
-| **La Madonna** | no legs, feet or toes. `tail_1` to `tail_16` from `hips`, one every 0.14 m, straight down in the rest pose: the hips stay at 1.00, so the tip is at -1.24. The tail is 0.54 wide at the hips, 0.58 at 0.28 m from there, then 0.44, 0.31, 0.27, 0.21, 0.17, 0.13 and 0.07 every 0.28. `veilF_1`, `_2`, `veilB_1`, `_2`, `veilN_1` to `_3` from `head` | `belly`, `hem`; the halo is drawn |
+| **La Madonna** | no legs, feet or toes. `tail_1` to `tail_20`, each a child of the one before, `tail_1` of `hips` and at the same place; the others straight under it in the rest pose, 0.14 m apart ten times, then 0.126, 0.115, 0.105, 0.096, 0.088, 0.080, 0.071, 0.062, 0.054, and the tip 0.041 under the last joint (the hips stay at 1.00, so the tip is at -1.24): a joint every 0.6 of her width where she is thin, so that a coil asks the same turn of each. The belly looks to +z; the page lays the tail (`serpent.js`), and turns the bones near the floor toward their belly: it measures how far the skin reaches all round each. Its skin belongs to three bones in a row at most. The tail is 0.54 wide at the hips, 0.58 at 0.28 m from there, then 0.44, 0.31, 0.27, 0.21, 0.17, 0.13 and 0.07 every 0.28. `veil_1` to `_3` down her back, a chain from `torso`; the twist bones. `head` is turned 30 degrees in the rest pose: the mesh was made looking to her left, as she is painted | `belly`, `hem`; the halo is drawn. The mask is on the blue of the bodice and of the scales |
 
 The skirt of a tunic and the coils of a tail bend a lot: rings of points close together there (0.03 m) and few on what never bends.
 
 ## In the game
 
-With `#figures=3d`, until everybody has a model. Without the flag nothing of it is downloaded: `renderer.js` asks for `figures/solid.js` only then, and a test follows the imports.
+For everybody, if both of who fight have a model that is ready (`READY`). `#figures=painted` is the game without any 3D. Who wants to be painted downloads nothing of it: `renderer.js` asks for `figures/solid.js` when a
+match may be in 3D, and a test follows the imports.
 
 - **Who draws the bodies** is one of two files with the same functions (`figures/cast.js` says which): `painted.js`, `solid.js`. What is to be seen of each fighter, a flash, a halo, a tool, a parcel, is decided
   in `cast.js`, once for both. A match is all in 3D or all painted, and stays as it began.
 - **Three sheets:** the stage behind, the bodies, and in front of them projectiles, blood, bars and buttons.
 - **What is not in the file** of the model is made in `solid/things.js`: the halo and the tools, that follow his bones. The parcel is painted.
 - **On the cross** (`spread` in `puppet.js`) his hands go where his own arms are stretched to 97%, at the height of the beam, and the beam is as wide as that.
-- **The models are waited for:** a screen with a bar before the match, and a button to play it painted. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
+- **The models are waited for:** a screen with a bar before the match, and after a second a button to play it painted, which nobody presses without looking for it: it is not the way on. What comes while somebody fights is read after that match, not in it. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
   downloaded one at a time, while nobody fights. Published, a model is in `m/<hash of the file>/`, beside the builds, and `src/data/stored.js` says where: a new build does not make anybody download it again.
 - **When there is no 3D:** without WebGL 2, or with a model that does not come, the match is painted and nobody waits. If the phone takes the graphics chip away (`app/context.js`) the game stands still, painted, because the sheet without its chip is white; after three seconds in sight it goes on so.
-- **GRAFICA** in the pause, only in 3D: LEGGERA is one pixel a point and flat shadows. The result screen says so to who has less than 50 frames a second.
+- **GRAFICA** in the pause and after a match, where there is WebGL 2: ALTA, LEGGERA (one pixel a point and flat shadows), DIPINTA (no 3D, from the next match on, and the button says so; the chip has its memory back). Who has asked his browser to
+  save data starts from DIPINTA. After a match in 3D with less than 50 frames a second the result screen names the next one down. To make everybody start from DIPINTA: the last argument of `createOptions` in `main.js`.
 
 ## The page
 

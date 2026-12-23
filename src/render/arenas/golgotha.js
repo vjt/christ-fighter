@@ -29,6 +29,6 @@ export default {
     { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[-228, 476, -84, 548], [444, 476, 588, 548], [1164, 476, 1260, 548], [324, 500, 420, 548], [1692, 500, 1812, 548], [2004, 500, 2100, 548]] },
   ],
   lamps: [{ x: 400, y: 196 }, { x: 1200, y: 196 }],
-  lamp: { color: 0xff8c3c, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.76, waves: [[0.1, 4], [0.07, 1.7]], gutter: [0.8, 36, 64] }, // torches: the flame lies down and comes up
-  night: { sky: 0x757f9a, bounce: 0.25 },
+  lamp: { color: 0xd9b5a9, glow: [[0, 'rgba(255, 190, 96, 0.55)'], [0.25, 'rgba(255, 160, 70, 0.24)'], [1, 'rgba(255, 140, 50, 0)']], reach: 170, steady: 0.76, waves: [[0.1, 4], [0.07, 1.7]], gutter: [0.8, 36, 64] }, // torches: the flame lies down and comes up
+  night: { sky: 0x99a6c8, bounce: 0.25 },
 };

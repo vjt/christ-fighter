@@ -1,6 +1,7 @@
 import { createHead } from './head.js';
-import { followers, surfaceOf, thickness, trunkOf } from './mesh.js';
+import { followers, mean, named, placeOf, surfaceOf, thickness, trunkOf } from './mesh.js';
 import { least, valley } from './search.js';
+import { createSerpent, measureTail } from './serpent.js';
 import { Group, Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { HUMANOID } from '../../../data/rigs/humanoid.js';
 import { soleOf } from '../../rig.js';
@@ -67,35 +68,52 @@ export function twister(s, line, rest, trunk, way = HOME) {
   };
 }
 
+// What a puppet reads from the mesh. It belongs to the model: once for each file, however many are made of it (scene.js, readModel). `model`: in its rest pose.
+// `body` and `skin` are tables, of the trunk and of the skin of the head, and both fighters of one model ask the same two: they hand back numbers, to be read before the next one asks.
+export function measurePuppet(model, look) {
+  model.updateMatrixWorld(true);
+  const points = followers(model), bones = named(model), chains = Object.values(look.chains), solid = (id) => (points[id] || []).filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones[id].matrixWorld)), feet = {}, fists = {}, thick = {};
+  // A foot is turned by its sole and not by its bone, which goes down to the ball more or less steeply: `down` and `long` are from the ankle to the ball,
+  // `tip` is how far the toes go past it (0: the file does not say), `heel` the points it stands on while its toes are up: [how far behind the ankle, how far under it].
+  for (const s of ['F', 'B']) {
+    const hand = points[`hand${s}`]; fists[`hand${s}`] = new Vector3(mean(hand, (p) => p.x), mean(hand, (p) => p.y), mean(hand, (p) => p.z)); // the middle of each hand, in its bone
+    if (!bones[`foot${s}`]) continue; // who has a tail
+    const foot = `foot${s}`, toe = `toe${s}`, ankle = placeOf(bones[foot]), toBall = placeOf(bones[toe]).sub(ankle), sole = toBall.clone().setY(0).normalize(), turn = bones[toe].matrixWorld.clone().setPosition(0, 0, 0);
+    const own = solid(foot).map((p) => { p.sub(ankle); return [-p.dot(sole), -p.y]; });
+    const heel = [...new Set(Array.from({ length: 91 }, (_, d) => (d * Math.PI) / 180).map((up) => own.reduce((m, q) => (under(q, up) > under(m, up) ? q : m), own[0])))].filter(Boolean);
+    feet[foot] = { toe, sole, heel, down: -toBall.y, long: toBall.dot(sole), tip: (points[toe] || []).reduce((m, [p]) => Math.max(m, p.clone().applyMatrix4(turn).dot(sole)), 0) };
+  }
+  // The trunk goes up as far as its own flesh does: over the shoulders of an ox that is higher than the joint of his neck.
+  const top = Math.max(...solid('torso').map((p) => p.y));
+  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], placeOf(bones.hips), placeOf(bones.head).setY(top));
+  const { position: hand } = bones.handF, arm = 0.9 * thickness(points.armF_l, hand), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(hand) > CUFF * hand.lengthSq()), hand)); // the cuff is thicker than the fist
+  for (const c of chains) if (c.arms) c.bones.forEach((id, i) => { thick[id] = thickness(points[id], bones[c.bones[i + 1]]?.position); });
+  const at = Object.fromEntries(Object.entries(bones).map(([id, b]) => [id, placeOf(b)])), tail = look.tail && measureTail(look.tail, at, points, at.hips.y / HIPS);
+  return { feet, fists, body, arm, fist, thick, tail, skin: surfaceOf(points.head, bones.head_top.position) };
+}
+
 // `model`: the scene of the file, `look`: what is his own (models/). `stands`: the turn of the pose in which he stands: there the model is turned by `look.shown`, the poses
 // near that one go along, up to side on, and the others, where the arms need it all, are left as they are. `root` goes on the stage: its position is where the feet are, its scale the size.
-export function createPuppet(model, look, stands = 0.8) {
+export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm, fist, thick, skin, tail: measured } = measurePuppet(model, look)) {
   const usual = Math.acos(stands), SIDE = Math.PI / 2, SHOWN = (look.shown * Math.PI) / 180, WAIST = (look.waist * Math.PI) / 180, chains = Object.values(look.chains);
   const root = new Group(); root.add(model); root.updateMatrixWorld(true);
-  const bones = {}; model.traverse((o) => { if (o.name && !(o.name in bones)) bones[o.name] = o; });
-  const at = {}, turned = {};
-  for (const [id, b] of Object.entries(bones)) { at[id] = new Vector3().setFromMatrixPosition(b.matrixWorld); turned[id] = b.getWorldQuaternion(new Quaternion()); }
+  const bones = named(model), at = {}, turned = {};
+  for (const [id, b] of Object.entries(bones)) { at[id] = placeOf(b); turned[id] = b.getWorldQuaternion(new Quaternion()); }
   const size = at.hips.y / HIPS; // units of the file for one of the game
   const offset = (id, from) => at[id].clone().sub(at[from]);
   const rest = {}, bone = (id, to) => { rest[id] = basis(offset(to, id).normalize(), Z); };
   for (const id of ['hips', 'torso']) bone(id, 'head');
   bone('head', 'head_top');
-  for (const { upper, lower, end } of LIMBS) { bone(upper, lower); bone(lower, end); }
-  // A foot is turned by its sole and not by its bone, which goes down to the ball more or less steeply: `down` and `long` are from the ankle to the ball,
-  // `tip` is how far the toes go past it (0: the file does not say), `heel` the points it stands on while its toes are up: [how far behind the ankle, how far under it].
-  const points = followers(model), feet = {};
-  for (const s of ['F', 'B']) {
-    const toBall = offset(`toe${s}`, `foot${s}`), sole = toBall.clone().setY(0).normalize(), turn = bones[`toe${s}`].matrixWorld.clone().setPosition(0, 0, 0);
-    rest[`foot${s}`] = rest[`toe${s}`] = basis(sole, Y);
-    const own = (points[`foot${s}`] || []).filter(([, w]) => w > 0.5).map(([p]) => { const q = p.clone().applyMatrix4(bones[`foot${s}`].matrixWorld).sub(at[`foot${s}`]); return [-q.dot(sole), -q.y]; });
-    const heel = [...new Set(Array.from({ length: 91 }, (_, d) => (d * Math.PI) / 180).map((up) => own.reduce((m, q) => (under(q, up) > under(m, up) ? q : m), own[0])))].filter(Boolean);
-    feet[`foot${s}`] = { toe: `toe${s}`, heel, down: -toBall.y, long: toBall.dot(sole), tip: (points[`toe${s}`] || []).reduce((m, [p]) => Math.max(m, p.clone().applyMatrix4(turn).dot(sole)), 0) };
-  }
-  const order = ['hips', 'torso', 'head', ...LIMBS.flatMap((l) => [l.upper, l.lower]), 'footF', 'footB', 'toeF', 'toeB'];
+  const limbs = LIMBS.filter((l) => bones[l.upper]); // who has a tail has no legs
+  for (const { upper, lower, end } of limbs) { bone(upper, lower); bone(lower, end); }
+  for (const [foot, { toe, sole }] of Object.entries(feet)) rest[foot] = rest[toe] = basis(sole, Y);
+  const tail = measured && createSerpent(measured), tailTurns = new Float64Array(4 * (look.tail?.length ?? 0)), tailFrom = 3 + 2 * limbs.length + 2 * Object.keys(feet).length;
+  const order = ['hips', 'torso', 'head', ...limbs.flatMap((l) => [l.upper, l.lower]), ...Object.keys(feet), ...Object.values(feet).map((f) => f.toe), ...(look.tail ?? [])];
   const outer = bones.hips.parent, outerTurn = outer.getWorldQuaternion(new Quaternion()), toOuter = outer.matrixWorld.clone().invert();
 
   // Where every bone is for this pose: the place of the hips, and the turn of each in its parent.
-  function solve(segs, turn, face) {
+  function solve(segs, pose, face) {
+    const turn = pose.turn;
     const by = Object.fromEntries(segs.map((s) => [s.id, s])), k = size, world = {};
     const flat = (x, y, z = 0) => new Vector3(face * x, y, z); // from the game's way of counting, x toward the opponent
     const way = (s) => flat(s.x2 - s.x1, s.y2 - s.y1).normalize();
@@ -110,9 +128,12 @@ export function createPuppet(model, look, stands = 0.8) {
     const spine = way(by.torso), hips = flat(by.torso.x1 * k, by.torso.y1 * k);
     // the hips lean less than the back, but for who lies: he is all along the floor
     const lean = Math.atan2(-spine.x, spine.y), low = lean * (BEND + (1 - BEND) * Math.min(1, (2 * Math.abs(lean)) / Math.PI) ** 2), pelvis = new Vector3(-Math.sin(low), Math.cos(low), 0);
+    // who has a tail: it is laid first, and the hips point halfway between the back and its first bone
+    if (tail) { tail.lay(pose, face * by.torso.x1, by.torso.y1, face, spine.x, spine.y); pelvis.fromArray(tail.pelvis); }
     // the hips go with the shoulders as far as the feet still get where they are in the pose
     const shoulders = turnOf(turn.arms), still = turnOf(turn.legs), along = Math.max(shoulders - WAIST, Math.min(shoulders + WAIST, still)), turnHips = (x) => { world.hips = rotation(rest.hips, pelvis, chest(pelvis, along + (still - along) * x)); };
-    turnHips(least(1, (x) => { turnHips(x); return LIMBS.every((l) => l.kind === 'arm' || short(l) <= 0); }));
+    turnHips(least(1, (x) => { turnHips(x); return limbs.every((l) => l.kind === 'arm' || short(l) <= 0); }));
+    if (tail) { const q = world.hips.clone().multiply(turned.hips); tail.turn(q.x, q.y, q.z, q.w, tailTurns); }
     world.torso = rotation(rest.torso, spine, chest(spine, shoulders));
     const face3 = way(by.head), nose = chest(face3, (LOOK * Math.PI) / 180); world.head = rotation(rest.head, face3, nose);
     const place = { hips, torso: offset('torso', 'hips').applyQuaternion(world.hips).add(hips) };
@@ -125,7 +146,7 @@ export function createPuppet(model, look, stands = 0.8) {
       return Math.hypot(face * by[lower].x2 * k - s.x, by[lower].y2 * k - s.y) - STRAIGHT * (offset(w, u).length() + offset(e, w).length());
     }
     const unturn = world.torso.clone().invert(), sunk = (p, r) => Math.max(inTrunk(p, unturn, place.torso, r), inBeard(p, r));
-    for (const l of LIMBS) {
+    for (const l of limbs) {
       const his = (id) => (face > 0 ? id : TWIN(id)), upper = his(l.upper), lower = his(l.lower), end = his(l.end);
       const s = offset(upper, l.from).applyQuaternion(world[l.from]).add(place[l.from]);
       const a = offset(lower, upper).length(), b = offset(end, lower).length(), goal = by[l.lower];
@@ -177,7 +198,7 @@ export function createPuppet(model, look, stands = 0.8) {
       }
     }
     const parentOf = (id) => (id === 'hips' ? outerTurn : bones[id].parent.name in world ? world[bones[id].parent.name].clone().multiply(turned[bones[id].parent.name]) : null);
-    return { hips: hips.applyMatrix4(toOuter), turns: order.map((id) => parentOf(id).clone().invert().multiply(world[id]).multiply(turned[id])) };
+    return { hips: hips.applyMatrix4(toOuter), turns: order.map((id, i) => (i < tailFrom ? parentOf(id).clone().invert().multiply(world[id]).multiply(turned[id]) : new Quaternion().fromArray(tailTurns, 4 * (i - tailFrom)))) };
   }
 
   // How a boot stands on the floor. `dip`: how much the sole points down in the pose, `ankle`: how high the ankle is. A boot is longer than the foot
@@ -191,13 +212,9 @@ export function createPuppet(model, look, stands = 0.8) {
 
   // The arms go round the body and the beard, not through them, and the hands round the head too: the near one before, the far one behind. `p`: a point, in the place of
   // the model, `r`: how thick what is there. The beard, or whatever else they go round, is where the springs left it in the last tick.
-  // The trunk goes up as far as its own flesh does: over the shoulders of an ox that is higher than the joint of his neck.
-  const top = Math.max(...points.torso.filter(([, w]) => w > 0.5).map(([p]) => p.clone().applyMatrix4(bones.torso.matrixWorld).y));
-  const body = trunkOf(points, bones, ['hips', 'torso', ...chains.filter((c) => c.body).flatMap((c) => c.bones)], at.hips, at.head.clone().setY(top));
-  const arm = 0.9 * thickness(points.armF_l, bones.handF.position), fist = 0.9 * Math.max(thickness(points.handF), thickness(points.armF_l.filter(([p]) => p.dot(bones.handF.position) > CUFF * bones.handF.position.lengthSq()), bones.handF.position)); // the cuff is thicker than the fist
-  const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thickness(points[id], bones[c.bones[i + 1]]?.position) })));
-  const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin: surfaceOf(points.head, bones.head_top.position) };
-  const raised = createHead(model, LIMBS.filter((l) => l.kind === 'arm').map((l) => [l.upper, l.lower, l.end]), chains.filter((c) => c.from === 'head').flatMap((c) => c.bones), rest, at);
+  const hair = chains.filter((c) => c.arms).flatMap((c) => c.bones.map((id, i) => ({ id, next: c.bones[i + 1], a: new Vector3(), b: new Vector3(), r: thick[id] })));
+  const skull = { way: bones.head_top.position.clone().normalize(), high: bones.head_top.position.length(), skin };
+  const raised = createHead(model, limbs.filter((l) => l.kind === 'arm').map((l) => [l.upper, l.lower, l.end]), chains.filter((c) => c.from === 'head').flatMap((c) => c.bones), rest, at);
   const toModel = new Matrix4(), away = new Vector3(), line = new Vector3(), joint = new Vector3();
   function lookAtBeard() {
     toModel.copy(root.matrixWorld).invert();
@@ -230,7 +247,7 @@ export function createPuppet(model, look, stands = 0.8) {
   // How far from the middle the hands get on the cross: near and far, as in in-croce.js, for a height of 200. `segs`: the bones in that pose, `high`: how high the beam is, whoever hangs there.
   const sockets = {}, nails = { handB: 0, handF: 0 }, reach = { near: 0, far: 0, high: 0 };
   function spread(segs, pose, high) {
-    solve(segs, pose.turn, 1);
+    solve(segs, pose, 1);
     const wide = ({ at: s, long }) => (Math.abs(s.x) + Math.sqrt((SPREAD * long) ** 2 - (high * size - s.y) ** 2)) / size;
     return Object.assign(reach, { near: wide(sockets.handB), far: wide(sockets.handF), high });
   }
@@ -246,19 +263,30 @@ export function createPuppet(model, look, stands = 0.8) {
     }
   }
 
+  // Who turns round has his front to the camera on the way. Hips that look to one side and then to the other have two ways round, as short as each other: before him, and behind.
+  const front = new Vector3(0, 0, 1).applyQuaternion(turned.hips.clone().invert()), half = new Quaternion(), ahead = new Vector3();
+  function round(a, b, t) {
+    const d = a.dot(b) < 0 ? -1 : 1; half.set(a.x + d * b.x, a.y + d * b.y, a.z + d * b.z, a.w + d * b.w).normalize();
+    if (ahead.copy(front).applyQuaternion(half).applyQuaternion(outerTurn).z < 0) half.set(a.x - d * b.x, a.y - d * b.y, a.z - d * b.z, a.w - d * b.w).normalize();
+    return t < 0.5 ? a.slerp(half, 2 * t) : half.slerp(b, 2 * t - 1);
+  }
   let was = 0, since = TURN;
   return {
-    root, bones, size, look, spread,
+    root, bones, size, look, spread, fists,
     // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf).
     pose(segs, pose, facing, { cut = false, held = null, nailed = 0, ticks = 1 } = {}) {
       if (was && facing !== was) since = 0;
       since = cut ? TURN : Math.min(TURN, since + ticks); was = facing;
       lookAtBeard(); raise(look.holds[held] ?? null, ticks);
       ['handB', 'handF'].forEach((id, i) => { nails[id] = nailed > i ? Math.min(1, nails[id] + ticks / NAILED) : 0; });
-      const now = solve(segs, pose.turn, facing);
+      const now = solve(segs, pose, facing);
       if (since < TURN) {
-        const old = solve(segs, pose.turn, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
-        now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(old.turns[i].slerp(q, t)));
+        const old = solve(segs, pose, -facing), u = since / TURN, t = u * u * (3 - 2 * u);
+        now.hips.lerpVectors(old.hips, now.hips, t); now.turns.forEach((q, i) => q.copy(i ? old.turns[i].slerp(q, t) : round(old.turns[0], q, t)));
+        if (tail) { // and a tail comes round her whole (serpent.js), not bone by bone
+          const q = half.copy(outerTurn).multiply(now.turns[0]); tail.round(facing, t, q.x, q.y, q.z, q.w, tailTurns);
+          for (let i = tailFrom; i < order.length; i++) now.turns[i].fromArray(tailTurns, 4 * (i - tailFrom));
+        }
       }
       bones.hips.position.copy(now.hips);
       order.forEach((id, i) => bones[id].quaternion.copy(now.turns[i])); untwist();

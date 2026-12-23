@@ -1,8 +1,10 @@
+import { LATE } from '../../src/render/late.js';
 import { expect } from '@playwright/test';
 import { boot, sb } from './helpers.js';
 
 // The files that no match begins without (src/render/late.js), those that others need first.
-export const FILES = ['blood', 'grab', 'in-croce', 'stars', 'effects', 'chimney', 'glory', 'fight'];
+const behind = (name) => [...LATE[name].flatMap(behind), name];
+export const FILES = [...new Set(behind('fight'))]; // all that the table says
 const WAITS = 'STANNO MONTANDO LA STALLA', AGAIN = 'NON ARRIVA. TOCCA PER RIPROVARE.', PAIR = 'seed=1,cpu=off,p1=babbo,p2=gesu';
 const toTheMatch = async (page) => { for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); await expect(page.locator('.guide')).toBeVisible(); await page.keyboard.press('Enter'); };
 const stands = (page) => sb(page, () => [window.__sb.screen, window.__sb.state.tick]);

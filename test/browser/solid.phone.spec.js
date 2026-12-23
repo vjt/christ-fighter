@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { ladderOf, ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, endMatch, mapHere, press, sb, shot, touchDriver } from './helpers.js';
 
-// The game with its bodies in 3D (#figures=3d), on three sheets: the stable, the two, and what is in front of them.
+// The game with its bodies in 3D, on three sheets: the stable, the two, and what is in front of them.
 // The machine of the tests has no graphics card: this says that it works and how it looks, not how fast it is.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const SIZES = { phone: { width: 844, height: 390 }, desktop: { width: 1280, height: 720 } };
@@ -87,10 +87,10 @@ test('a slow network: a bar, and beside it the way to play now, painted; the rem
   let go; const held = new Promise((r) => { go = r; }); await page.route('**/*.glb', async (route) => { await held; await route.continue(); });
   await page.setViewportSize({ width: 568, height: 320 }); const { errors } = await boot(page, `${BABBOS},figures=3d`), solid = () => sb(page, () => window.__sb.solid); await page.waitForFunction(() => window.__sb.artReady);
   await choose(page); await expect(page.getByRole('progressbar', { name: 'ARRIVANO…' })).toBeVisible(); expect(await sb(page, () => [window.__sb.screen, window.__sb.state.tick])).toEqual(['loading', 0]);
-  await page.waitForTimeout(700); expect(await sb(page, () => window.__sb.screen), 'nobody goes on for him').toBe('loading'); await shot(page, 'solid-loading-568');
-  await page.getByRole('button', { name: 'GIOCA SUBITO, DIPINTI' }).click(); await inFight(page); expect((await solid()).on).toBe(false);
-  go(); await page.waitForFunction(() => window.__sb.solid.count === 1, null, { timeout: 30_000 }); await page.waitForTimeout(300); expect((await solid()).on, 'this match stays as it began').toBe(false);
-  await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); expect((await solid()).on).toBe(true); expect(errors).toEqual([]);
+  const now = page.getByRole('button', { name: 'GIOCA SUBITO, DIPINTI' }); await expect(now).toBeVisible(); await page.waitForTimeout(300); expect(await sb(page, () => window.__sb.screen), 'nobody goes on for him').toBe('loading'); await shot(page, 'solid-loading-568');
+  await now.click(); await inFight(page); expect((await solid()).on).toBe(false);
+  const here = page.waitForEvent('requestfinished', (r) => r.url().endsWith('.glb')); go(); await here; await page.waitForTimeout(1000); expect(await solid(), 'this match stays as it began, and the model is not read in it').toEqual({ count: 0, on: false });
+  await endMatch(page, 0); await page.waitForFunction(() => window.__sb.solid.count === 1, null, { timeout: 30_000 }); expect(await sb(page, () => window.__sb.screen), 'after it').toBe('result'); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page); expect((await solid()).on).toBe(true); expect(errors).toEqual([]);
 });
 test('the models that come while the player reads the commands: the fight begins from there, without the page that waits', async ({ page }) => {
   let go; const held = new Promise((r) => { go = r; }); await page.route('**/*.glb', async (route) => { await held; await route.continue(); });

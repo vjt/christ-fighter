@@ -25,6 +25,12 @@ test('what comes late is not in the first page, and the table has for each file 
   }
 });
 
+// Asked for there first, one of them that fails would take with it the file that needs it, and WebKit does not ask for that one again: no match could begin.
+test('the code of the 3D, which is asked for by itself when the page opens, needs no file of the table', () => {
+  const first = modules('src/main.js'), own = [...modules('src/render/figures/solid.js')].filter((file) => !first.has(file)); assert.ok(own.length > 10);
+  assert.deepEqual(own.map(nameOf).filter((name) => name in LATE), []);
+});
+
 test('the doors of the renderer are lines of the table, and every line is behind one of them, or is a place, which the door of the places asks for; the things of a fight hold a match, its look and the places do not; the places are asked for when a match is made, its look is not', () => {
   const lines = [...renderer.matchAll(/^ {4}'?([\w/]+)'?: \{ holds: (true|false), (early: true, )?open\(file\) /gm)];
   const doors = new Map(lines.map(([, name, holds]) => [name, holds === 'true'])), early = lines.filter(([, , , soon]) => soon).map(([, name]) => name);

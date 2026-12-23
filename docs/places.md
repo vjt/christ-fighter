@@ -48,7 +48,7 @@ frame, and turned round its hook while it swings.
 
 | field | what it is |
 | --- | --- |
-| `color` | on the bodies |
+| `color` | on the bodies in 3D: the flame, three quarters of the way to the grey that is as bright (linear, by luminance). Under the flame itself they are all orange, and the painted ones are not. It says the colour and not how strong the light is: it is as bright as that of the stable, and so is `night.sky`. How strong they are is in `figures/solid/scene.js`, once for all places |
 | `glow` | on the picture, from the middle out |
 | `reach` | how many units wide that is |
 | `steady`, `waves` | how strong it is, and the waves `[how much, how slowly]` added to it; together never more than 1 |

@@ -16,8 +16,15 @@ import { layTail } from '../../tail.js';
 // mixed. The swing is nothing at the hip and grows along the tail, over as much of it as it takes to go half round, so the hips do not
 // turn with it and no joint has to.
 //
+// A snake lies on its belly. The bones turn on each other without a twist, so they would keep the roll of the hips to the tip: when she lies on her
+// side the root of the tail would lie on its side, in the floor by what it is wider than deep, and when she leans back with the tail ahead of her it
+// would lie on its back. So each bone turns round its own length too, toward its belly, as much as it is near the floor and no tighter than the tail
+// bends: the roll of the hips dies out along the first bones that come down. What of it is left where a bone lies lifts the joints of that bone by what
+// its skin reaches further down so turned.
+//
 // It runs in every frame: all it counts with is in arrays that are made once.
 const SPANS = TAIL.thick.length - 1, STEPS = 8; // the bones of the game, and the points of the line on each of them
+const ROUND = 64; // the ways round a bone in which its skin is measured
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 // What the tail of a model is, read from its file: `ids` its bones from the hip, `at` their joints in the rest pose, `points` what follows
@@ -28,15 +35,21 @@ export function measureTail(ids, at, points, size) {
   return {
     lens: ids.map((id, i) => (i + 1 < ids.length ? at[ids[i + 1]].distanceTo(at[id]) / size : most(own(id), (p) => -p.y))), // the last one goes as far as its skin
     deep: [...ids.map((id) => most(own(id), (p) => p.z)), 0], // how far under each joint the belly is; at the tip nothing
+    // how far the skin of each bone reaches from its line, ROUND ways round it: the first toward the belly, a quarter round toward her right
+    skin: Float64Array.from(ids.flatMap((id) => Array.from({ length: ROUND }, (_, k) => most(own(id), (p) => p.z * Math.cos((2 * Math.PI * k) / ROUND) - p.x * Math.sin((2 * Math.PI * k) / ROUND))))),
   };
 }
 
-// `lens`: how long each bone is, `deep`: how far the skin is under each joint and under the tip, when it lies on its belly.
-export function createSerpent({ lens, deep }) {
+// `lens`: how long each bone is, `deep`: how far the skin is under each joint and under the tip, when it lies on its belly. `skin`: how far it reaches all
+// round each bone (measureTail); without it the bones are round.
+export function createSerpent({ lens, deep, skin = Float64Array.from({ length: lens.length * ROUND }, (_, k) => deep[Math.floor(k / ROUND)]) }) {
   const n = lens.length, bones = SERPENT.bones.filter((b) => b.tail);
+  // how near the floor each bone was laid (chain), by how much it is turned round its length toward its belly and the roll that is left to it (twist), and how much higher the joint
+  // that it begins at has to be for that (lift)
+  const near = new Float64Array(n), twists = new Float64Array(n), rolls = new Float64Array(n), rises = new Float64Array(n + 1), U = new Float64Array(2);
   const P = new Float64Array(3 * (SPANS + 1)), L = new Float64Array(3 * (SPANS * STEPS + 1)), T = new Float64Array(3 * (n + 1)), Q = new Float64Array(3 * (n + 1));
   const reach = Math.PI * 2 * deep[0]; // how much of the tail it takes to go half round, as tight as it bends
-  const F = new Float64Array(9), H = new Float64Array(2 * (n + 1)), pelvis = new Float64Array(3), turns = new Float64Array(2 * n), mixes = [], SWING = 2 * n; // a shape is the turns of its bones, and then its swing
+  const F = new Float64Array(9), H = new Float64Array(2 * (n + 1)), pelvis = new Float64Array(3), mixes = [], SWING = 2 * n; // a shape is the turns of its bones, and then its swing
   // by the way she faces: the joints that were shown last, their swing, and for which tail of the game; and the shape of the pose a mix starts from
   const sides = [0, 1].map(() => ({ Q: new Float64Array(3 * (n + 1)), swung: new Float64Array(1), shown: null, from: new Float64Array(2 * n + 1), key: null }));
   // The game lays the middle of its tail half its WIDTH over the floor; the model is less deep than wide. `own`: its half depth where the joints of the game are.
@@ -81,23 +94,18 @@ export function createSerpent({ lens, deep }) {
       }
     }
   }
-  // The joints of the model on that line, each one bone from the last as the crow flies (tail.js, walk); past its end, straight on.
+  // The joints of the model on that line, each one bone from the last as the crow flies (tail.js, walk). Past its end the line goes straight on. (A bone aimed at the end itself
+  // jumped where the line is as long as the tail: the nearer the end, the less it says where to.)
   function walk() {
-    const m = SPANS * STEPS + 1;
-    let x = L[0], y = L[1], z = L[2], i = 1, dx = 0, dy = -1, dz = 0;
+    const m = SPANS * STEPS;
+    let x = L[0], y = L[1], z = L[2], i = 1;
     Q[0] = x; Q[1] = y; Q[2] = z;
     for (let j = 0; j < n; j++) {
       const len = lens[j];
       while (i < m && Math.sqrt((L[3 * i] - x) ** 2 + (L[3 * i + 1] - y) ** 2 + (L[3 * i + 2] - z) ** 2) < len) i += 1;
-      if (i < m) {
-        const p = 3 * i - 3, ax = L[p + 3] - L[p], ay = L[p + 4] - L[p + 1], az = L[p + 5] - L[p + 2], ex = L[p] - x, ey = L[p + 1] - y, ez = L[p + 2] - z;
-        const a = ax * ax + ay * ay + az * az, b = ax * ex + ay * ey + az * ez, c = ex * ex + ey * ey + ez * ez - len * len, t = Math.max(0, Math.min(1, (Math.sqrt(Math.max(0, b * b - a * c)) - b) / a));
-        dx = L[p] + t * ax - x; dy = L[p + 1] + t * ay - y; dz = L[p + 2] + t * az - z;
-      } else if (i === m) { // the first one that does not get there: toward the end of the line, and the others after it
-        const p = 3 * m - 3, far = Math.sqrt((L[p] - x) ** 2 + (L[p + 1] - y) ** 2 + (L[p + 2] - z) ** 2), q = far > 1e-9 ? p : p - 3, k = far > 1e-9 ? 1 : 0;
-        dx = L[p] - k * x - (1 - k) * L[q]; dy = L[p + 1] - k * y - (1 - k) * L[q + 1]; dz = L[p + 2] - k * z - (1 - k) * L[q + 2]; i += 1;
-      }
-      const k = len / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+      const p = 3 * i - 3, ax = L[p + 3] - L[p], ay = L[p + 4] - L[p + 1], az = L[p + 5] - L[p + 2], ex = L[p] - x, ey = L[p + 1] - y, ez = L[p + 2] - z;
+      const a = ax * ax + ay * ay + az * az, b = ax * ex + ay * ey + az * ez, c = ex * ex + ey * ey + ez * ez - len * len, t = Math.max(0, Math.min(i < m ? 1 : Infinity, (Math.sqrt(Math.max(0, b * b - a * c)) - b) / a));
+      const dx = ex + t * ax, dy = ey + t * ay, dz = ez + t * az, k = len / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
       x += dx * k; y += dy * k; z += dz * k; Q[3 * j + 3] = x; Q[3 * j + 4] = y; Q[3 * j + 5] = z;
     }
   }
@@ -114,17 +122,17 @@ export function createSerpent({ lens, deep }) {
     }
     F[3] = wx; F[4] = wy; F[5] = wz;
   }
-  // The turns of the bones whose joints are J, from F on.
-  function turnsOf(J, out) {
-    for (let i = 0; i < n; i++) {
-      const o = 3 * i; let dx = J[o + 3] - J[o], dy = J[o + 4] - J[o + 1], dz = J[o + 5] - J[o + 2]; const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
-      let ax = F[4] * dz - F[5] * dy, ay = F[5] * dx - F[3] * dz, az = F[3] * dy - F[4] * dx; const s = Math.sqrt(ax * ax + ay * ay + az * az), c = F[3] * dx + F[4] * dy + F[5] * dz;
-      if (s < 1e-12) { ax = F[0]; ay = F[1]; az = F[2]; } else { ax /= s; ay /= s; az /= s; } // straight on, or straight back: then round the side
-      const turn = Math.atan2(s, c);
-      out[2 * i] = turn * (ax * F[0] + ay * F[1] + az * F[2]); out[2 * i + 1] = turn * (ax * F[6] + ay * F[7] + az * F[8]);
-      carry(ax, ay, az, c, s, dx, dy, dz);
-    }
+  // The turn of bone i of J on F, which goes on with it: in U, as turnsOf() says.
+  function bend(J, i) {
+    const o = 3 * i; let dx = J[o + 3] - J[o], dy = J[o + 4] - J[o + 1], dz = J[o + 5] - J[o + 2]; const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
+    let ax = F[4] * dz - F[5] * dy, ay = F[5] * dx - F[3] * dz, az = F[3] * dy - F[4] * dx; const s = Math.sqrt(ax * ax + ay * ay + az * az), c = F[3] * dx + F[4] * dy + F[5] * dz;
+    if (s < 1e-12) { ax = F[0]; ay = F[1]; az = F[2]; } else { ax /= s; ay /= s; az /= s; } // straight on, or straight back: then round the side
+    const turn = Math.atan2(s, c);
+    U[0] = turn * (ax * F[0] + ay * F[1] + az * F[2]); U[1] = turn * (ax * F[6] + ay * F[7] + az * F[8]);
+    carry(ax, ay, az, c, s, dx, dy, dz);
   }
+  // The turns of the bones whose joints are J, from F on.
+  function turnsOf(J, out) { for (let i = 0; i < n; i++) { bend(J, i); out[2 * i] = U[0]; out[2 * i + 1] = U[1]; } }
   // And back: the joints of bones that turn so, from the hip on.
   function jointsOf(turned, J) {
     J[0] = A[X]; J[1] = A[Y]; J[2] = 0;
@@ -154,6 +162,7 @@ export function createSerpent({ lens, deep }) {
     for (let i = 1; i <= n; i++) {
       const o = 3 * i, len = lens[i - 1], round = 2 * deep[i - 1], high = Q[o - 2] - floor - deep[i - 1], level = round > high ? 1 - Math.max(0, high) / round : 0;
       const up = Math.min(len, Math.max(T[o + 1] - T[o - 2], -len * Math.sqrt(1 - level * level), floor + deep[i] - Q[o - 2])), room = Math.sqrt(Math.max(0, len * len - up * up));
+      near[i - 1] = level;
       Q[o] = Q[o - 3] + H[2 * i] * room; Q[o + 1] = Q[o - 2] + up; Q[o + 2] = Q[o - 1] + H[2 * i + 1] * room;
     }
   }
@@ -195,6 +204,55 @@ export function createSerpent({ lens, deep }) {
     return out;
   }
 
+  // How far the skin of bone i reaches down when it lies level with its belly `roll` round its length from looking down. (A bone that is steep reaches
+  // less far, but it is lifted to lie, and then it is level.)
+  function under(i, roll) {
+    const at = (roll * ROUND) / (2 * Math.PI), k = Math.floor(at), o = i * ROUND, a = skin[o + (((k % ROUND) + ROUND) % ROUND)];
+    return a + (skin[o + ((((k + 1) % ROUND) + ROUND) % ROUND)] - a) * (at - k);
+  }
+  // The bones from the hips on, F being the hips: each turned on the one before (bend), and then round its own length. Its roll is how far round that the
+  // belly is from looking down, counted the way a tail comes round her, by the far side: so one that lies on its back turns over the way it came, and
+  // there is no jump there. (The jump is a quarter round the other way: the belly to the far side.)
+  // It turns toward its belly by no more than it may bend (chain), times how near the floor it was laid. `again`: the joints were lifted for the rolls that
+  // are left, and the bones keep them, as far as they are level (one that is steep has hardly a roll, and keeps its twist). As quaternions x, y, z, w in
+  // `out`. Says whether a joint lies lower than the skin at it now reaches.
+  function twist(out, again) {
+    const face = A[FACE], floor = A[FLOOR]; let rise = false;
+    for (let i = 0; i < n; i++) {
+      bend(Q, i);
+      const u = U[0], v = U[1], turn = Math.sqrt(u * u + v * v), h = turn > 1e-12 ? Math.sin(turn / 2) / turn : 0.5, d = Math.cos(turn / 2), o = 4 * i;
+      let roll = face * Math.atan2(F[1], -F[7]), by = twists[i];
+      if (again) { const off = roll - by - rolls[i]; by += (off - 2 * Math.PI * Math.round(off / (2 * Math.PI))) * (1 - F[4] * F[4]); }
+      else {
+        if (roll <= -Math.PI / 2) roll += 2 * Math.PI;
+        const most = (lens[i] / (2 * deep[i])) * near[i]; by = twists[i] = Math.max(-most, Math.min(most, roll)); rolls[i] = roll - by;
+        if (i) { rises[i] = Math.max(0, Math.max(under(i, face * rolls[i - 1]), under(i, face * rolls[i])) - Q[3 * i + 1] + floor); if (rises[i]) rise = true; }
+      }
+      const t = -Math.sin((face * by) / 2), e = Math.cos((face * by) / 2), c = e * e - t * t, s = -2 * e * t;
+      for (let k = 0; k < 3; k++) { const side = F[k], front = F[6 + k]; F[k] = side * c + front * s; F[6 + k] = front * c - side * s; }
+      out[o] = u * h * e - v * h * t; out[o + 1] = d * t; out[o + 2] = u * h * t + v * h * e; out[o + 3] = d * e;
+    }
+    return rise;
+  }
+  // Each joint of Q higher by what the skin at it needs, the bones as long as they are, and the way they go over the ground as chain() found it.
+  function lift() {
+    for (let i = 1; i <= n; i++) {
+      const o = 3 * i, len = lens[i - 1], up = Math.max(-len, Math.min(len, Q[o + 1] + rises[i] - Q[o - 2])), room = Math.sqrt(len * len - up * up);
+      Q[o] = Q[o - 3] + H[2 * i] * room; Q[o + 1] = Q[o - 2] + up; Q[o + 2] = Q[o - 1] + H[2 * i + 1] * room;
+    }
+  }
+  function hips(qx, qy, qz, qw) {
+    F[0] = 1 - 2 * (qy * qy + qz * qz); F[1] = 2 * (qx * qy + qz * qw); F[2] = 2 * (qx * qz - qy * qw);
+    F[3] = -2 * (qx * qy - qz * qw); F[4] = 2 * (qx * qx + qz * qz) - 1; F[5] = -2 * (qy * qz + qx * qw); // the tail leaves the hips downward
+    F[6] = 2 * (qx * qz + qy * qw); F[7] = 2 * (qy * qz - qx * qw); F[8] = 1 - 2 * (qx * qx + qy * qy);
+  }
+  // After lay(): the turn of each bone in the one before, the first in `hips`, as quaternions x, y, z, w one after the other in `out`.
+  // (qx, qy, qz, qw): how `hips` is turned in the pose. In the file the bones of the tail are not turned in `hips` (docs/model.md).
+  function turn(qx, qy, qz, qw, out) {
+    hips(qx, qy, qz, qw);
+    if (twist(out, false)) { lift(); hips(qx, qy, qz, qw); twist(out, true); }
+  }
+
   return {
     joints: Q, // where they are after lay(), the hip first: for who measures
     pelvis, // the way the hips point after lay(): halfway between the back and the first bone, so the waist and the root of the tail share the bend
@@ -209,17 +267,15 @@ export function createSerpent({ lens, deep }) {
       pelvis[0] = l > 1e-9 ? px / l : sx; pelvis[1] = l > 1e-9 ? py / l : sy; pelvis[2] = l > 1e-9 ? pz / l : 0;
       pose = null;
     },
-    // After lay(): the turn of each bone in the one before, the first in `hips`, as quaternions x, y, z, w one after the other in `out`.
-    // (qx, qy, qz, qw): how `hips` is turned in the pose. In the file the bones of the tail are not turned in `hips` (docs/model.md).
-    turn(qx, qy, qz, qw, out) {
-      F[0] = 1 - 2 * (qy * qy + qz * qz); F[1] = 2 * (qx * qy + qz * qw); F[2] = 2 * (qx * qz - qy * qw);
-      F[3] = -2 * (qx * qy - qz * qw); F[4] = 2 * (qx * qx + qz * qz) - 1; F[5] = -2 * (qy * qz + qx * qw); // the tail leaves the hips downward
-      F[6] = 2 * (qx * qz + qy * qw); F[7] = 2 * (qy * qz - qx * qw); F[8] = 1 - 2 * (qx * qx + qy * qy);
-      turnsOf(Q, turns);
-      for (let i = 0; i < n; i++) {
-        const u = turns[2 * i], v = turns[2 * i + 1], turn = Math.sqrt(u * u + v * v), k = turn > 1e-12 ? Math.sin(turn / 2) / turn : 0.5;
-        out[4 * i] = u * k; out[4 * i + 1] = 0; out[4 * i + 2] = v * k; out[4 * i + 3] = Math.cos(turn / 2);
-      }
+    turn,
+    // She turns round (puppet.js): `t` of the way from the tail as it was laid for the other way she faces to the one laid for `facing`, the hips turned as in turn(). From where
+    // she faces now the first is on her other side, half a turn further round her: it comes round her as every tail does that changes side, and neither through her nor the floor.
+    round(facing, t, qx, qy, qz, qw, out) {
+      const to = sides[facing > 0 ? 0 : 1], from = sides[facing > 0 ? 1 : 0], a = (mixes[0] ??= new Float64Array(2 * n + 1)), b = (mixes[1] ??= new Float64Array(2 * n + 1));
+      A[FACE] = facing; Q.set(from.Q); shape(Math.PI - from.swung[0], a); Q.set(to.Q); shape(to.swung[0], b);
+      for (let i = 0; i <= SWING; i++) a[i] += (b[i] - a[i]) * t;
+      away(); jointsOf(a, T); swing(T, a[SWING]); chain();
+      turn(qx, qy, qz, qw, out);
     },
   };
 }

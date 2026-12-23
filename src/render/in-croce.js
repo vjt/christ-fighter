@@ -2,7 +2,8 @@ import { getChar } from '../data/roster.js';
 import { rigOf } from '../data/rigs/index.js';
 import { STAGE } from '../sim/constants.js';
 import { bonesOf } from './body.js';
-import { CROSS, drawCross, drawNail } from './props.js';
+import { T as WORDS } from '../data/strings.js';
+import { canvas, CROSS, picture, putTool, timber } from './props.js';
 import { castShadow, drawSpot, nearest } from './lighting.js';
 import { worldToScreen } from './view.js';
 
@@ -39,6 +40,33 @@ const lift = (state) => {
   if (state.phase === 'fatality') return LIFT * smooth(clamp((state.phaseTicks - LIFT_FROM) / LIFT_TICKS, 0, 1));
   return state.phase === 'matchEnd' && state.result.fatality ? LIFT : 0;
 };
+
+const ROUGH = [[0, '#5a3d22'], [0.25, '#8f6539'], [0.65, '#6e4a28'], [1, '#33200f']], Q = 3; // pixels to a unit
+const cross = (half) => picture(`cross ${half}`, () => canvas(2 * half * Q, (CROSS.top + CROSS.below) * Q, (g) => {
+  const { beam, top, post, below } = CROSS;
+  g.scale(Q, Q);
+  g.save(); g.translate(half, 0); g.rotate(Math.PI / 2); timber(g, 0, -post / 2, top + below, post, 1.5, ROUGH); g.restore();
+  g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.fillRect(half - post / 2, top - beam + 9, post, 4); // the shade of the beam on the post
+  timber(g, 1, top - beam - 9, 2 * half - 2, 18, 2, ROUGH);
+  g.fillStyle = 'rgba(30, 16, 5, 0.55)'; // knots
+  for (const [x, y, r] of [[-74, 0, 3], [-35, 3, 2], [54, -2, 3.4], [0, 62, 3], [-4, 118, 2.4], [3, 190, 3]]) { g.beginPath(); g.ellipse(half + x, top - beam + y, r * 1.5, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
+  g.save(); g.translate(half, 14); g.rotate(-0.035); // the board, by the hand that wrote the one on the manger
+  timber(g, -46, -8, 92, 17, 1.2, [[0, '#e0c48e'], [1, '#b08d56']]);
+  g.fillStyle = '#3a2410'; g.font = 'bold 9.4px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(WORDS.crossSign, 0, 1, 86);
+  g.restore();
+}));
+// Standing at x, `up` units out of the hole it stands in.
+function drawCross(ctx, view, x, up, half) {
+  const { top, below } = CROSS, k = view.scale, high = top + up, a = worldToScreen(view, x - half, high);
+  ctx.drawImage(cross(half), 0, 0, 2 * half * Q, Math.min(high, top + below) * Q, a.sx, a.sy, 2 * half * k, high * k);
+}
+// A nail at a point of the screen: flying along `angle`, or in the wood (null), when only its head shows.
+function drawNail(ctx, { sx, sy }, k, angle) {
+  if (angle !== null) { putTool(ctx, 'nail', { sx, sy }, k, 1, angle); return; }
+  ctx.fillStyle = '#dfe6ea'; ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 1.2 * k;
+  ctx.beginPath(); ctx.arc(sx, sy, 3.6 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx - k, sy - k, 1.2 * k, 0, Math.PI * 2); ctx.fill();
+}
 
 // `reach(state, i)`: as reachOf, for a body that is not the painted one.
 export function createInCroce(reach = () => undefined) {

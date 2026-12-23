@@ -173,25 +173,42 @@ test('the drawing of a fight does not grow', async () => {
   assert.equal(each, CALLS, `${each} calls a frame`);
 });
 
-test('asked for in 3D by a browser that has no WebGL 2, the match is painted, as ever', async () => {
+// From the title to the fight, by Enter, as a player goes: the code of the 3D has the time to come before it.
+async function byThePages(e) { for (let i = 0; i < 5; i++) await e.settle(); while (e.sb.screen !== 'fight') { e.key('Enter'); e.frame(2); await e.settle(); } e.until(() => e.sb.state.phase === 'fight'); }
+const choices = (e) => { e.key('Escape'); return e.buttons().filter((b) => b.startsWith('GRAFICA')); };
+
+test('a browser that has no WebGL 2: the match is painted, as ever, and there is nothing to choose', async () => {
   await import('../../src/render/figures/solid.js'); const said = console.error; console.error = () => {}; // Three.js says it too
   try {
-    const e = await inFight(',p1=babbo,p2=babbo,figures=3d'); for (let i = 0; i < 5; i++) await e.settle();
-    assert.equal(e.sb.solid, null); assert.ok(calls(e, 5) > 500);
-    e.key('Escape'); assert.ok(e.buttons().includes('COMANDI') && !e.buttons().join().includes('GRAFICA'), 'and there is nothing to choose');
+    const e = await boot({ hash: 'seed=1,cpu=off,p1=babbo,p2=babbo,figures=3d' }); await byThePages(e);
+    assert.equal(e.sb.solid, null); assert.ok(calls(e, 5) > 500); assert.deepEqual(choices(e), []); assert.ok(e.buttons().includes('COMANDI'));
   } finally { console.error = said; }
-  assert.equal((await inFight('')).sb.solid, null);
+  const painted = await inFight(''); assert.equal(painted.sb.solid, null); assert.deepEqual(choices(painted), [], 'nor where the page says painted');
 });
 
-test('GRAFICA: only for a match in 3D, in the pause and after it; who has it high and saw it go by fits and starts is told', async () => {
-  const e = await inFight(''), { buildPage, SCREENS } = await import('../../src/app/screens.js'), { createOptions } = await import('../../src/app/options.js'), kept = new Map(), changed = [];
-  const options = createOptions({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, (name) => changed.push(name)); assert.ok(e);
-  const texts = (screen, more) => { const all = [], walk = (x) => { all.push(x); for (const c of x.children ?? []) walk(c); }; walk(buildPage(SCREENS[screen], { game: { page: screen, config: { chars: ['babbo', 'babbo'], cpu: [null, null] }, result: { winner: 0 } }, act() {}, fine: true, open() {}, options, ...more })); return all; };
-  const said = (screen, more) => texts(screen, more).map((x) => x.textContent), HIGH = 'GRAFICA: ALTA', LOW = 'GRAFICA: LEGGERA', HINT = 'Va a scatti? Prova GRAFICA: LEGGERA';
-  for (const screen of ['pause', 'result']) { assert.ok(!said(screen, { slow: true }).some((t) => t === HIGH || t === HINT), screen); assert.ok(said(screen, { solid: true }).includes(HIGH), screen); }
-  assert.ok(said('result', { solid: true, slow: true }).includes(HINT)); assert.ok(!said('result', { solid: true }).includes(HINT));
-  const b = texts('pause', { solid: true }).find((x) => x.textContent === HIGH); b.click(); assert.equal(b.textContent, LOW); assert.deepEqual([kept.get('sb-detail'), changed], ['no', ['detail']]);
-  assert.ok(!said('result', { solid: true, slow: true }).includes(HINT), 'he has it already');
+test('who pays for what comes (Save-Data) is painted until he says otherwise; what he has chosen counts more, and nothing of the 3D is asked for before', async () => {
+  await import('../../src/render/figures/solid.js'); const said = console.error, tried = []; console.error = (...a) => tried.push(a);
+  try {
+    const local = new Map(), open = async (more) => { const e = await boot({ hash: 'seed=1,cpu=off,p1=babbo,p2=babbo,figures=3d', local, ...more }); await byThePages(e); return e; };
+    const e = await open({ connection: { saveData: true } }); assert.deepEqual(choices(e), ['GRAFICA: DIPINTA']); assert.equal(tried.length, 0); assert.equal(local.get('sb-detail'), undefined, 'he has chosen nothing');
+    e.button('GRAFICA: DIPINTA').click(); assert.equal(local.get('sb-detail'), 'yes'); assert.ok(e.buttons().includes('GRAFICA: ALTA (DAL PROSSIMO)')); for (let i = 0; i < 5; i++) await e.settle(); assert.equal(tried.length, 0, 'this match stays as it began');
+    e.button('ESCI').click(); await byThePages(e); assert.ok(tried.length > 0, 'the next one asks for it'); assert.deepEqual(choices(e), [], 'and here there is none');
+    tried.length = 0; await open({ connection: { saveData: true } }); assert.ok(tried.length > 0, 'he had chosen it');
+    tried.length = 0; local.set('sb-detail', 'painted'); assert.deepEqual(choices(await open({})), ['GRAFICA: DIPINTA']); assert.equal(tried.length, 0);
+  } finally { console.error = said; }
+});
+
+test('GRAFICA: three values, in the pause and after a match, where there is any 3D; who saw a match in 3D go by fits and starts is told of the next one down', async () => {
+  const e = await inFight(''), { buildPage, SCREENS } = await import('../../src/app/screens.js'), { createOptions } = await import('../../src/app/options.js'), kept = new Map(), changed = []; assert.ok(e);
+  const options = createOptions({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, (name) => changed.push(name), { detail: ['yes', 'no', 'painted'] });
+  const texts = (screen, { able = true, ...more } = {}) => { const all = [], walk = (x) => { all.push(x); for (const c of x.children ?? []) walk(c); }; walk(buildPage(SCREENS[screen], { game: { page: screen, config: { chars: ['babbo', 'babbo'], cpu: [null, null] }, result: { winner: 0 } }, act() {}, fine: true, open() {}, options, renderer: { able }, ...more })); return all; };
+  const said = (screen, more) => texts(screen, more).map((x) => x.textContent), told = () => said('result', { solid: true, slow: true }).filter((t) => t?.startsWith('Va a scatti'));
+  for (const screen of ['pause', 'result']) { assert.ok(!said(screen, { able: false, slow: true }).some((t) => /GRAFICA/.test(t)), screen); for (const [solid, says] of [[true, 'GRAFICA: ALTA'], [false, 'GRAFICA: ALTA (DAL PROSSIMO)']]) assert.ok(said(screen, { solid }).includes(says), `${screen}: ${says}`); }
+  assert.ok(!said('result', { slow: true }).some((t) => /scatti/.test(t)), 'a painted match has nothing under it'); assert.ok(!said('result', { solid: true }).some((t) => /scatti/.test(t)));
+  assert.deepEqual(told(), ['Va a scatti? Prova GRAFICA: LEGGERA']);
+  const at = (solid, says) => { const b = texts('pause', { solid }).find((x) => x.textContent === says); assert.ok(b, says); return b; }, b = at(true, 'GRAFICA: ALTA'); b.click(); assert.equal(b.textContent, 'GRAFICA: LEGGERA'); assert.deepEqual([kept.get('sb-detail'), changed], ['no', ['detail']]);
+  assert.deepEqual(told(), ['Va a scatti? Prova GRAFICA: DIPINTA']); b.click(); assert.equal(b.textContent, 'GRAFICA: DIPINTA (DAL PROSSIMO)', 'this match is in 3D'); assert.equal(kept.get('sb-detail'), 'painted'); assert.deepEqual(told(), [], 'he has chosen it already');
+  const p = at(false, 'GRAFICA: DIPINTA'); b.click(); assert.equal(b.textContent, 'GRAFICA: ALTA'); p.click(); assert.equal(p.textContent, 'GRAFICA: LEGGERA (DAL PROSSIMO)', 'this one is painted'); p.click(); assert.equal(p.textContent, 'GRAFICA: DIPINTA');
 });
 
 test('every screen of the flow has an entry in the table, with a page or a reason not to; who has MOSSE says whose card it is', async () => {
