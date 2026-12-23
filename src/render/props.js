@@ -2,7 +2,7 @@ import { getChar } from '../data/roster.js';
 import { T as WORDS } from '../data/strings.js';
 import { dice } from './dice.js';
 import { pieceMatrix } from './skin-cutout.js';
-import { worldToScreen } from './view.js';
+import { rounded, worldToScreen } from './view.js';
 
 // The things that fly, a parcel for Babbo Natale, a fish for Gesù, a hammer for San Giuseppe; the ones that lie on
 // the floor; and the tools he holds. Painted once each on a small canvas;
@@ -92,7 +92,7 @@ function paintFish(g) {
 const T = 5;
 const WOOD = [[0, '#6f4a22'], [0.3, '#c98f4e'], [0.6, '#a56c33'], [1, '#4d3014']], STEEL = [[0, '#f2f6f8'], [0.35, '#aab4bb'], [1, '#4a535a']];
 export function timber(g, x, y, w, h, r, tones = WOOD) {
-  g.fillStyle = shades(g, 0, y, 0, y + h, tones); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
+  g.fillStyle = shades(g, 0, y, 0, y + h, tones); rounded(g, x, y, w, h, r); g.fill();
   g.save(); g.clip(); g.strokeStyle = 'rgba(50, 26, 6, 0.4)'; g.lineWidth = 0.35;
   for (let i = 1; i < 6; i++) { const v = y + (h * i) / 6; g.beginPath(); g.moveTo(x, v); g.bezierCurveTo(x + w * 0.3, v - 0.8, x + w * 0.6, v + 0.9, x + w, v - 0.2); g.stroke(); }
   g.restore();
@@ -114,18 +114,18 @@ export const TOOLS = {
     for (let x = 64; x > 10; x -= 3) { g.lineTo(x - 1.5, 7.5 - (x - 8) * 0.075); g.lineTo(x - 3, 5.2 - (x - 8) * 0.075); }
     g.closePath(); g.fill(); edge(g);
     timber(g, -8, -6, 18, 13, 5);
-    g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.roundRect(-3.5, -2.6, 7.5, 5.6, 2.5); g.fill(); g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'destination-out'; rounded(g, -3.5, -2.6, 7.5, 5.6, 2.5); g.fill(); g.globalCompositeOperation = 'source-over';
   } },
   plane: { box: [-20, -16, 60, 28], paint(g) {
     g.fillStyle = shades(g, 0, -14, 0, 0, STEEL); // the iron, leaning back out of the mouth
     g.beginPath(); g.moveTo(10, 2); g.lineTo(3, -15); g.lineTo(7, -15.6); g.lineTo(15, 2); g.closePath(); g.fill(); edge(g);
-    timber(g, -18, -1, 56, 10, 1.6); g.beginPath(); g.roundRect(-18, -1, 56, 10, 1.6); edge(g);
+    timber(g, -18, -1, 56, 10, 1.6); rounded(g, -18, -1, 56, 10, 1.6); edge(g);
     timber(g, 24, -8, 6, 8, 2.5); timber(g, -13, -9, 6, 9, 2.5); // the two grips
     g.fillStyle = shades(g, 0, 8, 0, 10.6, STEEL); g.fillRect(-18, 8.4, 56, 2);
   } },
   nail: { box: [-3, -7, 34, 14], paint(g) { // held at the head, the point at the right
     g.fillStyle = shades(g, 0, -2, 0, 2, STEEL); g.beginPath(); g.moveTo(1, -1.7); g.lineTo(23, -1.5); g.lineTo(30, 0); g.lineTo(23, 1.5); g.lineTo(1, 1.7); g.closePath(); g.fill(); edge(g);
-    g.fillStyle = shades(g, 0, -6, 0, 6, STEEL); g.beginPath(); g.roundRect(-2, -6, 3.4, 12, 1.2); g.fill(); edge(g);
+    g.fillStyle = shades(g, 0, -6, 0, 6, STEEL); rounded(g, -2, -6, 3.4, 12, 1.2); g.fill(); edge(g);
   } },
 };
 const tool = (name) => picture(name, () => {

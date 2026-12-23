@@ -1,5 +1,6 @@
 import { FONT } from '../data/font.js';
 import { T } from '../data/strings.js';
+import { rounded } from './view.js';
 
 
 function disc(ctx, b, label, sub, D, pressed) {
@@ -58,7 +59,7 @@ export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick 
   const p = b.super;
   const lit = superReady || pressed.super;
   if (!lit) { ctx.restore(); return; } // the SUPER pill only shows up when the FEDE bar is full
-  ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, p.h / 2);
+  rounded(ctx, p.x, p.y, p.w, p.h, p.h / 2);
   ctx.fillStyle = lit ? 'rgba(255,214,90,0.55)' : 'rgba(255,255,255,0.08)'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = lit ? 'rgba(255,214,90,0.95)' : 'rgba(255,255,255,0.25)'; ctx.stroke();
   ctx.fillStyle = lit ? '#fff' : 'rgba(255,255,255,0.5)';
