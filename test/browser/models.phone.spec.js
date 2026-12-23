@@ -20,7 +20,7 @@ const lowest = (page) => sb(page, (line) => {
   let i = data.length - 1; while (i > 0 && data[i] < 128) i -= 4;
   return (Math.floor(i / 4 / wide) + 1 - sight.offY) / sight.scale - line;
 }, STAGE.FLOOR_Y);
-const DEEP = 8; // the line is where the middle of him stands: a foot half a metre nearer to us is that much lower on the screen
+const DEEP = 5; // the line is where the middle of him stands: a foot 30 cm nearer to us is that much lower on the screen
 
 for (const id of READY) test(`in 3D: ${id} stands on the floor, gives a strong blow and does his super`, async ({ page }) => {
   test.setTimeout(120_000); await page.setViewportSize(SIZE); await withClock(page); await page.addInitScript(() => localStorage.setItem('sb-detail', 'no'));
