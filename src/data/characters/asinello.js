@@ -66,7 +66,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 8, active: 4, recovery: 16, damage: 85, chip: 0,
           hitstun: 20, blockstun: 15, hitstop: 8, push: 9, guard: 'mid',
           hitbox: { x: 78, y: 55, w: 92, h: 66 },
-          cancel: ['special', 'super'], pose: 'au', via: 'dive', then: 'dive' },
+          cancel: ['special', 'super'], pose: 'au', via: 'dive', then: 'batido' },
     cK: { kind: 'normal', height: 'low', startup: 4, active: 3, recovery: 7, damage: 26, chip: 0,
           hitstun: 13, blockstun: 8, hitstop: 4, push: 3, guard: 'low',
           hitbox: { x: 66, y: 8, w: 64, h: 28 },

@@ -117,6 +117,7 @@ POSES = {
     # the donkey: over on his hands, a hoof in the chest; his head back before the bite; the load from his back
     'dive':        ((-14, 98), -58, -85, (28, 8), (4, 8),  (-46, 0, -45), (8, 0)),
     'au':          ((12, 129), -84, -40, (44, 7),   (-2, 7),     (113, 118, 80), (-58, 222, -210)), # his far foot points up: a pitch past the quarter turn is counted from under it
+    'batido':      ((8, 128),  -78, -56, (40, 7),   (-6, 7),     (62, 178, 86), (-80, 194, -190)),
     'coil':        ((-10, 88), 104, 122, (-46, 120), (12, 116),  (-36, 0),   (20, 0)),
     'laden':       ((-6, 86),  98, 92, (-46, 186),  (-26, 192),  (-36, 0),   (22, 0)),
     'unload':      ((0, 82),   70, 84, (62, 146),   (68, 152),   (-44, 0, -35), (38, 0), {'arms': 0.2}),
