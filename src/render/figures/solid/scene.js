@@ -128,7 +128,7 @@ export function createScene(canvas) {
       if (o.skeleton) own.push(o.skeleton);
     });
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet, readModel(model, look));
-    const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
+    const tall = char.stats.h / 200, { near, far } = onCross ? puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall) : { near: 0, far: 0 }; // who has no such pose is never put on the cross
     const range = (to) => { if (me.front) gl.getContext().depthRange(0, to); }, layered = (o) => o.traverse((x) => { if (x.isMesh) { x.onBeforeRender = () => range(NEARER); x.onAfterRender = () => range(1); } });
     layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, layered), copies = [];
     // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. Each is made when it is first needed.
