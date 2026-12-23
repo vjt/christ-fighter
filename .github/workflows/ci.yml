@@ -9,6 +9,12 @@ on:
         description: only the browser tests with these words
         default: ''
 
+# A newer run of a branch stops the one before it, which is of a commit that nobody waits for any more. On main every commit has its own to the end, and a look at a
+# few pictures and a whole run do not stop each other.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}-${{ inputs.only }}
+  cancel-in-progress: true
+
 jobs:
   unit:
     runs-on: ubuntu-latest
