@@ -18,7 +18,8 @@ for (const [w, h] of SIZES) {
   test(`map: a duel, ${w}x${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3,cpu=off'); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SFIDA');
     await shot(page, `map-foe-${w}`); await press(page, 'LUOGO'); await painted(page); const { stop } = await clear(page, w, h); for (const s of stop) expect(Math.min(s.r - s.l, s.b - s.t0), 'a finger finds it').toBeGreaterThanOrEqual(44);
-    await shot(page, `map-duel-${w}`); await page.getByRole('button', { name: 'LA GROTTA' }).tap(); await page.waitForFunction(() => window.__sb.screen === 'guide'); expect(await sb(page, () => window.__sb.game.config.place)).toBe('grotto'); expect(errors).toEqual([]);
+    await shot(page, `map-duel-${w}`); await page.keyboard.press('ArrowRight'); expect(await sb(page, () => [window.__sb.screen, window.__sb.game.config.place])).toEqual(['map', 'pole']); await clear(page, w, h); await shot(page, `map-duel-other-${w}`); // his face stays at his home
+    await page.getByRole('button', { name: 'LA GROTTA' }).tap(); await page.waitForFunction(() => window.__sb.screen === 'guide'); expect(await sb(page, () => window.__sb.game.config.place)).toBe('grotto'); expect(errors).toEqual([]);
   });
   test(`map: the Scala Santa, ${w}x${h}`, async ({ page }) => {
     test.setTimeout(90_000); await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3,cpu=off'); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA');
