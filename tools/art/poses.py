@@ -163,9 +163,6 @@ SERPENT = {
     'slither':     ((-24, 27), 10, 26, (72, 15),    (88, 19),    (-200, 6), {'arms': 0.2, 'deep': 30, 'weight': 0.01}),
     'squeeze':     ((-8, 62),   84, 74, (-52, 150),  (46, 176),   ((92, 72), (92, 110))),
     'super':       ((16, 42),  100, 84, (-26, 148), (56, 154),   (204, 104), {'deep': 20}),
-    # the throw of everybody: the end of the tail goes round his ankles, then up with them
-    'grip':        ((-4, 66),   88, 76, (-48, 140),  (44, 160),   ((92, 14), (92, 34))),
-    'fling':       ((-2, 54),  112, 96, (-52, 112),  (30, 128),   (150, 84), {'deep': 35}),
     # hurt
     'hit':         ((-8, 88), 106, 118, (-2, 98),   (26, 118),   -0.6),
     'block':       ((-4, 88),  88, 86, (26, 176),   (34, 184),   0),
@@ -181,6 +178,9 @@ SERPENT = {
     'cocked':      ((-6, 52),  64, 80, (40, 104),   (62, 116),   (-128, 84), {'deep': 50}),
     'lash':        ((24, 50),  108, 94, (-34, 146), (76, 130),   (194, 90), {'deep': 40, 'near': 40, 'weight': 0.006}),
     'lashUp':      ((14, 50),  94, 88, (-40, 150), (64, 132),   (150, 112), {'deep': 40, 'near': 30, 'weight': 0.008}),
+    # her throw: she is on him, and her tail round him from the belly to the feet; then it shuts
+    'mount':       ((50, 116),  98, 70, (-22, 210),  (98, 212),  ('wound', 90, 34, 26)),
+    'crush':       ((50, 94),   88, 66, (84, 128),   (72, 120),   ('wound', 90, 28, 20)),
 }
 
 
@@ -229,6 +229,30 @@ def rod(hip, spine, tip, floor, deep, up, weight, near=0):
         raise ValueError(f'the tail is {(y - lie).min():.1f} over the floor')
     z = z * (1 if near or z.sum() > 0 else -1)  # it bends as much to one side as to the other
     return [[round(float(q), 1) for q in p] for p in zip(x - hip[0], y - hip[1], z)]
+
+
+def wound(hip, x, wide, deep):
+    """The tail round who stands at x while she sits on him: across his front first, and down to the floor, closer as he gets
+    thinner. `wide`, `deep`: from his middle to that of the tail. How often it goes round comes from its length."""
+    def walk(turns, floor):
+        ends, t = [(*hip, 0.0)], 0
+        while len(ends) < len(THICK) and t < 1:
+            t = min(1, t + 0.002)
+            a, thin = math.pi * (1 + 2 * turns * t), 1 - 0.35 * t
+            r = x - hip[0] + (wide - x + hip[0]) * min(1, 4 * turns * t)  # it leaves her hip, and is on him after a quarter
+            p = (x + thin * r * math.cos(a), hip[1] + (floor - hip[1]) * (1 - (1 - t) ** 1.4), thin * deep * math.sin(a))
+            if math.dist(p, ends[-1]) >= BONE:
+                ends.append(p)
+        return ends
+    floor = 0
+    for _ in range(12):  # to where its lowest point is on the line she stands on (planted)
+        few, many = 0.2, 3
+        for _ in range(12):
+            turns = (few + many) / 2
+            few, many = (few, turns) if len(walk(turns, floor)) == len(THICK) else (turns, many)
+        ends = walk(many, floor)
+        floor -= min(p[1] + TILT * p[2] - thick / 2 for p, thick in zip(ends, THICK))
+    return [[round(p[0] - hip[0], 1), round(p[1] - hip[1], 1), round(p[2], 1)] for p in ends[1:]]
 
 
 def planted(hip, spine, tip, asked):
@@ -299,6 +323,8 @@ def serpent(name, hip, torso, head, hf, hb, tail, asked={}):
     p = solve(name, hip, torso, head, hf, hb, None, None, asked)
     if not isinstance(tail, tuple):
         lies = f"{{ mode: 'coil', sway: {tail:g} }}"
+    elif tail[0] == 'wound':
+        lies = f"{{ mode: 'shape', at: [{tail[1]}, 0], ends: {wound(hip, *tail[1:])} }}"
     elif isinstance(tail[0], tuple):
         lies = f"{{ mode: 'wrap', at: {list(tail[0])}, top: {tail[1][1]} }}"
     else:

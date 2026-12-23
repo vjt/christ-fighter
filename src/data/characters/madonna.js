@@ -6,6 +6,7 @@ export default {
   stats: { hp: 1000, walkF: 7, walkB: 6, jumpVy: 14, jumpVx: 7, gravity: 1,
            jumpSquat: 4, w: 64, h: 205, crouchH: 115 },
   carisma: { id: 'veleno', label: 'Veleno', params: {} },
+  hold: { pose: 'mount', then: 'crush' }, // she climbs on him, and the coils shut
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
