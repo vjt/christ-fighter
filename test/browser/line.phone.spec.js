@@ -44,14 +44,14 @@ test('the file of who comes after this match comes after the voices and the musi
 });
 
 const TITLE = 'cpu=off,seed=1,figures=3d', bodies = (page) => { const asked = []; page.on('request', (r) => { const id = /models\/(\w+)\.glb/.exec(r.url())?.[1]; if (id) asked.push(id); }); return asked; };
-test('in the menus the models come ahead, one at a time and the likeliest first: two, then the music of the pages, which goes on whoever is lit, then the others; at the choice what the match needs is asked for at once, and nobody twice', async ({ page }) => {
+test('in the menus the models come ahead, one at a time and the likeliest first: two, then the music of the pages, which goes on whoever is lit, then the others; he who is chosen is asked for at once, beside the one that is coming, and nobody twice', async ({ page }) => {
   test.setTimeout(120_000); const asked = bodies(page), gone = []; page.on('request', (r) => { if (r.url().endsWith('/menu.m4a')) asked.push('the music'); }); page.on('requestfailed', (r) => { if (/m4a|glb/.test(r.url())) gone.push(r.url()); });
   const babbo = await held(page, '**/babbo.glb'), menu = await held(page, '**/music/menu.m4a'), ladder = await held(page, '**/gesu.glb'), { errors } = await boot(page, TITLE), still = async (n, why) => { await page.waitForTimeout(700); expect(asked, why).toHaveLength(n); };
   await expect.poll(() => asked, 'on the title: he who is lit').toEqual(['babbo']); await still(1, 'one at a time'); babbo(); await expect.poll(() => asked, 'the first of his ladder, and then the music').toEqual(['babbo', 'asinello', 'the music']); await still(3, 'the others come after it');
   await press(page, 'TOCCA PER INIZIARE'); await page.getByRole('button', { name: 'SAN GIUSEPPE', exact: true }).click(); await still(3, 'another one is lit: the music goes on'); expect(gone).toEqual([]);
   menu(); await expect.poll(() => asked.slice(3), 'he who is lit').toEqual(['giuseppe', 'gesu']); await page.getByRole('button', { name: 'LA MADONNA SERPENTE', exact: true }).click(); await still(5);
-  await press(page, 'SFIDA'); await still(5); await press(page, 'BOTTE!'); await expect.poll(() => asked.slice(5), 'the other of the two is here').toEqual(['madonna']);
-  await press(page, 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.tick > 1, undefined, { timeout: 60_000 }); expect(await sb(page, () => [window.__sb.solid.on, window.__sb.solid.count])).toEqual([true, 2]); expect(asked).toHaveLength(6);
+  await press(page, 'SFIDA'); await expect.poll(() => asked.slice(5), 'she is chosen').toEqual(['madonna']);
+  await press(page, 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.tick > 1, undefined, { timeout: 60_000 }); expect(await sb(page, () => [window.__sb.solid.on, window.__sb.solid.count])).toEqual([true, 2]); expect(asked).toHaveLength(6);
   ladder(); await expect.poll(() => asked.slice(6), { message: 'and in the fight the last', timeout: 60_000 }).toEqual(['bue']); expect(await sb(page, () => window.__sb.solid.count), 'they are not read').toBe(2); expect([gone, errors]).toEqual([[], []]);
 });
 test('nobody comes ahead for who pays for what comes, though he has chosen 3D, nor for who has chosen to be painted; the two of his match do for the first', async ({ page }) => {

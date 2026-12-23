@@ -106,7 +106,6 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   function models() {
     if (!wants) return;
     if (!solid) { bring(); return; }
-    if (title()) return; // one alone is no match yet: his file comes ahead of it
     const ids = asked, go = () => { if (asked === ids) solid.load(ids).then(() => { if (asked === ids) dress(true); }); };
     if (holding.every((name) => at[name] === 'here')) go(); else Promise.all(holding.map((name) => ask(name))).then(go);
   }
