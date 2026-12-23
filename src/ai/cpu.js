@@ -112,11 +112,11 @@ function guards(o, { startup, active }) {
 }
 const inReach = (dist, o, { x, w }) => dist < x + w / 2 + getChar(o.charId).stats.w / 2;
 
-// Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow, and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
-const BEATEN = new Set(['held', 'hitstun', 'knockdown', 'down', 'getup']);
+// Until when he gives room: from the end of a string of his (nobody has to breathe after a move that hits nobody), from when he is himself again after a blow (what was thrown or laid from far away has given him room enough), and from when the other one, who was on the floor, is up. It is for a player, who has to breathe: against another computer there is none, and what one fighter is worth against the other is measured on that.
+const BEATEN = new Set(['hitstun', 'knockdown', 'down', 'getup']);
 function roomOf(state, f, o, ai, level) {
   if (state.config.cpu[o.idx]) return false;
-  const busy = (f.action === 'attack' && strikes(getMove(f))) || BEATEN.has(f.action), over = ai.busy && !busy; if (!busy || ai.busy !== null) ai.busy = busy; // null: the blow was for a cloud
+  const { moves } = getChar(o.charId), busy = (f.action === 'attack' && strikes(getMove(f))) || f.action === 'held' || (BEATEN.has(f.action) && f.comboMoves.some((id) => moves[id].hitbox)), over = ai.busy && !busy; if (!busy || ai.busy !== null) ai.busy = busy; // null: the blow was for a cloud
   if (over || isFallen(o)) ai.room = state.tick + level.room;
   if (over) ai.until = state.tick; // a reason to decide now
   return state.tick < ai.room;
