@@ -16,7 +16,7 @@ export function createSolid({ quiet = async () => {} } = {}) {
   const modelOf = (id) => kept.get(id)?.model;
   function ask(id) {
     const stop = new AbortController(), one = { id, file: null, model: null, part: 0, lost: false, stop };
-    one.file = loadFile(urlOf(id), (bytes, all) => { one.part = Math.min(1, bytes / (all || STORED[id]?.bytes || Infinity)); }, stop.signal); one.file.catch(() => { one.lost = true; });
+    one.file = loadFile(urlOf(id), (bytes, all) => { one.part = Math.min(1, bytes / (STORED[id]?.bytes || all || Infinity)); }, stop.signal); one.file.catch(() => { one.lost = true; });
     return one;
   }
   // Two on the graphics chip and no more, 13 MB each: who is not on the stage is asked for again when he is back, and the browser has kept his file.

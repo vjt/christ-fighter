@@ -102,7 +102,14 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
     if (match && first()) still ??= createStill(then);
   }
-  function models() { if (!wants) return; if (!solid) { bring(); return; } const ids = asked; solid.load(ids).then(() => { if (asked === ids) dress(true); }); } // painted, if one of them did not come
+  // The code of the fight first: it is little, and asked for beside the models it comes as late as they do. Painted, if one of them did not come.
+  function models() {
+    if (!wants) return;
+    if (!solid) { bring(); return; }
+    const ids = asked, go = () => { if (asked === ids) solid.load(ids).then(() => { if (asked === ids) dress(true); }); };
+    if (holding.every((name) => at[name] === 'here')) go(); else Promise.all(holding.map((name) => ask(name))).then(go);
+  }
+  const waits = (ids) => !!lacks() || skips(ids);
   // Who draws the bodies of a match is decided before it begins, and it stays so to its end.
   function choose(state) {
     if (match === state && state.tick > 0) return;
@@ -196,7 +203,9 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },
     // Whether a match between these two cannot begin yet: it lacks what none begins without, or it will be in 3D and its models are not here, which he may go on without (`skips`).
     // `part`: how much of what it waits for is here, from 0 to 1.
-    waits: (ids) => !!lacks() || skips(ids), skips,
+    waits, skips,
+    // Whether something that the match they are asked for waits for is on its way: then the line is for that.
+    needs: () => !title() && lacks() !== 'lost' && waits(asked),
     part: (ids) => (paints(ids) ? (late.part(holding) + art.part(asked)) / 2 : late.part(holding) * (solid?.part(ids) ?? 0)),
     set detail(value) { wants = value !== 'painted'; if (wants) sharp = value !== 'no'; if (solid) { solid.detail = sharp; fit(); } }, // the match that is fought keeps what it has, if he wants the next one painted
     get able() { return able; }, // whether there is any 3D to choose: until its code is here nobody knows of a phone that has no WebGL 2

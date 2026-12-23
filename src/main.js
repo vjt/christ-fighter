@@ -69,7 +69,7 @@ const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id);
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
   { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: navigator.connection?.saveData ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
-const sound = createSound({ level: () => options.value('sound') });
+const sound = createSound({ level: () => options.value('sound'), free: () => !renderer.needs() });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
@@ -334,6 +334,7 @@ function onFrame() {
   roll();
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
+  sound.line();
   if (stands() && matches > 1) renderer.more(game.config.chars[0], game.ladder?.rungs[game.ladder.at + 1]); // on the Scala Santa it is known who comes after this one; in a duel nobody is until he is chosen
   fps.frame(t0, !still);
   const gv = gestures.view();
