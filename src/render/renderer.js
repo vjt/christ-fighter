@@ -11,8 +11,6 @@ import { loadAhead } from './picture.js';
 import stable from './arenas/stable.js';
 import { createStage } from './arenas/stage.js';
 import { getChar } from '../data/roster.js';
-import { drawHazard, drawProjectile, isOver } from './props.js';
-import { colorOf } from './palette.js';
 import { createArt } from './skin-cutout.js';
 
 // What a fight has and the title has not is not in the first page: late.js has its files, and here are its doors, the files that are asked for and give the rest.
@@ -87,7 +85,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   async function bring() {
     if (!able || solid || coming) return;
     let file = null; coming = true;
-    try { file = await import('./figures/solid.js'); await quiet(); solid = file.createSolid({ quiet, shadows: (...all) => painted.floor(...all) }); } catch { able = !file; }
+    try { file = await late.ask('figures/solid'); await quiet(); solid = file.createSolid({ quiet, shadows: (...all) => painted.floor(...all) }); } catch { able = !file; }
     coming = false; if (!solid) { dress(true); return; }
     under = document.createElement('canvas'); solid.detail = sharp;
     for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }
@@ -160,12 +158,9 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     if (first()) still?.draw(ctx, scene);
     else if (shown) figures.floor(back, scene, cast, lamps);
     things.floor(back, scene, state);
-    const lying = (over) => { for (const z of state.hazards) if (isOver(z) === over) drawHazard(over ? ctx : back, scene, z, colorOf(state, z.owner), { from: state.fighters[z.owner], calm: lessMotion.matches }); };
-    lying(false);
     things.behind(back, scene, state, cast, lamps);
     if (shown && !first()) figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
-    lying(true); things.front(ctx, scene, state, cast, winner);
-    for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
+    things.front(ctx, scene, state, cast, winner);
     look.over(ctx, scene, state, cast, view);
     things.over(ctx, scene, state); stage.front?.(ctx, scene);
     if (bare) return;

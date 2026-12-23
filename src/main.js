@@ -67,7 +67,7 @@ function holds(way, id = '') {
   if (!here().hands) return false;
   anew(); return true;
 }
-const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
+const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => { sound.touch(); shell.here(); } });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
 const spare = !!navigator.connection?.saveData; // who pays for what comes, and says so, gets nothing that he may not need. Safari does not say it
 const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
@@ -102,7 +102,8 @@ attachTouch(canvas, gestures, {
 // --- screens and pause -----------------------------------------------------------------
 const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
 let loopCtl = null;
-let uiKey = null;
+let uiKey = null, shown = null; // the page that is there, or null: it has to be made again; and which one was made last
+let moving = false, pointed = false; // the last click on a page: it comes from a move of the focus, or from a pointer
 let wasRunning = false;
 let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card', 'radio' or 'feedback'
 let note = ''; // to say once, on the next screen
@@ -110,7 +111,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, writes, want, pages, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, lookForNew, writes, want, pages, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -120,11 +121,12 @@ const fresh = createFresh({
   version, store,
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
-function renew() {
-  if (!fresh.next || pages.feedback?.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
+function renew(may = SCREENS[game.page].renews) {
+  if (!may || !fresh.next || pages.feedback?.text) return; // what somebody is writing is not thrown away
   if (fresh.asked()) location.reload();
 }
-const lookForNew = () => fresh.check().then(renew);
+// `may()`: whether it may be loaded from here, when it is known that there is one.
+const lookForNew = (may) => fresh.check().then(() => renew(may?.()));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lookForNew(); });
 
 // The canonical address, and no other, has the server that takes what players write.
@@ -160,14 +162,16 @@ document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
-  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight';
+  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight'; ui.inert = game.reasons.has('rotate'); // what is under the poster is not there for who hears the page, either
   // what was pressed while the ticks stood still is not a command; directions still held are
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
   if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : sheet === 'radio' ? 'radio' : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
   if (key === uiKey) return;
-  uiKey = key; since = performance.now();
+  // Who chooses with a key, or with what reads the page to him, stays on what he has chosen; when that was chosen already, he goes on. A finger and a mouse have no place of theirs.
+  const at = key === shown && !pointed ? buttons().findIndex((b) => b === document.activeElement && (moving || b.getAttribute('aria-pressed') === 'false')) : -1;
+  uiKey = shown = key; since = performance.now();
   renew();
   ui.replaceChildren();
   const sec = buildPage(here(), app());
@@ -175,7 +179,7 @@ function syncUi() {
   note = '';
   ui.append(sec);
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
-  ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
+  (buttons()[at] || (fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
 // The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
 let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
@@ -235,14 +239,14 @@ function heard(was, kind) {
 }
 function doing(kind, what) { const was = seen(); what(); heard(was, kind); }
 const goBack = (page) => { if (page.back) doing('menu_back', () => page.back(app())); };
-let was = null, moving = false; // what was seen before the click; the click comes from a move
-ui.addEventListener('click', () => { was = seen(); }, true);
+let was = null; // what was seen before the click
+ui.addEventListener('click', ({ detail }) => { was = seen(); pointed = detail > 0; }, true);
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
-const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); // those that are seen
+function buttons() { return [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); } // those that are seen
 function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]'); }
-const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
+const lit = () => buttons().find((b) => b === document.activeElement), pressFocused = () => (lit() || wayOn())?.click();
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
 function moveFocus(d, across) {
   const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
@@ -251,26 +255,23 @@ function moveFocus(d, across) {
   let to = next(inside.length && across ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
   if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true'));
   all[to].focus();
-  if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; buttons()[to].focus(); } // the page is made again
+  if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');
 }
 
-// Keyboard: Enter presses the button that has the focus, once each time; arrows move it, Esc / P pause and resume.
+// Keyboard: Enter and the space bar press the button that has the focus, once each time; arrows move it, Esc / P pause and resume. Where a page asks for any key, one that writes something goes on:
+// not Tab, which moves the focus as the arrows do, nor Shift, nor the volume, nor what is pressed with Ctrl or Cmd.
 window.addEventListener('keydown', (e) => {
-  const button = ['Enter', 'Space'].includes(e.code); // of the page: these press the one that has the focus, which may have changed by then
-  if (holds('keys')) { if (button) e.preventDefault(); return; }
-  const page = here();
-  if (page.any) {
-    if (button) e.preventDefault(); // they would also press the button that comes out
-    if (!e.repeat) doing(null, () => page.any(app()));
-    return;
-  }
-  if (e.code === 'Escape' || (e.code === 'KeyP' && !page.calls)) { goBack(page); return; }
-  if (page.plays) return;
-  if (e.code === 'Enter' || (page.calls && e.key?.length === 1 && e.code !== 'Space' && !(e.ctrlKey || e.metaKey || e.altKey))) {
+  const button = ['Enter', 'NumpadEnter', 'Space'].includes(e.code), writes = e.key?.length === 1 && !(e.ctrlKey || e.metaKey || e.altKey);
+  if (holds('keys')) { if (button) e.preventDefault(); return; } // the browser would press the button that comes out
+  const page = here(), back = e.code === 'Escape' || e.code === 'KeyP';
+  if (page.plays) { if (back) goBack(page); return; }
+  if (button || (writes && (page.any || page.calls)) || (e.code === 'Escape' && page.any)) {
     e.preventDefault();
-    if (!e.repeat) pressFocused();
-  } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+    if (e.repeat) return;
+    if (page.any && !(button && lit())) doing(null, () => page.any(app())); else pressFocused();
+  } else if (back) goBack(page);
+  else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
     e.preventDefault();
     moveFocus((e.code === 'ArrowLeft' || e.code === 'ArrowUp') ? -1 : 1, e.code === 'ArrowUp' || e.code === 'ArrowDown');
   }
@@ -336,7 +337,7 @@ let padHeld = -1; // the directions of the last look; all of them during a fight
 
 const stands = () => game.screen !== 'fight' || game.paused; // the ticks are not running
 function onFrame() {
-  const t0 = performance.now();
+  const t0 = performance.now(), events = frameEvents.splice(0); // taken now: a frame that breaks leaves none behind, and the next does not have more of them
   const still = stands();
   if (!still) padHeld = -1;
   else {
@@ -365,10 +366,9 @@ function onFrame() {
   if (now === drawn) return;
   drawn = now;
   renderer.draw(state, {
-    flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events: frameEvents,
+    flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events,
     overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() } : null,
   });
-  frameEvents.length = 0;
   const dt = performance.now() - t0;
   stats.addRender(dt); stats.frame();
   stats.addFrame(stepSum + dt);

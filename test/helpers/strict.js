@@ -1,3 +1,5 @@
+import { LACKS } from './dom.js';
+
 // A canvas that keeps its matrix and says what a real one keeps quiet about. A browser takes a call with a number that is
 // not one for no call at all: a transform is left out and the picture lands at 0,0, in the corner of the screen.
 const mul = ([a, b, c, d, e, f], [A, B, C, D, E, F]) => [a * A + c * B, b * A + d * B, a * C + c * D, b * C + d * D, a * E + c * F + e, b * E + d * F + f];
@@ -35,7 +37,7 @@ export function strictContext(canvas, { fault, drawn = () => {} }) {
   };
   return new Proxy(own, {
     get(t, k) {
-      if (k in t) return t[k];
+      if (k in t || LACKS.includes(k)) return t[k];
       return (...a) => (fits(k, a) ? act[k]?.(...a) : k.startsWith('create') ? gradient() : undefined);
     },
     set(t, k, v) {

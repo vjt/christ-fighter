@@ -7,7 +7,7 @@ import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
 import { BACK, createStage, FAR } from '../../src/render/arenas/stage.js';
 import { gustOf, sinceOf, swingOf } from '../../src/render/lights.js';
-import { createCamera } from '../../src/render/camera.js';
+import { createCamera, floorShift } from '../../src/render/camera.js';
 import { computeView } from '../../src/render/view.js';
 import { STAGE } from '../../src/sim/constants.js';
 import { newFight, place as put } from '../helpers/sim.js';
@@ -115,6 +115,20 @@ for (const [id, p] of Object.entries(places)) {
     for (const name of new Set(picturesOf(p))) bytes += fs.statSync(fileOf(id, name)).size;
     assert.ok(bytes <= KB * 1024, `${bytes} bytes of pictures`);
     assert.deepEqual(fs.existsSync(`assets/arenas/${id}`) ? fs.readdirSync(`assets/arenas/${id}`).sort() : [], [...new Set(picturesOf(p))].map((n) => `${n}.webp`).sort(), 'no picture that nothing shows');
+  });
+
+  test(`${id}: what is behind all and the floor reach both sides of the screen, also of one that is four times as wide as it is high, wherever the two are, and in a shot too`, () => {
+    const back = p.planes.find((x) => x.far !== null && !x.through), floor = p.planes.find((x) => x.far === null);
+    for (const thumbs of [0, 160]) for (let wide = 1.5; wide <= 4; wide += 0.125) {
+      const camera = createCamera(), h = 390, w = wide * h; camera.resize(w, h, { left: thumbs, right: thumbs });
+      const covers = (what) => {
+        const { offX, scale } = camera.view(), at = camera.look(), l = -offX / scale, r = l + w / scale;
+        for (const [x, goes] of [[back, at * back.far], [floor, floorShift(at, FAR)]]) assert.ok((x.box?.[0] ?? -Infinity) + goes <= l - 12 + 1e-6 && (x.box?.[2] ?? Infinity) + goes >= r + 12 - 1e-6, `${wide.toFixed(2)}:1, ${what}: ${x.id} from ${x.box?.[0] + goes} to ${x.box?.[2] + goes}, the screen from ${l} to ${r}`);
+      };
+      for (let a = STAGE.WALL_L; a < STAGE.WALL_R; a += 100) for (let b = a + 50; b <= Math.min(STAGE.WALL_R, a + STAGE.APART); b += 100) {
+        camera.hold(null); camera.cut(); camera.tick({ fighters: [a, b].map((x) => ({ x, y: 0, charId: 'babbo' })) }); covers(`${a} and ${b}`); camera.hold({ zoom: 1.2, x: a, rise: 0 }); covers(`a shot of ${a}`);
+      }
+    }
   });
 
   test(`${id}: on every screen no more memory than the stable took whole, no more than ${SCREENS_A_FRAME} screens of pixels in a frame, no more asked of the canvas than the stable asks`, async () => {

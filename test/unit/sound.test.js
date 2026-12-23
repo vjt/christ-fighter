@@ -76,6 +76,12 @@ test('the files are asked for once; the sound begins at a touch and not before, 
   const other = browser(); globalThis.AudioContext = other.Audio; const late = createSound({ level: () => 'yes', get: other.get, music: {} });
   late.touch(); late.load(); await settle(); late.hear(tick({ type: 'ko' })); assert.equal(other.played.length, 1);
 });
+test('the effects that did not come are asked for again with the next match, and no other', async () => {
+  const env = browser(), all = Object.keys(FRAMES), two = ['babbo', 'gesu']; env.missing = ['ko', 'hit_light_2']; const sound = await player(env, () => 'effects');
+  assert.deepEqual([env.asked.length, sound.now.ready.length], [all.length, all.length - 2]); sound.load(); assert.equal(env.asked.length, all.length, 'not at every frame');
+  let let_go; const gate = new Promise((r) => { let_go = r; }); env.missing = []; env.slow = () => gate; sound.meet(two); sound.meet(null); sound.meet(two); assert.deepEqual(env.asked.slice(all.length).sort(), ['hit_light_2', 'ko'], 'they are on their way');
+  let_go(); await settle(); await settle(); assert.deepEqual(sound.now.ready.sort(), [...all].sort()); sound.meet(two); assert.equal(env.asked.length, all.length + 2);
+});
 test('silenced by a call: what happens meanwhile is not played, and the next touch asks to go on', async () => {
   const env = browser(), sound = await player(env); env.state = 'interrupted'; const n = env.resumed;
   sound.hear(tick({ type: 'ko' })); assert.deepEqual(env.played, []); sound.touch(); assert.equal(env.resumed, n + 1); env.state = 'running'; await settle(); assert.deepEqual(env.played, []);

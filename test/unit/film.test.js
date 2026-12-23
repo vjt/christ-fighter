@@ -94,15 +94,15 @@ test('a browser that keeps nothing shows it once for each page', async () => {
   const e = start(await page('plays', { page: { storage: closed } }));
   assert.equal(e.sees(), 'film'); e.key('KeyA'); assert.equal(e.sees(), 'select');
 });
-test('any key skips it, but not the one that started it, and no button is pressed by it', async () => {
+test('any key that writes something skips it, but not the one that started it, and no button is pressed by it', async () => {
   const e = await page('plays', { page: { coarse: false } });
   e.key('Enter'); assert.equal(e.sees(), 'film');
   e.key('Enter', true); e.key('Enter', true); assert.equal(e.sees(), 'film', 'held');
   const enter = e.win.fire('keydown', { code: 'Enter', repeat: false });
   assert.equal(enter.defaultPrevented, true); assert.equal(e.sees(), 'select');
-  for (const code of ['Escape', 'KeyP', 'ArrowLeft', 'Space']) {
+  for (const code of ['Escape', 'KeyP', 'NumpadEnter', 'Space']) {
     const g = await page('plays', { page: { coarse: false } });
-    g.key('Enter'); g.key(code); assert.equal(g.sees(), 'select', code);
+    g.key('Enter'); for (const other of ['Tab', 'ShiftLeft', 'AudioVolumeUp', 'ArrowLeft']) { g.key(other); assert.equal(g.sees(), 'film', other); } g.key(code); assert.equal(g.sees(), 'select', code);
   }
 });
 test('the pad skips it with any button', async () => {

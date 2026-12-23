@@ -44,6 +44,14 @@ test('a piece that does not come is said to be lost, and is asked for again at t
   let let_go; const gate = new Promise((r) => { let_go = r; }), slow = browser(); slow.slow = (n) => (n === 'round' ? gate : null); const { tuner: second } = await radio(slow); second.tune(ROUND, () => {}); await calm(); second.tune(STRAIGHT, () => {}); slow.now = 1; await calm(); assert.equal(second.now.at, 0, 'it does not wait for the first');
   let_go(); await calm(); assert.deepEqual([of(slow, 'round').length, second.now.piece], [0, STRAIGHT]);
 });
+test('a piece that the net breaks off is asked for again by itself, as long as he is on the page', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const stays of [true, false]) {
+    const env = browser(), { get } = env; let away = true, tried = 0; env.get = (url, how) => { if (!url.includes('/round.')) return get(url, how); tried += 1; return away ? Promise.reject(new TypeError('no net')) : get(url, how); };
+    const { sound, tuner } = await radio(env), after = async (ms) => { t.mock.timers.tick(ms); await calm(); }; tuner.tune(ROUND, () => {}); env.now = 1; await calm(); assert.deepEqual([tuner.now.lost, tried], [true, 1]);
+    if (!stays) sound.scene('menu'); await after(1000); assert.deepEqual([tuner.now?.lost, tried], stays ? [true, 2] : [undefined, 1]); away = false; await after(2000); assert.deepEqual([tuner.now?.lost, tried, of(env, 'round').length], stays ? [false, 3, 1] : [undefined, 1, 0]);
+  }
+});
 test('nothing stays of a piece that is given up for another one, and it is given up at once; one that is stopped too', async () => {
   const env = browser(), asks = [], get = env.get; // of these two come ten bytes, and then nothing
   env.get = async (url, how) => {

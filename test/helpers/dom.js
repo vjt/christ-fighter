@@ -13,6 +13,7 @@ class Target {
 }
 
 const PASS = new Set(['save', 'restore']);
+export const LACKS = ['roundRect']; // what the canvas of Safari 15 has not: no test has it either
 export function recorder(canvas, log) {
   const grad = () => ({ addColorStop() {} });
   const own = { canvas };
@@ -20,7 +21,7 @@ export function recorder(canvas, log) {
     get(t, k) {
       if (k === 'createLinearGradient' || k === 'createRadialGradient') return (...a) => { log && log.push([k, ...a]); return grad(); };
       if (k === 'measureText') return (s) => { log && log.push([k, s]); return { width: 10 * String(s).length }; };
-      if (k in t) return t[k];
+      if (k in t || LACKS.includes(k)) return t[k];
       return (...a) => { if (log) log.push([k, ...a]); };
     },
     set(t, k, v) { t[k] = v; if (log) log.push(['=' + String(k), v]); return true; },

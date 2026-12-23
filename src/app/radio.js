@@ -6,7 +6,7 @@ import { button, choice, el } from './elements.js';
 // The page of the radio: the pieces of the game, one a row. It is not in the first page: main.js asks for it at the press that opens it. So its style is here, and not in css/style.css, which is.
 // The list fades away where it goes on (`frame`): what is looked for stops before that. The row that plays fills as its piece is heard.
 const STYLE = `
-.panel.radio { padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom, 0px)); gap: 0.375rem; }
+.panel.radio { padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom, 0px)); --gap: 0.375rem; }
 .radio .list {
   display: flex; flex-direction: column; gap: 0.5rem; box-sizing: border-box; width: min(var(--broad), 40rem); min-height: 0; padding: 0.5rem; scroll-padding: 2rem;
   overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-color: #f2e6c08c #0000;

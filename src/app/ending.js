@@ -5,6 +5,7 @@ import { el } from './elements.js';
 import { createFilm } from './film.js';
 import { lineAt, linesOf } from './lines.js';
 import { createPatient } from './patient.js';
+import { createTries } from './tries.js';
 import { keepWon } from './won.js';
 
 // The film at the top of the Scala Santa: each fighter has his own. Only that of who climbs is asked for, from the last rung but one on, so that who loses before it pays for nothing; and as the last
@@ -32,10 +33,11 @@ export function createEnding({ game, spare, rate, free, store = null, films = EN
       const { ladder, config: { chars: [id] } } = game, near = !!ladder && ladder.at >= ladder.rungs.length - RUNGS && !!films[id];
       if (ladder && ladder !== last && ladder.at === ladder.rungs.length) { last = ladder; keepWon(store, id); }
       if (near && !film) {
-        patient = createPatient({ free }); const { bring, close } = patient;
+        let go = null; const tries = createTries(() => go(true)); // the net broke it off: it goes on from there
+        patient = createPatient({ free, broke: () => new Promise((r) => { go = r; tries.failed(); }) }); const { bring, close } = patient, stop = () => { close(); tries.end(); go?.(false); };
         const dress = (s, video, hint) => { const says = el('p'); Object.assign(says.style, SAID); Object.assign(hint.style, SKIPS); s.append(says); shown = { video, says }; listen(id); };
         lines = null; asked = false;
-        film = createFilm({ file: `endings/${id}.mp4`, is: films[id], spare, rate, dress, bring: (url) => ({ file: bring(url, undefined, { priority: 'low' }), stop: close }) }); film.load();
+        film = createFilm({ file: `endings/${id}.mp4`, is: films[id], spare, rate, dress, bring: (url) => ({ file: bring(url, undefined, { priority: 'low' }), stop }) }); film.load();
         if (film.can && !spare) listen(id);
       } else if (!near && film) { film.leave(); film = patient = shown = null; }
       patient?.line();

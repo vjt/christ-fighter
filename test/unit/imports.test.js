@@ -35,7 +35,7 @@ function graph(entry) {
 }
 
 test('no file of the 3D comes with the page: it is asked for beside it, and only if it is wanted', () => {
-  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/render/figures/solid.js', 'src/render/pose-sheet.js'], 'the poses by a flag; all else that comes late is in the table of render/late.js');
+  const { seen, later } = graph('src/main.js'); assert.ok(seen.size > 40); assert.deepEqual([...seen].filter((f) => /solid|vendor/.test(f)), []); assert.deepEqual(later.sort(), ['src/render/pose-sheet.js'], 'the poses by a flag; all else that comes late is in the table of render/late.js');
 });
 
 test('the tool that names the modules of the page for the deploy names those, all and no other', () => {

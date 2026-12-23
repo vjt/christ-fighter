@@ -75,7 +75,7 @@ function waiting({ game, renderer, seen }, s) {
 //   card(game)     whose card MOSSE opens, and which page of it first
 //   hands          it speaks of what the player has in his hands: it is made again when that changes
 //   fps            it ends a fight or stops it: with the flag, it says how smooth that was
-//   renews         a newer build may be loaded from here
+//   renews         a newer build may be loaded from here, unasked: nothing is lost with it
 //   plays          the ticks run, and the commands go to the fight
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
@@ -131,8 +131,9 @@ export const SCREENS = {
     back: ({ act }) => act('quit'),
     frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
     page(s, app) {
-      const { renderer } = app; let early = false; // a finger came down when the button was not there: it was not for it, wherever the browser says that it went up
-      const way = button('', (e) => { if (early && e.detail) e.stopPropagation(); else if (renderer.lacks() === 'lost') renderer.again(); else renderer.paint(); });
+      const { renderer, game, lookForNew } = app, lost = () => renderer.lacks() === 'lost', again = () => renderer.again(); let early = false, asked = false; // `early`: a finger came down when the button was not there: it was not for it, wherever the browser says that it went up
+      // An old build is not kept for ever. Asked for twice, what does not come may be gone with it: then the new one is loaded, and what he has won on the ladder is lost, which else could not go on.
+      const way = button('', (e) => { if (early && e.detail) e.stopPropagation(); else if (!lost()) renderer.paint(); else if (asked) lookForNew(() => game.screen === 'loading' && lost()).then(again); else { asked = true; again(); } });
       s.addEventListener('pointerdown', (e) => { early = e.target !== way; });
       s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way); waiting(app, s);
     },

@@ -6,8 +6,7 @@ import { createScene, dropModel, loadFile, modelIn, readModel } from './solid/sc
 
 // The bodies in 3D (cast.js says what is asked of them). They are on a sheet of their own, `sheet`: what is behind them goes on a canvas under it, what is in
 // front on one over it. Their shadows are on it too. It throws where there is no WebGL 2. `quiet()`: a promise, kept when nobody fights: a file is read then, which
-// takes a phone longer than a frame. `shadows`: what draws them flat, as those of the painted bodies: it comes with the things of a fight, and is not imported here, or what does not come for one
-// would be lost for the other (late.js).
+// takes a phone longer than a frame. `shadows`: what draws them flat, as those of the painted bodies: it comes with the things of a fight, which these do not wait for.
 export function createSolid({ quiet = async () => {}, shadows = () => {} } = {}) {
   const sheet = document.createElement('canvas'), scene = createScene(sheet), cut = createCut();
   const files = new Map(); // by character: { file, part, here, lost, stop }: the promise of his file, which stays when it is here; how much of it has come, whether all has, whether it did not come, and what gives it up

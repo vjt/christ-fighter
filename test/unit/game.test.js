@@ -68,7 +68,7 @@ test('pause only in the fight; reasons are a set', () => {
   d(g, 'start'); d(g, 'next'); d(g, 'fight');
   d(g, 'pause', { reason: 'rotate' }); d(g, 'pause', { reason: 'hidden' });
   d(g, 'resume', { reason: 'rotate' }); assert.equal(g.paused, true);
-  d(g, 'resume', { reason: 'hidden' }); assert.equal(g.paused, false);
+  d(g, 'resume', { reason: 'user' }); assert.equal(g.paused, true); d(g, 'resume', { reason: 'hidden' }); assert.equal(g.paused, false);
 });
 test('the environment can pause any screen', () => {
   const g = createGame({});
@@ -81,12 +81,15 @@ test('rematch keeps the setup', () => {
   assert.equal(g.config.cpu[1], 'chierichetto');
 });
 
-test('the app switched away on a menu: the fight does not open paused', () => {
+test('the app switched away on a menu, and back: the fight does not open paused', () => {
   const g = createGame({ autostart: true });
-  d(g, 'matchEnd', { result: {} }); d(g, 'pause', { reason: 'hidden' }); d(g, 'rematch');
+  d(g, 'matchEnd', { result: {} }); d(g, 'pause', { reason: 'hidden' }); d(g, 'resume', { reason: 'hidden' }); d(g, 'rematch');
   assert.equal(g.screen, 'fight'); assert.equal(g.paused, false);
-  d(g, 'matchEnd', { result: {} }); d(g, 'change'); d(g, 'pause', { reason: 'hidden' }); d(g, 'next'); d(g, 'fight');
-  assert.equal(g.screen, 'fight'); assert.equal(g.paused, false);
+});
+test('nobody is there when the fight begins, or he goes away from it: it is paused, and still is when he is back, until he goes on', () => {
+  const g = createGame({}), back = () => { d(g, 'resume', { reason: 'hidden' }); assert.deepEqual([g.page, g.paused], ['pause', true]); d(g, 'resume'); assert.deepEqual([g.page, g.paused], ['fight', false]); };
+  d(g, 'start'); d(g, 'next'); d(g, 'fight'); d(g, 'wait'); assert.equal(g.screen, 'loading'); d(g, 'pause', { reason: 'hidden' }); assert.equal(g.page, 'loading'); d(g, 'ready'); back();
+  d(g, 'pause', { reason: 'hidden' }); back(); d(g, 'pause', { reason: 'hidden' }); d(g, 'resume'); assert.equal(g.paused, false, 'he goes on: he is there');
 });
 test('no change of screen ends the pause of an upright phone', () => {
   const g = createGame({ autostart: true });

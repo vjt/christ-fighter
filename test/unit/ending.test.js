@@ -56,8 +56,8 @@ test('at the top it is shown by itself, from memory and with its sound; a touch 
   for (let i = 0; i < 2; i++) { await calm(e); e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /^blob:/); last(e).fire('ended'); assert.equal(sees(e), 'summit'); }
   assert.equal(e.asked.length, 1); e.button(T.changeSaint).click(); assert.equal(e.sb.screen, 'select');
 });
-test('any key skips it, but not one that was held since the match', async () => {
-  const e = await top(await page('plays')); e.key('KeyA', true); assert.equal(sees(e), 'the film'); e.key('KeyA'); assert.equal(sees(e), 'summit');
+test('any key that writes something skips it, but not one that was held since the match', async () => {
+  const e = await top(await page('plays')); for (const other of ['Tab', 'ShiftLeft', 'AudioVolumeUp', 'ArrowDown']) { e.key(other); assert.equal(sees(e), 'the film', other); } e.key('KeyA', true); assert.equal(sees(e), 'the film'); e.key('KeyA'); assert.equal(sees(e), 'summit');
 });
 test('it waits while the phone is upright, or the page away', async () => {
   const e = await top(await page('plays')), video = last(e); Object.assign(e, { w: 390, h: 844 }); e.win.fire('resize'); assert.equal(video.running, false); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize'); assert.equal(video.running, true);
@@ -80,6 +80,11 @@ test('a browser that cannot play it: nothing is asked for, no button, the top at
 test('it is not there, or it breaks: the top', async () => {
   const lost = await top(await page('plays', { answer: async () => ({ ok: false, status: 404 }) })); assert.equal(sees(lost), 'summit'); assert.equal(lost.asked.length, 1, 'once');
   for (const how of ['breaks', 'refuses']) { const e = await top(await page(how)); await e.settle(); assert.equal(sees(e), 'summit', how); }
+});
+test('the net breaks it off: what came of it stays, it goes on from there after a second, and it is shown from memory; who has left the ladder has no more of it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const answer = async ({ headers: { Range } }) => { let n = 0; return { ok: true, status: Range ? 206 : 200, body: { getReader: () => ({ read: async () => { if (n++ === 0) return { done: false, value: new Uint8Array(8) }; if (!Range) throw new TypeError('The network connection was lost.'); return { done: true }; } }) } }; };
+  const e = await climb(await page('plays', { answer })), asks = () => e.asked.map((a) => a.headers.Range ?? 'whole'); assert.deepEqual(asks(), ['whole']); t.mock.timers.tick(1000); await calm(e); assert.deepEqual(asks(), ['whole', 'bytes=8-']); await won(e); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /^blob:/);
+  const g = await climb(await page('plays', { answer })); g.key('Escape'); g.button(T.quit).click(); await calm(g); t.mock.timers.tick(1e6); await calm(g); assert.equal(g.asked.length, 1);
 });
 test('who leaves the ladder has no more of it: its download is given up, and what is here is let go', async () => {
   const e = await climb(await page('plays', { answer: never })), given = () => e.asked.at(-1).signal.aborted; assert.equal(given(), false); e.key('Escape'); e.button(T.quit).click(); await calm(e); assert.equal(e.sb.game.ladder, null); assert.equal(given(), true);

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { boot, climb, endMatch, press, sb, shot, toTop, touchDriver } from './helpers.js';
-import { gallery } from './menus.shared.js';
+import { gallery, theLowScreen } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui button')]
   .map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, main: !!b.dataset.main, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(b).fontSize) }; })
@@ -21,6 +21,11 @@ for (const [w, h] of [[568, 320], [932, 430]]) test(`the menus, one by one, ${w}
   const { errors } = await boot(page, 'touch,seed=3');
   await gallery(page, 'TOCCA PER INIZIARE', String(w));
   expect(errors).toEqual([]);
+});
+
+test('a page higher than the screen begins with its first line, and a finger scrolls it to the last', async ({ page }) => {
+  const finger = touchDriver(page);
+  await theLowScreen(page, 'phone', async (from, to) => { await finger.down(1, 100, from); for (let i = 1; i <= 8; i++) { await finger.move(1, 100, from + ((to - from) * i) / 8); await page.waitForTimeout(16); } await finger.up(1); });
 });
 
 test('the credits are all on the screen, each on one line, with the way back', async ({ page }) => {
