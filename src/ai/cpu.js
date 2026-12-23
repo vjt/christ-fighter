@@ -184,7 +184,7 @@ export function cpuInput(state, idx) {
 
   const trap = trapAhead(state, f), fwd = forwardBit(f);
   if (trap?.thin && trap.near && ai.hold === fwd) ai.until = state.tick; // he does not walk into a cloud
-  if (state.tick < ai.until) return goes(ai.hold);
+  if (state.tick < ai.until || state.tick < ai.blockFrom) return goes(ai.hold); // who has chosen to guard begins nothing before his guard is up
   ai.until = state.tick + level.thinkEvery;
   ai.hold = 0;
 

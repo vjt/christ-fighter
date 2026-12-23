@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN } from '../../src/sim/constants.js';
+import { IN, IN_DIRS } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
@@ -88,6 +88,18 @@ const near = (got, want) => assert.ok(Math.abs(got - want) <= 8, `${got}%, the l
 test('one attack, one roll: a super is guarded as often as the level says, whatever it freezes', () => {
   for (const level of ['parroco', 'inquisitore']) {
     near(guarded(level, 560, (a, b, t) => (t === 0 ? IN.SUPER : 0), (a) => { a.meter = 1000; }), CPU_LEVELS[level].blockPct);
+  }
+});
+test('who has chosen to guard begins nothing of his own before his guard is up, also when he has just to decide what to do', () => {
+  for (const level of Object.keys(CPU_LEVELS)) {
+    let n = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const s = place(newFight({ cpu: [null, level], seed }), 400, 480), [, b] = s.fighters;
+      cpuInput(s, 1); tap(s, IN.HEAVY); b.ai.until = 0; let bits = cpuInput(s, 1); if (b.ai.caught) continue;
+      n += 1; while (s.tick < b.ai.blockFrom) { assert.equal(bits & ~IN_DIRS, 0, `${level}, seed ${seed}`); tap(s, 0, bits); bits = cpuInput(s, 1); }
+      assert.ok(bits & IN.RIGHT, 'the guard');
+    }
+    assert.ok(n > 0, level);
   }
 });
 test('an attack from the air is guarded too, as often as one from the ground', () => {
