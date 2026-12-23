@@ -31,7 +31,9 @@ async function begin(page, a, b, place, solid, [x, y] = [380, 620]) {
 const read = (page, kinds) => sb(page, (all) => {
   const { spots, rim, sky } = globalThis.__world, lin = Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }), out = {}, copy = document.createElement('canvas');
   const picture = (kind) => {
-    globalThis.__scene.light(globalThis.__of); for (const s of spots) { s.intensity = 7.5; s.shadow.intensity = 1; } rim.intensity = 0.9; sky.intensity = 2;
+    // `before`: the colours of the places as they were
+    const id = document.documentElement.dataset.place ?? 'stable', was = { workshop: [0xcdb4a5, 0x8f9cc2], golgotha: [0xc4a398, 0x757f9a], grotto: [0xd6c3b4, 0x7e9cb2], pole: [0xd4bfb0, 0x9dc1bd] }[id], of = globalThis.__of;
+    globalThis.__scene.light(kind === 'before' && was ? { lamp: { color: was[0] }, night: { sky: was[1], bounce: of.night.bounce } } : of); for (const s of spots) { s.intensity = 7.5; s.shadow.intensity = 1; } rim.intensity = 0.9; sky.intensity = 2;
     const only = { lamp0: 1, lamp1: 1, rim: 1, sky: 1, floor: 1, albedo: 1, none: 1, open: 1 }[kind];
     if (only) {
       if (kind !== 'open') spots.forEach((s, i) => { if (kind !== `lamp${i}`) s.intensity = 0; }); else for (const s of spots) s.shadow.intensity = 0;
@@ -53,7 +55,7 @@ const read = (page, kinds) => sb(page, (all) => {
     for (let i = 0; i < where.length; i++) if (where[i]) { const s = sum[where[i]], [r, g, b] = data.subarray(4 * i, 4 * i + 3); const q = by[part(i)]; q[0]++; q[1] += 0.2126 * lin[r] + 0.7152 * lin[g] + 0.0722 * lin[b]; s.n++; s.r += lin[r]; s.g += lin[g]; s.b += lin[b]; if (Math.max(r, g, b) >= 254) s.red++; if (Math.min(r, g, b) >= 254) s.full++; }
     out[kind] = sum.slice(1).map((s) => [s.n, +s.r.toFixed(1), +s.g.toFixed(1), +s.b.toFixed(1), s.red, s.full]); parts[kind] = by.map(([n, l]) => [n, +l.toFixed(2)]);
   }
-  picture('all'); return { ...out, parts, tops, lows };
+  picture(all.includes('before') ? 'before' : 'all'); return { ...out, parts, tops, lows };
 }, kinds);
 const bare = (page) => sb(page, () => { globalThis.__sheet.style.visibility = 'hidden'; }); // the bodies are on a sheet of their own, over the place
 const KINDS = ['all', 'albedo', 'lamp0', 'lamp1', 'open', 'rim', 'sky', 'floor'];
@@ -63,4 +65,13 @@ for (const [where, xs] of [['lamp', [380, 620]], ['start', [650, 950]]]) for (co
   if (solid) { console.log('MEASURE', JSON.stringify({ where, a, b, got: await read(page, KINDS) })); await shot(page, `${name}-now`); await bare(page); await shot(page, `${name}-empty`); }
   else { await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `${name}-painted`); }
   expect(errors).toEqual([]);
+});
+const again = (page) => sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } });
+for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) for (const [a, b] of PAIRS) test(`tablelook ${place} ${a}`, async ({ page }) => {
+  const errors = await begin(page, a, b, place, true);
+  console.log('MEASURE', JSON.stringify({ place, a, b, got: await read(page, ['before', 'all', 'albedo']) })); expect(errors).toEqual([]);
+});
+for (const [place, a, b] of [['workshop', 'bue', 'babbo'], ['stable', 'gesu', 'babbo'], ['golgotha', 'babbo', 'gesu'], ['grotto', 'bue', 'gesu'], ['pole', 'babbo', 'asinello'], ['golgotha', 'madonna', 'gesu']]) test(`sheetlook ${place} ${a}`, async ({ page }) => {
+  const errors = await begin(page, a, b, place, true), name = `lamp-${place}-${a}-${b}`;
+  await read(page, ['before']); await shot(page, `${name}-before`); await sb(page, () => globalThis.__scene.light(globalThis.__of)); await again(page); await shot(page, `${name}-after`); expect(errors).toEqual([]);
 });
