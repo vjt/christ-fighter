@@ -34,7 +34,7 @@ export function createLessons({ store, hands, glass, act }) {
   function write() {
     const { now } = course, free = now.id === 'free', [me] = state.fighters, side = me.facing, h = hands(), shown = state.phase === 'fight' && !(free && state.tick - freed > QUIET), key = [now.turn, h.way, h.id, side, shown].join(); // the big words of the end of a round stand in the same place
     if (key === wrote) return;
-    wrote = key; box.hidden = !shown; const [lines, out] = box.children; out.hidden = free;
+    wrote = key; box.hidden = !shown; const [lines, out] = box.children; out.disabled = free;
     const { words, say, i, count, part, parts } = now, says = [words[say]].flat(), fill = (text) => partsOf(text, commandsOf(h, side, now)), head = el('p', 'head', free ? words.name : numbered(words));
     if (parts > 1) head.append(el('span', '', ` ${part + 1}/${parts} `));
     if (!free) { const dots = el('span', 'dots'); dots.setAttribute('aria-label', `${count} / ${TIMES}`); for (let n = 0; n < TIMES; n++) dots.append(el('i', n < count ? 'on' : '')); head.append(dots); }

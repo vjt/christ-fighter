@@ -52,7 +52,7 @@ export function carved(w, h, flags) {
   test(`lessons: the wooden dummy in 3D, ${w}x${h}`, async ({ page }) => {
     test.setTimeout(300_000); await page.setViewportSize({ width: w, height: h }); const errors = await learn(page, `figures=3d${flags && ','}${flags}`), to = async (id) => { while (!(await page.locator('.lesson .head').textContent()).includes(nameOf(id))) await press(page, 'SALTA'); await page.waitForTimeout(500); };
     await begin(page); await page.waitForFunction(() => window.__sb.solid.on); await page.waitForTimeout(1500); await shot(page, `lessons-3d-first-${w}`);
-    await to('special'); await specialOf(page, flags, await layout(page))(false); await done(page, 1); await flies(page); await shot(page, `lessons-3d-special-${w}`); await rest(page);
+    await to('special'); await sb(page, () => { const [a, b] = window.__sb.state.fighters; a.x = 300; b.x = 900; }); await specialOf(page, flags, await layout(page))(false); await done(page, 1); await flies(page); await shot(page, `lessons-3d-special-${w}`); await rest(page);
     await to('fatality'); if (flags) { await finish(page, flags, `lessons-3d-fatality-${w}`); await done(page, 1); } await shot(page, `lessons-3d-last-${w}`); await press(page, 'SALTA'); await at(page, 'free'); await page.waitForTimeout(800); await shot(page, `lessons-3d-end-${w}`); expect(errors).toEqual([]);
   });
 }
