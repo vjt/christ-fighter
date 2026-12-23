@@ -56,11 +56,11 @@ for (const [move, frames] of [['spire', 50], ['strisciata', 44]]) for (const fac
   expect(errors).toEqual([]);
 });
 // La Conversione, in the game, in 3D: as finish.phone.spec.js gets to a finisher on touch. The clock of the phase stands still for each tap, and then goes.
-const stay = (page, from = 0) => page.waitForFunction((from) => {
-  const s = window.__sb.state, at = s.phaseTicks; if (at < from) return false;
+const stay = (page, from = 0, phase = 'finish') => page.waitForFunction(([from, phase]) => {
+  const s = window.__sb.state, at = s.phaseTicks; if (s.phase !== phase || at < from) return false;
   const run = (value) => Object.defineProperty(s, 'phaseTicks', { value, writable: true, configurable: true, enumerable: true });
   Object.defineProperty(s, 'phaseTicks', { get: () => at, set: (n) => { if (n !== at + 1) run(n); }, configurable: true, enumerable: true }); return true;
-}, from, { timeout: 60_000 });
+}, [from, phase], { timeout: 60_000 });
 const run = (page) => sb(page, () => { const s = window.__sb.state; s.phaseTicks = s.phaseTicks; });
 test('madonnalook the convert', async ({ page }) => {
   test.setTimeout(600_000); await page.setViewportSize(GAME); const { errors } = await boot(page, 'p1=madonna,p2=babbo,cpu=off,seed=1,touch,figures=3d');
@@ -77,8 +77,9 @@ test('madonnalook the convert', async ({ page }) => {
     await td.tap(L.swipeZone.x + 80, L.swipeZone.y + 120);
     await page.waitForFunction((n) => window.__sb.state.finish.results.length === n, i + 1, { timeout: 60_000 });
     expect(await sb(page, () => window.__sb.state.finish.results.every(Boolean))).toBe(true);
-    if (i < 2) { await run(page); for (let k = 1; k <= 3; k++) { await page.waitForTimeout(450); await shot(page, `look-${WHO}-convert-${i}${k}`); } }
+    await run(page);
+    if (i < 2) for (const k of [1, 2, 3]) { await stay(page, beat + 22 * k); await shot(page, `look-${WHO}-convert-${i}${k}`); await run(page); }
   }
-  for (let k = 1; k <= 30; k++) { await page.waitForTimeout(450); const at = await sb(page, () => `${window.__sb.screen}-${window.__sb.state.phase}${window.__sb.state.phaseTicks}`); if (!at.startsWith('fight')) break; await shot(page, `look-${WHO}-convert-3${String(k).padStart(2, '0')}-${at}`); }
+  for (let k = 0; k < 10; k++) { await stay(page, 5 + 15 * k, 'fatality'); await shot(page, `look-${WHO}-convert-3${k}-fatality${5 + 15 * k}`); await run(page); }
   expect(errors).toEqual([]);
 });
