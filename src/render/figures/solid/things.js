@@ -3,7 +3,7 @@ import { held } from '../../props.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
-const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 }, PINE = { color: 0xd9a663, roughness: 0.8 }, BURLAP = { color: 0xd8ae6e, roughness: 0.95 }, GOLD = { color: 0xe0a93a, roughness: 0.5 }, RED = { color: 0xb8322a, roughness: 0.9 };
+const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 }, PINE = { color: 0xd9a663, roughness: 0.8 }, BURLAP = { color: 0xa9793f, roughness: 1 }, GOLD = { color: 0xe0a93a, roughness: 0.5 }, RED = { color: 0xb8322a, roughness: 0.9 };
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
     [WOOD, 'bar', [46, 2.2], [15, 0, 0], 0],
@@ -12,7 +12,10 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
   ],
   saw: [[STEEL, 'box', [57, 8, 0.9], [36, -0.5, 0], 1.5], [WOOD, 'box', [18, 13, 5], [1, -0.5, 0], 0]],
   plane: [[WOOD, 'box', [56, 10, 13], [10, -4, 0], 0], [WOOD, 'bar', [9, 3], [27, 4.5, 0], 90], [WOOD, 'bar', [10, 3], [-10, 5, 0], 90], [STEEL, 'box', [4, 19, 9], [9, 6, 0], 22], [STEEL, 'box', [56, 1.6, 13], [10, -9.8, 0], 0]],
-  sack: [[BURLAP, 'bar', [9, 8, 2.5], [-3.5, 0, 0], 0], [GOLD, 'bar', [4, 4.4], [2, 0, 0], 0], [BURLAP, 'bar', [14, 3.5, 17], [10, 0, 0], 0], [BURLAP, 'bar', [22, 17, 23], [28, 0, 0], 0], [BURLAP, 'bar', [10, 23, 17], [44, 0, 0], 0], [BURLAP, 'bar', [5, 17, 6], [51.5, 0, 0], 0], [RED, 'box', [12, 12, 3], [31, -8, 20], 12]],
+  sack: [ // open at the neck, tied, and full: the corners of what is in it push out
+    [BURLAP, 'bar', [10, 10, 2.5], [-4, 0, 0], 0], [GOLD, 'bar', [5, 5], [2.5, 0, 0], 0], [BURLAP, 'bar', [15, 4, 19], [12, 0, 0], 0], [BURLAP, 'bar', [18, 19, 26], [28, 0, 0], 0], [BURLAP, 'bar', [12, 26, 19], [43, 0, 0], 0], [BURLAP, 'bar', [5, 19, 8], [51.5, 0, 0], 0],
+    [BURLAP, 'box', [22, 22, 30], [38, 13, 4], 38], [BURLAP, 'box', [20, 20, 30], [28, -14, 0], 20], [RED, 'box', [13, 13, 54], [30, -4, 0], 12],
+  ],
   plank: [[PINE, 'box', [84, 8, 15], [34, 0, 0], 0]],
   stub: [[PINE, 'box', [32, 8, 15], [8, 0, 0], 0], [PINE, 'box', [12, 2.4, 5], [28, 2, 4], 4], [PINE, 'box', [10, 2.4, 6], [27, -1.6, -4], -5]],
 };

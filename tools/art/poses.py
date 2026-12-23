@@ -97,10 +97,10 @@ POSES = {
     'blow':        ((14, 84),  62, 60, (-10, 108), (-2, 98),    (-32, 0),   (44, 0)),
     'toss':        ((8, 78),   60, 74, (70, 112),   (84, 124),   (-36, 0),   (40, 0), {'arms': 0.2}),
     # judo: the leg goes past his and reaps it, all the way back; the sack over the head, and down with it; who is thrown goes on the back as the sack does, and off it
-    'osoto':       ((22, 92),  86, 78, (82, 164),   (84, 140),   (112, 96, 40), (4, 0), {'arms': 0}),
+    'osoto':       ((18, 92),  98, 86, (66, 160),   (68, 142),   (110, 84, 28), (4, 0), {'arms': 0}),
     'reap':        ((22, 94),  40, 44, (88, 92),    (98, 84),   (-58, 92, -100), (32, 0), {'arms': 0}),
-    'whirl':       ((-8, 90),  100, 92, (-46, 186),  (50, 150),   (-36, 0),   (22, 0)),
-    'mace':        ((2, 84),   64, 72, (77, 130),   (10, 100),   (-42, 0),   (44, 0)),
+    'whirl':       ((-8, 90),  104, 92, (-70, 160),  (50, 150),   (-36, 0),   (22, 0)),
+    'mace':        ((-12, 84),  67, 74, (76, 118),   (-4, 101),   (-46, 0),   (34, 0)),
     'lug':         ((-4, 80),  45, 62, (18, 156),   (26, 150),   (-34, 0),   (32, 0)),
     # viet vo dao: a kick with a turn of the whole body; the legs round his neck, then on the hands, and away with him; the plank, and the sawdust blown off what is left of it
     'spinkick':    ((-30, 95), 50, 72, (30, 112),   (42, 128),   (-116, 100, -78), (-20, 0), {'flip': True}),
