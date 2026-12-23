@@ -3,6 +3,7 @@ import { SOUNDS } from '../data/sounds.js';
 import { urlOf } from '../data/url.js';
 import { createPatient } from '../app/patient.js';
 import { dice } from '../render/dice.js';
+import { createLate } from '../render/late.js';
 import { createEar, cuesOf } from './cues.js';
 
 // Plays the sounds of the game: the effects, the music, the voices of the two who fight and of who announces them. It never makes anybody wait: a sound that is not here, or that the browser cannot
@@ -40,7 +41,7 @@ export function begin(ctx, into, buffer, { loop, gain }) {
 
 // `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address, asked for as `how` says.
 // `free(begun)`: whether the line is, for what is only heard: to begin, or to go on if it has `begun`. `home(chars)`: where these two fight, a name of the table of the music.
-export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable', free = () => true }) {
+export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable', free = () => true, ask = createLate().ask }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
   let veil = null, ear = createEar(), rest = 1, until = 0, muffled = false; // what everything goes through but the stars; what is left of the music when nobody speaks; until when somebody does
@@ -95,9 +96,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     if (dizzy !== muffled) { muffled = dizzy; const { frequency } = veil, now = ctx.currentTime; frequency.cancelScheduledValues(now); frequency.setTargetAtTime(dizzy ? MUFFLED : ctx.sampleRate / 2, now, dizzy ? DOWN : OPENS); }
   }
   const mouth = () => { const own = ctx.createGain(); own.connect(more); return own; };
-  // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time. What speech.js needs and the first page has not is asked for
-  // before it, by itself: WebKit asks again for a module that did not come, but not for one that did not come for another (measured in CI).
-  const learn = () => (learning ??= Promise.all([import('../data/voices.js'), import('./herald.js'), import('./shouts.js')]).then(() => import('./speech.js')).then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
+  // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time.
+  const learn = () => (learning ??= ask('../audio/speech').then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
   const gather = async (chars) => { await learn(); await speech?.gather(chars); };
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over; or what the radio asks for.

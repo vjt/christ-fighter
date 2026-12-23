@@ -9,7 +9,7 @@ import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
 import { paceOf } from './render/pace.js';
 import { shownOf } from './render/touch-overlay.js';
-import { placeOf } from './render/late.js';
+import { createLate, placeOf } from './render/late.js';
 import { fpsBox } from './render/hud.js';
 import { createKeyboard } from './input/keyboard.js';
 import { createInputManager } from './input/manager.js';
@@ -110,7 +110,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, write: writes && write, letter, film, ending, radio, openRadio, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, writes, want, pages, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -121,7 +121,7 @@ const fresh = createFresh({
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
 function renew() {
-  if (!fresh.next || letter?.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
+  if (!fresh.next || pages.feedback?.text || !SCREENS[game.page].renews) return; // what somebody is writing is not thrown away
   if (fresh.asked()) location.reload();
 }
 const lookForNew = () => fresh.check().then(renew);
@@ -135,14 +135,15 @@ function about() {
   if (screen === 'title') return { build: version, screen, size };
   return { build: version, screen, chars: game.config.chars.join('-'), level: game.config.cpu[1] ?? undefined, fps: f ? `${f.mean}/${f.worst}` : undefined, size };
 }
-// The page to write on comes at the first press that wants it, and opens if one is still where one pressed. If it did not come, that is said, and the next press asks again.
-let letter = null;
-function write() {
+// What comes late (render/late.js), and of it the pages that come at the first press that wants them. One opens if one is still where one pressed; if it did not come, that is said, and the next press asks again.
+const { ask } = createLate(), pages = {}, MAKES = {
+  feedback: (file) => file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }),
+  radio: (file) => file.createRadio(sound),
+};
+function want(name) {
   const at = uiKey;
-  if (letter) open('feedback');
-  else import('./app/feedback.js').then((file) => {
-    letter ??= file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }); if (uiKey === at) open('feedback');
-  }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
+  if (pages[name]) open(name);
+  else ask(`../app/${name}`).then((file) => { pages[name] ??= MAKES[name](file); if (uiKey === at) open(name); }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
 }
 
 const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
@@ -150,7 +151,7 @@ const rate = () => rateOf(performance.getEntriesByType('resource')), film = crea
 let ending = null, asksEnding = false;
 function askEnding() {
   if (ending || asksEnding || !game.ladder) return;
-  asksEnding = true; import('./app/ending.js').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
+  asksEnding = true; ask('../app/ending').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
 }
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
@@ -176,18 +177,11 @@ function syncUi() {
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
-// The radio comes at the press that opens it: what its page needs first (`learn` in audio/player.js says why).
-let radio = null;
-async function openRadio() {
-  try { await Promise.all([import('./data/radio.js'), import('./audio/radio.js')]); radio ??= (await import('./app/radio.js')).createRadio(sound); } catch { /* at the next press */ }
-  if (game.page !== 'title' || sheet) return; // he has gone on
-  if (radio) open('radio'); else { note = T.notComing; anew(); }
-}
 // The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
 let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
 function askMap(again = false) {
   if (mapAt && !(again && mapAt === 'lost')) return;
-  mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
+  mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;

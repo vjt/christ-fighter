@@ -1,4 +1,4 @@
-// What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js).
+// What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js). Nor is what only some pages need.
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
@@ -15,6 +15,10 @@ export const LATE = {
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
   'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
+  // what no page waits for (main.js): the map, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
+  '../app/map': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/endings', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/endings': [], '../data/finals': [],
+  '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
+  '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': [], '../audio/shouts': [], '../data/voices': [],
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.

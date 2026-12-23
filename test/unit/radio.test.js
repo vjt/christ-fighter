@@ -80,11 +80,14 @@ const rows = (e) => e.ui.all().filter((x) => x.className === 'tune'), says = (e)
 async function open(o = {}) {
   const env = o.env ?? fake({ frames: Object.fromEntries(RADIO.map(({ piece }) => [piece.file, 5760])) }), wait = async () => { for (let i = 0; i < 6; i++) await e.settle(); e.frame(2); };
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false, local: new Map(), audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }), ...o }); await wait(); e.key('ShiftLeft'); await wait();
-  e.button(T.radio).click(); await wait(); return { e, env, wait };
+  const button = e.button(T.radio); for (let i = 0; i < (o.presses ?? 1); i++) button.click(); await wait(); return { e, env, wait };
 }
 test('the page: from the title and back; every piece has its row, and the light is on the first', async () => {
   const { e } = await open(); assert.equal(e.sb.screen, 'title'); assert.deepEqual(rows(e).map((b) => b.children[0].textContent), RADIO.map((r) => r.name)); assert.equal(e.doc.activeElement, rows(e)[0]); assert.deepEqual([lit(e), says(e).join('')], [[], '']);
   assert.ok(e.ui.all().some((x) => x.textContent.includes('IvoErMejo'))); assert.ok(e.ui.all().find((x) => x.textContent === WORDS.hush).hidden); e.button(T.back).click(); assert.equal(rows(e).length, 0); assert.ok(e.buttons().includes(T.radio));
+});
+test('two presses before it has come open one page, and that is the one that plays', async () => {
+  const { e, wait } = await open({ presses: 2 }); assert.equal(rows(e).length, RADIO.length); rows(e)[1].click(); await wait(); assert.deepEqual([lit(e), e.sb.sound.music.piece], [[1], RADIO[1].piece.file]);
 });
 test('the list fades away where it goes on, and nowhere else', async () => {
   const { e } = await open(), list = e.ui.all().find((x) => x.className === 'list'), at = (scrollTop) => { Object.assign(list, { scrollTop, scrollHeight: 700, clientHeight: 200 }); e.frame(); return list.style.maskImage.match(/#0+(?=[,)])/g).map((c) => c === '#0000'); };

@@ -36,12 +36,12 @@ const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
-const letter = ({ write }) => (write ? button(T.feedback, write) : '');
+const letter = ({ writes, want }) => (writes ? button(T.feedback, () => want('feedback')) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
 // 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
 const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');
 // The line with the last two, where there is one of them.
-const extras = (app) => { const r = row(detail(app), letter(app)); r.hidden = !app.renderer.able && !app.write; return r; };
+const extras = (app) => { const r = row(detail(app), letter(app)); r.hidden = !app.renderer.able && !app.writes; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
@@ -86,9 +86,9 @@ export const SCREENS = {
     renews: true, music: true, calls: true,
     frame({ film, renderer }) { if (renderer.artReady()) film.load(); }, // after the pictures, not among them
     page(s, app) {
-      const { fine, film, open, openRadio, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
+      const { fine, film, open, want, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, openRadio), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
@@ -195,8 +195,8 @@ export const SHEETS = {
       s.append(el('h1', '', T.title), el('h2', '', T.creditsHeader), ul, back);
     },
   },
-  radio: { back: close, page: (s, app) => app.radio.page(s, app), frame: (app) => app.radio.frame() },
-  feedback: { back: close, page: (s, app) => app.letter.page(s, app) },
+  radio: { back: close, page: (s, app) => app.pages.radio.page(s, app), frame: (app) => app.pages.radio.frame() },
+  feedback: { back: close, page: (s, app) => app.pages.feedback.page(s, app) },
 };
 // What is on the page now.
 export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page]);

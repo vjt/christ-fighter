@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { linesOf } from '../../src/app/lines.js';
-import { boot, climb, endMatch, press, sb, shot, withSentences, SENTENCE } from './helpers.js';
+import { boot, climb, endMatch, mapHere, press, sb, shot, withSentences, SENTENCE } from './helpers.js';
 
 // The film at the top of the Scala Santa, or its stand-in (tools/serve.mjs), on a real browser, the same for each of them.
 const TOP = 'SEI IN CIMA ALLA SCALA SANTA', LONGEST = linesOf(fs.readFileSync(new URL('film.vtt', import.meta.url), 'utf8'))[1].text;
@@ -28,5 +28,11 @@ export function endingTests(name, sizes) {
     await page.setViewportSize({ width: 844, height: 390 }); await again.tap(); await expect.poll(async () => (await now(page)).at).toBeGreaterThan(0.3); await page.touchscreen.tap(422, 200); await page.waitForFunction(() => window.__sb.screen === 'summit');
     await press(page, 'CAMBIA SANTO'); await page.waitForFunction(() => window.__sb.screen === 'select' && window.__sb.game.ladder === null); expect(asked.filter((a) => a.startsWith('fetch'))).toEqual(['fetch gesu.mp4']); expect(await page.evaluate(() => localStorage.getItem('sb-won'))).toBe('gesu');
     expect(errors.filter((e) => !e.startsWith('Failed to load resource'))).toEqual([]);
+  });
+  // What its code needs is asked for before it: else WebKit does not ask for it again in that visit, and the ladder has no end.
+  test('a file that the film of the end needs does not come, once: the next press asks for it again, and then its code comes', async ({ page }) => {
+    let n = 0; const ends = []; page.on('request', (r) => { if (r.url().endsWith('/src/app/ending.js')) ends.push(n); }); await page.route('**/src/data/finals.js', (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
+    await boot(page, 'touch,cpu=off,seed=1,p1=gesu'); await press(page, 'TOCCA PER INIZIARE'); await mapHere(page); const lost = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/finals.js')); await press(page, 'SCALA SANTA'); await lost; await page.waitForTimeout(200); expect([n, ends]).toEqual([1, []]);
+    await press(page, 'AVANTI', 'BOTTE!'); await expect.poll(() => ends).toEqual([2]); expect(await page.evaluate(() => import(new URL('src/app/ending.js', location.href)).then((m) => typeof m.createEnding, () => 'lost'))).toBe('function');
   });
 }

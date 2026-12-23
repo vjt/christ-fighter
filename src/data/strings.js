@@ -189,7 +189,7 @@ export const T = {
     'dante alighieri per l’idea',
     'camms per il nome',
     'michele s per l’abilità resurrection',
-    'ivoermejo per tutte le musiche e molti altri suggerimenti',
+    'IvoErMejo per tutte le musiche e molti altri suggerimenti',
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',
