@@ -47,7 +47,7 @@ declare -A KEPT=()
   echo '};'; echo 'export const KEPT = {'
   while IFS= read -r F; do keep "$F"; KEPT[$F]=$AT; echo "  '$F': '$AT',"; done < <(find assets -type f ! -path 'assets/models/*.glb' ! -path assets/intro.mp4 ! -path 'assets/endings/*' | LC_ALL=C sort)
   keep "$FILM"; KEPT[assets/intro.mp4]=$AT; echo "  'assets/intro.mp4': '$AT',"
-  for F in "$ENDINGS"/*.mp4; do keep "$F"; KEPT[assets/endings/${F##*/}]=$AT; echo "  'assets/endings/${F##*/}': '$AT',"; done
+  for F in "$ENDINGS"/*.{mp4,vtt}; do keep "$F"; KEPT[assets/endings/${F##*/}]=$AT; echo "  'assets/endings/${F##*/}': '$AT',"; done
   echo '};'
 } > "$DEST/b/$BUILD/src/data/stored.js"
 # The style names its letters and its poster where they are kept.

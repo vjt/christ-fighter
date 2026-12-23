@@ -144,7 +144,7 @@ const rate = () => rateOf(performance.getEntriesByType('resource')), film = crea
 let ending = null, asksEnding = false;
 function askEnding() {
   if (ending || asksEnding || !game.ladder) return;
-  asksEnding = true; import('./app/ending.js').then((file) => { ending = file.createEnding({ game, spare, rate, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
+  asksEnding = true; import('./app/ending.js').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
 }
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too

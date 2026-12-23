@@ -4,6 +4,8 @@ import { SAYS } from '../../src/data/endings.js';
 import { ENDINGS } from '../../src/data/film.js';
 import { ROSTER_ORDER, ladderOf } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
+import { lineAt, linesOf } from '../../src/app/lines.js';
+import { wonWith } from '../../src/app/won.js';
 import { browser } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
 import '../../src/app/ending.js'; // it comes late to the page: read already, it comes there without a wait
@@ -11,13 +13,14 @@ import '../../src/app/ending.js'; // it comes late to the page: read already, it
 // The film at the top of the Scala Santa: whose it is, when it is asked for, and that the top is there with it and without it.
 const FILM = ENDINGS.babbo, LAST = ladderOf('babbo').length - 1;
 // The page of who has seen the film before the game; `answer(o)`: what the server gives for the film of the end.
-const page = async (film, { answer, sounds, ...opts } = {}) => {
-  const asked = [], fetch = async (url, o) => {
+const page = async (film, { answer, sounds, said = async () => ({ ok: false, status: 404 }), ...opts } = {}) => {
+  const asked = [], heard = [], fetch = async (url, o) => {
+    if (String(url).endsWith('.vtt')) { heard.push(String(url).replace(/^.*\/assets\//, '')); return said(heard.length); }
     if (!String(url).endsWith('.mp4')) return sounds && /\.m4a$/.test(url) ? sounds() : { ok: true, text: async () => '' };
     asked.push({ url: String(url).replace(/^.*\/assets\//, ''), ...o }); if (answer) return answer(o);
     let more = true; return { ok: true, status: 200, body: { getReader: () => ({ read: async () => (more ? (more = false, { done: false, value: new Uint8Array(8) }) : { done: true }) }) } };
   };
-  const e = await boot({ hash: 'seed=1,cpu=off,touch', film, fetch, local: new Map([['sb-film', 'seen'], ...(opts.kept ?? [])]), ...opts }); e.asked = asked;
+  const e = await boot({ hash: 'seed=1,cpu=off,touch', film, fetch, local: new Map([['sb-film', 'seen'], ...(opts.kept ?? [])]), ...opts }); Object.assign(e, { asked, heard });
   await e.map(); e.win.fire('pointerdown', { pointerId: 9, clientX: 0, clientY: 0 }); e.win.fire('pointerup', { pointerId: 9, clientX: 0, clientY: 0 }); // the touch that opens the sound: what is read before it waits for it
   e.button('TOCCA PER INIZIARE').click(); return e;
 };
@@ -28,6 +31,8 @@ const begins = async (e) => { e.button('AVANTI').click(); e.button('BOTTE!').cli
 // Up to the last rung, which is still to be won.
 const climb = async (e) => { e.button('SCALA SANTA').click(); for (let i = 0; i < LAST; i++) { await begins(e); await won(e); } assert.equal(e.sb.game.ladder.at, LAST); await begins(e); return e; };
 const top = async (e) => { await climb(e); await won(e); return e; };
+const LINES = 'WEBVTT\n\nNOTE of nobody\n\n00:00.000 --> 00:02.000\nuno\n\n2\n00:02.000 --> 00:04.500 line:90%\ndue\ne mezzo\n', given = async () => ({ ok: true, text: async () => LINES });
+const line = (e) => e.film().children.find((x) => x.tagName === 'P').textContent, at = (e, t) => { last(e).currentTime = t; e.frame(); return line(e); };
 // It never comes: at the beginning of a match it is given up, and asked for again after it.
 const never = ({ signal }) => new Promise((r, no) => { signal?.addEventListener('abort', () => no(new DOMException('', 'AbortError'))); });
 const sees = (e) => (e.sb.screen === 'ending' ? e.film() && 'the film' : e.sb.screen);
@@ -86,4 +91,28 @@ test('a rung that is lost: he keeps what has come, and it is shown when he has w
 });
 test('the top says his own sentence, or the one of all if he has none', async () => {
   const words = (e) => e.ui.all().map((x) => x.textContent); assert.ok(words(await top(await page(''))).includes(SAYS.babbo ?? T.summitLine));
+});
+test('the file of the lines: each with its times and all its rows, whoever wrote it; what is no line is left out', () => {
+  const two = [{ from: 0, to: 2, text: 'uno' }, { from: 2, to: 4.5, text: 'due e mezzo' }]; assert.deepEqual(linesOf(LINES), two); assert.deepEqual(linesOf(LINES.replace(/\n/g, '\r\n')), two); assert.deepEqual(linesOf(''), []);
+  assert.deepEqual(linesOf('01:02:03.500 --> 01:02:04.000\nx'), [{ from: 3723.5, to: 3724, text: 'x' }]); assert.deepEqual([0, 1.99, 2, 4.49, 4.5].map((t) => lineAt(two, t)), ['uno', 'uno', 'due e mezzo', 'due e mezzo', '']);
+});
+test('what is said in the film changes with its own time: forward, back, while it waits, and when it is shown again; it comes with the film, once', async () => {
+  const e = await top(await page('plays', { said: given })); await calm(e); assert.deepEqual(e.heard, ['endings/babbo.vtt']); assert.deepEqual([0.1, 1.9, 2, 4.4, 5, 1].map((t) => at(e, t)), ['uno', 'uno', 'due e mezzo', 'due e mezzo', '', 'uno']);
+  Object.assign(e, { w: 390, h: 844 }); e.win.fire('resize'); e.frame(200); assert.equal(line(e), 'uno', 'the phone is upright: the film stands still, and so does what is said'); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize');
+  last(e).fire('ended'); e.button(FINALE).click(); assert.equal(at(e, 3), 'due e mezzo'); assert.equal(e.heard.length, 1);
+  const dumb = await top(await page('plays', { said: given, kept: [['sb-sound', 'no']] })); await calm(dumb); assert.equal(at(dumb, 3), 'due e mezzo', 'without sound too');
+});
+test('without the file of the lines the film is shown all the same; one that did not come for the net is asked for again when it is shown again', async () => {
+  for (const [said, then] of [[undefined, ''], [async (n) => { if (n < 3) throw new TypeError('net'); return given(); }, 'uno']]) {
+    const e = await top(await page('plays', { said })); await calm(e); assert.equal(sees(e), 'the film'); assert.equal(at(e, 1), ''); last(e).fire('ended'); assert.equal(sees(e), 'summit');
+    e.button(FINALE).click(); await calm(e); assert.equal(at(e, 1), then);
+  }
+});
+test('who spares his bytes, or cannot see it, is not sent its lines; he who asks for the film has them', async () => {
+  const e = await top(await page('plays', { said: given, connection: { saveData: true } })); assert.deepEqual(e.heard, []); e.button(heavy).click(); await calm(e); assert.equal(at(e, 1), 'uno'); assert.deepEqual((await top(await page('', { said: given }))).heard, []);
+});
+test('the device remembers with whom the ladder was won: each of them once, and only at the top', async () => {
+  const local = new Map([['sb-film', 'seen'], ['sb-won', 'gesu']]), store = { getItem: (k) => local.get(k) ?? null }, e = await climb(await page('', { local })); assert.deepEqual(wonWith(store), ['gesu']); await won(e, 1); await calm(e); assert.deepEqual(wonWith(store), ['gesu'], 'lost');
+  e.button(T.retry).click(); e.button('BOTTE!').click(); await calm(e); await won(e); await calm(e); assert.deepEqual(wonWith(store), ['gesu', 'babbo']); await top(await page('', { local })); assert.equal(local.get('sb-won'), 'gesu,babbo');
+  assert.deepEqual(wonWith(null), []); assert.deepEqual(wonWith({ getItem() { throw new Error('SecurityError'); } }), []);
 });
