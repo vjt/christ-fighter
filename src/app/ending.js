@@ -41,7 +41,7 @@ export function createEnding({ game, spare, rate, free, store = null, films = EN
         if (film.can && !spare) listen(id);
       } else if (!near && film) { film.leave(); film = patient = shown = null; }
       patient?.line();
-      if (shown && lines) { const line = lineAt(lines, shown.video.currentTime); if (shown.says.textContent !== line) shown.says.textContent = line; } // by the time of the film: it may wait, or begin late
+      if (shown && lines) { const line = shown.video.readyState < 2 ? '' : lineAt(lines, shown.video.currentTime); if (shown.says.textContent !== line) shown.says.textContent = line; } // by the time of the film: it may wait, or begin late, and before it has a picture (2) nothing is said
     },
   };
 }

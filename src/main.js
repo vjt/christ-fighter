@@ -76,7 +76,7 @@ const options = createOptions(kept, (name) => { if (name === 'sound') sound.foll
 // Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
 const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
 const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, not before the radio; the others come after it
-const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
+const sound = createSound({ level: () => options.value('sound'), free: (begun) => !watched() && !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
@@ -157,6 +157,7 @@ function askEnding() {
   if (ending || asksEnding || !game.ladder) return;
   asksEnding = true; ask('../app/ending').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
 }
+const watched = () => !!{ film, ending: ending?.film }[game.screen]?.busy; // somebody looks at a film that is still on its way: the line is for it
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
 function hold() { const out = away(); film.hold(out); ending?.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
@@ -189,7 +190,7 @@ function askMap(again = false) {
   if (mapAt && !(again && mapAt === 'lost')) return;
   mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
-const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
+const likely = () => game.likely, before = (two) => film.busy || watched() || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
 // No match goes on without what it needs: else the page that waits comes, in the middle too, if the graphics chip is gone.
 const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
