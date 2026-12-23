@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { boot, press, sb, shot } from './helpers.js';
+import { T } from '../../src/data/strings.js';
+import { boot, mapHere, press, sb, shot } from './helpers.js';
 
 // Not to land. All that have a model, in 3D: to see now what breaks when they are all there. Only by name: gh workflow run one.yml --ref six -f test='six: places'
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
@@ -19,10 +20,9 @@ const changed = (page, file, from, to) => page.route(`**/${file}`, async (route)
 // A fight in 3D that goes on only when it is told, in the place that is asked for.
 async function begin(page, a, b, place = null, painted = false) {
   test.setTimeout(400_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install);
-  if (place) await changed(page, 'arenas/door.js', "HOME[ids[1]] ?? 'stable'", `'${place}'`);
   await changed(page, 'figures/solid.js', 'cut = createCut();', 'cut = createCut(); globalThis.__scene = scene;');
   const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch${painted ? '' : ',figures=3d'}`);
-  await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
+  await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); if (place) await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', ...(place ? [T.place, T.places[place]] : ['BOTTE!'])); // on the map, as who plays does
   if (!painted) await page.waitForFunction((n) => window.__sb.solid.count >= n, new Set([a, b]).size, { timeout: 90_000 });
   if (place) await page.waitForFunction((p) => (document.documentElement.dataset.place ?? 'stable') === p, place, { timeout: 60_000 });
   await press(page, 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
