@@ -74,7 +74,7 @@ const options = createOptions(kept, (name) => { if (name === 'sound') sound.foll
   { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: spare ? 'painted' : 'yes', swiped: 'no' }); // `swiped`: a special was done on this glass. 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
 // Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
 const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
-const hungry = () => !spare && renderer.hungry(); // the first two models go before the music of the pages; the others come after it
+const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, not before the radio; the others come after it
 const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
@@ -104,13 +104,13 @@ const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
 let loopCtl = null;
 let uiKey = null;
 let wasRunning = false;
-let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card' or 'feedback'
+let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card', 'radio' or 'feedback'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, write: writes && write, letter, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, write: writes && write, letter, film, ending, radio, openRadio, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -164,7 +164,7 @@ function syncUi() {
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
   loopCtl?.setPaused(!running);
-  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
+  if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : sheet === 'radio' ? 'radio' : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
   if (key === uiKey) return;
   uiKey = key; since = performance.now();
   renew();
@@ -175,6 +175,13 @@ function syncUi() {
   ui.append(sec);
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   ((fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
+}
+// The radio comes at the press that opens it: what its page needs first (`learn` in audio/player.js says why).
+let radio = null;
+async function openRadio() {
+  try { await Promise.all([import('./data/radio.js'), import('./audio/radio.js')]); radio ??= (await import('./app/radio.js')).createRadio(sound); } catch { /* at the next press */ }
+  if (game.page !== 'title' || sheet) return; // he has gone on
+  if (radio) open('radio'); else { note = T.notComing; anew(); }
 }
 // The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
 let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
@@ -352,7 +359,7 @@ function onFrame() {
     else pressFocused();
   }
   roll();
-  if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
+  if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') film.leave();
   ending?.frame();

@@ -5,7 +5,7 @@ import { endMatch, press, sb } from './helpers.js';
 export async function everyPage(page, see, { touch = false } = {}) {
   const by = (name) => page.getByRole('button', { name, exact: true }).click(), at = async (name) => { await page.waitForTimeout(150); await see(name); }, screen = (s) => page.waitForFunction((x) => window.__sb.screen === x, s);
   await page.waitForFunction(() => window.__sb.artReady); await at('title');
-  await by('RICONOSCIMENTI'); await at('credits'); await by('INDIETRO'); await by('COMANDI'); await at('commands'); await by('INDIETRO');
+  await by('RICONOSCIMENTI'); await at('credits'); await by('INDIETRO'); await by('RADIO'); await page.locator('.radio').waitFor(); await at('radio'); await by('INDIETRO'); await by('COMANDI'); await at('commands'); await by('INDIETRO');
   await page.locator('[data-main]').click(); await screen('select'); await at('select');
   for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
     await by(name); await by('MOSSE'); await at(`card of ${name}`); if (touch) { await page.locator('.about').getByRole('button', { name: 'MOSSE', exact: true }).click(); await at(`moves of ${name}`); } await by('INDIETRO');

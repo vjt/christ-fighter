@@ -2,14 +2,14 @@
 // is given up, and goes on later from where it was, if it is wanted still. So no byte comes twice, and it does not matter how much of it was here.
 // `get(url, how)`: a promise of the answer of the server. `free(begun)`: whether the line is, to begin with a file, or to go on with one that has `begun`. `may()`: whether anything is asked for at all.
 export function createPatient({ get = (url, how) => fetch(url, how), free, may = () => true }) {
-  const begun = new Map(), queue = [], onWay = new Map(); // what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way, with whether it is wanted still
+  const begun = new Map(), queue = [], onWay = new Map(); // what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way, with whether that is to be done
   let due = 0, closed = false; // how many files are wanted and not here
   const go = () => { for (const one of queue.splice(0)) one(); };
-  async function inTime(url, wanted, how) {
+  async function inTime(url, wanted, how, keeps) {
     for (;;) {
       while (!closed && !free(begun.has(url))) await new Promise((r) => { queue.push(r); });
       if (closed || !may() || !wanted()) return null;
-      const parts = begun.get(url) ?? [], long = () => parts.reduce((n, p) => n + p.length, 0), size = long(), stop = new AbortController(); begun.delete(url); onWay.set(stop, wanted);
+      const parts = begun.get(url) ?? [], long = () => parts.reduce((n, p) => n + p.length, 0), size = long(), stop = new AbortController(); begun.delete(url); onWay.set(stop, () => (due > 1 || !keeps) && !wanted());
       try {
         const r = await get(url, { ...how, signal: stop.signal, headers: size ? { Range: `bytes=${size}-` } : {} });
         if (r.status !== 416) { // or there was no more of it
@@ -24,11 +24,12 @@ export function createPatient({ get = (url, how) => fetch(url, how), free, may =
   }
   return {
     get due() { return due; },
-    // A promise of what is in the file, null if it did not come or is not wanted any more. `how`: what the browser is told of it.
-    async bring(url, wanted = () => true, how = {}) { due += 1; try { return await inTime(url, wanted, how); } finally { due -= 1; } },
+    // A promise of what is in the file, null if it did not come or is not wanted any more. `how`: what the browser is told of it. Without `keeps` it is given up as soon as
+    // nobody wants it any more, and nothing of it stays.
+    async bring(url, wanted = () => true, how = {}, keeps = true) { due += 1; try { return await inTime(url, wanted, how, keeps); } finally { due -= 1; if (!keeps) begun.delete(url); } },
     // At every frame: who waits for the line has it, once it is free for him; if it is for nobody, what is on its way is given up. What nobody wants any more, as the music of a place that he has left,
     // gives way to what is wanted now, and goes on alone if nothing is: he may come back.
-    line() { const open = free(true); if (open) go(); for (const [stop, wanted] of onWay) if (!open || (due > 1 && !wanted())) stop.abort(); },
+    line() { const open = free(true); if (open) go(); for (const [stop, idle] of onWay) if (!open || idle()) stop.abort(); },
     // It is over: nothing more comes.
     close() { closed = true; go(); for (const stop of onWay.keys()) stop.abort(); },
   };
