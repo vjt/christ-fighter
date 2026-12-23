@@ -1,7 +1,6 @@
 // Browser entry: builds everything and starts the loop.
 import { createMatch } from './sim/match.js';
 import { IN } from './sim/constants.js';
-import { step } from './sim/step.js';
 import { parseFlags } from './app/flags.js';
 import { createAccumulator, startLoop } from './app/loop.js';
 import { createStats } from './app/stats.js';
@@ -28,7 +27,6 @@ import { createOptions } from './app/options.js';
 import { FAMILY, WEIGHTS } from './data/font.js';
 import { getChar } from './data/roster.js';
 import { T } from './data/strings.js';
-import { cpuInput } from './ai/cpu.js';
 import { createGame } from './app/game.js';
 import { buildPage, pageOf, SCREENS } from './app/screens.js';
 import { watchContext } from './app/context.js';
@@ -81,7 +79,13 @@ for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
-const renderer = createRenderer(canvas, { solid: flags.figures !== 'painted', detail: options.value('detail'), watch: (sheet) => watchContext(sheet, {
+// What moves a match and who plays it come late, by the doors of the renderer (render/renderer.js), which hold it until they are here.
+let step = null, cpuInput = null;
+const doors = {
+  '../sim/step': { holds: true, open(file) { ({ step } = file); } },
+  '../ai/cpu': { holds: true, open(file) { ({ cpuInput } = file); } },
+};
+const renderer = createRenderer(canvas, { doors, solid: flags.figures !== 'painted', detail: options.value('detail'), watch: (sheet) => watchContext(sheet, {
   lost: () => { if (!renderer.lose()) return; again(); onPause('context'); }, // a painted match goes on
   goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
 }) });
@@ -380,7 +384,7 @@ function onFrame() {
 
 renderer.choose(state); // the pictures of the title are asked for before its first frame: a page that is not in sight has none
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
-if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars);
+if (game.screen === 'fight') await renderer.things(flags.poses ? null : game.config.chars);
 loopCtl = startLoop({ onTick, onFrame, acc }); halt();
 syncUi();
 lookForNew();
