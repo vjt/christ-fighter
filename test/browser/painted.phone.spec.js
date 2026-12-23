@@ -20,7 +20,9 @@ const held = async (page, what) => { let free; const until = new Promise((r) => 
 test('the title asks for the pictures of the two who stand there, then for the faces, and for nobody else', async ({ page }) => {
   const asked = asks(page), free = await held(page, '**/assets/gesu-light.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' });
   await expect.poll(() => [...asked].sort()).toEqual(['babbo', 'babbo-light', 'gesu', 'gesu-light']); await page.waitForTimeout(300); expect(asked.length, 'the title first').toBe(4);
-  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(4).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(10); expect(errors).toEqual([]);
+  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(4).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(10);
+  const ends = () => sb(page, () => { const g = document.getElementById('game').getContext('2d'); return [g.lineCap, g.lineJoin]; });
+  expect(await ends(), 'how a line ends is not left to who drew before').toEqual(['round', 'round']); await page.setViewportSize({ width: 800, height: 380 }); await expect.poll(ends).toEqual(['round', 'round']); expect(errors).toEqual([]);
 });
 test('a face that is not here yet: his name on his colour, and it is there when it comes', async ({ page }) => {
   const free = await held(page, '**/assets/bue-face.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' }); await whole(page); await press(page, 'TOCCA PER INIZIARE');

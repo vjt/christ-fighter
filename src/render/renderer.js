@@ -109,7 +109,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     cssW = canvas.clientWidth; cssH = canvas.clientHeight;
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = ctx.lineJoin = 'round'; // of a line that says nothing of it: a new size forgets that too
     fit();
     view = computeView(cssW, cssH); camera.resize(cssW, cssH, covered);
     stage.resize(cssW, cssH, dpr, view);
