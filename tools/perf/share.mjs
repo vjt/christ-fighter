@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const [line, ...given] = process.argv.slice(2), { keys, run, pages, base } = Object.fromEntries(given.map((x) => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
-const live = pages.trim().split(/\s+/), servers = [['node', base, 'blank', 'assets/intro.mp4', 'assets/arenas/grotto/wall.webp', 'assets/madonna.webp', 'assets/babbo.webp'], ...(run === '1' ? [['live', ...live]] : [])];
+const live = pages.trim().split(/\s+/), servers = [['node', base, 'blank', 'assets/intro.mp4', 'assets/arenas/grotto/wall.webp', 'assets/madonna.webp', 'assets/babbo.webp'], ...(run === '1' && live.length > 1 ? [['live', ...live]] : [])];
 for (const [server, origin, blank, L, A, B, S] of servers) {
   const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'who-')), { args: [`--ignore-certificate-errors-spki-list=${keys}`] });
   const page = context.pages()[0] ?? await context.newPage(), cdp = await context.newCDPSession(page), asks = new Set(); await cdp.send('Network.enable');
@@ -20,7 +20,7 @@ for (const [server, origin, blank, L, A, B, S] of servers) {
       let s = get(S); await s.done; say('small alone', [s]); await wait(800);
       let a = get(A), b = get(B); await Promise.all([a.done, b.done]); say('two alike, asked for together', [a, b]); await wait(800);
       a = get(A, { priority: 'low' }); b = get(B); await Promise.all([a.done, b.done]); say('two alike, the first of low priority', [a, b]); await wait(800);
-      for (const [what, how, ms, stops] of [['beside a large one', {}, 500, false], ['beside a large one of low priority', { priority: 'low' }, 500, false], ['after a large one given up at 0.5 s', {}, 500, true], ['after a large one of low priority given up at 0.5 s', { priority: 'low' }, 500, true]]) {
+      for (const [what, how, ms, stops] of [['beside a large one', {}, 500, false], ['beside a large one of low priority', { priority: 'low' }, 500, false], ['after a large one given up at 0.3 s', {}, 300, true], ['after a large one given up at 1.5 s', {}, 1500, true]]) {
         const l = get(L, how); await wait(ms); if (stops) l.stop.abort(); s = get(S); await s.done; const seen = { ...l }; l.stop.abort(); await l.done; say(what, [seen, s]); await wait(1500);
       }
       const l = get(L); await wait(500); const t = performance.now(), im = new Image(); im.src = `${at(S)}?${Math.random()}`; await new Promise((r) => { im.onload = im.onerror = r; }); out.push(['an <img> beside a large one', `${Math.round(performance.now() - t)}`]); l.stop.abort(); await l.done;
