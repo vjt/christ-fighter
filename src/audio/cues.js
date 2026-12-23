@@ -1,5 +1,5 @@
 import { getChar } from '../data/roster.js';
-import { forceOf, strikeOf } from '../sim/moves.js';
+import { strikeOf } from '../sim/moves.js';
 import { pressesOf } from '../sim/status.js';
 
 // What is heard of what happens in a match. Pure: it does not know who plays it. A cue is { id, rate, loose }: `id` is a sound of data/sounds.js, `rate` how fast it goes (1: as it is),
@@ -14,7 +14,7 @@ const one = (id) => () => [{ id }];
 const CUES = {
   // in a chain the quick blows go up by half a tone each, and the one that ends it is as it is made
   hit(e, state) {
-    const light = forceOf(e, state) < HEAVY, clean = !e.blocked && !e.armored, n = clean ? (e.combo ?? 1) - 1 : 0;
+    const light = e.force < HEAVY, clean = !e.blocked && !e.armored, n = clean ? (e.combo ?? 1) - 1 : 0;
     if (clean && getChar(state.fighters[e.attacker].charId).moves[e.move].prop === 'bell') return [{ id: 'hit_bell', or: 'hit_heavy' }];
     return [{ id: e.armored ? 'armor_hit' : `${e.blocked ? 'guard' : 'hit'}_${light ? 'light' : 'heavy'}`, rate: light && n > 0 ? up(Math.min(n, CLIMB - 1)) : 1, loose: !(n > 0) }];
   },

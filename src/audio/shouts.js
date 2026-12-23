@@ -16,14 +16,13 @@ export const CALLS = { sbrocco: ['sbrocco'] };
 export const linesOf = ({ moves = {}, ...rest } = {}) => ({ ...rest, ...Object.fromEntries(Object.entries(moves).map(([move, files]) => [`moves ${move}`, files])) });
 
 // A cry of the attack or of the pain, by how strong the blow is.
-const cry = (idx, what, move) => (strikeOf(move).hitstop < HEAVY ? { idx, what: `${what}Light`, odds: SOMETIMES } : { idx, what: `${what}Heavy`, odds: 1 });
-const moveOf = (state, idx, id) => getChar(state.fighters[idx].charId).moves[id];
+const cry = (idx, what, force) => (force < HEAVY ? { idx, what: `${what}Light`, odds: SOMETIMES } : { idx, what: `${what}Heavy`, odds: 1 });
 
 const SAYS = {
   swing(e, state) {
-    const move = moveOf(state, e.idx, e.move);
+    const move = getChar(state.fighters[e.idx].charId).moves[e.move];
     if (move.kind === 'super' || move.still) return []; // the flash says it; who stands still is silent
-    return [move.kind === 'special' ? { idx: e.idx, what: 'moves', move: e.move } : cry(e.idx, 'attack', move)];
+    return [move.kind === 'special' ? { idx: e.idx, what: 'moves', move: e.move } : cry(e.idx, 'attack', strikeOf(move).hitstop)];
   },
   carisma: (e) => [{ idx: e.idx, what: 'moves', move: 'sbrocco' }],
   superflash: (e) => [{ idx: e.idx, what: 'super' }],
@@ -31,7 +30,7 @@ const SAYS = {
     if (e.blocked || e.armored) return [];
     const f = state.fighters[e.defender], low = LOW * getChar(f.charId).stats.hp, fell = f.hp < low && f.hp + e.damage >= low;
     if (state.events.some((x) => x.type === 'ko' && x.loser === e.defender)) return []; // the last blow: nobody speaks until he falls
-    return [fell ? { idx: e.defender, what: 'hurt' } : cry(e.defender, 'pain', moveOf(state, e.attacker, e.move)), ...(e.combo === GOOD ? [{ idx: e.attacker, what: 'strong' }] : [])];
+    return [fell ? { idx: e.defender, what: 'hurt' } : cry(e.defender, 'pain', e.force), ...(e.combo === GOOD ? [{ idx: e.attacker, what: 'strong' }] : [])];
   },
   fall: (e) => [{ idx: e.loser, what: 'ko' }], // when he flies, not with the blow (cues.js)
   matchEnd: (e, { result }) => (result.winner === null ? [] : [{ idx: result.winner, what: 'win' }]),

@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
-import { forceOf } from '../../src/sim/moves.js';
 import { createAccumulator } from '../../src/app/loop.js';
 import { createCamera } from '../../src/render/camera.js';
 import { topsOf } from '../../src/render/crown.js';
@@ -31,7 +30,7 @@ function watch({ calm = false, both = false, press = IN.HEAVY } = {}) {
   step(s, [0, 0]); camera.follow(s);
   const seen = []; let stop = 0;
   for (let i = 0; i < 200 && s.phase !== 'intro'; i++) {
-    step(s, [i ? 0 : press, i || !both ? 0 : press]); for (const e of s.events) { look.note(e, s); if (e.type === 'hit') stop = forceOf(e, s); }
+    step(s, [i ? 0 : press, i || !both ? 0 : press]); for (const e of s.events) { look.note(e, s); if (e.type === 'hit') stop = e.force; }
     const own = { zoom: camera.zoom, x: camera.x }, shot = look.shot(s, camera), over = paper(); camera.hold(shot); const sight = { ...camera.follow(s) }; look.behind(over.ctx, sight, s);
     if (s.phase === 'ko') seen.push({ t: s.phaseTicks, stop, still: s.hitstop, down: s.fighters[1].x, own, shot: shot && { ...shot }, sight, over, // `over`: what is drawn behind the bodies
       word: bannerText(s), big: look.slam(s, bannerAge(s), true), pace: paceOf(s) });

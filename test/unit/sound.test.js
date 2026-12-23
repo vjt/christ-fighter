@@ -12,24 +12,25 @@ import { browser as fake, settle } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
 import { newFight, place } from '../helpers/sim.js';
 import { IN, RULES } from '../../src/sim/constants.js';
+import { strikeOf } from '../../src/sim/moves.js';
 import { step } from '../../src/sim/step.js';
 
 const heard = (events, chars = ['babbo', 'gesu']) => cuesOf({ ...newFight({ chars }), events }).map((c) => c.id);
-const hit = (move, more = {}) => ({ type: 'hit', attacker: 0, defender: 1, move, blocked: false, ...more });
+const hit = (move, more = {}, id = 'babbo') => ({ type: 'hit', attacker: 0, defender: 1, move, force: strikeOf(ROSTER[id].moves[move]).hitstop, blocked: false, ...more });
 
 test('what is heard of a blow: how hard it is, on the body, on the guard, on armor', () => {
   assert.deepEqual(['L1', 'H', 'regalo', 'tormenta'].map((m) => heard([hit(m)])[0]), ['hit_light', 'hit_heavy', 'hit_heavy', 'hit_heavy']);
   assert.deepEqual([heard([hit('L1', { blocked: true })]), heard([hit('H', { blocked: true })]), heard([hit('H', { armored: true })])], [['guard_light'], ['guard_heavy'], ['armor_hit']]);
   for (const id of ROSTER_ORDER) for (const [button, says] of [['light', 'hit_light'], ['kickLight', 'hit_light'], ['heavy', 'hit_heavy'], ['kickHeavy', 'hit_heavy']]) for (const stance of ['stand', 'crouch', 'air']) {
-    const move = ROSTER[id].commands[stance][button]; if (move) assert.deepEqual(heard([hit(move)], [id, 'gesu']), [ROSTER[id].moves[move].prop === 'bell' ? 'hit_bell' : says], `${id} ${move}`);
+    const move = ROSTER[id].commands[stance][button]; if (move) assert.deepEqual(heard([hit(move, {}, id)], [id, 'gesu']), [ROSTER[id].moves[move].prop === 'bell' ? 'hit_bell' : says], `${id} ${move}`);
   }
-  const { heavy } = ROSTER.bue.commands.stand; assert.deepEqual([{}, { blocked: true }, { armored: true }].map((how) => heard([hit(heavy, how)], ['bue', 'gesu'])), [['hit_bell'], ['guard_heavy'], ['armor_hit']], 'the cowbell rings on a face, not on a guard');
+  const { heavy } = ROSTER.bue.commands.stand; assert.deepEqual([{}, { blocked: true }, { armored: true }].map((how) => heard([hit(heavy, how, 'bue')], ['bue', 'gesu'])), [['hit_bell'], ['guard_heavy'], ['armor_hit']], 'the cowbell rings on a face, not on a guard');
 });
 // Whose the files of a sound are: '' for everybody's.
 const whose = (id) => [...new Set(Object.keys(SOUNDS[id]).map((name) => (name.includes('/') ? name.split('/')[0] : '')))].join();
 test('a sound that has the folder of a fighter is asked of him and of nobody else, and in its place there is one of everybody', () => {
   const his = new Set(); for (const id of ROSTER_ORDER) {
-    const does = Object.keys(ROSTER[id].moves).map((move) => hit(move)); if (ROSTER[id].carisma.id === 'resurrezione') does.push(...[0, 4].map((stage) => ({ type: 'resurrection', idx: 0, stage })));
+    const does = Object.keys(ROSTER[id].moves).map((move) => hit(move, {}, id)); if (ROSTER[id].carisma.id === 'resurrezione') does.push(...[0, 4].map((stage) => ({ type: 'resurrection', idx: 0, stage })));
     for (const e of does) for (const c of cuesOf({ ...newFight({ chars: [id, 'babbo'] }), events: [e] })) if (whose(c.id)) { his.add(c.id); assert.equal(whose(c.id), id, c.id); assert.equal(whose(c.or), '', c.id); }
   }
   assert.deepEqual([...his].sort(), IDS.filter(whose).sort());

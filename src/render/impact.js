@@ -1,4 +1,3 @@
-import { forceOf } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { HEAVY } from '../audio/cues.js';
 
@@ -53,8 +52,8 @@ export function createImpact({ calm = () => false } = {}) {
     if (ev.type === 'hit') {
       const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], move = getChar(att.charId).moves[ev.move];
       if (move.grab) return; // he is in the hands of the other: the floor answers, when he comes down on it
-      const force = forceOf(ev, state), feel = feelOf(move, force), b = (blows[def.idx] ??= blank());
-      b.born = now; b.stop = force; b.dir = Math.sign(def.x - att.x) || att.facing;
+      const { force } = ev, feel = feelOf(move, force), b = (blows[def.idx] ??= blank());
+      b.born = now; b.stop = force; b.dir = ev.dir;
       if (ev.armored) { b.tremble = 0; b.ticks = force; b.color = getChar(def.charId).skin.fx; } // he did not flinch: his own colour, as long as the game stands still for it
       else if (ev.blocked) { b.tremble = force < HEAVY ? 0 : GUARD; b.ticks = 0; b.color = null; }
       else { b.tremble = feel.tremble; b.ticks = TINT; b.color = getChar(att.charId).skin.fx; }

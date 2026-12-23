@@ -109,6 +109,9 @@ function armorHolds(att, def, data) {
 
 const connect = (att, { old }, moveId, how) => { if (att.moveId === moveId && !old) att.moveConnect = how; };
 
+// The side to which a blow pushes. Its event says it (`dir`), and how hard it was (`force`): its hitstop, from 4 (a jab) to 20 (the coils).
+const away = (att, def) => Math.sign(def.x - att.x) || att.facing;
+
 // The hit costs health, `damage` of it, and poisons if it does: who takes it does not flinch.
 function absorb(state, att, def, data, damage, x, y, moveId) {
   def.hp -= damage; def.shock += damage;
@@ -117,7 +120,7 @@ function absorb(state, att, def, data, damage, x, y, moveId) {
   connect(att, data, moveId, 'hit');
   state.hitstop = Math.max(state.hitstop, data.hitstop);
   state.events.push({
-    type: 'hit', attacker: att.idx, defender: def.idx, move: moveId, damage, blocked: false, combo: 0, armored: true, x, y,
+    type: 'hit', attacker: att.idx, defender: def.idx, move: moveId, damage, blocked: false, combo: 0, armored: true, force: data.hitstop, dir: away(att, def), x, y,
   });
 }
 
@@ -130,7 +133,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     if (armorHolds(att, def, data)) { def.armorUsed += 1; return absorb(state, att, def, data, damage, x, y, moveId); }
   }
   if (!blocked && def.action === 'attack' && def.armorUsed > 0) state.events.push({ type: 'armorBreak', idx: def.idx });
-  const dir = Math.sign(def.x - att.x) || att.facing;
+  const dir = away(att, def);
   let damage;
   def.struck = data.hitbox !== undefined;
   if (blocked) {
@@ -166,7 +169,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
   state.hitstop = Math.max(state.hitstop, data.hitstop);
   state.events.push({
     type: 'hit', attacker: att.idx, defender: def.idx, move: moveId,
-    damage, blocked, combo: def.comboHits, x, y,
+    damage, blocked, combo: def.comboHits, force: data.hitstop, dir, x, y,
   });
 }
 

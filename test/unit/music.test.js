@@ -15,6 +15,7 @@ import { HERALD, VOICES } from '../../src/data/voices.js';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { IN, RULES } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
+import { strikeOf } from '../../src/sim/moves.js';
 import { step } from '../../src/sim/step.js';
 import { bannerText } from '../../src/render/hud.js';
 import { PICTURES } from '../../src/render/late.js';
@@ -40,7 +41,7 @@ const more = (s, ...events) => ({ ...s, tick: s.tick + 1, events });
 async function fight(env, opts, chars) { const sound = make(env, opts), s = first(chars); sound.load(); sound.touch(); sound.scene('fight'); sound.hear(s); await settle(); await settle(); return { sound, s }; }
 const tunes = (env) => env.played.filter((p) => p.name === 'tune');
 const spoken = (env) => env.names().filter((n) => !(n in SOUNDS) && !Object.values(SOUNDS).some((v) => n in v) && n !== 'tune');
-const swing = (move, idx = 0) => ({ type: 'swing', idx, move }), hit = (move, more = {}) => ({ type: 'hit', attacker: 0, defender: 1, move, damage: 40, blocked: false, combo: 1, ...more });
+const swing = (move, idx = 0) => ({ type: 'swing', idx, move }), hit = (move, more = {}) => ({ type: 'hit', attacker: 0, defender: 1, move, force: strikeOf(getChar('babbo').moves[move]).hitstop, damage: 40, blocked: false, combo: 1, ...more });
 
 test('SUONO goes round three values and is found again; who had yes or no still has it; a value that is not in the round is the first', () => {
   const store = new Map(), kept = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, three = { sound: ['yes', 'effects', 'no'] }, make = (r = three) => createOptions(kept, undefined, r);
@@ -219,7 +220,7 @@ function watch(cpu, inputs, { ticks = 1500, busy = () => false, at: does = () =>
 const FIGHT = createMatch({ chars: ['babbo', 'gesu'] }).timer, still = () => [0, 0], away = (s) => [s.phase === 'fight' ? IN.LEFT : 0, 0];
 test('to who does not fight the announcer says so, once a round: ten seconds without a blow, or a person who walks back for three from who cannot reach him', () => {
   assert.deepEqual(watch([null, null], still, { ticks: 2500 }), [['warn_idle', 600]]); assert.deepEqual(watch([null, null], still, { ticks: 2500, busy: (s) => FIGHT - s.timer < 700 }), [['warn_idle', 700]], 'not over somebody');
-  const struck = (blocked) => (s) => { if (FIGHT - s.timer === 400) s.events.push({ type: 'hit', attacker: 0, defender: 1, move: 'L1', damage: 1, blocked, combo: 1 }); }; for (const blocked of [false, true]) assert.deepEqual(watch([null, null], still, { at: struck(blocked) }), [['warn_idle', 1000]]);
+  const struck = (blocked) => (s) => { if (FIGHT - s.timer === 400) s.events.push({ type: 'hit', attacker: 0, defender: 1, move: 'L1', force: 5, damage: 1, blocked, combo: 1 }); }; for (const blocked of [false, true]) assert.deepEqual(watch([null, null], still, { at: struck(blocked) }), [['warn_idle', 1000]]);
   assert.deepEqual(watch([null, 'parroco'], away), [['warn_run', 180], ['warn_idle', 600]]); assert.deepEqual(watch(['parroco', null], away), [['warn_idle', 600]], 'a computer gives room');
   assert.deepEqual(watch([null, null], (s) => (FIGHT - s.timer === 100 ? [0, 0] : away(s))).at(0), ['warn_run', 281], 'on end'); assert.deepEqual(watch([null, null], away, { ticks: 500, at: (s) => { s.fighters[1].x = s.fighters[0].x + 60; } }), [], 'the other can reach him');
   assert.deepEqual(watch([null, null], still, { ticks: 1200, at: (s, t) => { if (t === 100) s.timer = 1150; } }), [], 'nor when the time is nearly over');

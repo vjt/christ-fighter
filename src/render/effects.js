@@ -1,5 +1,4 @@
 import { FONT } from '../data/font.js';
-import { forceOf } from '../sim/moves.js';
 import { HEAVY } from '../audio/cues.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
@@ -59,9 +58,8 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
     } else if (ev.type === 'charged') {
       const f = state.fighters[ev.idx]; list.push({ kind: 'breaker', born, x: f.x, y: 120, color: GOLD }, { kind: 'text', born, x: f.x, y: getChar(f.charId).stats.h + 24, color: GOLD, text: T.charged });
     } else if (ev.type === 'hit') {
-      const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], force = forceOf(ev, state);
+      const att = state.fighters[ev.attacker], def = state.fighters[ev.defender], { force, dir } = ev;
       const color = ev.blocked ? BLOCK_COLOR : getChar(att.charId).skin.fx;
-      const dir = Math.sign(def.x - att.x) || att.facing;
       list.push({ kind: ev.blocked ? 'block' : 'spark', born, x: ev.x, y: ev.y, dir, force, color });
       // A number only for a strong blow, a special or a super that is not one of a combo: a quick blow has none, and a combo gives its sum when it ends (comic.js).
       // It is cream: in the colour of who hits it is lost on a coat of that colour.

@@ -14,8 +14,6 @@ export const attackOf = (f) => (f.action === 'attack' ? getMove(f) : null);
 export const strikeOf = (move) => move.projectile || move.hazard || move.helper || move;
 // Whether it can hit anybody at all: not the chimney, the Moltiplicazione or the Trasfigurazione.
 export const strikes = (move) => !!(move.hitbox || move.projectile || move.hazard?.damage || move.helper);
-// How hard a hit lands, for who draws it and who plays it: the hitstop of the move, from 4 (a jab) to 20 (the coils).
-export const forceOf = (hit, state) => strikeOf(getChar(state.fighters[hit.attacker].charId).moves[hit.move]).hitstop;
 
 export function movePhase(f, move) {
   const active = move.active || 0;
