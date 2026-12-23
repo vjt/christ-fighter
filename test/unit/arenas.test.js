@@ -204,7 +204,7 @@ test('a blow that shakes the workshop sends its lanterns out on their cords, the
     });
     const low = hooks.map((_, i) => i).filter((i) => left[i] < 1); assert.equal(is.shades.length, low.length, `tick ${tick}: a shade on each flame that is low, and on no other`);
     low.forEach((i, n) => { const [dark, x, y, wide] = is.shades[n]; same(dark, 1 - left[i], `tick ${tick}, lamp ${i}: as dark as it has lost`); same(x, is.pools[i][0], `tick ${tick}, lamp ${i}: on its flame`); same(y, is.pools[i][1], `tick ${tick}, lamp ${i}: on its flame`); assert.equal(wide, gutter[2]); });
-    assert.equal(is.calls - was.calls, is.turns.length + 2 * low.length + (left[0] !== left[1] ? 1 : 0), `tick ${tick}: a turn for each that swings, a shade and how dark it is for each flame that is low, one setting more when the two flames differ; nothing more at rest`);
+    assert.equal(is.calls - was.calls, 4 * is.turns.length + 2 * low.length + (left[0] !== left[1] ? 1 : 0), `tick ${tick}: one that swings is turned about its hook, four calls more than the one picture it is at rest; a shade and how dark it is for each flame that is low, one setting more when the two flames differ; nothing more at rest`);
   }
   // the blow went to our right at 700: the nearer one answers first, to our right; both swing back; then both hang still
   const late = hooks.map(([x]) => Math.abs(x - BLOW.at) / 40); assert.ok(late[0] + 2 < late[1], `it comes to them after ${late} ticks`);

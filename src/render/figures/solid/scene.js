@@ -1,6 +1,6 @@
 import { EYE as HIGH } from '../../camera.js';
 import { PALE } from '../../skin-cutout.js';
-import { WALL } from '../../stage.js';
+import { WALL } from '../../arenas/stage.js';
 import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';

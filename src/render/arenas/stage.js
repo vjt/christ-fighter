@@ -33,6 +33,7 @@ import { glow } from './brushes.js';
 //   night       the light that is everywhere, on the bodies: `sky` from above, and `bounce`, how much of the lamps the floor sends back
 export const FAR = 396;                    // where the floor begins; the fighters stand at STAGE.FLOOR_Y, nearer to us
 export const BACK = floorShift(1, FAR);    // what stands there goes this much of the camera's way
+export const WALL = STAGE.FLOOR_Y - FAR;   // and is so many units behind the line of the fighters
 const MARGIN = 12;    // units painted beyond the screen, for the shake
 const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is all behind the fighters, soft and dark, and a large sharp screen would ask for four, 154 MB of them
 const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
@@ -206,8 +207,9 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
         if (!hook) return;
         const { cv, x, y, w, h, far } = hung[i], a = angle(hook[0]);
         if (hook[0] + shift + far < l || hook[0] + shift - far > r) return;
+        if (!a) { ctx.drawImage(cv, hook[0] + shift + x, hook[1] + y, w, h); return; } // at rest it is one more picture
         ctx.save();
-        ctx.translate(hook[0] + shift, hook[1]); if (a) ctx.rotate(-a);
+        ctx.translate(hook[0] + shift, hook[1]); ctx.rotate(-a);
         ctx.drawImage(cv, x, y, w, h);
         ctx.restore();
       });

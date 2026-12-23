@@ -8,7 +8,8 @@ import { drawTouchOverlay } from './touch-overlay.js';
 import { createLate, HOME, PICTURES } from './late.js';
 import { createMotion } from './motion.js';
 import { loadAhead } from './picture.js';
-import { createStage } from './stage.js';
+import stable from './arenas/stable.js';
+import { createStage } from './arenas/stage.js';
 import { getChar, ROSTER } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
 import { colorOf } from './palette.js';
@@ -29,7 +30,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const calm = () => lessMotion.matches, camera = createCamera({ calm });
-  let stage = createStage({ calm, camera }); // the stable of the title, until the door of the places is here: then that, which has it
+  let stage = createStage({ calm, camera, blows: (state) => look.blows(state) }); stage.enter(stable); // where they fight, one place at a time: the stable, where the title is. When the door of the places is here it is that, which has this
   const motion = createMotion();
   let things = REST, look = PLAIN;
   // One more door is one more line. `holds`: no match begins without it; `early`: none waits for it, but it is of a match, and asked for when one is made;
@@ -37,7 +38,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
-    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, (state) => look.blows(state), cssW, cssH, dpr, view); stage.go(asked); } },
+    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, stable, late.ask); stage.go(asked); } },
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.

@@ -11,9 +11,9 @@ export const LATE = {
   'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'supers'],
   finishers: ['conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
-  // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there
-  'arenas/brushes': [], lights: [], 'arenas/stage': ['arenas/brushes', 'lights'], 'arenas/door': ['arenas/stage'],
-  'arenas/workshop': ['arenas/brushes', 'arenas/stage'], 'arenas/grotto': ['arenas/brushes', 'arenas/stage'], 'arenas/pole': ['arenas/brushes', 'arenas/stage'], 'arenas/golgotha': ['arenas/brushes', 'arenas/stage'],
+  // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
+  // first page, with the stable
+  'arenas/door': [], 'arenas/workshop': [], 'arenas/grotto': [], 'arenas/pole': [], 'arenas/golgotha': [],
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
