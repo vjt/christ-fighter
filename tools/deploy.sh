@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Publishes the working tree's HEAD, served at two addresses: SB_URL_ROOT/SB_SLUG, private, printed nowhere but on stdout, and SB_PUBLIC_URL.
+# It wants .deploy.env here: a worktree has a link to that of the main checkout.
 # Usage: deploy.sh [--trial]   `--trial`: with the page of the two Babbos (docs/model.md), at b/<build>/trial/, and the two pages of the game that step 2 makes there
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -f .deploy.env ] || { echo "missing .deploy.env" >&2; exit 2; }
+MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)") # the main checkout, for a worktree too
+[ -f .deploy.env ] || { echo "no .deploy.env in $PWD, nothing was done. A worktree needs a link to it: ln -s $MAIN/.deploy.env $PWD/" >&2; exit 2; }
 . ./.deploy.env
 [[ "$SB_SLUG" =~ ^[0-9a-f]{32}$ ]] || { echo "bad SB_SLUG" >&2; exit 2; }
 [[ "${SB_PUBLIC_URL:-}" =~ ^https://[^/]+$ ]] || { echo "bad SB_PUBLIC_URL" >&2; exit 2; }
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first" >&2; exit 2; }
-# The films are not in the repository: they are in the main checkout, for a worktree too.
-FILM="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/assets/intro.mp4"; ENDINGS="$(dirname "$FILM")/endings"
+# The films are not in the repository, nor what is said of each saint at the top of the ladder: they are in the main checkout.
+FILM="$MAIN/assets/intro.mp4"; ENDINGS="$MAIN/assets/endings"
 [ -s "$FILM" ] || { echo "missing $FILM" >&2; exit 2; }
 TRIAL=
 case "${1:-}" in --trial) TRIAL=1 ;; '') ;; *) echo "unknown option $1" >&2; exit 2 ;; esac
@@ -25,7 +27,7 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
 # 1. The code, in a directory of its own that no earlier build ever used; what it shows and plays beside the builds, each file by what is in it.
 # The mannequin that stands in for a model never goes out, nor a draft of one, nor anything that would load them.
 ! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
-FIRST=$(node tools/film.mjs "$FILM"); LAST=$(node tools/film.mjs "$ENDINGS") # it stops here if one of them is missing, or too heavy
+FIRST=$(node tools/film.mjs "$FILM"); LAST=$(node tools/film.mjs "$ENDINGS") # it stops here if a film is missing, or too heavy, and so for what is said
 mkdir -p "$DEST/b/$BUILD"
 cp -R src css ${TRIAL:+trial} "$DEST/b/$BUILD/"
 for F in "film $FIRST" "finals $LAST"; do printf '%s\n' '// Written by tools/deploy.sh.' "${F#* }" > "$DEST/b/$BUILD/src/data/${F%% *}.js"; done

@@ -28,7 +28,7 @@ export const LATE = {
     'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna'],
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),
   // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
-  '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/endings', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/endings': [], '../data/finals': [],
+  '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/finals': [],
   '../app/lessons': ['../app/course', '../data/lessons'], '../app/course': ['../data/lessons'], '../data/lessons': [],
   '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
   '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': [], '../audio/shouts': [], '../data/voices': [],

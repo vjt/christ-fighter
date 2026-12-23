@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SAYS } from '../../src/data/endings.js';
 import { ENDINGS } from '../../src/data/finals.js';
 import { ROSTER_ORDER, ladderOf } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
@@ -8,7 +7,7 @@ import { lineAt, linesOf } from '../../src/app/lines.js';
 import { wonWith } from '../../src/app/won.js';
 import { browser } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
-import '../../src/app/ending.js'; // it comes late to the page: read already, it comes there without a wait
+import { createEnding } from '../../src/app/ending.js'; // it comes late to the page: read already, it comes there without a wait
 
 // The film at the top of the Scala Santa: whose it is, when it is asked for, and that the top is there with it and without it.
 const FILM = ENDINGS.babbo, LAST = ladderOf('babbo').length - 1;
@@ -38,7 +37,7 @@ const never = ({ signal }) => new Promise((r, no) => { signal?.addEventListener(
 const sees = (e) => (e.sb.screen === 'ending' ? e.film() && 'the film' : e.sb.screen);
 const FINALE = T.ending, heavy = `${FINALE} (${(FILM.bytes / 1e6).toFixed(1).replace('.', ',')} MB)`;
 
-test('there is one for each of them', () => { assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); assert.ok(Object.keys(SAYS).every((id) => ROSTER_ORDER.includes(id))); });
+test('there is one for each of them', () => { assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); });
 test('it is his who climbs, and it is asked for once, from the last rung but one on', async () => {
   const e = await page('plays'); e.button('SCALA SANTA').click();
   for (let i = 0; i < LAST - 1; i++) { await begins(e); assert.deepEqual(e.asked, [], `rung ${i + 1}`); await won(e); }
@@ -107,7 +106,8 @@ test('a rung that is lost: he keeps what has come, and it is shown when he has w
   const e = await climb(await page('plays')); await won(e, 1); assert.equal(e.sb.screen, 'result'); e.button(T.retry).click(); e.button('BOTTE!').click(); await calm(e); await won(e); assert.equal(sees(e), 'the film'); assert.equal(e.asked.length, 1);
 });
 test('the top says his own sentence, or the one of all if he has none', async () => {
-  const words = (e) => e.ui.all().map((x) => x.textContent); assert.ok(words(await top(await page(''))).includes(SAYS.babbo ?? T.summitLine));
+  const words = (e) => e.ui.all().map((x) => x.textContent), e = await top(await page('')); assert.ok(words(e).includes(FILM.says)); assert.ok(!words(e).includes(T.summitLine));
+  const g = { ladder: null, config: { chars: ['babbo', 'gesu'] } }, { says } = createEnding({ game: g, films: { babbo: { says: 'x' } } }); assert.deepEqual([says('babbo'), says('gesu')], ['x', undefined]);
 });
 test('the file of the lines: each with its times and all its rows, whoever wrote it; what is no line is left out', () => {
   const two = [{ from: 0, to: 2, text: 'uno' }, { from: 2, to: 4.5, text: 'due e mezzo' }]; assert.deepEqual(linesOf(LINES), two); assert.deepEqual(linesOf(LINES.replace(/\n/g, '\r\n')), two); assert.deepEqual(linesOf(''), []);
