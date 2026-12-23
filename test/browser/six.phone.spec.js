@@ -121,7 +121,8 @@ test.describe(() => {
   for (const [move, ticks] of [['spire', [30, 32, 34, 36]], ['glory', [10, 12, 14, 16]]]) test(`six: arm, ${move}`, async ({ page }) => {
     const { errors, stand } = await begin(page, 'madonna', 'babbo'), clip = { x: 172, y: 90, width: 500, height: 300 }; await stand(480, 700);
     await sb(page, (id) => Object.assign(window.__sb.state.fighters[0], { action: 'attack', moveId: id, actionTick: 0 }), move);
-    let at = 0; for (const t of ticks) { await go(page, t - at); at = t; expect((await look(page)).at).toBe(t); await shot(page, `six-arm-${move}-${t}`, clip); }
+    for (const t of ticks) { for (let n = 0; n < 60 && (await look(page)).at < t; n++) await go(page, 1); expect((await look(page)).at).toBe(t); // a super holds the clock of the two for a while
+      await shot(page, `six-arm-${move}-${t}`, clip); }
     expect(errors).toEqual([]);
   });
 });
