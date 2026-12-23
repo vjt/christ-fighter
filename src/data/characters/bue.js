@@ -64,7 +64,7 @@ export default {
                hitbox: { x: 70, y: 30, w: 120, h: 150 }, advance: 12, runs: true, cancel: [], pose: 'gore' },
 
     fiato: { kind: 'special', startup: 16, recovery: 20, guard: 'mid',
-             hazard: { x: 120, y: 50, w: 130, h: 130, life: 180, max: 2, damage: 60, chip: 6,
+             hazard: { x: 120, y: 50, w: 130, h: 130, life: 180, max: 2, thin: true, damage: 60, chip: 6,
                        hitstun: 22, blockstun: 16, hitstop: 8, push: 6 },
              cancel: ['super'], pose: 'blow', via: 'bray' },
     incornata: { kind: 'special', startup: 14, active: 14, recovery: 26, damage: 115, chip: 12,

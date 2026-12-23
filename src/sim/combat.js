@@ -52,11 +52,22 @@ function eraseProjectiles(state) {
   }
 }
 
+// What is `thin` on the floor, a cloud, is gone as soon as a blow of the other one touches it, or what he throws. Both go on.
+function clearClouds(state) {
+  state.hazards = state.hazards.filter((h) => {
+    const f = state.fighters[1 - h.owner], box = hazardBox(h);
+    if (!hazardOf(state, h).thin || !((inActive(f, 'hitbox') && overlap(worldBox(f, getMove(f).hitbox), box)) || state.projectiles.some((p) => p.owner === f.idx && overlap(projectileBox(p), box)))) return true;
+    state.events.push({ type: 'cleared', hazard: h });
+    return false;
+  });
+}
+
 // Everything that connects on this tick, collected before any is applied, so two fighters
 // that hit each other on the same tick both get hit. Strikes first,
 // then projectiles, then what lies on the floor (both are removed on contact).
 function collectHits(state) {
   eraseProjectiles(state);
+  clearClouds(state);
   const hits = [];
   for (const att of state.fighters) {
     if (att.action !== 'attack' || att.moveConnect !== null) continue;

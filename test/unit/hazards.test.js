@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CPU_LEVELS, cpuInput } from '../../src/ai/cpu.js';
-import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { spawnHazard } from '../../src/sim/hazards.js';
 import { step } from '../../src/sim/step.js';
@@ -111,5 +111,26 @@ test('it scalds who touches it, once; a guard takes most of it', () => {
     while (!seen.length) { run(s, 1, 0, held); seen.push(...hits(s.events)); }
     assert.deepEqual(seen, [hit]); assert.equal(o.action, action); assert.deepEqual(s.hazards, []);
     assert.deepEqual(hits(runCollect(s, 60)), []);
+  }
+});
+const cloud = (x, life = 170) => ({ owner: 0, move: 'fiato', x, y: 50, w: 130, h: 130, life });
+const before = (v, far) => { const s = fight(200, 0, ['bue', v]); s.fighters[1].x = Math.ceil(600 + (130 + getChar(v).stats.w) / 2 + far); s.hazards.push(cloud(600)); return s; }; // the edge of him `far` from its edge
+test('a blow of the other one clears it, and the quick punch of anybody gets to it before he does; so does what he throws; then both go on', () => {
+  for (const v of ROSTER_ORDER) for (const far of [1, 50]) {
+    const s = before(v, far), seen = runCollect(s, 1, 0, IN.LIGHT).concat(runCollect(s, 12)); assert.deepEqual(s.hazards, [], `${v} ${far}`);
+    assert.deepEqual(seen.filter((e) => ['hit', 'cleared'].includes(e.type)), [{ type: 'cleared', hazard: seen.find((e) => e.type === 'cleared').hazard }]);
+  }
+  const s = before('babbo', 200); tap(s, 0, IN.SPECIAL); while (s.hazards.length) run(s, 1); assert.equal(s.projectiles.length, 1); assert.equal(s.fighters[1].hp, HP(s, 1));
+  const t = before('babbo', 20), seen = []; t.fighters[0].x = 600; for (let i = 0; i < 12; i++) seen.push(...runCollect(t, 1, 0, i ? 0 : IN.LIGHT)); assert.deepEqual(hits(seen), [['L1', 30, false]], 'he stands in it, and the same punch takes him');
+});
+test('his own blows leave it there, and nobody clears a nail', () => {
+  const s = fight(500, 1000, ['bue', 'babbo']); s.hazards.push(cloud(600)); tap(s, IN.HEAVY); run(s, 30); assert.equal(s.hazards.length, 1);
+  const t = fight(300, 700), [, b] = t.fighters; t.hazards.push(nail(b.x - 90)); tap(t, 0, IN.LOW_LIGHT | IN.DOWN); run(t, 20); assert.equal(t.hazards.length, 1);
+});
+test('the computer clears a cloud that is in its way, and does not walk into it', () => {
+  for (const v of ROSTER_ORDER) for (const level of ['parroco', 'inquisitore']) for (let seed = 1; seed <= 5; seed++) {
+    const s = place(newFight({ chars: ['bue', v], cpu: [null, level], seed }), 200, 1000), seen = []; s.hazards.push(cloud(500), cloud(560));
+    const his = () => s.hazards.filter((h) => h.owner === 0); while (his().length && s.fighters[1].x > 200) { step(s, [0, cpuInput(s, 1)]); for (const h of his()) h.life = 170; seen.push(...s.events); }
+    assert.deepEqual([his(), hits(seen.filter((e) => e.attacker === 0))], [[], []], `${v} ${level} ${seed}`);
   }
 });
