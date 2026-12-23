@@ -130,7 +130,7 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes. While the toes are up it
   pushes the heel, or whatever is lowest behind: the sole comes down until that is on the floor and not in it.
 - **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
-  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
+  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), asked straight under the cloth, beside the middle of the thigh too, and where a flap hangs from the belt
   slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. A flap hangs from the middle of its cloth. The skirt is a ring: when the hips turn round their axis all of it goes round.
   Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it. A flap stays on the side of a leg on which it hangs at rest: a leg that does not lift it pushes it out there, and
   stops it there when it swings. What the floor lifts is the half of a piece that is far from its joint, and what the next piece carries round the joint between them: near its own joint the cloth is where the body, or the piece
