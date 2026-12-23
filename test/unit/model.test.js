@@ -66,10 +66,12 @@ test('the game asks for no model that is not there, and no file there is nobody\
   for (const id of READY) assert.ok(fs.existsSync(new URL(urlOf(id))), urlOf(id));
 });
 // The page reads it when the model has come (solid/scene.js), so that the first frame of a fight does not: once, from a copy, and no other numbers than a fighter read for himself.
-test('what the springs read from a model is read once for all who are made of it, and it is what each of them would read', async () => {
+const reads = (model) => { let n = 0; model.traverse((m) => { if (!m.isSkinnedMesh) return; const { position } = m.geometry.attributes, { getX } = position; position.getX = function (i) { n += 1; return getX.call(this, i); }; }); return () => n; };
+test('what a puppet and its springs read from a model is read once for all who are made of it, and it is what each of them would read', async () => {
   const look = MODELS.babbo, { scene } = stageOf('babbo', look), model = await loadBare('assets/models/babbo.glb'), state = () => { const all = []; model.traverse((o) => all.push(o.parent?.uuid, ...o.matrix.elements, ...o.matrixWorld.elements)); return all; };
   const was = state(), read = readModel(model, look); assert.equal(readModel(model, look), read, 'once'); assert.deepEqual(state(), was, 'the model is as it came');
-  const [given, own] = [read, undefined].map((measured) => { const puppet = createPuppet(cloneSkinned(model), look); return { puppet, springs: createSprings(puppet, measured) }; });
+  const count = reads(model), [given, own] = [read, {}].map(({ body, springs }) => { const puppet = createPuppet(cloneSkinned(model), look, undefined, body), one = { puppet, springs: createSprings(puppet, springs), count: count() }; createThings(new Scene(), puppet).make({ halo: true, tools: ['hammer'] }); return one; });
+  assert.equal(given.count, 0, 'who is made of it reads no point'); assert.ok(own.count > 10_000, `alone he reads ${own.count}`);
   const turns = (a) => { const { f, next } = scene(a), all = []; next(20); Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); for (let i = 0; i < 30; i++) { next(); all.push(...a.springs.rods.flatMap((r) => [...r.b.quaternion.toArray(), ...r.b.position.toArray()])); } return all; };
   const a = turns(given), b = turns(own); assert.ok(a.length > 3000 && a.every(Number.isFinite)); assert.ok(a.every((x, i) => Object.is(x, b[i])), 'every rod, bit for bit');
 });
@@ -386,10 +388,9 @@ test('the check says what is wrong', () => {
 
 test('what the lanterns ask of the skin is read when the model comes, with what the springs read: the first lantern that looks at him reads no point of it', async () => {
   const model = await loadBare('assets/models/babbo.glb'), look = MODELS.babbo; readModel(model, look);
-  const body = createPuppet(cloneSkinned(model), look).root; let reads = 0, meshes = 0;
-  body.traverse((m) => { if (!m.isSkinnedMesh) return; meshes += 1; const { position } = m.geometry.attributes, getX = position.getX; position.getX = function (i) { reads += 1; return getX.call(this, i); }; });
+  const body = createPuppet(cloneSkinned(model), look).root, count = reads(body);
   body.updateMatrixWorld(true); const open = coneOf(new Vector3(0, 2.44, 1.1), [body], new Vector3());
-  assert.ok(meshes > 0); assert.ok(open > 0, `the cone opens by ${open}`); assert.equal(reads, 0);
+  assert.ok(open > 0, `the cone opens by ${open}`); assert.equal(count(), 0);
 });
 
 test('what he may have in a match is made when he comes on the stage: all that the cast can ask of him in any move, and none of it at the blow', async () => {

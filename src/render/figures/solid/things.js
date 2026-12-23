@@ -1,6 +1,5 @@
 import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from '../../../vendor/three.js';
 import { held } from '../../props.js';
-import { followers } from './mesh.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
@@ -39,8 +38,7 @@ export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat ==
 // The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it, and then given to `ready`.
 export function createThings(stage, puppet, ready = () => {}) {
   const made = {}, get = (name, make) => { if (!made[name]) { stage.add(made[name] = make()); ready(made[name]); } made[name].visible = true; return made[name]; };
-  const at = new Vector3(), points = followers(puppet.root), fists = {}; // the middle of each hand, in its bone
-  for (const id of ['handF', 'handB']) { fists[id] = new Vector3(); let all = 0; for (const [p, w] of points[id]) { fists[id].addScaledVector(p, w); all += w; } fists[id].divideScalar(all); }
+  const at = new Vector3();
   return {
     made,
     hide() { for (const t of Object.values(made)) t.visible = false; },
@@ -52,7 +50,7 @@ export function createThings(stage, puppet, ready = () => {}) {
       if (halo) { const h = get('halo', createHalo); const { quaternion: turned } = puppet.root; h.position.set(0, OVER * unit, 0).applyQuaternion(turned).add(at.setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); h.rotation.set(TILT, 0, 0); h.quaternion.premultiply(turned); h.scale.setScalar(unit); }
       if (!tool) return;
       const t = get(tool.prop, () => createTool(tool.prop)), hand = way > 0 ? 'handF' : 'handB';
-      puppet.bones[hand].localToWorld(t.position.copy(fists[hand])); t.scale.setScalar(unit);
+      puppet.bones[hand].localToWorld(t.position.copy(puppet.fists[hand])); t.scale.setScalar(unit);
       t.rotation.set(0, way > 0 ? 0 : Math.PI, held(segs, tool.pose).a, 'YXZ'); t.quaternion.premultiply(puppet.root.quaternion); // who faces left is turned round, he is not a mirror image
     },
     leave() { for (const t of Object.values(made)) { stage.remove(t); t.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); } },
