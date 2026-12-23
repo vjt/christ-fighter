@@ -129,13 +129,17 @@ function ballsOf({ geometry: { attributes: { position, skinIndex, skinWeight } }
   each((j) => { out[j].r = Math.max(out[j].r, p.distanceTo(out[j].at)); });
   return out;
 }
-// Those of one body, each with its bone. `way`, `wide`: how it is seen from a lantern, the way to its middle and half of how wide it is.
+// Those of one body, each with its bone; of a thing that gives shadow, one round each part of it. `way`, `wide`: how it is seen from a lantern, the way to its middle and half of how wide it is.
 const seenOf = (body) => once(bodies, body, () => {
-  const all = []; body.traverse((m) => { if (m.isSkinnedMesh) once(balls, m.geometry, () => ballsOf(m)).forEach((b, j) => { if (b) all.push({ ...b, bone: m.skeleton.bones[j], way: new Vector3(), wide: 0 }); }); });
+  const all = [], add = (at, r, bone) => all.push({ at, r, bone, way: new Vector3(), wide: 0 });
+  body.traverse((m) => {
+    if (m.isSkinnedMesh) once(balls, m.geometry, () => ballsOf(m)).forEach((b, j) => { if (b) add(b.at, b.r, m.skeleton.bones[j]); });
+    else if (m.isMesh && m.castShadow) { m.geometry.computeBoundingSphere(); const { center, radius } = m.geometry.boundingSphere; add(center, radius, m); }
+  });
   return all;
 });
 
-// Where a lantern at `from` looks for shadows: a cone that holds all the skin of `those` in the pose they have now. Its line goes into `axis`, and how far it opens
+// Where a lantern at `from` looks for shadows: a cone that holds all of `those`, bodies and things, as they are now. Its line goes into `axis`, and how far it opens
 // from that line is returned. The line is between the two balls that are farthest from each other, as far from the edge of one as of the other.
 export function coneOf(from, those, axis) {
   const all = those.flatMap(seenOf), edge = (b, line) => line.angleTo(b.way) + b.wide, farthest = (line) => all.reduce((a, b) => (edge(b, line) > edge(a, line) ? b : a));

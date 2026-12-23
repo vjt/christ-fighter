@@ -171,10 +171,12 @@ export function createScene(canvas) {
 
   const { near, far } = Object.assign(camera, { near: 1, far: 30 });
   let wide = 0, high = 0;
-  // A lantern looks where they are, and its shadow takes in all of them (mesh.js).
+  // A lantern looks where they are, and its shadow takes in all of them, and what they hold (mesh.js).
   function aim(spot, lamp, shown) {
     spot.position.set(lamp.x / M, lamp.y / M, LAMP_Z);
-    const bodies = cast.slice(0, shown).map(({ puppet }) => puppet.root), axis = spot.target.position, open = Math.min(OPEN, coneOf(spot.position, bodies, axis));
+    const here = cast.slice(0, shown), bodies = here.map(({ puppet }) => puppet.root), held = here.flatMap(({ things: { made } }) => Object.values(made)).filter((t) => t.visible);
+    for (const t of held) t.updateMatrixWorld();
+    const axis = spot.target.position, open = Math.min(OPEN, coneOf(spot.position, [...bodies, ...held], axis));
     const nearer = Math.min(...bodies.map((b) => new Vector3(0, 1, 0).applyQuaternion(b.quaternion).add(b.position).distanceTo(spot.position)));
     spot.shadow.focus = open / OPEN;
     spot.shadow.radius = EDGE / 2 / ((2 * Math.tan(open) * nearer) / MAP); // in points of that picture, at the nearer of the two

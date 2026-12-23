@@ -352,7 +352,7 @@ test('the check says what is wrong', () => {
 });
 
 // San Giuseppe, before his file is there: his poses and his tools with the body of Babbo.
-test('a tool is in the fist, and it goes as far from the hand as the drawn one, both ways', async () => {
+test('a tool is in the fist, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways', async () => {
   const c = getChar('giuseppe'), size = c.stats.h / 200, puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo, rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
   puppet.root.scale.setScalar(size / M / puppet.size); stage.add(puppet.root);
   for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves).filter(([, x]) => x.prop)) {
@@ -362,7 +362,12 @@ test('a tool is in the fist, and it goes as far from the hand as the drawn one, 
       run(s, 1); const [one] = castOf(s, [f], [motion.pose(s, f, c)]), segs = bonesOf(c, one.pose, 1, f.y / size), way = one.body.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(segs, one.pose, way, { cut: true }); things.put(one, segs, way, size / M); if (i < 3) continue;
       const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => t.visible === (k === m.prop)), `${id}: one tool at a time`);
-      let front = -Infinity; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) front = Math.max(front, way * new Vector3().fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld).x); });
+      const its = []; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) its.push(new Vector3().fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld)); });
+      const front = Math.max(...its.map((p) => way * p.x));
+      for (const x of [0, 2, 9]) {
+        const lamp = new Vector3(f.x / M + x, 2.44, 1.1), axis = new Vector3(), open = coneOf(lamp, [puppet.root, tool], axis), out = Math.max(...its.map((p) => p.clone().sub(lamp).angleTo(axis))) - open;
+        assert.ok(out < 1e-3, `${id}, facing ${facing}, tick ${f.actionTick}, lantern at ${x}: the ${m.prop} is ${(out * 180 / Math.PI).toFixed(1)} degrees out of the cone`);
+      }
       const wrist = new Vector3().setFromMatrixPosition(puppet.bones[way > 0 ? 'handF' : 'handB'].matrixWorld), drawn = tipOfTool(one.bones, one.tool, size).x - one.bones.find((b) => b.id === 'armF_l').x2, off = (front - way * wrist.x) * M - drawn;
       assert.ok(Math.abs(off) < 10, `${id}, facing ${facing}, tick ${f.actionTick}: the front of the ${m.prop} is ${off.toFixed(1)} off`); // the drawn one is held at the wrist, this one in the fist
     }
