@@ -63,7 +63,9 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       ctx.save();
       if (p.far === null) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
       else ctx.translate(at * p.far, 0);
+      let lean = 0;
       for (const { cv, x, y, w, h } of p.bits) {
+        if (p.sways && t) { const to = p.sways[0] * Math.sin((t + x) / p.sways[1]), by = to - lean; ctx.transform(1, 0, by, 1, -by * p.box[1], 0); lean = to; } // each part leans from the top of the plane, by so much more than the one before
         if (!p.sealed) { ctx.drawImage(cv, x, y, w, h); continue; }
         // behind a sealed opening: the whole columns of it that the opening shows now
         const px = w / cv.width, from = at * (BACK - p.far) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
