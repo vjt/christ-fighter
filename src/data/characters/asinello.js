@@ -15,7 +15,7 @@ export default {
     special: { n: 'raglio', f: 'rotolata', u: 'impennata', b: 'doppio' },
     super:   'ihoh',
   },
-  ai: { melee: 128, antiAir: 'u', far: ['f'], vsProjectile: 'f', route: ['L', 'L', 'L', 'b'], flurry: 'K',
+  ai: { melee: 128, antiAir: 'u', far: ['f', 'n'], vsProjectile: 'f', route: ['L', 'L', 'L', 'b'], flurry: 'K',
         near: [['L', 60], ['K', 20], ['H', 20]], nearSpecial: ['f', 'n'] },
   moves: {
     L1: { kind: 'normal', startup: 3, active: 2, recovery: 6, damage: 25, chip: 0,

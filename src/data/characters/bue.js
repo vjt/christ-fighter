@@ -12,7 +12,7 @@ export default {
     super:   'aratura',
   },
   ai: { melee: 138, antiAir: 'cU', far: ['u', 'n'], vsProjectile: 'f', route: ['L', 'f'],
-        near: [['L', 45], ['H', 25], ['K', 15], ['KH', 15]], nearSpecial: ['b', 'n'] },
+        near: [['L', 55], ['H', 20], ['K', 10], ['KH', 15]], nearSpecial: ['b', 'n'] },
   moves: {
     L1: { kind: 'normal', startup: 5, active: 3, recovery: 10, damage: 45, chip: 0,
           hitstun: 18, blockstun: 12, hitstop: 7, push: 6, guard: 'mid',
