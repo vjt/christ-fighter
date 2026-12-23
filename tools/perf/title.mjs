@@ -42,13 +42,14 @@ async function person(code, url, who, how) {
       const s = await page.evaluate(() => ({ screen: window.__sb?.screen ?? '', tick: window.__sb?.state?.tick ?? 0, main: !!document.querySelector('#ui [data-main]') }));
       if (s.screen !== last) { last = s.screen; since = Date.now(); }
       const stood = Date.now() - since;
-      if (s.screen === 'title' && s.main) { if (who === 'stays') await page.waitForFunction(() => window.__sb.artReady && window.__sb.state); await press('title', main); }
+      if (s.screen === 'title' && s.main) { if (who !== 'quick') await page.waitForFunction(() => window.__sb.artReady && window.__sb.state); await press('title', main); }
       else if (s.screen === 'film') await page.mouse.click(400, 200);
       else if (s.screen === 'select') await press('the Scala Santa', '#ui button:has-text("SCALA SANTA")');
       else if (s.screen === 'rung' && who !== 'reader') await press('the road', '#ui > *');
       else if (s.screen === 'guide' && s.main && (who !== 'reader' || stood >= READS)) await press('the commands', main);
+      else if (s.screen === 'loading' && who === 'hurry' && !presses.some(([, what]) => what === 'painted') && await page.evaluate(() => [...document.querySelectorAll('#ui button')].some((b) => !b.disabled && b.textContent.startsWith('GIOCA SUBITO')))) await press('painted', '#ui button:has-text("GIOCA SUBITO")');
       else if (s.screen === 'fight' && s.tick > 0) {
-        fought += 1; await page.waitForFunction(() => window.__marks.tick); for (const by = Date.now() + MUSIC; Date.now() < by && !files.some((f) => f.name !== 'menu.m4a' && SONG.test(f.path) && f.to); await sleep(200)); break;
+        fought += 1; await page.waitForFunction(() => window.__marks.tick); for (const by = Date.now() + MUSIC; Date.now() < by && !(files.some((f) => f.name !== 'menu.m4a' && SONG.test(f.path) && f.to) && files.filter((f) => f.name.endsWith('.glb') && f.to && !f.how).length >= 2); await sleep(200)); break;
       }
     }
     if (fought < MATCHES) errors.push(`only ${fought} matches`);
@@ -57,8 +58,8 @@ async function person(code, url, who, how) {
   const marks = await page.evaluate(() => window.__marks).catch(() => ({})), pressed = presses.find(([, what]) => what === 'the commands')?.[0] ?? null, before = files.filter((f) => at(f.from) < (marks.tick ?? 0));
   const kB = (list) => Math.round(list.reduce((n, f) => n + f.bytes, 0) / 1000), saints = /^(babbo|gesu|giuseppe|asinello|bue|madonna)(-alt|-light)?\.webp$/, one = (f) => [f.name, at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how].join(' ').trim();
   const menu = files.find((f) => f.name === 'menu.m4a' && f.to && !f.how), song = files.find((f) => SONG.test(f.path) && f.name !== 'menu.m4a' && f.to && !f.how);
-  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, menuMusic: menu ? at(menu.to) : null, fightMusic: song ? at(song.to) : null, drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => f.bytes >= 40_000 || saints.test(f.name) || SONG.test(f.path) || ['fight.js', 'title.webp', 'solid.js', 'scene.js'].includes(f.name)).map(one), voices: kB(before.filter((f) => f.path.includes('/voices/'))), song: kB(before.filter((f) => SONG.test(f.path))), errors })}`);
+  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, hurried: presses.find(([, what]) => what === 'painted')?.[0] ?? null, menuMusic: menu ? at(menu.to) : null, fightMusic: song ? at(song.to) : null, drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => f.bytes >= 40_000 || saints.test(f.name) || SONG.test(f.path) || ['fight.js', 'title.webp', 'solid.js', 'scene.js'].includes(f.name)).map(one), voices: kB(before.filter((f) => f.path.includes('/voices/'))), song: kB(before.filter((f) => SONG.test(f.path))), errors })}`);
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
-for (const how of ['3D']) for (const who of ['quick', 'stays']) for (const [code, url] of order) await person(code, url, who, how);
+for (const how of ['3D']) for (const who of ['stays', 'hurry']) for (const [code, url] of order) if (code !== (who === 'stays' ? 'models' : 'base')) await person(code, url, who, how);

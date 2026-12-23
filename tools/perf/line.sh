@@ -6,7 +6,7 @@
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ] || { echo "run it with sudo" >&2; exit 2; }
 NS=slow QUEUE=100
-LINES=('1.6 0.8 75' '4 2 50' '10 5 30') # Mbit a second down and up, ms each way
+LINES=('1.6 0.8 75' '4 2 50') # Mbit a second down and up, ms each way
 
 ip netns add $NS
 # No IPv6 in there: its address comes a moment after the link is up, the browser takes that for a change of network and gives up what it was loading (seen: ERR_NETWORK_CHANGED).
