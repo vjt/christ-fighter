@@ -2,11 +2,11 @@ import { getChar } from '../data/roster.js';
 import { STAGE } from '../sim/constants.js';
 import { getMove } from '../sim/moves.js';
 import { createCut } from './cut.js';
-import { drawFish } from './props.js';
-import { noise, put, sheetOf } from './supers.js';
+import { anvil, drawFish } from './props.js';
+import { dustOf, noise, put, sheetOf } from './supers.js';
 
-// What a strong blow leaves over the bodies when it lands: the fish of Gesù, which multiplies in the face of who takes it; and what the
-// donkey has torn off with his teeth. The clock is the tick of the match: they go on while the game stands still for the blow, and that is when they are seen.
+// What a strong blow leaves over the bodies when it lands: the fish of Gesù, which multiplies in the face of who takes it; the load of the donkey, which comes down on him, anvil and all; and what
+// the donkey has torn off with his teeth. The clock is the tick of the match: they go on while the game stands still for the blow, and that is when they are seen.
 // Everything is painted once, at every turn it is shown at: a thing costs one call.
 const UP = 2; // pixels a unit
 
@@ -26,6 +26,38 @@ function multiply(ctx, p, age, tick) {
     fly(p.x + r * Math.cos(a), p.up + r * Math.sin(a), (4 + 4 * noise(i)) * Math.cos(a), 4 + (4 + 3 * noise(i + 9)) * Math.sin(a), t, 6);
     const way = at.down ? (Math.cos(a) < 0 ? Math.PI : 0) : t ? Math.atan2(at.vy, (4 + 4 * noise(i)) * Math.cos(a)) : a; // it goes where it looks; on the floor it lies, and flaps
     put(ctx, sheet, turnOf(way, FISH.turns), ((tick + 3 * i) >> 2) & 1, at.x, at.up - FISH.cell / 2);
+  }
+}
+
+// --- La soma: what he has on his back ------------------------------------------------------------------------------------------------------
+const THINGS = 5, CELL = 46, TURNS = 8;
+const shape = (g, fill, ...pts) => { g.fillStyle = fill; g.beginPath(); for (const [x, y] of pts) g.lineTo(x, y); g.closePath(); g.fill(); };
+const load = () => (pieces ??= sheetOf(CELL, CELL, TURNS, THINGS, (g, turn, kind) => {
+  g.translate(CELL / 2, CELL / 2); g.rotate((-2 * Math.PI * turn) / TURNS);
+  if (kind === 0) { g.scale(1.55, -1.55); anvil(g); }
+  if (kind === 1) { // a copper pot
+    shape(g, '#b5652f', [-12, 9], [12, 9], [10, -9], [-10, -9]); shape(g, '#f0a26a', [-9, 7], [-4, 7], [-5, -7], [-8, -7]); g.fillStyle = '#7d431c'; g.fillRect(-14, 7, 28, 4); g.strokeStyle = '#7d431c'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 9, 12, 0.15, Math.PI - 0.15); g.stroke();
+  }
+  if (kind === 2) { // a jug
+    g.strokeStyle = '#a3623a'; g.lineWidth = 3; g.beginPath(); g.arc(9, 3, 6.5, -1.4, 1.6); g.stroke();
+    g.fillStyle = '#c07a4a'; g.beginPath(); g.ellipse(0, -3, 11, 12, 0, 0, 2 * Math.PI); g.fill(); g.fillRect(-5, 6, 10, 10); g.fillStyle = '#e3a878'; g.beginPath(); g.ellipse(-4, -1, 2.6, 7, 0.2, 0, 2 * Math.PI); g.fill(); g.fillStyle = '#8a4f2a'; g.fillRect(-7, 14, 14, 3);
+  }
+  if (kind === 3) { // a blanket, rolled up
+    g.fillStyle = '#8c2f39'; g.beginPath(); g.roundRect(-18, -8, 36, 16, 7); g.fill(); g.fillStyle = '#e8c45a'; for (const x of [-11, 7]) g.fillRect(x, -8, 4, 16); g.fillStyle = '#c9525c'; g.fillRect(-15, 3, 30, 2.5);
+  }
+  if (kind === 4) { shape(g, '#ef8a2c', [-17, 0], [8, 5.5], [11, 0], [8, -5.5]); g.strokeStyle = '#5f9a3a'; g.lineWidth = 3; g.lineCap = 'round'; for (const y of [-5, 0, 5]) { g.beginPath(); g.moveTo(10, 0); g.lineTo(18, y); g.stroke(); } } // a carrot: his own
+}, { px: UP }));
+let pieces = null;
+// [which, where it is when the game goes on, from who is hit, how fast it goes on, eighths of a turn a tick]
+const SPILLS = [[3, -4, 34, -2.5, 6, 0.3], [1, 30, 24, 4.5, 7, 0.4], [2, -26, 14, -3.5, 5, -0.35], [4, 26, -12, 5.5, 4, 0.5], [0, 2, 8, 0.6, 1, 0]];
+const HEAVY = 4, SHUT = 0.35; // its place among them: the anvil comes down as it is, over the others; how much of the way they have made at the first tick
+function unload(ctx, p, age) {
+  const sheet = load(), out = SHUT + (1 - SHUT) * (1 - (1 - Math.min(1, age / 5)) ** 2), t = Math.max(0, age - p.stop);
+  for (let i = 0; i < SPILLS.length; i++) {
+    const [kind, x, up, vx, vy, spin] = SPILLS[i];
+    fly(p.x + p.dir * x * out, p.up + up * out, p.dir * vx, vy, t, kind === 0 ? 15 : 8, kind === 0 ? 1.5 : 0.7);
+    if (i === HEAVY && at.down && at.since < 10) { ctx.globalAlpha = 0.8 * p.much * (1 - at.since / 10); for (let s = -1; s <= 1; s += 2) put(ctx, dustOf(), 0, 0, at.x + s * (14 + 3 * at.since), -20, 0.8 + 0.06 * at.since); ctx.globalAlpha = p.much; }
+    put(ctx, sheet, kind === 0 ? 0 : turnOf((spin * Math.min(t, at.lands) * Math.PI) / 4 + i, TURNS), kind, at.x, at.up - CELL / 2);
   }
 }
 
@@ -51,14 +83,14 @@ function tear(ctx, { f, bones, size }, from, state) {
 }
 
 // Where something thrown from (x, up) is after `t` ticks: it stops on the floor, `low` units under its middle. Into `at`, the same one each time.
-const at = { x: 0, up: 0, vy: 0, down: false }, PULL = 0.62;
-function fly(x, up, vx, vy, t, low) {
-  const high = Math.max(0, up - low), lands = (vy + Math.sqrt(vy * vy + 2 * PULL * high)) / PULL, n = Math.min(t, lands);
-  at.x = x + vx * n; at.up = Math.max(low, up + vy * n - (PULL * n * n) / 2); at.vy = vy - PULL * n; at.down = t >= lands;
+const at = { x: 0, up: 0, vy: 0, down: false, since: 0, lands: 0 }, PULL = 0.62;
+function fly(x, up, vx, vy, t, low, pull = PULL) {
+  const high = Math.max(0, up - low), lands = (vy + Math.sqrt(vy * vy + 2 * pull * high)) / pull, n = Math.min(t, lands);
+  at.x = x + vx * n; at.up = Math.max(low, up + vy * n - (pull * n * n) / 2); at.vy = vy - pull * n; at.down = t >= lands; at.since = t - lands; at.lands = lands;
 }
 const turnOf = (a, turns) => ((Math.round((a * turns) / (2 * Math.PI)) % turns) + turns) % turns;
 
-const LEAVES = { fish: { made: school, draw: multiply } }, LIFE = 62, FADES = 12; // by what he strikes with (`prop`); ticks
+const LEAVES = { fish: { made: school, draw: multiply }, load: { made: () => { load(); dustOf(); }, draw: unload } }, LIFE = 62, FADES = 12; // by what he strikes with (`prop`); ticks
 export function createArts({ calm = () => false } = {}) {
   const cut = createCut(), left = [null, null]; // by who struck
   const enter = ({ fighters }) => { left.fill(null); for (const f of fighters) for (const { prop } of Object.values(getChar(f.charId).moves)) LEAVES[prop]?.made(); }; // painted when he comes on the stage, not at the blow

@@ -1,10 +1,10 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from '../../../vendor/three.js';
-import { held } from '../../props.js';
+import { held, SPENT } from '../../props.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
 // A tool lies along +x, held at (0, 0, 0), in the units of the bones, as the painted one of props.js: what it hits with is on the side of -y.
 const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 };
-const BLUE = { color: 0x4d7c9b, roughness: 0.45 }, WHITE = { color: 0xd9e4ea, roughness: 0.45 }, DARK = { color: 0x10151a, roughness: 0.3 };
+const BLUE = { color: 0x4d7c9b, roughness: 0.45 }, WHITE = { color: 0xd9e4ea, roughness: 0.45 }, DARK = { color: 0x10151a, roughness: 0.3 }, CLOTH = { color: 0xb08d58, roughness: 0.95 }, COPPER = { color: 0xb5652f, roughness: 0.4, metalness: 0.25 }, IRON = { color: 0x3a4149, roughness: 0.5, metalness: 0.25 };
 const FISH = [[-1, 2.2, 1.6], [6, 5, 3], [16, 8.6, 4.8], [27, 9.4, 5.4], [37, 7.6, 4.6], [45, 4, 2.8], [49, 0.8, 0.8]];
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
@@ -20,6 +20,12 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
     [BLUE, 'round', [[[-10, 10, 0.5], [-5, 6, 0.8], [1, 2, 1.2]], 0, 2], [0, 0, 0], 0], [BLUE, 'round', [[[12, 0.4, 0.3], [18, 4, 0.5], [27, 3, 0.5], [31, 0.4, 0.3]], 0, 2], [0, 9, 0], 0], // tail and back fin
     ...[-3.4, 3.4].map((z) => [DARK, 'round', [[[-1.8, 0.1, 0.1], [0, 1.8, 1.2], [1.8, 0.1, 0.1]], 0, 2], [39.5, 2, z], 0]),
   ],
+  load: [
+    [CLOTH, 'round', [[[-6, 2, 2], [-2, 10, 9], [7, 16, 15], [18, 17, 16], [29, 14, 14], [33, 5, 5]], 0, 2], [0, -1, 0], 0],
+    [COPPER, 'round', [[[-8, 6, 6], [-7, 7.5, 7.5], [6, 7.5, 7.5], [7, 1, 1]], 0, 2], [13, 17, 0], 0],
+    [IRON, 'box', [22, 7.5, 13], [41, 7.5, 0], 0], [IRON, 'round', [[[0, 3.7, 6], [5, 3, 4], [9, 0.7, 0.9]], 0, 2], [51.8, 7.6, 0], 0], [IRON, 'box', [10, 10, 8], [44, -0.5, 0], 0], [IRON, 'box', [23, 5, 14], [44, -8, 0], 0],
+  ],
+  sack: [[CLOTH, 'round', [[[-6, 2, 2], [2, 6, 8], [12, 7, 12], [16, 6, 12]], 0, 2], [0, 0, 0], 0], [CLOTH, 'round', [[[-6, 6, 12], [6, 6, 13], [20, 7, 14], [24, 3, 12]], 0, 2], [15, -3, 0], -58]], // empty, and it hangs
 };
 const AROUND = 10; // corners of what is round
 const SHAPES = {
@@ -48,7 +54,7 @@ function createHalo() {
 }
 
 // What a character may have in a match that is not in his file: read from what he is, as cast.js gives it to each pose.
-export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat === 'halo', tools: [...new Set(Object.values(moves).map((m) => m.prop).filter(Boolean))] });
+export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat === 'halo', tools: [...new Set(Object.values(moves).flatMap((m) => [m.prop, SPENT[m.prop]]).filter(Boolean))] });
 
 // The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it, and then given to `ready`.
 export function createThings(stage, puppet, ready = () => {}) {

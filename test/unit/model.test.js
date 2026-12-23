@@ -14,7 +14,7 @@ import { createGlb, lossless, readGlb } from '../../tools/glb.mjs';
 import { FATALITIES } from '../../src/data/fatalities.js';
 import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
-import { CROSS, HELD } from '../../src/render/props.js';
+import { CROSS, HELD, SPENT } from '../../src/render/props.js';
 import { tipOfTool } from '../helpers/tool.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
@@ -576,7 +576,7 @@ test('what he may have in a match is made when he comes on the stage: all that t
     }
     things.leave(); assert.deepEqual(stage.children, []);
   }
-  assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
+  assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD, ...Object.values(SPENT)].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
 });
 // The poses and the tools of each, with the body of Babbo.
 for (const c of Object.values(ROSTER).filter((x) => Object.values(x.moves).some((m) => m.prop))) test(`${c.id}: a tool is in the fist, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {

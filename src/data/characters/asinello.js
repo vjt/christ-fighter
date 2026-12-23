@@ -37,7 +37,7 @@ export default {
     H: { kind: 'normal', startup: 7, active: 3, recovery: 14, damage: 80, chip: 0,
           hitstun: 20, blockstun: 14, hitstop: 8, push: 8, guard: 'mid',
           hitbox: { x: 76, y: 105, w: 76, h: 42 },
-          cancel: ['special', 'super'], pose: 'heavy' },
+          cancel: ['special', 'super'], pose: 'unload', via: 'laden', then: 'spill', prop: 'load' },
     cL: { kind: 'normal', startup: 3, active: 2, recovery: 6, damage: 22, chip: 0,
           hitstun: 13, blockstun: 8, hitstop: 4, push: 3, guard: 'mid',
           hitbox: { x: 62, y: 48, w: 60, h: 28 },
