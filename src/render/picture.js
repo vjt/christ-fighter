@@ -10,8 +10,8 @@ function ask(file, first) {
   img.fails = 0;
   const again = () => { clearTimeout(timer); img.removeAttribute('src'); img.src = url; };
   img.onerror = () => { img.fails += 1; timer = setTimeout(again, wait); wait *= 2; };
-  img.now = () => { if (img.fails && !isHere(img)) { img.fails = 0; again(); } }; // it did not come, and somebody wants it now
-  img.stop = () => { clearTimeout(timer); img.onload = img.onerror = null; if (!isHere(img)) img.removeAttribute('src'); }; // nobody wants it any more: the line is free of it
+  img.now = () => { if (img.fails && !isHere(img)) { img.fails = 0; again(); } }; // it did not come, and it is wanted now
+  img.stop = () => { clearTimeout(timer); img.onload = img.onerror = null; if (!isHere(img)) img.removeAttribute('src'); }; // nobody wants it: the line is free of it
   img.src = url;
   return img;
 }

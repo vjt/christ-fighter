@@ -34,7 +34,7 @@ const reach = (page) => page.evaluate(async () => {
     return { top: Math.round((floor - top) / view.scale), low: Math.round((floor - low) / view.scale), left: Math.round(from + left), right: Math.round(from + right) };
   };
   return {
-    drawn: box('drawn', (g, view) => drawFighter(g, view, castOf(t.state, [t.state.fighters[0]], [t.poses[0]])[0])),
+    drawn: box('drawn', (g, view) => drawFighter(g, view, castOf(t.state, [t.state.fighters[0]], [t.poses[0]])[0], { art: t.art })),
     model: box('model', (g, view) => { t.draw(); g.drawImage(document.getElementById('model'), 0, 0, view.w, h); }),
   };
 });

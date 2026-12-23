@@ -21,7 +21,7 @@ test('FEEDBACK is on the title, the pause and the result, only at the address of
   for (const canonical of [null, 'http://y/']) assert.ok(!(await boot({ canonical })).buttons().includes('FEEDBACK'));
   const { e } = await at(204); assert.ok(e.buttons().includes('FEEDBACK'));
   e.button('PREMI UN TASTO').click(); assert.ok(!e.buttons().includes('FEEDBACK'), 'not on the choice');
-  await e.map(); e.button('SCALA SANTA').click(); e.button('AVANTI').click(); e.button('BOTTE!').click(); assert.deepEqual(e.buttons(), [], 'not in the fight');
+  await e.map(); e.button('SCALA SANTA').click(); e.button('AVANTI').click(); e.button('BOTTE!').click(); e.frame(2); assert.deepEqual(e.buttons(), [], 'not in the fight');
   e.until(() => e.sb.state.phase === 'fight'); e.key('Escape'); assert.ok(e.buttons().includes('FEEDBACK'));
   e.key('Escape'); Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 1 } }); e.until(() => e.sb.screen === 'result'); assert.ok(e.buttons().includes('FEEDBACK'));
 });

@@ -1,13 +1,11 @@
-import { getChar, ROSTER } from '../data/roster.js';
 import { rigOf } from '../data/rigs/index.js';
 import { hurtbox, worldBox } from '../sim/boxes.js';
-import { getMove, movePhase } from '../sim/moves.js';
+import { getMove } from '../sim/moves.js';
 import { bonesOf } from './body.js';
 import { solve } from './rig.js';
 import { drawHeld } from './props.js';
 import { aboutMiddle, worldToScreen } from './view.js';
-import { drawCutout, GILT, hasArt, headTop, PALE } from './skin-cutout.js';
-import { lay } from './rigs.js';
+import { drawCutout, GILT, headTop, PALE } from './skin-cutout.js';
 
 const WIDTH = { torso: 44, armF_u: 18, armB_u: 18, armF_l: 15, armB_l: 15, legF_u: 18, legB_u: 18, legF_l: 15, legB_l: 15, footF: 12, footB: 12 };
 
@@ -67,11 +65,11 @@ function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
 // `sc` is the size against the rig, `flash` the colour of a fresh hit or null, `alt`: in his second colour, `move`:
 // null, or what is in his hand (`prop`) and the pose that says how it is held (`pose`). A pose that turns its back (`flip`)
 // is that of a man who faces the other way. `part`: see PARTS.
-function drawFigure(ctx, frame, pose, char, { sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, gold = false, glow = 0, pale = false, move = null, part = 'whole' }) {
+export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, gold = false, glow = 0, pale = false, move = null, part = 'whole' }) {
   if (pose.flip) { const { P } = frame; frame = { ...frame, facing: -frame.facing, P: (x, y) => P(-x, y) }; }
-  const painted = hasArt(char.id, alt), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
+  const painted = art?.get(char.id, alt), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
-  if (painted) drawCutout(ctx, frame, segs, char, { scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, gold, glow, pale, held, shows: PARTS[part] });
+  if (painted) drawCutout(ctx, frame, segs, char, { art: painted, scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, gold, glow, pale, held, shows: PARTS[part] });
   else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : alt ? char.skin.alt : char.skin.color), held, shows: PARTS[part] });
   if (halo && part !== 'behind') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
 }
@@ -87,7 +85,7 @@ export function footprint({ f, char, body, bones }) {
   return { l: Math.min(...xs), r: Math.max(...xs), up: Math.max(0, f.y) };
 }
 
-// One of the cast (figures/cast.js). For a mannequin, the active hitbox in his colour too: painted limbs show it themselves.
+// One of the cast (figures/cast.js).
 export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, flash, halo, tool }, opts = {}) {
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
@@ -98,52 +96,12 @@ export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, gl
     const a = turn * f.facing, dx = lamp && lamp.sx - mid.sx, dy = lamp && lamp.sy - mid.sy;
     aboutMiddle(ctx, mid.sx, mid.sy, a); if (lamp) lamp = { sx: mid.sx + dx * Math.cos(a) + dy * Math.sin(a), sy: mid.sy - dx * Math.sin(a) + dy * Math.cos(a) };
   }
-  drawFigure(ctx, frame, pose, c, { sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
+  drawFigure(ctx, frame, pose, c, { art: opts.art, sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, halo });
   if (moved) ctx.restore();
-  if (m && m.hitbox && !pale && movePhase(f, m) === 'active' && !hasArt(c.id)) {
-    const hb = worldBox(f, m.hitbox);
-    ctx.globalAlpha = 0.35; ctx.fillStyle = c.skin.fx;
-    ctx.beginPath(); rect(ctx, view, hb); ctx.fill();
-    ctx.globalAlpha = 1; ctx.strokeStyle = c.skin.fx; ctx.lineWidth = Math.max(2, 3 * view.scale);
-    ctx.beginPath(); rect(ctx, view, hb); ctx.stroke();
-  }
   if (opts.debug) {
     ctx.strokeStyle = '#00ff66'; ctx.lineWidth = 1;
     const body = hurtbox(f, c);
     if (body) { ctx.beginPath(); rect(ctx, view, body); ctx.stroke(); }
     if (m && m.hitbox) { ctx.strokeStyle = '#ff3355'; ctx.beginPath(); rect(ctx, view, worldBox(f, m.hitbox)); ctx.stroke(); }
   }
-}
-
-// The poses to look at for a fighter: all, but those that only the moves of somebody else use.
-export function posesOnSheet(c) {
-  const usedBy = (d) => Object.values(d.moves).map((m) => m.pose), mine = new Set(usedBy(c)), theirs = new Set(Object.values(ROSTER).flatMap(usedBy));
-  return Object.keys(rigOf(c).poses).filter((name) => mine.has(name) || !theirs.has(name));
-}
-export const SHEET = { cols: 12, cw: 80, ch: 132, t: 0.5 }; // forty-eight poses
-
-// flags.poses: the key poses of a fighter (`poses=<id>`, Babbo without a name) in a grid, facing right, with the
-// hitbox of the moves that use an attack pose outlined in debug.
-export function drawPoseSheet(ctx, view, { only = null, debug = false } = {}) {
-  const id = only || 'babbo', g = SHEET, k = view.scale;
-  ctx.fillStyle = '#10142e'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-  const c = getChar(id), rig = rigOf(c), { poses } = rig, names = posesOnSheet(c);
-  names.forEach((name, i) => {
-    const cx = (i % g.cols) * g.cw + g.cw * 0.45;
-    const floor = (Math.floor(i / g.cols) + 1) * g.ch - 10; // view units, y down
-    const P = (lx, ly) => ({ sx: view.offX + (cx + lx) * k, sy: view.offY + (floor - ly) * k });
-    const fl = P(-g.cw * 0.42, 0), fr = P(g.cw * 0.42, 0);
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(fl.sx, fl.sy); ctx.lineTo(fr.sx, fr.sy); ctx.stroke();
-    drawFigure(ctx, { P, k, facing: 1 }, lay(rig, poses[name], { floor: 0 }), c,
-      { sc: (c.stats.h / 200) * g.t, move: Object.values(c.moves).find((m) => m.pose === name && m.prop) });
-    ctx.fillStyle = '#f2e6c0'; ctx.font = `${9 * k}px system-ui, sans-serif`; ctx.textAlign = 'center';
-    const lb = P(0, -9); ctx.fillText(`${id[0]}:${name}`, lb.sx, lb.sy);
-    if (!debug) return;
-    for (const m of Object.values(c.moves)) {
-      if (m.pose !== name || !m.hitbox) continue;
-      const h = worldBox({ x: 0, y: 0, facing: 1 }, m.hitbox), l = P(h.l * g.t, h.t * g.t), r = P(h.r * g.t, h.b * g.t);
-      ctx.strokeStyle = '#ff3355'; ctx.strokeRect(l.sx, l.sy, r.sx - l.sx, r.sy - l.sy);
-    }
-  });
 }

@@ -10,10 +10,10 @@ function portrait(id) {
   if (!faces.has(id)) faces.set(id, loadPicture(ATLAS[id].face));
   return faces.get(id);
 }
-// Asks for all of them, once the title stands: who goes on finds them on the page where he chooses.
+// Once the title stands: who goes on finds them where he chooses.
 export function loadFaces() { for (const id of ROSTER_ORDER) if (ATLAS[id]) portrait(id); }
 
-// The portrait of a fighter on a square canvas, looking right: his name on his colour until the picture has loaded, as large as it can be.
+// The portrait of a fighter on a square canvas, looking right: his name on his colour until the picture has loaded.
 export function paintFace(cv, id) {
   const g = cv.getContext('2d'), s = cv.width, img = ATLAS[id] && portrait(id);
   const show = () => { g.clearRect(0, 0, s, s); g.drawImage(img, 0, 0, s, s); };

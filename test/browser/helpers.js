@@ -4,14 +4,14 @@ import { test } from '@playwright/test';
 
 // Boots the page, collects page errors, waits for the debug hook.
 // The path is relative so the same specs run against a deployed base URL ending in '/'.
-// `film`: as on a device that has not seen the film before the game yet.
-export async function boot(page, hash, { film = false } = {}) {
+// `film`: as on a device that has not seen the film before the game yet. `until`: 'commit' if a picture of the title is held back, which the `load` of the page waits for.
+export async function boot(page, hash, { film = false, until = 'load' } = {}) {
   const errors = [];
   await ownLetters(page);
   if (!film) await page.addInitScript(() => localStorage.setItem('sb-film', 'seen'));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('./#' + (hash ?? 'autostart,cpu=off,seed=1'));
+  await page.goto('./#' + (hash ?? 'autostart,cpu=off,seed=1'), { waitUntil: until });
   await page.waitForFunction(() => window.__sb);
   if ((hash ?? 'autostart').includes('autostart')) {
     await page.waitForFunction(() => window.__sb.state.phase === 'fight');

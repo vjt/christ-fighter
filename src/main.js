@@ -165,8 +165,8 @@ function askMap(again = false) {
   mapAt = 'coming'; import('./app/map.js').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 let bout = game.bout;
-// No match goes on without what it needs: the page that waits comes, at its beginning, and in the middle if the graphics chip is gone and he is not painted yet.
-const halt = () => { if (game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
+// No match goes on without what it needs: else the page that waits comes, in the middle too, if the graphics chip is gone.
+const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
@@ -351,9 +351,10 @@ function onFrame() {
   if (acc.clamped !== seenClamped) { stats.clamp(); seenClamped = acc.clamped; }
 }
 
+renderer.choose(state); // the pictures of the title are asked for before its first frame: a page that is not in sight has none
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
-if (game.screen === 'fight' && !flags.poses && !(await renderer.things(game.config.chars))) game.dispatch({ type: 'wait' });
-loopCtl = startLoop({ onTick, onFrame, acc });
+if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars);
+loopCtl = startLoop({ onTick, onFrame, acc }); halt();
 syncUi();
 lookForNew();
 
