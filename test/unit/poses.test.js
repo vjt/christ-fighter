@@ -4,7 +4,7 @@ import { HUMANOID } from '../../src/data/rigs/humanoid.js';
 import { blend, poseFor } from '../../src/render/poses.js';
 import { lowestSole, lowestSupport, solve, soleOf } from '../../src/render/rig.js';
 import { tipOfTool } from '../../src/render/props.js';
-import { posesOnSheet, SHEET } from '../../src/render/skin-dummy.js';
+import { posesOnSheet, SHEET } from '../../src/render/pose-sheet.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { SERPENT } from '../../src/data/rigs/serpent.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';

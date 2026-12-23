@@ -15,7 +15,7 @@ test('the card of a link', async ({ page }) => {
     stage.style.cssText = `position:fixed;left:0;top:0;width:${960 * k}px;height:${540 * k}px;visibility:hidden`;
     card.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${w}px;height:${h}px`; card.width = 2 * w; card.height = 2 * h; document.body.append(stage, card);
     const renderer = (await at('src/render/renderer.js')).createRenderer(stage); renderer.resize();
-    if (!(await renderer.things())) throw new Error('the things of a fight did not come'); // no fight is drawn without them
+    if (!(await renderer.things(['babbo', 'gesu']))) throw new Error('the things of a fight did not come'); // no fight is drawn without them
     await document.fonts.ready;
     window.card = { stage, card, renderer, ...(await at('src/data/strings.js')), ...(await at('src/data/font.js')), ...(await at('src/sim/match.js')) };
   }, CARD);

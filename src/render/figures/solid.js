@@ -24,6 +24,7 @@ export function createSolid() {
     sheet,
     // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`): nobody's file is asked for then, and one that
     // is coming is given up, because the line is for what a painted match needs. A file that more() has asked for already is taken as it is, whole or not.
+    // A promise, kept when each of them is here or did not come.
     load(ids) {
       const painted = ids.some((id) => !READY.includes(id));
       for (const id of ids) {
@@ -31,8 +32,9 @@ export function createSolid() {
         if (painted) { if (was && !was.model && !was.lost) { was.stop.abort(); kept.delete(id); } continue; }
         if (was && !was.lost) continue;
         const one = next?.id === id && !next.lost ? next : ask(id); if (one === next) next = null;
-        kept.set(id, one); one.file.then(modelIn).then((model) => { one.file = null; readModel(model, MODELS[id]); one.model = model; one.part = 1; }).catch(() => { one.lost = true; });
+        kept.set(id, one); one.done = one.file.then(modelIn).then((model) => { one.file = null; readModel(model, MODELS[id]); one.model = model; one.part = 1; }).catch(() => { one.lost = true; });
       }
+      return Promise.all(ids.map((id) => kept.get(id)?.done));
     },
     // `me` fights `him` after this match: his file comes meanwhile. Called while nobody fights, again and again. What is waited for goes first: the models of this match,
     // and what else the caller knows of (`busy`). With another one, or with nobody, the one that was coming is given up. A file that did not come is asked for again

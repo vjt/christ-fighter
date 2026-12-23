@@ -30,7 +30,7 @@ export function recorder(canvas, log) {
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
   local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0, fonts = async () => [] } = {}) { // `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
-  const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], videos: [], errors: [] };
+  const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], coming: new Set(), videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
   class El extends Target {
@@ -85,11 +85,13 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     constructor() { super(); this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; env.images.push(this); }
     set src(v) {
       this._src = v;
-      queueMicrotask(() => {
+      const come = () => {
+        if (!env.coming.delete(come)) return; // at the next frame, or before it
         const r = image(v, this);
         if (r === 'load') { this.complete = true; this.naturalWidth = this.naturalHeight = 1000; this.onload?.(); this.fire('load'); }
         else if (r === 'error') { this.complete = true; this.onerror?.(); this.fire('error'); }
-      });
+      };
+      env.coming.add(come); queueMicrotask(come);
     }
     get src() { return this._src; }
     removeAttribute() {}
@@ -113,7 +115,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.sb = win.__sb;
   env.settle = () => new Promise((r) => setImmediate(r));
   env.frame = (n = 1, ms = 1000 / 60) => {
-    for (let i = 0; i < n; i++) { env.now += ms; const f = env.frames.splice(0); for (const fn of f) fn(env.now); }
+    for (let i = 0; i < n; i++) { env.now += ms; for (const come of [...env.coming]) come(); const f = env.frames.splice(0); for (const fn of f) fn(env.now); }
   };
   env.ticks = (n) => { const t = env.sb.state.tick; let guard = 0; while (env.sb.state.tick < t + n && guard++ < 10 * n + 60) env.frame(); };
   env.until = (fn, max = 20000) => { let i = 0; while (!fn()) { if (i++ > max) throw new Error('never happened'); env.frame(); } };
