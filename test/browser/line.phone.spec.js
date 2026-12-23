@@ -26,7 +26,7 @@ test('the code of the fight, then the models, then the voices and the music: the
 });
 // All of them in 3D, each with a file of his own name (what is in it is Babbo).
 test('the file of who comes after this match comes after the voices and the music of it, in the fight too, and not on the road, where nobody has asked for them yet; if the line breaks off nothing is seen of it, and he is asked for again when his match is made', async ({ page }) => {
-  test.setTimeout(90_000); const asked = [], who = (r) => /\.glb\?(\w+)|(golgota|giuseppe)\.(?:m4a|glb)/.exec(r.url())?.slice(1).find(Boolean); page.on('request', (r) => { if (who(r)) asked.push(who(r)); });
+  test.setTimeout(90_000); const asked = [], who = (r) => /\.glb\?(\w+)|(golgota)\.m4a|(giuseppe)\.glb/.exec(r.url())?.slice(1).find(Boolean); page.on('request', (r) => { if (who(r)) asked.push(who(r)); });
   await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ['asinello', 'gesu']) { MODELS[id] = { ...babbo, file: \`babbo.glb?\${id}\` }; if (!READY.includes(id)) READY.push(id); }\nMODELS.babbo = { ...babbo, file: 'babbo.glb?babbo' };\n` }); });
   let breaks; const broken = new Promise((r) => { breaks = r; }); let first = true;
   await page.route(/\.glb\?gesu/, async (route) => { if (!first) { await route.continue(); return; } first = false; await broken; await route.abort(); });
