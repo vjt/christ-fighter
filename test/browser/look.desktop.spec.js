@@ -120,35 +120,32 @@ test('madonnasheet pole', async ({ page }) => {
   await page.evaluate(() => { const t = window.__trial; const set = () => t.state.fighters.forEach((f, i) => { t.state.hitstop = 1000; Object.assign(f, { x: 640 + (i ? 1 : -1) * 130, y: 0, vy: 0, facing: i ? -1 : 1, action: 'idle', actionTick: 0, moveId: null, moveConnect: null, crouching: false }); }); set(); window.held = setInterval(set, 4); });
   await page.waitForTimeout(4000); await shot(page, `look-${WHO}-pole`); expect(errors).toEqual([]);
 });
-// The shoulders: guard, block and crouched block, both ways, as the camera of the game sees them and turned to both sides; and the moves that take the arms highest.
+// The shoulders: guard, block and crouched block, both ways, as the camera of the game sees them and turned to both sides; and the moves that take the arms highest. `before`: the model there was, from before.glb beside this file, in the same light.
+const old = async (page, when) => { if (when === 'before') await page.route('**/models/madonna.glb*', (route) => route.fulfill({ path: new URL('before.glb', import.meta.url).pathname, contentType: 'model/gltf-binary' })); };
 test.describe('shoulders', () => {
   test.use({ viewport: { width: 2000, height: 1400 }, deviceScaleFactor: 1 });
   const ALL = { idle: LOOKS.idle, block: LOOKS.block, cblock: { ...LOOKS.block, crouching: true }, glory: GLORY.glory60, super: GLORY.super6, coda: LOOKS.coda };
-  for (const facing of [1, -1]) test(`madonnasleeve ${facing}`, async ({ page }) => {
-    test.setTimeout(400_000); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing });
+  for (const when of ['before', 'after']) for (const facing of [1, -1]) test(`madonnasleeve ${when} ${facing}`, async ({ page }) => {
+    test.setTimeout(400_000); await old(page, when); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing });
     await page.evaluate(() => { const t = window.__trial; t.zoom((0.96 * window.innerHeight) / (265 * t.view.model.scale)); }); await page.waitForTimeout(3000);
     for (const id of Object.keys(ALL)) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...ALL[id], facing });
       for (const deg of ['idle', 'block', 'cblock'].includes(id) ? [0, -45, 45] : [0]) {
         await page.evaluate((a) => { window.__trial.scene.cast[0].puppet.root.rotation.y = a; }, (deg * Math.PI) / 180); await page.waitForTimeout(400);
-        await shot(page, `look-${WHO}-sleeve-${id}-${side(facing)}-${deg < 0 ? 'm' : 'p'}${Math.abs(deg)}`, await around(page, facing, id === 'cblock' ? [110, 110, 0, 165] : [110, 110, -85, 260]));
+        await shot(page, `look-${WHO}-sleeve-${when}-${id}-${side(facing)}-${deg < 0 ? 'm' : 'p'}${Math.abs(deg)}`, await around(page, facing, id === 'cblock' ? [110, 110, 0, 165] : [110, 110, -85, 260]));
       } await page.evaluate(() => { window.__trial.scene.cast[0].puppet.root.rotation.y = 0; }); }
     expect(errors).toEqual([]);
   });
 });
-// The near arm in block, at the size of the game (a phone, and its pixels): two of her in block, standing and crouched, with the hands as they are and 2, 4 and 8 higher.
-test.describe('cover', () => {
+// The same at the size of the game, on a phone and in its pixels: two of her.
+test.describe('shoulders in the game', () => {
   test.use({ viewport: GAME, deviceScaleFactor: 3 });
-  test('madonnacover', async ({ page }) => {
-    test.setTimeout(400_000); const errors = [];
+  for (const when of ['before', 'after']) test(`madonnasleeve game ${when}`, async ({ page }) => {
+    test.setTimeout(400_000); await old(page, when);
     await page.goto(`./trial/#touch,full,view=model,char=${WHO},two,place=stable`);
     await page.waitForFunction(() => window.__trial?.scene && window.__trial.drawnReady && window.__trial.stage.ready, null, { timeout: 60_000 });
-    for (const crouching of [false, true]) for (const lower of [0, -2, -4, -8]) {
-      await page.evaluate(async ([crouching, lower, who]) => {
-        const { MODELS } = await import(new URL('../src/render/figures/solid/models/index.js', location.href.split('#')[0]).href); MODELS[who].holds.cover.lower = lower;
-        const t = window.__trial; clearInterval(window.held); const set = () => t.state.fighters.forEach((f, i) => { t.state.hitstop = 1000; Object.assign(f, { x: 640 + (i ? 1 : -1) * 110, y: 0, vy: 0, facing: i ? -1 : 1, action: 'blockstun', stun: 60, actionTick: 0, moveId: null, moveConnect: null, crouching }); }); set(); window.held = setInterval(set, 4);
-      }, [crouching, lower, WHO]);
-      await page.waitForTimeout(3000); await shot(page, `look-${WHO}-cover-${crouching ? 'c' : ''}block-up${-lower}`);
+    for (const [id, look] of Object.entries({ idle: LOOKS.idle, block: LOOKS.block, cblock: { ...LOOKS.block, crouching: true } })) {
+      await page.evaluate((look) => { const t = window.__trial; clearInterval(window.held); const set = () => t.state.fighters.forEach((f, i) => { t.state.hitstop = 1000; Object.assign(f, { x: 640 + (i ? 1 : -1) * 110, y: 0, vy: 0, facing: i ? -1 : 1, actionTick: 0, moveId: null, moveConnect: null, crouching: false }, look); }); set(); window.held = setInterval(set, 4); }, look);
+      await page.waitForTimeout(3000); await shot(page, `look-${WHO}-game-${when}-${id}`);
     }
-    expect(errors).toEqual([]);
   });
 });
