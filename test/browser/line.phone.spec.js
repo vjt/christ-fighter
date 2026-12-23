@@ -23,15 +23,17 @@ test('the code of the fight, then the models, then the voices and the music: the
   menu(); expect(errors).toEqual([]);
 });
 // All of them in 3D, each with a file of his own name (what is in it is Babbo).
-test('the file of who comes after this match comes in the fight, after the voices and the music; if the line breaks off nothing is seen of it, and he is asked for again when his match is made', async ({ page }) => {
+test('the file of who comes after this match comes after the voices and the music of it, in the fight too, and not on the road, where nobody has asked for them yet; if the line breaks off nothing is seen of it, and he is asked for again when his match is made', async ({ page }) => {
   test.setTimeout(90_000); const asked = [], who = (r) => /\.glb\?(\w+)/.exec(r.url())?.[1]; page.on('request', (r) => { if (who(r)) asked.push(who(r)); });
   await page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ['asinello', 'gesu']) { MODELS[id] = { ...babbo, file: \`babbo.glb?\${id}\` }; if (!READY.includes(id)) READY.push(id); }\nMODELS.babbo = { ...babbo, file: 'babbo.glb?babbo' };\n` }); });
   let breaks; const broken = new Promise((r) => { breaks = r; }); let first = true;
   await page.route(/\.glb\?gesu/, async (route) => { if (!first) { await route.continue(); return; } first = false; await broken; await route.abort(); });
-  const music = await held(page, '**/music/stalla.m4a'), { errors } = await boot(page, 'p1=babbo,cpu=off,seed=1,figures=3d'); await page.waitForFunction(() => window.__sb.artReady); await mapHere(page);
-  await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA', 'AVANTI'); await expect(page.locator('.guide')).toBeVisible(); await page.waitForFunction(() => window.__sb.solid?.count === 2); await press(page, 'BOTTE!');
+  const voices = await held(page, '**/assets/voices/**'), music = await held(page, '**/music/stalla.m4a'), { errors } = await boot(page, 'p1=babbo,cpu=off,seed=1,figures=3d'); await page.waitForFunction(() => window.__sb.artReady); await mapHere(page);
+  await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA'); const stays = await page.evaluateHandle(() => setInterval(() => document.dispatchEvent(new Event('visibilitychange')), 300)); // as if the page came in sight again and again: the road does not go on by itself
+  await page.waitForFunction(() => window.__sb.solid?.count === 2); await page.waitForTimeout(1500); expect([await sb(page, () => window.__sb.screen), ...asked]).toEqual(['rung', 'babbo', 'asinello']); await page.evaluate((id) => clearInterval(id), stays);
+  await press(page, 'AVANTI', 'BOTTE!');
   const ticks = (n) => page.waitForFunction((t) => window.__sb.screen === 'fight' && window.__sb.solid.on && window.__sb.state.tick >= t, n, { timeout: 30_000 }), now = () => sb(page, () => window.__sb.state.tick);
-  await ticks(60); expect(asked, 'the music of this match is still on its way').toEqual(['babbo', 'asinello']);
+  await ticks(60); expect(asked, 'the voices of this match are still on their way').toEqual(['babbo', 'asinello']); voices(); await page.waitForTimeout(1500); expect(asked, 'and now its music').toEqual(['babbo', 'asinello']);
   music(); await expect.poll(() => asked).toEqual(['babbo', 'asinello', 'gesu']); expect(await sb(page, () => window.__sb.screen)).toBe('fight');
   breaks(); await ticks((await now()) + 60); expect(asked.length, 'not in this fight any more').toBe(3); expect(await sb(page, () => window.__sb.solid.count)).toBe(2);
   await endMatch(page, 0); await press(page, 'AVANTI'); await expect.poll(() => asked.slice(3)).toEqual(['gesu']); await press(page, 'BOTTE!'); await ticks(1);
