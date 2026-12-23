@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { HOME } from '../../src/render/arenas/door.js';
+import { HOME, PICTURES } from '../../src/render/late.js';
 import { MUSIC } from '../../src/data/music.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
@@ -133,6 +133,15 @@ for (const [id, p] of Object.entries(places)) {
 
 test('everybody has a home, and it is a place', () => {
   for (const id of ROSTER_ORDER) assert.ok(places[HOME[id]], `${id} lives in ${HOME[id]}`);
+});
+
+// The renderer asks for the pictures of a place before the file of the place is here to name them (src/render/renderer.js).
+test('the pictures of each place away from the stable are in the table of the first page as its file names them: all, no other, and each is a file', () => {
+  const away = Object.keys(places).filter((id) => id !== 'stable'); assert.deepEqual(Object.keys(PICTURES).sort(), away.sort());
+  for (const id of away) {
+    assert.deepEqual([...PICTURES[id]].sort(), [...new Set(picturesOf(places[id]))].sort(), id);
+    assert.deepEqual(fs.readdirSync(`assets/arenas/${id}`).sort(), PICTURES[id].map((name) => `${name}.webp`).sort(), `the folder of ${id}`);
+  }
 });
 
 test('the pictures of a place are asked for before one goes there, and it is painted at once; one whose picture fails does not come; without them nothing is drawn until they are here', async () => {

@@ -91,12 +91,12 @@ test('the piece of the pages is not asked for by who wants the effects only, and
   let free; const door = new Promise((r) => { free = r; }), back = browser(); back.slow = (n) => (n === 'pages' ? door : null); const third = make(back, { music: BOTH }); third.load(); third.touch(); third.scene('fight'); third.hear(first()); await calm();
   third.scene('pause'); third.scene('menu'); await calm(); free(); await calm(); assert.deepEqual([pages(back).length, tunes(back).length, times(back, 'pages'), back.read.filter((n) => n === 'pages' || n === 'tune')], [1, 0, 1, ['pages']]);
 });
-test('the file of the place is asked for while the page before the fight is read: after the voices, as what nothing waits for, and it is read only when they fight; a place has the piece that the table gives it', async () => {
+test('the file of the place is asked for while the page before the fight is read: after the voices, and it is read only when they fight; a place has the piece that the table gives it; the music is asked for as what comes last on the line, the voices are not', async () => {
   const OTHER = { file: 'cave', loop: [1, 3], gain: 0.3 }; FRAMES.cave = Math.round(3.2 * SECOND);
   const env = browser(), how = {}, get = env.get; env.get = (url, way) => { how[url.match(/([\w-]+)\.m4a$/)[1]] = way; return get(url, way); };
   const sound = make(env, { music: { ...BOTH, grotto: OTHER, pole: PIECE }, home: ([, he]) => ({ gesu: 'grotto', bue: 'pole' })[he] ?? 'stable' }), caves = () => env.played.filter((p) => p.name === 'cave');
   sound.load(); sound.touch(); await calm(); const [{ node }] = pages(env), two = ['babbo', 'gesu'];
-  sound.meet(two); await calm(); assert.equal(env.asked.at(-1), 'cave', 'after their voices'); assert.deepEqual([how.cave, how.pages, how.babbo_ko_1], [{ priority: 'low' }, undefined, undefined]);
+  sound.meet(two); await calm(); assert.equal(env.asked.at(-1), 'cave', 'after their voices'); assert.deepEqual([how.cave, how.pages], [{ priority: 'low' }, { priority: 'low' }]); const theirs = Object.keys(how).filter((n) => /^(babbo|gesu)_/.test(n)); assert.ok(theirs.length > 0 && theirs.every((n) => how[n] === undefined), `${theirs}`);
   assert.ok(!env.read.includes('cave'), 'not read yet'); assert.equal(node.stopped, undefined, 'the piece of the pages goes on');
   sound.meet(null); env.now = 2; sound.scene('fight'); sound.hear(first(two)); await calm(); env.now = 2.4; await calm();
   assert.deepEqual([caves().length, times(env, 'cave'), sound.now.music.piece, caves()[0].node.loopEnd, caves()[0].node.to.gain.value], [1, 1, 'grotto', 3, 0.3]); assert.equal(node.buffer, null);

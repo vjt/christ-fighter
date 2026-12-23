@@ -12,7 +12,7 @@ const OVER = -3, HELD = 20; // dB, and to one: what goes over there is held down
 const OWN = 10 ** ((0.6 * -OVER * (1 - 1 / HELD)) / 20); // the gain that the compressor of a browser adds by itself, for these numbers (Web Audio, "makeup gain")
 export const TOP = 0.92;     // after the limiter: it lets the first instant of three strong sounds together through, 0.64 dB over full scale (measured in CI)
 const LOOSE = 0.05;   // how much faster or slower a sound that is heard often may go
-const LATER = { priority: 'low' }; // how a file is asked for that nothing waits for yet: after what a fight needs
+const LATER = { priority: 'low' }; // how the music is asked for: after all else that is on its way, the pictures too. The browser is told, and holds it back behind them
 const FADE = 2, LEAVE = 0.3, CUT = 0.03; // seconds: the end of the music with the match, as long as its banner, and when one goes elsewhere; what is interrupted
 export const DUCK = { effects: 10 ** (-10 / 20), music: 10 ** (-6 / 20) }; // how much is left of them while somebody speaks
 const HELD_BACK = 1 / 3, HALF = 1 / 2; // what is left of the music and the voices for the moment of a K.O., and of the music while somebody is dizzy
@@ -55,7 +55,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
   const read = async (path) => decoded(await fetched(path));
   // The file of a piece stays, a megabyte: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
-  const fileOf = ({ file }, how) => { if (!files.has(file)) files.set(file, fetched(`music/${file}`, how).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
+  const fileOf = ({ file }) => { if (!files.has(file)) files.set(file, fetched(`music/${file}`, LATER).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
   // The encoder puts a frame of silence before the sound, and the file says to skip it. Who obeys gives back at least a frame less than the file has; who does not, all of them, and we skip it.
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);
   const keep = async (into, dir, name, frames) => { const buffer = await read(`${dir}/${name}`); if (buffer) into.set(name, { buffer, from: startOf(buffer, frames) }); };
@@ -172,7 +172,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     // These two are about to fight: the page before it is open, and their voices have the time to come. The announcer says who they are, as soon as he is here; null: that page is closed, and it is too late.
     async meet(chars) {
       const two = chars && [...chars]; waiting = two; if (!two || level() !== 'yes') return; // the same two on a page that is opened again are others: only the last page is told
-      gather(two).then(() => { const piece = music[home(two)]; if (waiting === two && piece) fileOf(piece, LATER); }); // the file of the place, while he reads this page: after their voices, and read only when they fight
+      gather(two).then(() => { const piece = music[home(two)]; if (waiting === two && piece) fileOf(piece); }); // the file of the place, while he reads this page: after their voices, and read only when they fight
       await learn(); speech?.greet(two, () => waiting === two && ctx?.state === 'running' && !asleep && level() === 'yes');
     },
     // The page that says how the match went is left: who was still speaking of it stops.
