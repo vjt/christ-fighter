@@ -52,9 +52,12 @@ function count() {
   }
   window.__alive = () => Object.fromEntries(Object.entries(alive).map(([kind, all]) => [kind, all.size]));
 }
+// Each who has a file, and the others who stand on two legs with the body of Babbo until theirs is there: what counts on the chip is what they hold and do, not their shape.
+const BORROWED = ['gesu', 'giuseppe', 'asinello', 'bue'].filter((id) => !READY.includes(id)), IN_3D = [...READY, ...BORROWED];
+const borrow = (page) => page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ${JSON.stringify(BORROWED)}) { MODELS[id] = babbo; READY.push(id); }\n` }); });
 test('in 3D: after matches of the others the same two take no more of the graphics chip than the first time', async ({ page }) => {
-  test.setTimeout(240_000); await page.setViewportSize(SIZE); await page.addInitScript(count);
-  const pairs = READY.filter((_, i) => i % 2 === 0).map((id) => [id, after(id)]), taken = []; if (pairs.length === 1) pairs.push(pairs[0]);
+  test.setTimeout(240_000); await page.setViewportSize(SIZE); await page.addInitScript(count); await borrow(page);
+  const pairs = IN_3D.filter((_, i) => i % 2 === 0).map((id, i) => [id, IN_3D[(2 * i + 1) % IN_3D.length]]), taken = []; // among them one with tools, after two who have none
   const { errors } = await boot(page, 'cpu=off,seed=1,figures=3d'); await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE');
   for (const [a, b] of [...pairs, pairs[0]]) {
     if (taken.length) { await endMatch(page, 0); await press(page, 'CAMBIA SANTO'); }
@@ -68,10 +71,7 @@ test('in 3D: after matches of the others the same two take no more of the graphi
 });
 
 // What a match may show of the two is on the graphics chip before its first tick: the tools of his moves, a halo, his doubles, his body cut at the floor
-// (solid/scene.js, rehearse). After that tick the chip is made nothing: a shader made in a tick is a frame that is lost. Each who has a file, and the others who
-// stand on two legs with the body of Babbo until theirs is there: what counts here is what they hold and do, not their shape.
-const BORROWED = ['gesu', 'giuseppe', 'asinello', 'bue'].filter((id) => !READY.includes(id)), IN_3D = [...READY, ...BORROWED];
-const borrow = (page) => page.route('**/solid/models/index.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id of ${JSON.stringify(BORROWED)}) { MODELS[id] = babbo; READY.push(id); }\n` }); });
+// (solid/scene.js, rehearse). After that tick the chip is made nothing: a shader made in a tick is a frame that is lost.
 for (const row of FATALITIES.filter((r) => IN_3D.includes(r.performer))) {
   const id = row.performer, other = IN_3D.find((o) => o !== id && findFatality(id, o) === row); if (!other) continue; // on whom he does this one
   test(`in 3D: after the first tick of a match the graphics chip is made nothing: ${id} with all he holds, his doubles, in gold, and ${row.id} on ${other}`, async ({ page }) => {
