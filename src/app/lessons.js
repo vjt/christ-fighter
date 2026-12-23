@@ -11,12 +11,12 @@ const NUMBERS = 'I II III IV V VI VII VIII IX X'.split(' '), numbered = (l) => `
 const QUIET = 480; // ticks of free practice after which only the button is left over it
 
 // The words between the braces of a line (data/lessons.js), as parts for line() of elements.js. `side`: 1 if he looks to the right; `now`: see course.js.
-export function commandsOf(hands, side, { ask, move, did, finisher }) {
+export function commandsOf(hands, side, { ask, move, did }) {
   const { way } = hands, stick = WORDS.stick[way], all = (...whats) => whats.map((w) => ({ cap: hands.all(w)[0] })), to = (key, word) => (stick ? [`${stick}, ${word}`] : all(key));
   return {
     walk: () => (stick ? [stick] : all('left', 'right')), up: () => to('up', T.dirs.up), down: () => to('down', T.dirs.down), back: () => to(side > 0 ? 'left' : 'right', T.dirs.back),
     special: () => hands.how(ask), hit: () => (way === 'touch' ? [WORDS.finger] : hands.how('L')), pause: () => [way === 'touch' ? T.quit : { cap: hands.pause }],
-    name: () => [finisher ? T.fatalities[finisher].name : T.moves[move]], did: () => [T.moves[did]],
+    name: () => [T.moves[move]], did: () => [T.moves[did]],
     ...Object.fromEntries(['L', 'H', 'K', 'KH', 'throw', 'super'].map((w) => [w, () => hands.how(w)])),
   };
 }
@@ -24,8 +24,8 @@ export function commandsOf(hands, side, { ask, move, did, finisher }) {
 export const partsOf = (text, words) => text.split(/(\{\w+\})/).filter(Boolean).flatMap((p) => (p[0] === '{' ? words[p.slice(1, -1)]().flatMap((x, i) => (i ? [' ', x] : [x])) : [p]));
 function told(cls, parts) { const e = el('p', cls); e.append(...parts.map((p) => (p.cap ? el('kbd', '', p.cap) : el('span', '', p)))); return e; }
 
-// `store`: where the device keeps things, or null; `hands()`: what the player has in his hands now; `act`: that of main.js.
-export function createLessons({ store, hands, act }) {
+// `store`: where the device keeps things, or null; `hands()`: what the player has in his hands now; `glass()`: where the zones of the glass are, if they are drawn (input/touch-layout.js); `act`: that of main.js.
+export function createLessons({ store, hands, glass, act }) {
   let known = new Set(), course = null, state = null, box = null, wrote = '', all = false, freed = 0; // `all`: from the first one, whatever is known
   try { known = new Set(store?.getItem(KEY)?.split(' ')); } catch { /* the browser keeps nothing */ }
   const left = (char) => LESSONS.filter(({ id }) => !known.has(markOf(id, char)));
@@ -37,6 +37,7 @@ export function createLessons({ store, hands, act }) {
     if (key === wrote) return;
     wrote = key; box.hidden = state.phase !== 'fight'; box.dataset.quiet = String(quiet); // the big words of the end of a round stand in the same place
     const { words, say, i, count, part, parts } = now, says = [words[say]].flat(), fill = (text) => partsOf(text, commandsOf(h, side, now)), lines = el('div', 'lines'), head = el('p', 'head', free ? words.name : numbered(words));
+    const zones = glass(); if (zones) lines.style.maxWidth = `calc(${2 * zones.buttons.super.x}px - 100vw + 5rem)`; // they and the button beside them stand in the middle, and they end before the pill of the SUPER
     if (parts > 1) head.append(el('span', '', ` ${part + 1}/${parts} `));
     if (!free) { const dots = el('span', 'dots'); dots.setAttribute('aria-label', `${count} / ${TIMES}`); for (let n = 0; n < TIMES; n++) dots.append(el('i', n < count ? 'on' : '')); head.append(dots); }
     const voice = told(say, fill(says[i % says.length])); voice.setAttribute('role', 'status'); lines.append(head, told('how', fill(words.how)), voice);

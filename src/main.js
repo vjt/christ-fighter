@@ -173,7 +173,7 @@ function askMap(again = false) {
 // The lessons too, but at the press that wants them: few do, and once.
 let lessons = null;
 async function study() {
-  try { lessons ??= (await import('./app/lessons.js')).createLessons({ store: kept, hands: () => hands, act }); } catch { /* the line is gone */ }
+  try { lessons ??= (await import('./app/lessons.js')).createLessons({ store: kept, hands: () => hands, glass: () => showTouch && layout, act }); } catch { /* the line is gone */ }
   if (game.page !== 'title' || sheet) return; // he has gone on
   if (lessons) act('lessons'); else { note = T.notComing; anew(); }
 }

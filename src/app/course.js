@@ -2,7 +2,6 @@ import { getChar } from '../data/roster.js';
 import { LESSONS, WORDS } from '../data/lessons.js';
 import { IN, RULES } from '../sim/constants.js';
 import { backBit, forwardBit } from '../sim/fighter.js';
-import { findFatality } from '../sim/finish.js';
 import { startRound } from '../sim/match.js';
 import { isFallen } from '../sim/moves.js';
 
@@ -110,12 +109,12 @@ export function createCourse(state, todo, learned = () => {}) {
     // On to the next one, whatever is going on.
     skip() { next(); cut = true; },
     // What is to be read now. `turn`: another number when any of it is another; `say` and `i`: which of the words of the lesson, `did`: the move that he did in place of the one asked for;
-    // `move`, `finisher`: the one asked for, by its id.
+    // `move`: the one asked for, by its id.
     get now() {
       const id = ids[at], ask = asks()[part], { commands } = char;
       return {
         turn, id, count, part, parts: asks().length, ask, ...said, words: LESSONS.find((l) => l.id === id) ?? WORDS.free,
-        move: ask ? commands.special[ask] : id === 'super' ? commands.super : null, finisher: id === 'fatality' ? findFatality(me.charId, him.charId).id : null,
+        move: ask ? commands.special[ask] : id === 'super' ? commands.super : null,
       };
     },
   };

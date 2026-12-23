@@ -1,12 +1,12 @@
 // CATECHISMO: every word of the lessons (Italian). The priest who announces the fights says them, and nobody reads them aloud yet. To change a line only this file is touched.
 // A lesson: `name`; `how`: what to do, with the commands in braces; `says`: when it begins; `good`: at each time that it is done, one after the other, and round again;
 // `bad`: at what is done in its place. The order here is that of the lessons, and what each of them is, by its `id`, is in src/app/course.js.
-// In braces: {walk} {up} {down} {back} {L} {H} {K} {KH} {throw} {special} {super} {hit} {pause}: how that is done with what the player has in his hands. {name}: the move, or the finisher, that is asked
-// for; {did}: the one that he did in its place.
+// In braces: {walk} {up} {down} {back} {L} {H} {K} {KH} {throw} {special} {super} {hit} {pause}: how that is done with what the player has in his hands. {name}: the move that is asked for;
+// {did}: the one that he did in its place. A line of up to 52 letters stands on one line of the smallest phone (test/unit/lessons.test.js).
 export const LESSONS = [
   {
     id: 'walk', name: 'ALZATI E CAMMINA', how: 'Avanti e indietro: {walk}',
-    says: 'Lazzaro era morto da quattro giorni e ci ha messo meno di te.',
+    says: 'Lazzaro era morto, e ci ha messo meno di te.',
     good: ['Un passo. Suonate le campane.', 'Cammina, porco dio. È un miracolo.', 'Basta così, non è mica Santiago.'],
   },
   {
@@ -16,11 +16,11 @@ export const LESSONS = [
   },
   {
     id: 'crouch', name: 'IN GINOCCHIO', how: 'Abbassati, poi tirati su: {down}',
-    says: 'Duemila anni che vi inginocchiate per niente. Oggi serve.',
+    says: 'Duemila anni in ginocchio per niente. Oggi serve.',
     good: ['Giù. Qui sopra passano le mazzate.', 'E intanto prega, tanto non costa niente.', 'In piedi. La schiena è tua, mica di Dio.'],
   },
   {
-    id: 'guard', name: 'NON PORGERE L’ALTRA GUANCIA', how: 'Quando mena, tieni indietro: {back}',
+    id: 'guard', name: 'NON PORGERE L’ALTRA GUANCIA', how: 'Quando mena, para: {back}',
     says: 'L’altra guancia la porge chi risorge. Tu no.',
     good: ['Parato. Tutto merito tuo, Dio guardava altrove.', 'Così. Quello di legno è lui, non tu.', 'Tre parate. Santo Stefano ne avesse fatta una.'],
     bad: ['Quella era la faccia, dio cane.', 'Offrilo pure al Signore, ma para.', 'Indietro! Il Calvario è dall’altra parte.'],
@@ -33,7 +33,7 @@ export const LESSONS = [
   },
   {
     id: 'kick', name: 'NON CALCIARE INVANO', how: 'Tira un calcio: {K} o {KH}',
-    says: 'Il somaro ci riesce, e non ha fatto nemmeno la cresima.',
+    says: 'Il somaro ci riesce, e non è nemmeno cresimato.',
     good: ['Negli stinchi, dove la fede non arriva.', 'Giuseppe l’ha fatto in noce. Auguri.', 'Basta, che poi me lo mette in conto.'],
     bad: ['Un calcio, porca madonna. Uno, da terra.'],
   },
@@ -51,7 +51,7 @@ export const LESSONS = [
   },
   {
     id: 'super', name: 'ABBI FEDE', how: '{name}, a barra piena: {super}',
-    says: 'La FEDE te la riempio io. Goditela, che là fuori non dura.',
+    says: 'La FEDE la riempio io. Goditela: fuori non dura.',
     good: ['Ecco a cosa serve la fede, porco dio.', 'E pensa che c’è chi ci accende i ceri.', 'Tre su tre. Manco il Papa.'],
   },
   {

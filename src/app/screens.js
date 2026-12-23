@@ -117,7 +117,7 @@ export const SCREENS = {
     },
   },
   lessons: { // CATECHISMO (lessons.js), which comes late: nobody is here before it
-    music: true, back: ({ act }) => act('back'), wants: ({ config: { chars } }) => [chars[0]], card: ({ config: { chars } }) => [chars[0], 'moves'], page: (s, app) => app.lessons.page(s, app),
+    music: true, back: ({ act }) => act('back'), wants: ({ config: { chars } }) => chars, card: ({ config: { chars } }) => [chars[0], 'moves'], page: (s, app) => app.lessons.page(s, app),
   },
   film: { any: ({ film }) => film.skip(), whole: ({ film, fine, options, act }) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') }) },
   select: {
