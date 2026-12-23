@@ -226,12 +226,12 @@ export function createPuppet(model, look, stands = 0.8) {
     const arm = bones[`arm${s}_u`], [none, half] = [1, 2].map((i) => bones[`twist${s}_${i}`]).map((b) => ({ b, rest: b.quaternion.clone() })), line = bones[`arm${s}_l`].position.clone().normalize();
     const home = new Vector3(s === 'F' ? -HOME.x : HOME.x, HOME.y, HOME.z).applyQuaternion(turned.torso.clone().invert());
     const own = arm.quaternion, swung = new Quaternion().setFromUnitVectors(line.clone().applyQuaternion(own), home).multiply(own);
-    return { arm: own, line, home, swung, none, half, over: new Quaternion().setFromAxisAngle(line, Math.PI), was: [0, 1, 2].map(() => own.clone()) };
+    return { swing: bones[`swing${s}`], arm: own, line, home, swung, none, half, over: new Quaternion().setFromAxisAngle(line, Math.PI), was: [0, 1, 2].map(() => own.clone()) };
   });
   const first = new Quaternion(), second = new Quaternion(), other = new Quaternion(), aim = new Vector3();
   function untwist() {
-    for (const { arm, line, home, swung, none, half, over, was } of TWISTS) {
-      first.setFromUnitVectors(home, aim.copy(line).applyQuaternion(arm)).multiply(swung);
+    for (const { swing, arm, line, home, swung, none, half, over, was } of TWISTS) {
+      first.setFromUnitVectors(home, aim.copy(line).applyQuaternion(arm)).multiply(swung); swing?.quaternion.identity().slerp(first, 0.5); // halfway from the trunk
       const { x, y, z, w } = second.copy(first).invert().multiply(arm), moved = (q, i) => q.angleTo(was[i]);
       let turn = 2 * Math.atan((x * line.x + y * line.y + z * line.z) / w); second.setFromAxisAngle(line, turn / 2).premultiply(first); other.multiplyQuaternions(second, over);
       if (moved(second, 1) > Math.max(moved(first, 0) + moved(arm, 2), moved(other, 1))) { turn -= 2 * Math.PI * Math.sign(turn); second.copy(other); }

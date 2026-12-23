@@ -15,11 +15,11 @@ export function followers(model) {
   model.traverse((m) => {
     if (!m.isSkinnedMesh) return;
     const { position, skinIndex, skinWeight } = m.geometry.attributes, into = m.skeleton.boneInverses.map((inv) => new Matrix4().multiplyMatrices(inv, m.bindMatrix));
+    const { bones } = m.skeleton, named = (id) => bones.findIndex((b) => b.name === id), halves = bones.map(({ name }) => (/^swing/.test(name) ? ['torso', `twist${name.at(-1)}_1`].map(named) : null)); // what follows half of the swing of an arm is half of the trunk, half of the arm
     for (let i = 0; i < position.count; i++) {
-      for (let k = 0; k < 4; k++) {
-        const w = skinWeight.getComponent(i, k), j = skinIndex.getComponent(i, k);
-        if (w > 0) (out[m.skeleton.bones[j].name] ??= []).push([new Vector3().fromBufferAttribute(position, i).applyMatrix4(into[j]), w]);
-      }
+      const on = new Map(), add = (j, w) => on.set(j, (on.get(j) ?? 0) + w);
+      for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k), j = skinIndex.getComponent(i, k); if (w > 0) { if (halves[j]) halves[j].forEach((x) => add(x, w / 2)); else add(j, w); } }
+      for (const [j, w] of on) (out[bones[j].name] ??= []).push([new Vector3().fromBufferAttribute(position, i).applyMatrix4(into[j]), w]);
     }
   });
   return out;
