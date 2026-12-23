@@ -11,7 +11,7 @@ async function hold(page, what) {
   await page.waitForTimeout(900);
 }
 const LARGE = { width: 1400, height: 1000 }, GAME = { width: 844, height: 390 }, CHANGED = ['block', 'crouch', 'sweep', 'heel18', 'heel25'];
-for (const [who, name, size, some] of [['bue', 'large', LARGE, Object.keys(LOOKS)], ['bue', 'game', GAME, ['toss5', 'toss6', 'toss7', 'kickH', ...CHANGED]], ['babbo', 'large', LARGE, CHANGED], ['babbo', 'game', GAME, CHANGED]]) for (const facing of [1, -1]) test(`oxlook ${who} ${name} ${facing}`, async ({ page }) => {
+for (const [who, name, size, some] of [['bue', 'large', LARGE, Object.keys(LOOKS)], ['asinello', 'large', LARGE, ['idle', 'block', 'heavy', 'crouch']], ['bue', 'game', GAME, ['toss5', 'toss6', 'toss7', 'kickH', ...CHANGED]], ['babbo', 'large', LARGE, CHANGED], ['babbo', 'game', GAME, CHANGED]]) for (const facing of [1, -1]) test(`oxlook ${who} ${name} ${facing}`, async ({ page }) => {
   test.setTimeout(300_000); await page.setViewportSize(size); const errors = await open(page, who);
   for (const id of some) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...LOOKS[id], facing }); await shot(page, `look-${who}-${name}-${id}-${facing > 0 ? 'r' : 'l'}`); }
   expect(errors).toEqual([]);
