@@ -18,7 +18,7 @@ export const RADIO = [
 export const WORDS = {
   by: 'Musica di IvoErMejo. Zero pubblicità, zero rosari.',
   coming: 'ARRIVA…',
-  lost: 'NON ARRIVA, CRISTO',
+  lost: 'PERSA, CRISTO',
   off: 'VOTO DI SILENZIO', // of the piece that he has chosen, while the music is off
   hush: 'La musica è spenta', // beside the button that turns it on
 };

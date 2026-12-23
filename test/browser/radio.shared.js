@@ -28,7 +28,7 @@ async function fits(page, name) {
   }), [w, h, vw, vh] = seen.page;
   console.log('RADIO', name, JSON.stringify(seen)); expect(w <= vw && h <= vh, `${name}: the page does not scroll`).toBe(true);
   for (const [what, x, y, right, bottom] of seen.boxes) expect(x >= 0 && y >= 0 && right <= vw && bottom <= vh, `${name}: ${what} ${[x, y, right, bottom]}`).toBe(true);
-  expect([seen.broken, seen.over, seen.wide, seen.last], name).toEqual([[], [], 0, true]); expect(seen.small, name).toBeGreaterThanOrEqual(18); expect(seen.low, name).toBeGreaterThanOrEqual(44); expect(seen.rows, `${name}: rows in sight`).toBeGreaterThan(3);
+  const { broken, over, wide, last } = seen; expect({ 'on two lines': broken, 'wider than their row': over, 'the list wider than itself': wide, 'its last row in sight': last }, name).toEqual({ 'on two lines': [], 'wider than their row': [], 'the list wider than itself': 0, 'its last row in sight': true }); expect(seen.small, name).toBeGreaterThanOrEqual(18); expect(seen.low, name).toBeGreaterThanOrEqual(44); expect(seen.rows, `${name}: rows in sight`).toBeGreaterThan(3);
 }
 
 // Each thing that a row may say, at every size, with a picture. The first bonus track never comes, and the second is refused.
@@ -41,8 +41,8 @@ export async function thePage(page, name, sizes, flags = 'seed=1') {
     await row(page, 2).click(); await expect(says(page, 2)).toHaveText(/^0:0[34] \/ 0:07$/); expect(await lit(page)).toEqual([2]); const full = await row(page, 2).evaluate((b) => parseFloat(getComputedStyle(b).backgroundSize)); expect(full).toBeGreaterThan(40); expect(full).toBeLessThan(70); await look('plays');
     await row(page, GAME).click(); await expect(says(page, GAME)).toHaveText(WORDS.coming); expect(await lit(page)).toEqual([GAME]); await look('comes');
     await row(page, GAME + 1).click(); await expect(says(page, GAME + 1)).toHaveText(WORDS.lost); expect(await lit(page)).toEqual([]); await look('lost');
-    await sound(0).click(); await row(page, 1).click(); await expect(says(page, 1)).toHaveText(WORDS.off); await expect(page.getByText(WORDS.hush)).toBeVisible(); expect(await music()).toBe(undefined); await look('off');
-    await sound(1).click(); await sound(2).click(); await expect(page.getByText(WORDS.hush)).toBeHidden(); await expect(says(page, 1)).toHaveText(clock); await row(page, 1).click(); await expect(says(page, 1)).toHaveText(''); expect(await lit(page)).toEqual([]);
+    const third = GAME + 2; await sound(0).click(); await row(page, third).click(); await expect(says(page, third)).toHaveText(WORDS.off); // the longest name beside the longest word await expect(page.getByText(WORDS.hush)).toBeVisible(); expect(await music()).toBe(undefined); await look('off');
+    await sound(1).click(); await sound(2).click(); await expect(page.getByText(WORDS.hush)).toBeHidden(); await expect(says(page, third)).toHaveText(clock); await row(page, third).click(); await expect(says(page, third)).toHaveText(''); expect(await lit(page)).toEqual([]);
     await row(page, 3).click(); await expect(says(page, 3)).toHaveText(clock); await button(page, T.back).click(); await expect(page.locator('.radio')).toHaveCount(0); await expect.poll(music).toBe('menu');
   }
 }
