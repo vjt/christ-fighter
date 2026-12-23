@@ -58,6 +58,7 @@ export const BUFS = ['light', 'heavy', 'lowLight', 'lowHeavy', 'special', 'super
 
 // Per-tick state machine and own motion of the two. First time goes by for both, and then both act, so that what one sees of the other does not depend on who is player 1.
 export function updateFighters(state) {
+  const [a, b] = state.fighters; if (a.x !== b.x) state.left = a.x < b.x ? 0 : 1;
   for (const f of state.fighters) goOn(state, f);
   for (const f of state.fighters) {
     act(state, f);
@@ -106,9 +107,15 @@ function goOn(state, f) {
   else if (f.action === 'dizzy' && state.phase === 'fight') wake(f);
 }
 
+// Turned to the other one, from where the two were as the step began: before he does anything, or on the tick on which he is free again he would do it the wrong way.
+const turn = (state, f) => { f.facing = state.left === f.idx ? 1 : -1; };
+// What cuts a blow short is turned too; the blow itself is not.
+function cutShort(state, f, m) { const was = f.facing; turn(state, f); if (!(f.moveConnect !== null ? tryCancel(state, f, m) : trySwipeCancel(state, f, m))) f.facing = was; }
+
 function act(state, f) {
   const stats = getChar(f.charId).stats;
   if (f.action === 'jumpsquat') {
+    turn(state, f);
     if (trySuper(state, f) || trySpecial(state, f)) return; // the jump is abandoned
     if (f.actionTick === stats.jumpSquat) {
       become(f, 'jump', { airAttackUsed: false, vy: stats.jumpVy, vx: f.jumpDir * stats.jumpVx });
@@ -134,7 +141,7 @@ function act(state, f) {
         else become(f, 'idle');
       }
       if (f.action === 'attack') {
-        if (f.moveConnect !== null) tryCancel(state, f, m);
+        cutShort(state, f, m);
         return;
       }
     } else {
@@ -143,8 +150,7 @@ function act(state, f) {
       const total = m.startup + active + (m.air ? 0 : m.recovery);
       if (f.actionTick < total) {
         // a move that connected can be cancelled by a buffered press, once hitstop is over
-        if (f.moveConnect !== null) tryCancel(state, f, m);
-        else trySwipeCancel(state, f, m);
+        cutShort(state, f, m);
         return;
       }
       become(f, m.air ? 'jump' : 'idle');
@@ -155,6 +161,7 @@ function act(state, f) {
   if (f.action === 'jump') { tryCommands(state, f); return; }
 
   if (!isActionable(f)) return; // held, reeling, thrown, dizzy
+  turn(state, f);
   if (tryCommands(state, f)) return;
 
   let action = 'idle';
@@ -202,7 +209,6 @@ export const places = (state) => state.fighters.map((f) => f.x);
 
 // Positions, gravity, landing, walls, pushboxes, distance, facing. `from`: the places at the beginning of the step.
 export function physics(state, from = places(state)) {
-  if (from[0] !== from[1]) state.left = from[0] < from[1] ? 0 : 1;
   const eaten = state.fighters.map((f) => move(state, f)); // both, before one of them pushes the other
   // wall pushback: what the wall eats of a strike's push moves the attacker back instead
   for (const f of state.fighters) {
