@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createHash, X509Certificate } from 'node:crypto';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { pipeline, Readable } from 'node:stream';
 import { modulesOf } from '../modules.mjs';
 
 const MIME = {
@@ -16,6 +17,12 @@ const MIME = {
   '.glb': 'model/gltf-binary',
 };
 const TEXT = new Set(['.html', '.js', '.css', '.json', '.webmanifest']);
+
+// A body goes out in pieces, each when the one before has left us: so files that are on their way together share the line, and one that the browser gives up leaves it, as with the published
+// game. Given to node whole, all of a file is on the wire at once, and what is asked for after it waits behind it, given up or not (measured against the live server: giveup.mjs).
+const PIECE = 16_384;
+function* pieces(body) { for (let i = 0; i < body.length; i += PIECE) yield body.subarray(i, i + PIECE); }
+const send = (res, body) => { pipeline(Readable.from(pieces(body), { objectMode: false, highWaterMark: PIECE }), res, () => { /* the browser has given it up */ }); };
 
 // A certificate for 127.0.0.1 that lasts two days, made here: null where there is no openssl.
 function certificate() {
@@ -57,9 +64,9 @@ export async function serve(root, { film = 0, secure = true, host = '127.0.0.1',
     const one = read(file);
     if (!one) { res.writeHead(404, { 'cache-control': 'no-store' }); res.end(); return; }
     const { body, head } = one, part = head['accept-ranges'] && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
-    if (!part || Number(part[1]) >= body.length) { res.writeHead(200, { ...head, 'content-length': body.length }); res.end(body); return; }
+    if (!part || Number(part[1]) >= body.length) { res.writeHead(200, { ...head, 'content-length': body.length }); send(res, body); return; }
     const from = Number(part[1]), to = Math.min(part[2] ? Number(part[2]) : Infinity, body.length - 1);
-    res.writeHead(206, { ...head, 'content-length': to - from + 1, 'content-range': `bytes ${from}-${to}/${body.length}` }); res.end(body.subarray(from, to + 1));
+    res.writeHead(206, { ...head, 'content-length': to - from + 1, 'content-range': `bytes ${from}-${to}/${body.length}` }); send(res, body.subarray(from, to + 1));
   }
   const tls = secure ? certificate() : null, server = tls ? http2.createSecureServer({ ...tls, allowHTTP1: true }, answer) : http.createServer(answer);
   await new Promise((r) => { server.listen(port, host, r); });
