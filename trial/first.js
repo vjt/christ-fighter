@@ -2,11 +2,12 @@
 // the programs of the chip, the pictures, the mesh, the drawing. The bodies, the stage and the rehearsal are those of the game (scene.js). Three pairs, one after the other on one stage: the
 // first, the same again, and one with a new saint. All of it three times, each on a chip that knows nothing: free, as in the game; waited, where each call lasts until the chip has taken it, for else
 // the first call that asks for an answer pays for all before it; and free again, which says what the device has kept from the first time.
-// Then the line: of two models that are asked for one after the other, which is here first, by the priority that the page gives them.
+// Then the line: how long a small file takes alone, and beside a large one that was asked for just before it, with a low priority or with none. If the low one gives way, the first two are alike.
 // It keeps nothing on the device, and the game does not know of it.
 import { createMatch } from '../src/sim/match.js';
 import { STAGE } from '../src/sim/constants.js';
 import { getChar } from '../src/data/roster.js';
+import { urlOf as fileAt } from '../src/data/url.js';
 import { castOf } from '../src/render/figures/cast.js';
 import { createMotion } from '../src/render/motion.js';
 import { computeView } from '../src/render/view.js';
@@ -14,18 +15,19 @@ import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
 import { createScene, loadModel, readModel } from '../src/render/figures/solid/scene.js';
 
 const PAIRS = [['prima coppia', ['babbo', 'asinello']], ['la stessa', ['babbo', 'asinello']], ['uno nuovo', ['babbo', 'gesu']]], LAMPS = [{ x: 400, y: 310 }, { x: 1200, y: 310 }]; // near where those of the stable are; y: up from the floor, in units of the game
-const ROUNDS = [['libero', false], ['a passi', true], ['libero, di nuovo', false]], RACES = [['prima basso, poi normale', 'low', undefined], ['prima normale, poi normale', undefined, undefined]], LATER = 30; // ms between the two questions
+const ROUNDS = [['libero', false], ['a passi', true], ['libero, di nuovo', false]];
+const SMALL = 'assets/madonna.webp', LARGE = 'assets/intro.mp4', RACES = [['da solo', false], ['accanto a uno basso', true, 'low'], ['accanto a uno normale', true]], LATER = 150, TIMES = 4; // ms that the large one has the line for itself; the kept address of each, for a server nearby has it
 const KINDS = {
   programmi: ['createShader', 'shaderSource', 'compileShader', 'attachShader', 'linkProgram', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation', 'useProgram'],
   figure: ['texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap'], maglia: ['bufferData', 'bufferSubData'], disegno: ['drawElements', 'drawArrays', 'clear'],
 };
 const T = {
-  title: 'Il primo fotogramma', what: 'Misura di che cosa è fatto il primo fotogramma in 3D, e quale di due file arriva prima. Dura circa mezzo minuto e scarica circa 8 MB.',
+  title: 'Il primo fotogramma', what: 'Misura di che cosa è fatto il primo fotogramma in 3D, e come i file si dividono la linea. Dura circa mezzo minuto e scarica al massimo 15 MB.',
   how: 'Tieni il telefono di lato e non toccare lo schermo finché non ha finito.', start: 'INIZIA', again: 'RIFAI', copy: 'COPIA I NUMERI', copied: 'COPIATO', byHand: 'COPIA IL TESTO QUI SOTTO',
   models: '1 di 3 · scarico i modelli', chip: (name) => `2 di 3 · il chip, ${name}`, line: '3 di 3 · la linea', wrong: 'NON È RIUSCITO', away: 'la pagina è andata in secondo piano', lost: 'il telefono ha tolto il chip alla pagina', no3d: 'niente WebGL 2',
 };
 const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props), main = document.getElementById('bench'), ms = (v) => (v == null ? '—' : String(Math.round(v)));
-const frame = () => new Promise((done) => { requestAnimationFrame(done); }), say = async (text) => { main.querySelector('.now').textContent = text; await frame(); await frame(); }; // the words are on the screen before the page stands still
+const pause = (time) => new Promise((done) => { setTimeout(done, time); }), frame = () => new Promise((done) => { requestAnimationFrame(done); }), say = async (text) => { main.querySelector('.now').textContent = text; await frame(); await frame(); }; // the words are on the screen before the page stands still
 
 // Every call to the chip is timed by its kind: put in place before the first stage is made.
 let spent = {}, times = {}, waits = false;
@@ -59,14 +61,11 @@ async function round(models, wait) {
   } finally { waits = false; gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
 
-// Two models, the second asked for LATER. For each, in ms from the first question: the first byte, the last, and how it came.
-async function race(first, second) {
-  const t0 = performance.now(), get = async (id, priority) => {
-    const url = `${urlOf(id)}?${Math.random().toString(36).slice(2)}`, answer = await fetch(url, { cache: 'no-store', ...(priority && { priority }) }), from = answer.body.getReader(), asked = performance.now() - t0; if (!answer.ok) throw new Error(`${id}: ${answer.status}`);
-    let begins = null; for (;;) { const { done } = await from.read(); if (done) break; begins ??= performance.now() - t0; }
-    return { id, asked, begins, ends: performance.now() - t0, way: performance.getEntriesByName(url).at(-1)?.nextHopProtocol || '?' };
-  };
-  const one = get('bue', first); await new Promise((done) => { setTimeout(done, LATER); }); return Promise.all([one, get('babbo', second)]);
+// The small file, alone or LATER than the large one, which is given up when the small one is here: how many ms it takes.
+async function race(beside, priority) {
+  const get = (path, how) => fetch(fileAt(path), { cache: 'no-store', ...how }).then((r) => { if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.arrayBuffer(); });
+  const stop = new AbortController(), other = beside ? get(LARGE, { signal: stop.signal, ...(priority && { priority }) }).then(() => true, () => false) : null;
+  if (other) await pause(LATER); const t = performance.now(); await get(SMALL); const took = performance.now() - t; stop.abort(); return { took, over: await other }; // `over`: the large one was here already
 }
 
 // What it found, as text, and whatever went wrong, by its step: it says what it has.
@@ -85,8 +84,12 @@ async function run() {
       for (const p of pairs) lines.push(`${p.name}: in piedi ${ms(p.stand)}, primo ${ms(p.first)}, col chip ${ms(p.chip)}, secondo ${ms(p.second)}`, `  ${Object.keys(KINDS).map((kind) => `${kind} ${ms(p.by[kind] ?? 0)}`).join(', ')} (${p.programs} programmi, ${p.pictures} figure)`);
     }
   });
-  await say(T.line); lines.push('', 'LA LINEA (ms: primo byte, ultimo)');
-  await step('linea', async () => { for (const [name, first, second] of RACES) { const [a, b] = await race(first, second); lines.push(`${name}: ${a.id} ${ms(a.begins)}–${ms(a.ends)}, ${b.id} ${ms(b.begins)}–${ms(b.ends)}, ${b.way}`); } });
+  await say(T.line); lines.push('', 'LA LINEA (ms per un file piccolo)');
+  await step('linea', async () => {
+    const took = RACES.map(() => []); let over = 0;
+    for (let n = 0; n < TIMES; n++) for (const [i, [, beside, priority]] of RACES.entries()) { const one = await race(beside, priority); took[i].push(ms(one.took)); if (one.over) over += 1; await pause(LATER); }
+    RACES.forEach(([name], i) => lines.push(`${name}: ${took[i].join(', ')}`)); lines.push(`${performance.getEntriesByName(fileAt(SMALL)).at(-1)?.nextHopProtocol || '?'}${over ? `, il file grande era già tutto qui ${over} volte su ${2 * TIMES}` : ''}`);
+  });
   document.removeEventListener('visibilitychange', left); if (away) wrong.push(T.away);
   home([`Christ Fighter, ${T.title.toLowerCase()}`, `build ${/\/b\/([^/]+)\//.exec(import.meta.url)?.[1] ?? '?'}`, ...(wrong.length ? [T.wrong, ...wrong] : []), ...lines, '', navigator.userAgent].join('\n'), wrong);
 }

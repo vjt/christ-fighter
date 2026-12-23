@@ -12,6 +12,6 @@ export async function theFirst(page, solid, at = './trial/first.html') {
     expect(text.match(/^(prima coppia|la stessa|uno nuovo): in piedi \d+, primo \d+, col chip \d+, secondo \d+$/gm)).toHaveLength(9);
     expect(text.match(/^ {2}programmi \d+, figure \d+, maglia \d+, disegno \d+ \(\d+ programmi, \d+ figure\)$/gm)).toHaveLength(9);
   }
-  expect(text.match(/^prima (basso|normale), poi normale: bue \d+–\d+, babbo \d+–\d+, \S+$/gm)).toHaveLength(2);
+  expect(text.match(/^(da solo|accanto a uno basso|accanto a uno normale): \d+, \d+, \d+, \d+$/gm)).toHaveLength(3);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length]), 'it keeps nothing').toEqual([0, 0]); expect(errors).toEqual([]); return text;
 }
