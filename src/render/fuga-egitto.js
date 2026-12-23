@@ -23,7 +23,10 @@ const SIGN = { ahead: 170, from: 6, rises: 12, sinks: 10, x: -17, up: 197, px: 4
 const TOP = 26, GETS = 8, GONE = 70;    // the run: units a tick, ticks to get as fast, the tick they are far from any screen at
 const DUSTY = 14;                       // ticks a puff of the run hangs for
 const BACK = 78, STROLL = 8, OUT = 70, IN = 0.3; // the tick of the last picture he comes back at; units a tick; units outside the picture he starts from; how far into it he stops, of its width
-const HEAD = { fez: 0.05, back: 9, jaw: 0.35, teeth: 34, chews: 8, bite: 5 }; // on his head: how far past its bone the fez sits, between his ears, and units back, off his eyes; where his mouth is, of the bone and units ahead of it; ticks and units of a chew
+const HEAD = { jaw: 0.35, teeth: 34, chews: 8, bite: 5 }; // on his head: where his mouth is, of the bone and units ahead of it; ticks and units of a chew
+// The fez. The bone of his head ends on his forehead, over his eyes and under his ears, painted and in 3D: there is the opening of the fez, a little past it and
+// pushed back, and it goes with his head. `rim`: the middle of its opening, in its cell.
+const FEZ = { size: 0.6, rim: [62, 91], past: 6, back: 0.2 }; // times as big as it is painted; rig units past the end of the bone; radians
 const DROPS = 12;                       // ticks who was on his back takes to get to the floor, when a beat is missed
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -95,7 +98,8 @@ export function createScene() {
       // what he has brought back
       if (head && t >= BACK) {
         const x = one.f.x, y = one.f.y, dx = head.x2 - head.x1, dy = head.y2 - head.y1;
-        put(ctx, view, sheet, AT.fez, x + side * (head.x2 + HEAD.fez * dx - HEAD.back), y + head.y2 + HEAD.fez * dy - 6, 1);
+        const past = (FEZ.past * one.size) / Math.hypot(dx, dy);
+        turned(ctx, view, sheet, AT.fez, x + side * (head.x2 + past * dx), y + head.y2 + past * dy, FEZ.size, side * (Math.atan2(dx, dy) - FEZ.back), 1, side, FEZ.rim);
         put(ctx, view, sheet, AT.pyramid, x + side * (head.x1 + HEAD.jaw * dx + HEAD.teeth), y + head.y1 + HEAD.jaw * dy - 20 - HEAD.bite * stir(t - RULES.FATALITY_TICKS, HEAD.chews), 1.2);
       }
     },

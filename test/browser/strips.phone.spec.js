@@ -18,6 +18,7 @@ const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the 
 // `who`: the two, when they are not those of PAIRS: painted only, there is no body in 3D for them yet.
 const SUPER = [[1, 31, 6], [34, 112, 2]]; // the name, then what the super is made of
 const FINISHER = { at: [420, 510], weak: true, last: true, keys: [[0, 'KeyK']], strips: [WIDE] }, WHOLE = [[100, 660, 10]], MISSED = [[100, 500, 10]]; // from the last blow to the end of the match and to what is still alive after it, a picture every ten ticks
+const BACK = [[480, 620, 20]], HEAD = { id: 'head', w: 440, h: 330, cols: 3, rows: 3 }; // the end of a finisher, and the head of who stands a third into the picture
 const SCENES = {
   light: { at: [420, 510], keys: [[0, 'KeyJ']], plan: [[3, 20, 1]], strips: [WIDE, CLOSE] },
   strong: { at: [420, 510], keys: [[0, 'KeyK']], plan: [[7, 36, 1]], strips: [WIDE, CLOSE] },
@@ -32,6 +33,9 @@ const SCENES = {
   win: { at: [420, 510], weak: true, last: true, taps: true, keys: [[0, 'KeyK']], plan: [[100, 370, 10], [376, 520, 6], [530, 640, 10]], strips: [WIDE] },
   finisher: { ...FINISHER, taps: true, plan: WHOLE }, 'finisher-miss': { ...FINISHER, taps: 2, plan: MISSED },
   'finisher-asinello': { ...FINISHER, who: ['asinello', 'babbo'], taps: true, plan: WHOLE }, 'finisher-asinello-miss': { ...FINISHER, who: ['asinello', 'babbo'], taps: 2, plan: MISSED },
+  // what he has on his head when he is back, from near, as he looks each way
+  'fez-right': { ...FINISHER, who: ['asinello', 'babbo'], taps: true, plan: BACK, strips: [WIDE, { ...HEAD, crop: [170, 100, 220, 165] }] },
+  'fez-left': { ...FINISHER, who: ['asinello', 'babbo'], at: [510, 420], taps: true, plan: BACK, strips: [WIDE, { ...HEAD, crop: [454, 100, 220, 165] }] },
   'finisher-bue': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE }, 'finisher-bue-miss': { ...FINISHER, who: ['bue', 'babbo'], taps: 2, plan: MISSED },
   'finisher-madonna': { ...FINISHER, who: ['madonna', 'babbo'], taps: true, plan: WHOLE }, 'finisher-madonna-miss': { ...FINISHER, who: ['madonna', 'babbo'], taps: 2, plan: MISSED },
   'finisher-giuseppe': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: true, plan: WHOLE }, 'finisher-giuseppe-miss': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: 2, plan: MISSED },
