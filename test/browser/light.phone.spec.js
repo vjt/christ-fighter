@@ -13,7 +13,6 @@ async function go(page, n) { for (let left = n; left > 0; left -= MOST) await sb
 const changed = (page, file, ...pairs) => page.route(`**/${file}`, async (route) => { const r = await route.fetch(); let js = await r.text(); for (const [from, to] of pairs) { if (!js.includes(from)) throw new Error(`${file} is another`); js = js.replace(from, to); } await route.fulfill({ response: r, body: js }); });
 async function begin(page, a, b, place, solid) {
   test.setTimeout(500_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install);
-  await changed(page, 'render/late.js', ["HOME[ids[1]] ?? 'stable'", `'${place}'`]);
   if (solid) await changed(page, 'figures/solid.js', ['cut = createCut();', 'cut = createCut(); globalThis.__scene = scene;'], ['lit = of; scene.light(of ?? undefined);', 'lit = of; globalThis.__of = of; scene.light(of ?? undefined);']);
   const { errors } = await boot(page, `p1=${a},p2=${b},cpu=off,seed=1,touch${solid ? ',figures=3d' : ''}`);
   await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
