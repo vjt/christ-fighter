@@ -4,17 +4,17 @@
 body { background: radial-gradient(#3a2213, #120a06 75%); }
 #map { position: absolute; left: 50%; top: 50%; width: min(98vw, 196vh); aspect-ratio: 2; transform: translate(-50%, -50%); }
 #map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stop { position: absolute; width: 17%; transform: translate(-50%, -50%); text-align: center; }
+.stop { position: absolute; width: 17%; margin: -6% 0 0 -8.5%; text-align: center; }
 .stop canvas { width: 100%; display: block; mix-blend-mode: multiply; }
-.stop b { display: block; margin-top: -0.35em; font: 900 max(1.25rem, 3.4vmin)/1 var(--font); color: #3a1a0a; white-space: nowrap; }
+.stop b { display: block; position: relative; z-index: 2; margin-top: -0.35em; font: 900 max(1.25rem, 3.4vmin)/1 var(--font); color: #3a1a0a; white-space: nowrap; }
 .who { position: absolute; top: -4%; right: -4%; display: flex; flex-direction: row-reverse; }
 .who span { position: relative; width: 2.6rem; height: 2.6rem; margin-left: -0.3rem; border-radius: 50%; border: 0.16rem solid #3a1a0a; background: #ecd9a8; overflow: hidden; }
 .who img { width: 100%; filter: sepia(0.5); }
 .who .beaten { overflow: visible; } .who .beaten img { filter: grayscale(1) sepia(0.6) opacity(0.55); border-radius: 50%; }
-.who .beaten::after { content: ""; position: absolute; inset: -0.35rem; background: linear-gradient(48deg, transparent 43%, #c1121f 44% 56%, transparent 57%), linear-gradient(-42deg, transparent 43%, #c1121f 44% 56%, transparent 57%); }
+.who .beaten::after { content: ""; position: absolute; inset: -0.2rem; background: linear-gradient(48deg, transparent 43%, #c1121f 44% 56%, transparent 57%), linear-gradient(-42deg, transparent 43%, #c1121f 44% 56%, transparent 57%); }
 .here::before { content: ""; position: absolute; left: -5%; right: -5%; top: -8%; bottom: 14%; border: 0.28rem solid #c1121f; border-radius: 50%; box-shadow: 0 0 1.2rem 0.3rem rgba(255, 196, 60, 0.85); transform: rotate(-4deg); }
-.head { position: absolute; left: 0; right: 0; top: 5.5%; text-align: center; font: 900 max(1.375rem, 6vmin)/1 var(--font); color: #3a1a0a; }
-.foot { position: absolute; left: 7%; right: 6%; bottom: 6.5%; display: flex; align-items: center; gap: 1rem; }
+.head { position: absolute; left: 0; right: 0; top: 9%; text-align: center; font: 900 max(1.375rem, 6vmin)/1 var(--font); color: #3a1a0a; }
+.foot { position: absolute; left: 7%; right: 6%; bottom: 8.5%; display: flex; align-items: center; gap: 1rem; }
 .foot p { flex: 1; margin: 0; text-align: right; font: 500 max(1.25rem, 3vmin)/1.15 var(--font); color: #3a1a0a; } .foot p strong { font-weight: 900; }
 .foot button { flex: none; } .foot .panel { position: static; display: contents; }
 .foot button:not([data-main]) { color: #3a1a0a !important; border-color: #3a1a0a !important; }
@@ -27,12 +27,11 @@ body { background: radial-gradient(#3a2213, #120a06 75%); }
     <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
     <radialGradient id="paper" cx="50%" cy="46%" r="68%"><stop offset="0" stop-color="#efd9a4"/><stop offset="0.6" stop-color="#dcb878"/><stop offset="0.9" stop-color="#a26a33"/><stop offset="1" stop-color="#4a2410"/></radialGradient>
   </defs>
-  <g filter="url(#edge)"><rect x="24" y="22" width="956" height="460" rx="16" fill="#1b0c05"/><rect x="32" y="30" width="940" height="444" rx="18" fill="url(#paper)"/><rect x="34" y="32" width="936" height="440" rx="18" fill="none" stroke="#2a1006" stroke-width="16" filter="url(#soft)"/>
-    <ellipse cx="655" cy="432" rx="20" ry="11" fill="#1b0c05"/><ellipse cx="655" cy="432" rx="17" ry="8" fill="#120a06"/></g>
+  <g filter="url(#edge)"><rect x="24" y="22" width="956" height="460" rx="16" fill="#1b0c05"/><rect x="32" y="30" width="940" height="444" rx="18" fill="url(#paper)"/><rect x="34" y="32" width="936" height="440" rx="18" fill="none" stroke="#2a1006" stroke-width="16" filter="url(#soft)"/></g>
   <rect x="36" y="34" width="930" height="436" rx="18" fill="#000" filter="url(#grain)" opacity="0.5"/>
   <g fill="none" stroke="#5a2a10" stroke-width="2" opacity="0.7"><path d="M300 210q8 -16 16 0m-4 -6q10 -18 20 6M655 205q8 -16 16 0m-4 -6q10 -18 20 6M350 335q8 -16 16 0"/><g transform="translate(905 300)"><circle r="26"/><path d="M0 -36L6 0L0 36L-6 0ZM-36 0L0 6L36 0L0 -6Z" fill="#5a2a10"/></g></g>
   <g id="road" fill="none" stroke-linecap="round" stroke-dasharray="11 11"></g>
-  <g id="chest" transform="translate(392 425)" stroke="#3a1a0a" stroke-width="3" fill="#a8642c"><path d="M-30 -4h60v28h-60z"/><path d="M-30 -4q0 -24 30 -24t30 24z" fill="#8a4c1e"/><path d="M-18 -24v46M18 -24v46" stroke="#d9a441" stroke-width="5"/><rect x="-7" y="-9" width="14" height="15" rx="2" fill="#d9a441"/><circle cy="-3" r="2" fill="#3a1a0a"/></g>
+  <g id="chest" transform="translate(345 418)" stroke="#3a1a0a" stroke-width="3" fill="#a8642c"><path d="M-30 -4h60v28h-60z"/><path d="M-30 -4q0 -24 30 -24t30 24z" fill="#8a4c1e"/><path d="M-18 -24v46M18 -24v46" stroke="#d9a441" stroke-width="5"/><rect x="-7" y="-9" width="14" height="15" rx="2" fill="#d9a441"/><circle cy="-3" r="2" fill="#3a1a0a"/></g>
 </svg>
 </div>
 <script type="module">
@@ -44,7 +43,7 @@ import workshop from '../src/render/arenas/workshop.js';
 import grotto from '../src/render/arenas/grotto.js';
 const ladder = location.search === '?ladder', me = ladder ? 'gesu' : 'babbo', at = 2, foe = 'madonna', map = document.getElementById('map');
 const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
-const STOPS = { golgotha: [200, 145, 'IL GOLGOTA'], pole: [500, 128, 'IL POLO NORD'], workshop: [805, 160, 'LA BOTTEGA'], stable: [545, 318, 'LA STALLA'], grotto: [205, 335, 'LA GROTTA'] }, CHEST = [392, 425];
+const STOPS = { golgotha: [200, 145, 'IL GOLGOTA'], pole: [500, 150, 'IL POLO NORD'], workshop: [805, 160, 'LA BOTTEGA'], stable: [545, 318, 'LA STALLA'], grotto: [205, 335, 'LA GROTTA'] }, CHEST = [345, 418];
 // what is looked at of each place: x, y, how wide, in units of the stage
 const EYE = { pole: [560, 90, 480], golgotha: [560, 60, 520], workshop: [330, 60, 480], grotto: [500, 60, 520] };
 const rungs = LADDER_ORDER.filter((id) => id !== me), next = ladder ? HOME[rungs[at]] : HOME[foe];
@@ -78,6 +77,6 @@ for (const [id, [x, y, name]] of Object.entries(STOPS)) {
 }
 const h = document.createElement('div'); h.className = 'head'; h.textContent = ladder ? `${T.rung} ${at + 1} / ${rungs.length}` : 'DOVE LE PRENDI?'; map.append(h);
 const foot = document.createElement('div'), w = T.chars[rungs[at]]; foot.className = 'foot';
-foot.innerHTML = ladder ? `<p><strong>${w.name}</strong><br>${w.carisma} — ${w.line}</p><div class="panel"><button data-main>${T.next}</button></div>` : `<div class="panel"><button>${T.back}</button></div><p></p><div class="panel"><button data-main>${T.go}</button></div>`;
+foot.innerHTML = ladder ? `<p><strong>${w.name}</strong><br>«${w.nick}»</p><div class="panel"><button data-main>${T.next}</button></div>` : `<div class="panel"><button>${T.back}</button></div><p></p><div class="panel"><button data-main>${T.go}</button></div>`;
 map.append(foot); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => 0))); document.body.dataset.ready = '1';
 </script></html>
