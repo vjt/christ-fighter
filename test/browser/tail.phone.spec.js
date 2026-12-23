@@ -38,3 +38,13 @@ for (const place of ['stable', 'pole']) for (const how of ['painted', 'solid']) 
   await sb(page, () => { const { fighters: [f], } = window.__sb.state; Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); }); await go(page, 15); await see('whip'); await go(page, 60);
   await stand(480, 760); await page.keyboard.down('KeyS'); await go(page, 20); await see('crouch'); await page.keyboard.up('KeyS'); expect(errors).toEqual([]);
 });
+
+// What the darker lower part of the tail comes from: the same frame with the shadows of the lamps and without, small and three times as sharp.
+for (const dpr of [1, 3]) test.describe(`x${dpr}`, () => {
+  test.use({ deviceScaleFactor: dpr });
+  test(`tailcut: x${dpr}`, async ({ page }) => {
+    const { errors, stand } = await begin(page, 'madonna', 'babbo', 'stable'), clip = { x: 122, y: 120, width: 500, height: 250 };
+    const both = async (name) => { for (const on of [true, false]) { await sb(page, (v) => { window.__scene.shadow = v; }, on); await go(page, 1); await shot(page, `tailcut-x${dpr}-${name}-${on ? 'shadow' : 'none'}`, clip); } await sb(page, () => { window.__scene.shadow = true; }); };
+    await stand(480, 760); await both('still'); await stand(480, 760); await page.keyboard.down('KeyS'); await go(page, 20); await both('crouch'); await page.keyboard.up('KeyS'); expect(errors).toEqual([]);
+  });
+});
