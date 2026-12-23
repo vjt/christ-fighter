@@ -5,7 +5,7 @@ import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
 import { FATALITIES } from '../../../data/fatalities.js';
-import { coneOf } from './mesh.js';
+import { coneOf, readBalls } from './mesh.js';
 import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
 import { createSprings, measureSprings } from './springs.js';
 import { createThings, thingsOf } from './things.js';
@@ -84,11 +84,12 @@ $&`);
   return m;
 }
 
-// What the springs read from the mesh of a model: once for each model, however many fight with it. Asked when the model has come, it is not read in the first
-// frame of a fight. It is read from a copy that stands as a fighter does: the model is left as it came. `look`: what is his own (models/).
+// What the springs read from the mesh of a model, and the lanterns (mesh.js, readBalls): once for each model, however many fight with it. Asked when the model
+// has come, it is not read in the first frame of a fight. The springs read a copy that stands as a fighter does: the model is left as it came. `look`: what is
+// his own (models/).
 const read = new WeakMap();
 export function readModel(model, look) {
-  if (!read.has(model)) read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look));
+  if (!read.has(model)) { readBalls(model); read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look)); }
   return read.get(model);
 }
 // `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say.
@@ -133,7 +134,7 @@ export function createScene(canvas) {
     const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet, readModel(model, look));
     const tall = char.stats.h / 200, { near, far } = puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall);
     const range = (to) => { if (me.front) gl.getContext().depthRange(0, to); }, layered = (o) => o.traverse((x) => { if (x.isMesh) { x.onBeforeRender = () => range(NEARER); x.onAfterRender = () => range(1); } });
-    layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, layered), copies = []; things.make(thingsOf(char));
+    layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, (thing) => { layered(thing); readBalls(thing); }), copies = []; things.make(thingsOf(char));
     // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. They are all made of the same thing, `paled`.
     const plain = clothesOf(look.dye, other), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } }, paled = new Map(); // by mesh of his
     const paler = (o) => { if (!paled.has(o)) { paled.set(o, skinOf(o.material, plain, pale)); own.push(paled.get(o)); } return paled.get(o); };

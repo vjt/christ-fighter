@@ -139,6 +139,9 @@ const seenOf = (body) => once(bodies, body, () => {
   return all;
 });
 
+// The same, read before a lantern asks: of a model when it has come and of a thing when it is made, so that no picture of a match waits for it.
+export const readBalls = (o) => { seenOf(o); };
+
 // Where a lantern at `from` looks for shadows: a cone that holds all of `those`, bodies and things, as they are now. Its line goes into `axis`, and how far it opens
 // from that line is returned. The line is between the two balls that are farthest from each other, as far from the edge of one as of the other.
 export function coneOf(from, those, axis) {

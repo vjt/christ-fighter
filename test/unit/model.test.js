@@ -352,6 +352,14 @@ test('the check says what is wrong', () => {
 });
 
 
+test('what the lanterns ask of the skin is read when the model comes, with what the springs read: the first lantern that looks at him reads no point of it', async () => {
+  const model = await loadBare('assets/models/babbo.glb'), look = MODELS.babbo; readModel(model, look);
+  const body = createPuppet(cloneSkinned(model), look).root; let reads = 0, meshes = 0;
+  body.traverse((m) => { if (!m.isSkinnedMesh) return; meshes += 1; const { position } = m.geometry.attributes, getX = position.getX; position.getX = function (i) { reads += 1; return getX.call(this, i); }; });
+  body.updateMatrixWorld(true); const open = coneOf(new Vector3(0, 2.44, 1.1), [body], new Vector3());
+  assert.ok(meshes > 0); assert.ok(open > 0, `the cone opens by ${open}`); assert.equal(reads, 0);
+});
+
 test('what he may have in a match is made when he comes on the stage: all that the cast can ask of him in any move, and none of it at the blow', async () => {
   const puppet = createPuppet(await loadBare('assets/models/babbo.glb'), MODELS.babbo);
   for (const c of Object.values(ROSTER)) {
