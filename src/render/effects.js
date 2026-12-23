@@ -80,7 +80,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
   const glint = (state, { x, y, dir }, wait) => list.push({ kind: 'spark', born: state.tick + wait, wait, x, y, dir, force: 7, color: '#ffd54a' });
 
   // A few drops that no blow of the simulation made, `wait` ticks from now.
-  const bleed = (state, at, wait) => blood.spray(state.tick, at, { count: 5, force: 7, wait });
+  const bleed = (state, at, wait) => { if (!state.fighters[1 - state.finish.winner].wood) blood.spray(state.tick, at, { count: 5, force: 7, wait }); };
 
   // Dust comes from what the bodies do, not from events: a landing, a fall, a dash.
   function watch(state) {
