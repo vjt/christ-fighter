@@ -28,7 +28,7 @@ export default {
     H: { kind: 'normal', startup: 9, active: 4, recovery: 18, damage: 90, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 90, y: 110, w: 96, h: 44 },
-          cancel: ['special', 'super'], pose: 'heavy' },
+          cancel: ['special', 'super'], pose: 'mace', via: 'whirl', prop: 'sack' },
     cL: { kind: 'normal', startup: 4, active: 3, recovery: 8, damage: 25, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'mid',
           hitbox: { x: 70, y: 50, w: 70, h: 30 },

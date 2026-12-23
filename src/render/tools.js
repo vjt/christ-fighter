@@ -1,7 +1,9 @@
 import { edge, shades, STEEL, timber, TOOLS } from './props.js';
 
-// The things that are held in a hand and nowhere else, beside those of props.js, which fly and lie too: the saw and the plane. Who paints a body needs them, and nothing in the first page does. In 3D they are in figures/solid/things.js.
-export const HELD = ['hammer', 'saw', 'plane'];
+// The things that are held in a hand and nowhere else, beside those of props.js, which fly and lie too: the saw and the plane, the sack of the presents, held by its neck. Who paints a body needs them, and nothing in the first page does. In 3D they are in figures/solid/things.js.
+export const HELD = ['hammer', 'saw', 'plane', 'sack'];
+const BURLAP = [[0, '#f0d6a0'], [0.4, '#cfa262'], [1, '#6b461d']], GOLD = [[0, '#ffe69a'], [1, '#a8741c']];
+const ink = (g, w = 0.8) => { g.strokeStyle = 'rgba(40, 24, 8, 0.8)'; g.lineWidth = w; g.stroke(); };
 Object.assign(TOOLS, {
   saw: { box: [-9, -9, 76, 20], paint(g) {
     g.fillStyle = shades(g, 0, -4, 0, 8, STEEL);
@@ -17,5 +19,16 @@ Object.assign(TOOLS, {
     timber(g, -18, -1, 56, 10, 1.6); g.beginPath(); g.roundRect(-18, -1, 56, 10, 1.6); edge(g);
     timber(g, 24, -8, 6, 8, 2.5); timber(g, -13, -9, 6, 9, 2.5); // the two grips
     g.fillStyle = shades(g, 0, 8, 0, 10.6, STEEL); g.fillRect(-18, 8.4, 56, 2);
+  } },
+  sack: { box: [-10, -25, 65, 50], paint(g) {
+    g.fillStyle = shades(g, 0, -9, 0, 9, BURLAP); g.beginPath(); g.moveTo(1, -3); g.lineTo(-7, -9); g.lineTo(-5, -4); g.lineTo(-9, 0); g.lineTo(-5, 4); g.lineTo(-7, 9); g.lineTo(1, 3); g.closePath(); g.fill(); ink(g);
+    const bag = () => { g.beginPath(); g.moveTo(3, -3.5); g.bezierCurveTo(12, -7, 13, -23, 32, -23.5); g.bezierCurveTo(48, -24, 54.5, -12, 54, 1); g.bezierCurveTo(53.5, 16, 46, 23.5, 31, 23); g.bezierCurveTo(14, 22, 13, 7, 3, 3.5); g.closePath(); };
+    bag(); g.fillStyle = shades(g, 0, -24, 0, 24, BURLAP); g.fill(); ink(g, 1);
+    g.save(); bag(); g.clip(); g.strokeStyle = 'rgba(90, 58, 20, 0.45)'; g.lineWidth = 1.1; g.lineCap = 'round';
+    for (const [y, far] of [[-14, 22], [-5, 30], [6, 28], [15, 20]]) { g.beginPath(); g.moveTo(5, y / 6); g.quadraticCurveTo(14, y * 0.7, far, y); g.stroke(); } // the folds that go to its neck
+    g.fillStyle = 'rgba(255, 244, 214, 0.35)'; g.beginPath(); g.moveTo(38, -22); g.lineTo(53, -13); g.lineTo(46, -3); g.lineTo(31, -11); g.closePath(); g.fill(); // the corner of a box in it
+    g.restore();
+    g.fillStyle = '#b8322a'; g.beginPath(); g.moveTo(26, 2); g.lineTo(39, 4); g.lineTo(37, 16); g.lineTo(24, 14); g.closePath(); g.fill(); g.setLineDash([2, 1.6]); g.strokeStyle = '#ffe9b8'; g.lineWidth = 0.9; g.stroke(); g.setLineDash([]); // a patch
+    g.fillStyle = shades(g, 0, -4, 0, 4, GOLD); g.beginPath(); g.roundRect(0, -4.4, 4, 8.8, 1.6); g.fill(); ink(g, 0.6);
   } },
 });

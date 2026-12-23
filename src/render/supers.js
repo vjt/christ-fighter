@@ -16,7 +16,7 @@ const part = (v) => Math.max(0, Math.min(1, v));
 
 // A sheet of pictures, `cols` by `rows`, each w by h units. `paint(g, col, row)` draws one, in units from the lower left corner of its own, y up.
 // `edge`: a dark line all around each, so that it is read on any wall: its shape in one colour, moved to the eight sides, under it.
-function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
+export function sheetOf(w, h, cols, rows, paint, { edge = '#1c120a', px = PX } = {}) {
   const blank = () => { const cv = document.createElement('canvas'); cv.width = w * px * cols; cv.height = h * px * rows; return cv; };
   const ink = blank(), g = ink.getContext('2d');
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {

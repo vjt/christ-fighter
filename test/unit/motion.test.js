@@ -73,7 +73,7 @@ test('a heavy punch is wound up: the fist goes back before it goes forward', () 
   const s = place(newFight(), 300, 700);
   const fist = film(s, [IN.HEAVY, ...Array(9).fill(0)]).map((k) => segsOf(k.pose).armF_l.x2);
   assert.ok(Math.min(...fist) < fist[0] - 3, `${fist}`);
-  assert.ok(fist[9] > fist[0] + 50, `${fist}`);
+  assert.ok(fist[9] > fist[0] + 30, `${fist}`); // and the sack before it
 });
 test('the foot on the floor does not slide in the walk, forward and back', () => {
   for (const chars of ROSTER_ORDER.filter((id) => rigOf(getChar(id)) === HUMANOID).map((id) => [id, id === 'babbo' ? 'gesu' : 'babbo'])) {
