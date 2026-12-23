@@ -99,6 +99,10 @@ test('the sounds of one fighter are asked for with him, before his match, by who
   assert.deepEqual(rises(), ['round_start', 'superflash']); come(); await settle(); await settle(); assert.deepEqual(rises(), ['gesu/resurrection_day', 'gesu/resurrection']);
   sound.meet(['bue', 'gesu']); assert.deepEqual(asked(), ['bue/hit_bell', ...HIS], 'and once');
 });
+test('who goes on at once has left the page before the fight when the pictures of the title are here: the sounds of the two come with those of everybody, not at the first tick', async () => {
+  const env = browser(), sound = createSound({ level: () => 'effects', get: env.get, music: {} }); sound.meet(['babbo', 'gesu']); sound.meet(null); assert.deepEqual(env.asked, []);
+  sound.load(); assert.deepEqual(env.asked.filter((n) => n.includes('/')).sort(), ['gesu/resurrection', 'gesu/resurrection_day']); await settle();
+});
 test('silenced by a call: what happens meanwhile is not played, and the next touch asks to go on', async () => {
   const env = browser(), sound = await player(env); env.state = 'interrupted'; const n = env.resumed;
   sound.hear(tick({ type: 'ko' })); assert.deepEqual(env.played, []); sound.touch(); assert.equal(env.resumed, n + 1); env.state = 'running'; await settle(); assert.deepEqual(env.played, []);
