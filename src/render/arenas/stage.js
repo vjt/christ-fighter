@@ -28,7 +28,8 @@ import { glow } from './brushes.js';
 //               `cord`, how far under the hook its light is; it swings, so it is in no plane: it is drawn every frame, turned round its hook. `late`: how many ticks its flame is behind the other's
 //   lamp        what they are: `color` on the bodies; on the picture `glow` (from the middle out), `reach` units wide, as strong as `steady` and the `waves` [how much, how slowly] added to it;
 //               and of those that hang, the picture: `paint(g)` or `picture`, and its `box`, both in units from the hook. What a blow that shakes the stage does to them
-//               (lights.js): `sway`, to those that hang, and `gutter`, to the flame of each; without it, nothing
+//               (lights.js): `sway`, to those that hang, and `gutter`, to the flame of each, with a third number: how wide the flame is, in units, for the shade that
+//               lies on it while it is low; without them, nothing
 //   night       the light that is everywhere, on the bodies: `sky` from above, and `bounce`, how much of the lamps the floor sends back
 export const FAR = 396;                    // where the floor begins; the fighters stand at STAGE.FLOOR_Y, nearer to us
 export const BACK = floorShift(1, FAR);    // what stands there goes this much of the camera's way
@@ -37,6 +38,7 @@ const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is al
 const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
 const TRIES = 3;      // a picture that fails so many times does not come
 const NONE = [];      // no blow
+const SHADE = [[0, 'rgba(4, 3, 10, 1)'], [0.45, 'rgba(4, 3, 10, 0.72)'], [1, 'rgba(4, 3, 10, 0)']]; // the dark that lies on a flame a blow blew at, from its middle out
 
 // The corners go dark, so the eye stays on the fight.
 function paintDark(g, b) {
@@ -55,7 +57,7 @@ const arrived = (img) => new Promise((done) => {
 // the stage now (impact.js): the lights of the place answer them. With less motion they answer none.
 export function createStage({ calm = () => false, camera, get = loadPicture, blows = () => NONE }) {
   const canvas = () => document.createElement('canvas');
-  const light = canvas(), dark = canvas();
+  const light = canvas(), dark = canvas(), shade = canvas();
   let place = null, planes = [], hung = [], pictures = {}, asked = null, ready = false, screen = null, nearer = false; // `asked`: the place whose pictures were asked for before one goes there; `hung`: the picture of each lamp that hangs; `screen`: what resize() was last asked; `nearer`: something is before the bodies
   const held = () => [...planes.flatMap((p) => p.bits), ...hung.filter(Boolean)].map((x) => x.cv); // the canvases of the place
   const picturesOf = (p) => Object.fromEntries([...p.planes, p.lamp].filter((x) => x.picture).map((x) => [x.picture, get(`assets/arenas/${p.id}/${x.picture}.webp`)]));
@@ -70,7 +72,8 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
   // swing, as it does to a thing that hangs. And how much of its strength a flame at `x` has: the blow that takes most of it.
   const angle = (x) => { const { sway } = place.lamp; let a = 0; if (sway) for (const b of struck) a += swingOf(sinceOf(tick, b, x), b, sway); return a; };
   const gust = (x) => { const { gutter } = place.lamp; let left = 1; if (gutter) for (const b of struck) left = Math.min(left, gustOf(sinceOf(tick, b, x), b, gutter)); return left; };
-  const flame = (lamp) => strength(place.lamp, tick - (lamp.late ?? 0)) * gust(lamp.hook ? lamp.hook[0] : lamp.x);
+  const xOf = (lamp) => (lamp.hook ? lamp.hook[0] : lamp.x);
+  const flame = (lamp) => strength(place.lamp, tick - (lamp.late ?? 0)) * gust(xOf(lamp));
   // Where the light of a lamp is now, on its plane: one that hangs is at the end of its cord.
   const lightOf = (lamp) => { if (!lamp.hook) return lamp; const [x, y] = lamp.hook, a = angle(x); return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
   // The planes on one side of the bodies, each moved by its distance. From here on, view units.
@@ -119,7 +122,8 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       if (!next) return;
       planes = place.planes.map((p) => ({ ...p, bits: [], cut: null }));
       hung = place.lamps.map(({ hook }) => (hook ? { cv: canvas() } : null));
-      light.width = light.height = 256;
+      light.width = light.height = 256; shade.width = shade.height = 64;
+      glow(shade.getContext('2d'), 32, 32, 32, SHADE);
       glow(light.getContext('2d'), 128, 128, 128, place.lamp.glow);
       pictures = mine?.got ?? picturesOf(next);
       const all = Object.values(pictures), here = () => { if (place !== next) return; ready = true; if (screen) this.resize(...screen); };
@@ -128,7 +132,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
     get ready() { return ready; },
     get place() { return place; },
     // what the planes take, once painted: counted, as wide and high as they are
-    get memory() { return [light, dark, ...held()].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
+    get memory() { return [light, dark, shade, ...held()].reduce((sum, cv) => sum + cv.width * cv.height * 4, 0); },
     // paints everything that stands still, for this size of the screen
     resize(cssW, cssH, dpr, view) {
       screen = [cssW, cssH, dpr, view];
@@ -209,6 +213,15 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       });
       const of = still.scale / k; // the dark is of the screen: it neither pans nor gets smaller
       ctx.drawImage(dark, (still.offX - scene.offX) / k + all.l * of, (still.offY - scene.offY) / k + all.t * of, (all.r - all.l) * of, (all.b - all.t) * of);
+      // A flame that a blow blew at is dark by as much as it has lost: a shade on it, as wide as the place says that it burns.
+      const wide = place.lamp.gutter?.[2];
+      if (wide) place.lamps.forEach((lamp) => {
+        const lost = 1 - gust(xOf(lamp));
+        if (!(lost > 0)) return;
+        const spot = lightOf(lamp), x = spot.x + floorShift(at, FAR);
+        if (x + wide < l || x - wide > r) return;
+        ctx.globalAlpha = lost; ctx.drawImage(shade, x - wide / 2, spot.y - wide / 2, wide, wide);
+      });
       // The pool of each lamp, added, if any of it is on the screen.
       const reach = place.lamp.reach;
       ctx.globalCompositeOperation = 'lighter';
