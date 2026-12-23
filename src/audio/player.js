@@ -49,7 +49,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let moved = null; // the last sound of a move on a page: { nodes, volume }
   const song = { id: null, piece: null, turn: 0, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `on`: while it is heard; `silent`: when the last one has ended
   const files = new Map(); // the files of the music, as they came: by name
-  const begun = new Map(), queue = [], giveUp = new Set(); // of the voices and the music: what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way
+  const begun = new Map(), queue = [], onWay = new Map(); // of the voices and the music: what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way, with whether it is wanted still
   let due = 0; // how many of those files are wanted and not here
 
   // What a file holds, as soon as it is here and the browser lets us read it: null if it is missing, or if it cannot.
@@ -62,7 +62,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     for (;;) {
       while (!free(begun.has(path))) await new Promise((r) => { queue.push(r); });
       if (level() !== 'yes' || !wanted()) return null;
-      const parts = begun.get(path) ?? [], long = () => parts.reduce((n, p) => n + p.length, 0), size = long(), stop = new AbortController(); begun.delete(path); giveUp.add(stop);
+      const parts = begun.get(path) ?? [], long = () => parts.reduce((n, p) => n + p.length, 0), size = long(), stop = new AbortController(); begun.delete(path); onWay.set(stop, wanted);
       try {
         const r = await get(urlOf(`assets/${path}.m4a`), { ...how, signal: stop.signal, headers: size ? { Range: `bytes=${size}-` } : {} });
         if (r.status !== 416) { // or there was no more of it
@@ -72,7 +72,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
         }
         const all = new Uint8Array(long()); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
         return all.buffer;
-      } catch { if (!stop.signal.aborted) return null; begun.set(path, parts); } finally { giveUp.delete(stop); }
+      } catch { if (!stop.signal.aborted) return null; begun.set(path, parts); } finally { onWay.delete(stop); }
     }
   }
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
@@ -158,7 +158,11 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
     // Whether something of what is heard in a match between these two (null: there is none) is still to come, asked for or not yet, or something else is on its way.
     waits: (two) => !broken && level() === 'yes' && ((two && (served[0] !== two[0] || served[1] !== two[1])) || due > 0),
     // At every frame: who waits for the line has it, once it is free for him; if it is for nobody, what is on its way is given up.
-    line() { if (free(true)) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
+    // The music of a place that he has left gives way to what is wanted now, and goes on alone if nothing is: he may come back.
+    line() {
+      const open = free(true); if (open) for (const go of queue.splice(0)) go();
+      for (const [stop, wanted] of onWay) if (!open || (due > 1 && !wanted())) stop.abort();
+    },
     // Asks for the effects, once.
     load() {
       if (asked || level() === 'no') return;
