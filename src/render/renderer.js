@@ -201,6 +201,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     // The files of whoever may be needed later come meanwhile, from the title on and in a fight too (solid.js). The line is first for the page that is open and for this match: not while something of them is
     // still to come. `busy(ids)`: whether there is more of that, which the caller knows of; `ids` are the two of the match, null while there is none.
     ahead(likely, busy) { if (wants && !broken) solid?.ahead(likely, due() || busy(title() ? null : asked)); },
+    // Whether nothing of a match, and nobody's model, is still to come.
+    all: () => !due() && (!wants || broken || (solid ? solid.all : !coming)),
     // The graphics chip is taken away: painted at once, in the middle of a match too; it says whether somebody was in 3D. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { const seen = figures === solid; broken = true; dropped = seen ? match : null; by(painted); dress(true); return seen; },
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },

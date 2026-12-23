@@ -23,6 +23,8 @@ import { createShell } from './app/shell.js';
 import { createFresh } from './app/fresh.js';
 import { createFeedback } from './app/feedback.js';
 import { createFilm } from './app/film.js';
+import { createEnding } from './app/ending.js';
+import { FILM } from './data/film.js';
 import { rateOf } from './app/line.js';
 import { createOptions } from './app/options.js';
 import { FAMILY, WEIGHTS } from './data/font.js';
@@ -107,7 +109,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, send, film, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, send, film, ending: ending.film, hands, layout, feedback, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -138,10 +140,11 @@ async function send() {
   return how;
 }
 
-const film = createFilm({ store: kept, spare, rate: () => rateOf(performance.getEntriesByType('resource')) });
+const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
+const ending = createEnding({ game, spare, rate, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); // the last on the line
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
-function hold() { const out = away(); film.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
+function hold() { const out = away(); film.hold(out); ending.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
@@ -183,7 +186,8 @@ function act(type, extra = {}) {
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
-  if (ended && !game.result) sound.farewell();
+  if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
+  if (from === 'guide' && game.screen !== 'guide') ending.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
   if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
@@ -279,7 +283,7 @@ function onTick() {
   const cpu = state.config.cpu;
   // the match is over: after a short pause on the banner the result screen opens
   if (state.phase === 'matchEnd' && state.phaseTicks >= 120) {
-    act('matchEnd', { result: state.result });
+    act('matchEnd', { result: state.result, ending: !!ending.film?.rolls() });
     return;
   }
   gestures.setFinishMode(state.phase === 'finish' || state.phase === 'fatality'); // in its last picture too: the buttons are not seen there, and any finger skips it
@@ -339,6 +343,7 @@ function onFrame() {
   if (still) SCREENS[game.page].frame?.(app(), ui.children[0]);
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') film.leave();
+  ending.frame();
   if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);
   const gv = gestures.view();

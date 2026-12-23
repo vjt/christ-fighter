@@ -6,8 +6,8 @@ import path from 'node:path';
 const port = Number(process.argv[2] || 8137);
 const root = path.resolve(process.argv[3] || '.');
 
-// Not in the repository: who has no copy of his own sees the stand-in of the tests.
-const STAND_IN = { [path.join(root, 'assets/intro.mp4')]: path.join(root, 'test/browser/film.mp4') };
+// The films are not in the repository: who has no copy of his own sees the stand-in of the tests.
+const STAND_IN = path.join(root, 'test/browser/film.mp4'), isFilm = (file) => /^assets\/(intro|endings\/\w+)\.mp4$/.test(path.relative(root, file));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
   let file = path.resolve(root, '.' + rel);
   if (file !== root && !file.startsWith(root + path.sep)) return send404(res);
   fs.stat(file, (err, st) => {
-    if (err && STAND_IN[file]) file = STAND_IN[file];
+    if (err && isFilm(file)) file = STAND_IN;
     if (!err && st.isDirectory()) file = path.join(file, 'index.html');
     fs.readFile(file, (err2, data) => {
       if (err2) return send404(res);

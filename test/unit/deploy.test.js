@@ -4,13 +4,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { modulesOf } from '../../tools/modules.mjs';
 
 // Steps 1 and 4 of the real script, cut out of the file, on a folder of this machine: nothing is remote.
 const part = (from, to) => { const t = fs.readFileSync('tools/deploy.sh', 'utf8'), i = t.indexOf(from); return t.slice(i, t.indexOf(to, i)); };
 const STEPS = `${part('# 1. ', '# 2. ')}\n${part('OLD=\n', 'echo "DEPLOYED')}`;
 
-const run = (dest, build, trial, cwd = '.') => { if (cwd !== '.') fs.cpSync('tools/film.mjs', path.join(cwd, 'tools/film.mjs')); execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } }); };
+// The films of the end, which are not in the repository: the stand-in, once for each.
+const ENDS = fs.mkdtempSync(path.join(os.tmpdir(), 'ends-')); for (const id of ROSTER_ORDER) fs.cpSync('test/browser/film.mp4', path.join(ENDS, `${id}.mp4`)); test.after(() => fs.rmSync(ENDS, { recursive: true }));
+const run = (dest, build, trial, cwd = '.', ends = ENDS) => { if (cwd !== '.') for (const f of ['tools/film.mjs', 'src/data/film.js']) fs.cpSync(f, path.join(cwd, f)); execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ends, DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } }); };
 
 test('an old build published again is a new one: it is not removed as old', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-')), left = () => fs.readdirSync(path.join(dest, 'b')).sort();
@@ -68,8 +71,8 @@ test('every other file of assets/ is kept the same way: a build that changes non
     for (const f of ['src/main.js', 'src/render/figures/solid/scene.js', 'src/data/stored.js', 'assets/models/babbo.glb']) put(f, 'x');
     put('assets/a.webp', 'first'); put('assets/sfx/b.m4a', 'sound'); put('assets/fonts/c.woff2', 'letters'); put('css/a.css', 'a { background: url("../assets/a.webp"); src: url(../assets/fonts/c.woff2) }');
     run(dest, 'one', '', at); run(dest, 'two', '', at); const [one, two] = [await kept('one'), await kept('two')];
-    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a', 'assets/intro.mp4'], 'the models have their own list; the film is not in the repository, and comes last');
-    const { 'assets/intro.mp4': film, ...rest } = one; assert.match(film, /^[0-9a-f]{16}\/film\.mp4$/); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4'));
+    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a', 'assets/intro.mp4', ...[...ROSTER_ORDER].sort().map((id) => `assets/endings/${id}.mp4`)], 'the models have their own list; the films are not in the repository, and come last');
+    const { 'assets/intro.mp4': film, ...rest } = Object.fromEntries(Object.entries(one).filter(([f]) => !f.startsWith('assets/endings/'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', one['assets/endings/bue.mp4'])), fs.readFileSync('test/browser/film.mp4')); assert.match(film, /^[0-9a-f]{16}\/film\.mp4$/); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4'));
     for (const [file, where] of Object.entries(rest)) { assert.match(where, new RegExp(`^[0-9a-f]{16}/${path.basename(file).replace('.', '\\.')}$`)); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', where)), fs.readFileSync(path.join(at, file))); }
     assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets')));
     assert.equal(style('one'), `a { background: url("../../../m/${one['assets/a.webp']}"); src: url(../../../m/${one['assets/fonts/c.woff2']}) }`);
@@ -91,7 +94,7 @@ function sizeOf(b) {
 test('a link to the game shows its picture: whole addresses, the public one, and what the tags say of the picture is true', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'page-'));
   try {
-    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '' } });
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ENDS, DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '' } });
     const html = fs.readFileSync(path.join(dest, 'index.html'), 'utf8'), tag = (name) => html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`))?.[1];
     const asked = [...html.matchAll(/<link rel="preload" as="(?:image|font)"[^>]* href="([^"]+)"/g)].map((m) => m[1]), style = fs.readFileSync(path.join(dest, 'b/0123456789ab/css/style.css'), 'utf8');
     assert.equal(asked.length, 3); for (const href of asked) { assert.match(href, /^m\/[0-9a-f]{16}\/[\w.-]+$/); assert.ok(fs.existsSync(path.join(dest, href)), href); assert.ok(style.includes(`url(../../../${href})`) || style.includes(`url("../../../${href}")`), `the style asks for the same ${href}`); }
@@ -108,7 +111,7 @@ test('a link to the game shows its picture: whole addresses, the public one, and
 test('the page names every module it will ask for, after what the first picture needs; with --trial the game is there twice more, served alike: without the names, and as the page is', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'named-')), read = (f) => fs.readFileSync(path.join(dest, f), 'utf8');
   try {
-    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '1' } });
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ENDS, DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '1' } });
     const page = read('index.html'), [plain, named] = ['plain', 'named'].map((f) => read(`b/0123456789ab/trial/${f}.html`)), names = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
     assert.ok(names.length > 40); assert.equal(new Set(names).size, names.length);
     assert.deepEqual(names.map((n) => n.replace('b/0123456789ab/', '')), modulesOf('.', 'src/main.js')); for (const n of names) assert.ok(fs.existsSync(path.join(dest, n)), n);
@@ -125,4 +128,13 @@ test('the public address must give the build that went out, in a page that brows
   assert.throws(() => check(page('old', 'cache-control: no-cache')), /does not serve build new/);
   assert.throws(() => check(page('new', 'cache-control: max-age=600')), /may be kept/); assert.throws(() => check(page('new', 'x: y')), /may be kept/);
   assert.throws(() => check('', false), /does not answer/); assert.throws(() => check(page('new', 'cache-control: no-cache'), true, 'content-type: text/html'), /picture of the previews/);
+});
+
+test('without all the films of the end nothing goes out; with them the build knows of each how long it is, and where', async () => {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'finals-')), dest = path.join(at, 'out'), ends = path.join(at, 'ends'), one = fs.readFileSync('test/browser/film.mp4'); fs.mkdirSync(ends);
+  try {
+    for (const id of ROSTER_ORDER) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.mp4 is missing`)); assert.ok(!fs.existsSync(dest), 'nothing is out'); fs.writeFileSync(path.join(ends, `${id}.mp4`), one); }
+    run(dest, 'one', '', '.', ends); const { ENDINGS } = await import(path.join(dest, 'b/one/src/data/film.js')), { KEPT } = await import(path.join(dest, 'b/one/src/data/stored.js'));
+    assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); for (const id of ROSTER_ORDER) { assert.deepEqual(ENDINGS[id], { bytes: 94514, seconds: 9.417 }); assert.match(KEPT[`assets/endings/${id}.mp4`], new RegExp(`^[0-9a-f]{16}/${id}\\.mp4$`)); assert.ok(fs.existsSync(path.join(dest, 'm', KEPT[`assets/endings/${id}.mp4`]))); }
+  } finally { fs.rmSync(at, { recursive: true }); }
 });

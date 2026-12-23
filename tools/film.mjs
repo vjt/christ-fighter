@@ -1,6 +1,7 @@
-// What the game must know of the film before it has it: how many bytes, how many seconds. node tools/film.mjs <file.mp4>   prints src/data/film.js (deploy.sh)
+// What the game must know of its films before it has them: how many bytes, how many seconds. node tools/film.mjs <file.mp4> <directory of the endings>   prints src/data/film.js (deploy.sh)
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { ENDINGS } from '../src/data/film.js';
 
 function* boxes(d, from = 0, to = d.length) { for (let at = from; at < to;) { const size = d.readUInt32BE(at); if (size < 8) throw new Error('a box without a size'); yield { type: d.toString('latin1', at + 4, at + 8), from: at + 8, to: at + size }; at += size; } }
 export function filmOf(file) {
@@ -9,4 +10,18 @@ export function filmOf(file) {
   const { from } = [...boxes(d, moov.from, moov.to)].find((b) => b.type === 'mvhd'), long = d[from] === 1;
   return { bytes: d.length, seconds: long ? Number(d.readBigUInt64BE(from + 24)) / d.readUInt32BE(from + 20) : d.readUInt32BE(from + 16) / d.readUInt32BE(from + 12) };
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { const { bytes, seconds } = filmOf(process.argv[2]); console.log(`export const FILM = { bytes: ${bytes}, seconds: ${seconds} };`); }
+// Those at the top of the ladder, each by the name of who has won it: all those that src/data/film.js names here, and no other, or the game would ask for one that is not there.
+const HEAVIEST = 3e6; // bytes: on a slow phone it comes while two matches are fought
+export function endingsOf(dir, names = Object.keys(ENDINGS)) {
+  const there = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).map((f) => f.slice(0, -4)) : [];
+  const missing = names.filter((n) => !there.includes(n)), more = there.filter((n) => !names.includes(n));
+  if (missing.length || more.length) throw new Error(`${dir}: ${[...missing.map((n) => `${n}.mp4 is missing`), ...more.map((n) => `${n}.mp4 is of nobody`)].join(', ')}`);
+  return Object.fromEntries(names.map((n) => {
+    const one = filmOf(`${dir}/${n}.mp4`); if (one.bytes > HEAVIEST) throw new Error(`${dir}/${n}.mp4: ${one.bytes} bytes, more than ${HEAVIEST}`);
+    return [n, one];
+  }));
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const [, , film, dir] = process.argv, said = ({ bytes, seconds }) => `{ bytes: ${bytes}, seconds: ${seconds} }`, endings = Object.entries(endingsOf(dir));
+  console.log(`export const FILM = ${said(filmOf(film))};\nexport const ENDINGS = { ${endings.map(([n, one]) => `${n}: ${said(one)}`).join(', ')} };`);
+}

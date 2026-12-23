@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ENDINGS } from '../../src/data/film.js';
+import { ROSTER_ORDER, ladderOf } from '../../src/data/roster.js';
+import { T } from '../../src/data/strings.js';
+import { boot } from '../helpers/dom.js';
+
+// The film at the top of the Scala Santa: whose it is, when it is asked for, and that the top is there with it and without it.
+const FILM = ENDINGS.babbo, LAST = ladderOf('babbo').length - 1;
+// The page of who has seen the film before the game; `answer(o)`: what the server gives for the film of the end.
+const page = async (film, { answer, ...opts } = {}) => {
+  const asked = [], fetch = async (url, o) => {
+    if (!String(url).endsWith('.mp4')) return { ok: true, text: async () => '' };
+    asked.push({ url: String(url).replace(/^.*\/assets\//, ''), ...o }); if (answer) return answer(o);
+    let more = true; return { ok: true, status: 200, body: { getReader: () => ({ read: async () => (more ? (more = false, { done: false, value: new Uint8Array(8) }) : { done: true }) }) } };
+  };
+  const e = await boot({ hash: 'seed=1,cpu=off,touch', film, fetch, local: new Map([['sb-film', 'seen'], ...(opts.kept ?? [])]), ...opts }); e.asked = asked;
+  await e.map(); e.button('TOCCA PER INIZIARE').click(); return e;
+};
+const calm = async (e) => { for (let i = 0; i < 4; i++) { e.frame(2); await e.settle(); } };
+const last = (e) => e.videos[e.videos.length - 1];
+const won = async (e, winner = 0) => { e.until(() => e.sb.screen === 'fight'); await calm(e); Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner } }); e.until(() => e.sb.screen !== 'fight'); };
+const begins = async (e) => { e.button('AVANTI').click(); e.button('BOTTE!').click(); await calm(e); };
+// Up to the last rung, which is still to be won.
+const climb = async (e) => { e.button('SCALA SANTA').click(); for (let i = 0; i < LAST; i++) { await begins(e); await won(e); } assert.equal(e.sb.game.ladder.at, LAST); await begins(e); return e; };
+const top = async (e) => { await climb(e); await won(e); return e; };
+const never = ({ signal }) => new Promise((r, no) => { signal?.addEventListener('abort', () => no(new DOMException('', 'AbortError'))); });
+const sees = (e) => (e.sb.screen === 'ending' ? e.film() && 'the film' : e.sb.screen);
+const FINALE = T.ending, heavy = `${FINALE} (${(FILM.bytes / 1e6).toFixed(1).replace('.', ',')} MB)`;
+
+test('there is one for each of them', () => { assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); });
+test('it is his who climbs, and it is asked for once, from the last rung but one on', async () => {
+  const e = await page('plays'); e.button('SCALA SANTA').click();
+  for (let i = 0; i < LAST - 1; i++) { await begins(e); assert.deepEqual(e.asked, [], `rung ${i + 1}`); await won(e); }
+  await calm(e); assert.deepEqual(e.asked.map((a) => a.url), ['endings/babbo.mp4']); assert.equal(e.asked[0].priority, 'low');
+  await begins(e); await won(e); await begins(e); await won(e); await calm(e); assert.equal(e.asked.length, 1); assert.equal(sees(e), 'the film');
+});
+test('at the top it is shown by itself, from memory and with its sound; a touch skips it and presses nothing; from there he may see it again', async () => {
+  const e = await top(await page('wants a touch')), video = last(e); await e.settle();
+  assert.equal(sees(e), 'the film'); assert.match(video.src, /^blob:/); assert.deepEqual([video.running, video.muted, e.film().dataset.mute], [true, false, 'no'], 'the press before the match counts'); assert.deepEqual(e.buttons(), []);
+  assert.equal(e.film().fire('touchend').defaultPrevented, true); assert.equal(sees(e), 'summit'); assert.equal(video.running, false); assert.deepEqual(e.buttons(), [FINALE, T.changeSaint]);
+  for (let i = 0; i < 2; i++) { await calm(e); e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /^blob:/); last(e).fire('ended'); assert.equal(sees(e), 'summit'); }
+  assert.equal(e.asked.length, 1); e.button(T.changeSaint).click(); assert.equal(e.sb.screen, 'select');
+});
+test('any key skips it, but not one that was held since the match', async () => {
+  const e = await top(await page('plays')); e.key('KeyA', true); assert.equal(sees(e), 'the film'); e.key('KeyA'); assert.equal(sees(e), 'summit');
+});
+test('it waits while the phone is upright, or the page away', async () => {
+  const e = await top(await page('plays')), video = last(e); Object.assign(e, { w: 390, h: 844 }); e.win.fire('resize'); assert.equal(video.running, false); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize'); assert.equal(video.running, true);
+  e.doc.visibilityState = 'hidden'; e.doc.fire('visibilitychange'); assert.equal(video.running, false); e.doc.visibilityState = 'visible'; e.doc.fire('visibilitychange'); assert.equal(video.running, true); assert.equal(sees(e), 'the film');
+});
+test('who wants no sound sees it without', async () => { const e = await top(await page('plays', { kept: [['sb-sound', 'no']] })); assert.deepEqual([sees(e), last(e).muted], ['the film', true]); });
+test('not all here at the top: from its address if the line brings it faster than it is shown, and its download stops; else the top at once, and the button asks for it', async () => {
+  const rate = FILM.bytes / FILM.seconds;
+  for (const [line, shown] of [[Math.ceil(rate), true], [Math.floor(rate), false], [0, false]]) {
+    const e = await top(await page('plays', { answer: never, line })); assert.equal(e.asked.length, 1); assert.equal(sees(e), shown ? 'the film' : 'summit', `${line} bytes a second`); await calm(e); assert.equal(e.asked[0].signal.aborted, shown);
+    if (shown) last(e).fire('ended'); else assert.ok(e.buttons().includes(FINALE), 'no weight on it: it is not he who spares');
+    e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /\/assets\/endings\/babbo\.mp4$/); await calm(e); assert.equal(e.asked[0].signal.aborted, true, 'the line is for the player');
+  }
+});
+test('who spares his bytes has nothing by itself: the top, and a button that says what it weighs', async () => {
+  const e = await top(await page('plays', { connection: { saveData: true }, line: 1e9 })); assert.deepEqual(e.asked, []); assert.equal(sees(e), 'summit'); assert.deepEqual(e.buttons(), [heavy, T.changeSaint]);
+  e.button(heavy).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /\/assets\/endings\/babbo\.mp4$/); last(e).fire('ended'); assert.equal(sees(e), 'summit');
+});
+test('a browser that cannot play it: nothing is asked for, no button, the top at once', async () => { const e = await top(await page('')); assert.deepEqual(e.asked, []); assert.equal(sees(e), 'summit'); assert.deepEqual(e.buttons(), [T.changeSaint]); });
+test('it is not there, or it breaks: the top', async () => {
+  const lost = await top(await page('plays', { answer: async () => ({ ok: false, status: 404 }) })); assert.equal(sees(lost), 'summit'); assert.equal(lost.asked.length, 1, 'once');
+  for (const how of ['breaks', 'refuses']) { const e = await top(await page(how)); await e.settle(); assert.equal(sees(e), 'summit', how); }
+});
+test('who leaves the ladder has no more of it: its download is given up, and what is here is let go', async () => {
+  const e = await climb(await page('plays', { answer: never })); assert.equal(e.asked[0].signal.aborted, false); e.key('Escape'); e.button(T.quit).click(); await calm(e); assert.equal(e.sb.game.ladder, null); assert.equal(e.asked[0].signal.aborted, true);
+  const freed = [], { revokeObjectURL } = URL; URL.revokeObjectURL = (u) => { freed.push(u); };
+  try { const g = await top(await page('plays')), { src } = last(g); last(g).fire('ended'); await calm(g); assert.ok(!freed.includes(src), 'the button shows it again'); g.button(T.changeSaint).click(); await calm(g); assert.ok(freed.includes(src)); } finally { URL.revokeObjectURL = revokeObjectURL; }
+});
+test('a rung that is lost: he keeps what has come, and it is shown when he has won', async () => {
+  const e = await climb(await page('plays')); await won(e, 1); assert.equal(e.sb.screen, 'result'); e.button(T.retry).click(); e.button('BOTTE!').click(); await calm(e); await won(e); assert.equal(sees(e), 'the film'); assert.equal(e.asked.length, 1);
+});
+test('the top says his own sentence, or the one of all if he has none', async () => {
+  const words = (e) => e.ui.all().map((x) => x.textContent); assert.ok(words(await top(await page(''))).includes(T.endings.babbo ?? T.summitLine));
+});

@@ -92,3 +92,11 @@ export function synthPointer(page, type, id, x, y) {
     }));
   }, [type, id, x, y]);
 }
+
+// The top of the Scala Santa as it is with a film to show and a sentence for each of them: as long as the longest of the real ones, and none of them. A browser without the codec says that
+// it has it, and then the film breaks: he is at the top, with the button.
+export const SENTENCE = 'Queste sono parole di prova, tante quante ne ha la frase più lunga, per vedere se stanno tutte nella pagina.';
+export async function withEnding(page) {
+  await page.addInitScript(() => { const can = HTMLMediaElement.prototype.canPlayType; HTMLMediaElement.prototype.canPlayType = function f(type) { return can.call(this, type) || 'maybe'; }; });
+  await page.route('**/src/data/strings.js', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nfor (const id in T.chars) T.endings[id] = ${JSON.stringify(SENTENCE)};\n` }); });
+}

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, mapHere, press, sb } from './helpers.js';
+import { boot, climb, endMatch, mapHere, press, sb, withEnding } from './helpers.js';
 
 // What goes first on the line, from when it is known who fights whom: the code of the fight, the models of the two, then what is only heard.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });

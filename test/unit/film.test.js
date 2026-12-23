@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { rateOf } from '../../src/app/line.js';
 import { FILM } from '../../src/data/film.js';
-import { filmOf } from '../../tools/film.mjs';
+import { endingsOf, filmOf } from '../../tools/film.mjs';
 import { boot } from '../helpers/dom.js';
 
 // The film before the game: once on a device, never waited for, and what skips it presses nothing else.
@@ -197,4 +197,12 @@ test('a touch on the poster turns the page where it can, and the film has its so
 });
 test('who wants no sound has none, and nobody asks him for a touch', async () => {
   const e = turn(await upright('wants a touch', { local: new Map([['sb-sound', 'no']]) })); await e.settle(); assert.equal(last(e).muted, true); assert.equal(last(e).running, true); assert.equal(e.film().children[1].textContent, 'TOCCA PER SALTARE'); e.film().fire('touchend'); assert.equal(e.sees(), 'title');
+});
+test('the films of the end: all of them, none of nobody, none too heavy, or nothing is published', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'endings-')), one = fs.readFileSync('test/browser/film.mp4'), put = (n, d = one) => fs.writeFileSync(path.join(dir, `${n}.mp4`), d);
+  try {
+    assert.throws(() => endingsOf(path.join(dir, 'gone'), ['a']), /a\.mp4 is missing/); put('a'); fs.writeFileSync(path.join(dir, 'notes.txt'), 'x');
+    assert.deepEqual(endingsOf(dir, ['a']), { a: FILM }); assert.throws(() => endingsOf(dir, ['a', 'b']), /b\.mp4 is missing/);
+    put('b'); assert.throws(() => endingsOf(dir, ['a']), /b\.mp4 is of nobody/); const free = Buffer.alloc(3e6); free.writeUInt32BE(free.length, 0); free.write('free', 4); put('b', Buffer.concat([one, free])); assert.throws(() => endingsOf(dir, ['a', 'b']), /b\.mp4: 3094514 bytes, more than 3000000/);
+  } finally { fs.rmSync(dir, { recursive: true }); }
 });
