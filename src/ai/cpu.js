@@ -45,12 +45,12 @@ function isOut(state, f, token) {
     || (!!moves[id].hazard && state.hazards.some((h) => h.owner === f.idx && h.move === id));
 }
 
-// The next trap of the other fighter ahead of `f`, or null: is it a cloud (`thin`), and `near`: where his quick punch gets to it, or for a nail where he jumps it.
+// The next trap of the other fighter ahead of `f`, or null: is it a cloud (`thin`), `near`: where his quick punch gets to it, or for a nail where he jumps it, and `at`: how far he may walk before it has him.
 function trapAhead(state, f) {
   const { stats: { w }, moves, commands: { stand } } = getChar(f.charId), { hitbox } = moves[stand.light], away = (h) => (h.x - f.x) * f.facing;
   const [next] = state.hazards.filter((h) => h.owner !== f.idx && away(h) > 0).sort((a, b) => away(a) - away(b)); if (!next) return null;
   const { thin } = hazardOf(state, next);
-  return { thin, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
+  return { thin, at: away(next) - (next.w + w) / 2, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
 
 // How late he does what he has chosen to do about what he sees.
@@ -185,12 +185,12 @@ export function cpuInput(state, idx) {
   }
   // dizzy, standing still for his Trasfigurazione, or open, he is there to be taken: straight to him, nobody steps back, and there is no room for him
   const easy = o.action === 'dizzy' || isStill(o) || isOpen(o), gives = roomOf(state, f, o, ai, level) && !easy;
-  // the other one can do nothing for some ticks more, the quick punch would still be in time, and nothing flies or lies between them: who is free, and is not giving room, drops his guard, once for each move as often as his level says, and goes and gives it to him
-  const left = spentFor(o), { moves, commands: { stand }, stats: { walkF } } = getChar(f.charId), jab = moves[stand.light], spare = left - jab.startup - 2, trap = trapAhead(state, f);
+  // the other one can do nothing for some ticks more, the quick punch would still be in time, nothing flies between them, and nothing lies on the way that he has to go for it: who is free, and is not giving room, drops his guard, once for each move as often as his level says, and goes and gives it to him
+  const left = spentFor(o), { moves, commands: { stand }, stats: { walkF } } = getChar(f.charId), jab = moves[stand.light], spare = left - jab.startup - 2, trap = trapAhead(state, f), way = dist - jab.hitbox.x - (jab.hitbox.w + getChar(o.charId).stats.w) / 2;
   if (!left) ai.takes = null;
-  else if (isActionable(f) && !gives && !trap && !state.projectiles.some((p) => p.owner === o.idx) && spare >= 0 && inReach(dist - walkF * spare, o, jab.hitbox)) {
+  else if (isActionable(f) && !gives && !(trap?.at <= Math.max(0, way)) && !state.projectiles.some((p) => p.owner === o.idx) && spare >= 0 && way < walkF * spare) {
     ai.takes ??= chance(state, level.punishPct);
-    if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
+    if (ai.takes) { ai.until = state.tick; ai.hold = 0; return way < 0 ? IN.LIGHT : forwardBit(f); }
   }
   if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) {
     const answer = answerTo(state, f, plan.vsProjectile, th.proj, th.low && !gives); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }

@@ -115,16 +115,18 @@ test('nobody walks into a blow that he has not seen, however far it gets: who is
   }
 });
 test('who can do nothing at the end of his move is struck before he can guard, as often as the level says, and by nobody who would come too late', () => {
-  const struck = (level, apart, left) => {
+  const struck = (level, apart, left, nail = null, [id, move] = nail === null ? ['madonna', 'strisciata'] : ['giuseppe', 'H']) => {
     let n = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      const s = place(newFight({ chars: ['madonna', 'gesu'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters, m = getChar('madonna').moves.strisciata; b.carisma.used = true;
-      cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; Object.assign(a, { action: 'attack', moveId: 'strisciata', moveConnect: 'block', actionTick: m.startup + m.active + m.recovery - left }); // nothing but the guard and the answer
+      const s = place(newFight({ chars: [id, 'gesu'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters, m = getChar(id).moves[move]; b.carisma.used = true;
+      cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; if (nail !== null) s.hazards.push({ owner: 0, move: 'chiodo', x: b.x - nail, y: 0, w: 24, h: 14, life: 600 }); Object.assign(a, { action: 'attack', moveId: move, moveConnect: 'block', actionTick: m.startup + m.active + m.recovery - left }); // nothing but the guard and the answer
       for (let t = 0, hit = null; t < 30 && !hit; t++) { tap(s, IN.LEFT, cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); if (hit) { assert.equal(hit.blocked, false, `${level}, seed ${seed}`); n += 1; } }
     }
     return n / 2;
   };
   for (const [level, { punishPct }] of Object.entries(CPU_LEVELS)) { near(struck(level, 90, 14), punishPct); near(struck(level, 160, 14), punishPct); assert.deepEqual([struck(level, 90, 4), struck(level, 400, 14)], [0, 0], level); }
+  // a nail stops him where he would have to walk on it, and only there: not when he gets to the other one from where he is, nor behind the other one
+  const { punishPct } = CPU_LEVELS.inquisitore; near(struck('inquisitore', 90, 14, 60), punishPct); near(struck('inquisitore', 160, 14, 200), punishPct); assert.equal(struck('inquisitore', 160, 14, 60), 0);
 });
 test('an attack from the air is guarded too, as often as one from the ground', () => {
   const jumpIn = (a, b, t) => (t === 0 ? IN.UP | IN.RIGHT
