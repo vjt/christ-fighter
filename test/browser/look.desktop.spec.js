@@ -120,3 +120,18 @@ test('madonnasheet pole', async ({ page }) => {
   await page.evaluate(() => { const t = window.__trial; const set = () => t.state.fighters.forEach((f, i) => { t.state.hitstop = 1000; Object.assign(f, { x: 640 + (i ? 1 : -1) * 130, y: 0, vy: 0, facing: i ? -1 : 1, action: 'idle', actionTick: 0, moveId: null, moveConnect: null, crouching: false }); }); set(); window.held = setInterval(set, 4); });
   await page.waitForTimeout(4000); await shot(page, `look-${WHO}-pole`); expect(errors).toEqual([]);
 });
+// The shoulders: guard, block and crouched block, both ways, as the camera of the game sees them and turned to both sides; and the moves that take the arms highest.
+test.describe('shoulders', () => {
+  test.use({ viewport: { width: 2000, height: 1400 }, deviceScaleFactor: 1 });
+  const ALL = { idle: LOOKS.idle, block: LOOKS.block, cblock: { ...LOOKS.block, crouching: true }, glory: GLORY.glory60, super: GLORY.super6, coda: LOOKS.coda };
+  for (const facing of [1, -1]) test(`madonnasleeve ${facing}`, async ({ page }) => {
+    test.setTimeout(400_000); const errors = await open(page); await hold(page, { ...LOOKS.idle, facing });
+    await page.evaluate(() => { const t = window.__trial; t.zoom((0.96 * window.innerHeight) / (265 * t.view.model.scale)); }); await page.waitForTimeout(3000);
+    for (const id of Object.keys(ALL)) { await hold(page, { ...LOOKS.idle, facing }); await hold(page, { ...ALL[id], facing });
+      for (const deg of ['idle', 'block', 'cblock'].includes(id) ? [0, -45, 45] : [0]) {
+        await page.evaluate((a) => { window.__trial.scene.cast[0].puppet.root.rotation.y = a; }, (deg * Math.PI) / 180); await page.waitForTimeout(400);
+        await shot(page, `look-${WHO}-sleeve-${id}-${side(facing)}-${deg < 0 ? 'm' : 'p'}${Math.abs(deg)}`, await around(page, facing, id === 'cblock' ? [110, 110, 0, 165] : [110, 110, -85, 260]));
+      } await page.evaluate(() => { window.__trial.scene.cast[0].puppet.root.rotation.y = 0; }); }
+    expect(errors).toEqual([]);
+  });
+});
