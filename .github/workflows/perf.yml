@@ -10,6 +10,7 @@ on:
     inputs:
       parts: { description: 'which parts, as a JSON list', default: '["net","start","frame2d","frame3d","still","published"]' }
       pages: { description: 'instead: addresses of published pages, with spaces between, for the slow line', default: '' }
+      script: { description: 'what looks at those pages over the slow line', default: 'tools/perf/line.mjs' }
   push:
     branches: [perf]
 
@@ -58,4 +59,5 @@ jobs:
       - run: sudo modprobe sch_netem || { sudo apt-get update -q && sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" && sudo modprobe sch_netem; }
       - env:
           PAGES: ${{ inputs.pages }}
-        run: sudo env "PATH=$PATH" tools/perf/line.sh $PAGES # the node of this job, not root's
+          SCRIPT: ${{ inputs.script }}
+        run: sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" tools/perf/line.sh $PAGES # the node of this job, not root's

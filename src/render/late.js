@@ -16,6 +16,14 @@ export const LATE = {
   'arenas/workshop': ['arenas/brushes', 'arenas/stage'], 'arenas/grotto': ['arenas/brushes', 'arenas/stage'], 'arenas/pole': ['arenas/brushes', 'arenas/stage'], 'arenas/golgotha': ['arenas/brushes', 'arenas/stage'],
 };
 
+// Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
+export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
+// The pictures of each place (assets/arenas/<place>/), as its file names them: here too, so that they are asked for beside the code of the place, not after it.
+export const PICTURES = {
+  workshop: ['out', 'yard', 'floor', 'wall', 'front', 'lantern'], grotto: ['deep', 'mid', 'floor', 'wall', 'front'],
+  pole: ['sky', 'mid', 'floor', 'wall', 'front'], golgotha: ['sky', 'mid', 'floor', 'wall', 'front'],
+};
+
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again
 // asks for it and for those that waited for it, and for no other. Asked all at once, a file that fails because another did not come is not asked for again by WebKit in
 // that visit, only the one that did not come itself is (measured in CI).

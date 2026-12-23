@@ -29,5 +29,5 @@ for I in "${!LINES[@]}"; do
   WHOLE=; [ "$I" -lt $((${#LINES[@]} - 1)) ] || WHOLE=1 # on the last line, the fastest: each page to its end too
   tc qdisc replace dev ${NS}0 root netem rate "${DOWN}mbit" delay "${MS}ms" limit $QUEUE       # towards the browser
   tc -n $NS qdisc replace dev ${NS}1 root netem rate "${UP}mbit" delay "${MS}ms" limit $QUEUE  # from it
-  inside "WHOLE=$WHOLE" node tools/perf/line.mjs "$DOWN Mbit, $((2 * MS)) ms" "$@"
+  inside "WHOLE=$WHOLE" node "${SCRIPT:-tools/perf/line.mjs}" "$DOWN Mbit, $((2 * MS)) ms" "$@" # SCRIPT: another look over the same lines (tools/perf/place.mjs)
 done
