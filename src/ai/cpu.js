@@ -53,16 +53,24 @@ function trapAhead(state, f) {
   return { thin, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
 
+// How late he does what he has chosen to do about what he sees.
+const lateOf = (level) => Math.floor(level.thinkEvery / 4);
+// From how far this move of `o` gets to `f`: with the way that `o` goes in it, and what `f` may still walk at him, on this tick and until his guard is up.
+function dangerOf(o, m, f, level) {
+  const { w, walkF } = getChar(f.charId).stats, { hitbox, advance = 0, lunge = 0, startup, active } = m; if (!hitbox) return THREAT_RANGE;
+  return hitbox.x + (hitbox.w + w) / 2 + advance * active + lunge * startup + (m.air ? Math.abs(o.vx) * (startup + active) : 0) + walkF * (1 + lateOf(level));
+}
+
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
 // coming toward us. Returns { key, at, low, jump, proj } or null (`jump`: no guard stops it). It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 // Who gets up on a trap, or in reach of a grab, does not wait for more.
-function threatOf(state, f, o) {
+function threatOf(state, f, o, level) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && !isOpen(o)) {
     const m = getMove(o);
-    if (m.kind !== 'throw' && strikes(m) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist <= THREAT_RANGE)) {
+    if (m.kind !== 'throw' && strikes(m) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist < dangerOf(o, m, f, level))) {
       return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || m.hazard?.unblockable };
     }
   }
@@ -145,14 +153,14 @@ export function cpuInput(state, idx) {
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. Some have an answer of their own
   // to a projectile, pressed once, when the guard would begin
-  const th = threatOf(state, f, o);
+  const th = threatOf(state, f, o, level);
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
       ai.seen = th.key; ai.caught = !chance(state, level.blockPct);
       if (!ai.caught) {
-        const from = state.tick + Math.floor(level.thinkEvery / 4);
+        const from = state.tick + lateOf(level);
         if (th.proj && plan.vsProjectile) ai.answerAt = from;
         else {
           ai.blockFrom = from;
@@ -170,7 +178,7 @@ export function cpuInput(state, idx) {
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
   // nobody to strike: he waits, and sees him come up as soon as he sees anything
-  if (isGone(o)) { ai.until = state.tick + Math.floor(level.thinkEvery / 4); ai.hold = 0; return 0; }
+  if (isGone(o)) { ai.until = state.tick + lateOf(level); ai.hold = 0; return 0; }
 
   // our attack connected: a reason to decide now, once for each hit. A string is known by heart, and whoever's blows
   // are short would lose his at the next decision. A blow that the armor of the other took is one too, though it begins no combo: the next one breaks it

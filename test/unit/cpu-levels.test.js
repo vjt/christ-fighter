@@ -102,6 +102,16 @@ test('who has chosen to guard begins nothing of his own before his guard is up, 
     assert.ok(n > 0, level);
   }
 });
+test('nobody walks into a blow that he has not seen, however far it gets: who is hit by a Raglio has seen it, and has not guarded', () => {
+  for (const level of Object.keys(CPU_LEVELS)) {
+    let hits = 0, guards = 0;
+    for (let apart = 200; apart <= 300; apart += 5) for (let seed = 1; seed <= 30; seed++) {
+      const s = place(newFight({ chars: ['asinello', 'babbo'], cpu: [null, level], seed }), 400, 400 + apart), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = IN.LEFT; // he only walks at him
+      for (let t = 0, hit = null; t < 20 && !hit; t++) { tap(s, t ? 0 : IN.SPECIAL, cpuInput(s, 1)); hit = s.events.find((e) => e.type === 'hit'); if (hit?.blocked) guards += 1; else if (hit) { hits += 1; assert.ok(b.ai.seen === 'raglio' && b.ai.caught, `${level}, ${apart}`); } }
+    }
+    assert.ok(hits > 0 && guards > 0, `${level}: ${hits} and ${guards}`);
+  }
+});
 test('an attack from the air is guarded too, as often as one from the ground', () => {
   const jumpIn = (a, b, t) => (t === 0 ? IN.UP | IN.RIGHT
     : a.action === 'jump' && a.vy < -4 && Math.abs(a.x - b.x) < 130 && !a.airAttackUsed ? IN.HEAVY : 0);
