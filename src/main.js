@@ -333,7 +333,7 @@ let padHeld = -1; // the directions of the last look; all of them during a fight
 
 const stands = () => game.screen !== 'fight' || game.paused; // the ticks are not running
 function onFrame() {
-  const t0 = performance.now();
+  const t0 = performance.now(), events = frameEvents.splice(0); // taken now: a frame that breaks leaves none behind, and the next does not have more of them
   const still = stands();
   if (!still) padHeld = -1;
   else {
@@ -362,10 +362,9 @@ function onFrame() {
   if (now === drawn) return;
   drawn = now;
   renderer.draw(state, {
-    flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events: frameEvents,
+    flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events,
     overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() } : null,
   });
-  frameEvents.length = 0;
   const dt = performance.now() - t0;
   stats.addRender(dt); stats.frame();
   stats.addFrame(stepSum + dt);

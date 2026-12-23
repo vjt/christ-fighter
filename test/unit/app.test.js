@@ -135,6 +135,15 @@ test('the pad chooses too: one step each time it is pushed', async () => {
   assert.equal(e.sb.game.config.cpu[1], 'inquisitore');
 });
 
+test('a picture that breaks half way, for a few frames, leaves no blow behind: the next one has the sparks that it would have had', async () => {
+  const after = async (breaks) => {
+    const e = await inFight(''), { state: s, log } = e.sb, { ctx } = e.game; Object.assign(s.fighters[0], { x: 400 }); Object.assign(s.fighters[1], { x: 480 }); let broken = 0;
+    e.key('KeyJ'); e.until(() => log.some((x) => x.type === 'swing')); if (breaks) ctx.save = () => { broken += 1; throw new Error('broken'); };
+    const { tick } = s; while (s.tick < tick + 10) { try { e.frame(); } catch (err) { assert.equal(err.message, 'broken'); } } delete ctx.save;
+    assert.ok(log.some((x) => x.type === 'hit')); assert.equal(broken > 5, breaks); return calls(e, 1);
+  };
+  const whole = await after(false), n = await after(true); assert.ok(n <= whole, `${n} calls against ${whole}`);
+});
 test('a screen that stands still is drawn once, and again when something changes', async () => {
   const e = await boot({ hash: 'seed=1,touch' });
   await e.settle(); e.frame(3); assert.equal(calls(e, 60), 0, 'title');
