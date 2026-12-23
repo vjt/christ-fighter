@@ -27,7 +27,11 @@ jobs:
           git rev-parse FETCH_HEAD HEAD
           mkdir /tmp/before && git archive FETCH_HEAD | tar -x -C /tmp/before
           grep -m1 'model name' /proc/cpuinfo; nproc
-          node tools/title-two.mjs /tmp/before . 5
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/before/node_modules
+          for round in 1 2; do
+            echo "TREE before round $round"; node tools/perf/measure.mjs start /tmp/before
+            echo "TREE after round $round"; node tools/perf/measure.mjs start .
+          done
       - if: always()
         run: |
           for f in test-results/screens/*.png; do
