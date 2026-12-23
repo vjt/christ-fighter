@@ -56,8 +56,8 @@ test('at the top it is shown by itself, from memory and with its sound; a touch 
   for (let i = 0; i < 2; i++) { await calm(e); e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /^blob:/); last(e).fire('ended'); assert.equal(sees(e), 'summit'); }
   assert.equal(e.asked.length, 1); e.button(T.changeSaint).click(); assert.equal(e.sb.screen, 'select');
 });
-test('any key skips it, but not one that was held since the match', async () => {
-  const e = await top(await page('plays')); e.key('KeyA', true); assert.equal(sees(e), 'the film'); e.key('KeyA'); assert.equal(sees(e), 'summit');
+test('any key that writes something skips it, but not one that was held since the match', async () => {
+  const e = await top(await page('plays')); for (const other of ['Tab', 'ShiftLeft', 'AudioVolumeUp', 'ArrowDown']) { e.key(other); assert.equal(sees(e), 'the film', other); } e.key('KeyA', true); assert.equal(sees(e), 'the film'); e.key('KeyA'); assert.equal(sees(e), 'summit');
 });
 test('it waits while the phone is upright, or the page away', async () => {
   const e = await top(await page('plays')), video = last(e); Object.assign(e, { w: 390, h: 844 }); e.win.fire('resize'); assert.equal(video.running, false); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize'); assert.equal(video.running, true);

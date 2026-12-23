@@ -92,6 +92,15 @@ test('before every fight the commands are shown, with what he has in his hands; 
   begins(); assert.equal(e.sb.state.fighters[0].moveId, null, 'the key that closed it is no blow'); e.frame(40); push(pad, 2); e.frame(3); push(pad, 2, false); e.frame(30); assert.ok(fights(), 'he changes to the pad in the middle of it: nothing');
   over(); e.button(T.rematch).click(); on('pad'); e.frame(3); push(pad, 1); e.frame(2); assert.ok(fights(), 'B too'); push(pad, 1, false); begins(); over(); e.button(T.rematch).click(); on('pad'); finger(e); on('touch'); page(e).click(); assert.ok(fights());
 });
+test('the keys on the commands: one that writes something goes on, and so do Enter and the space bar where the focus is; the arrows move it to REGOLE, which these two open; no other key does anything', async () => {
+  const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }), lit = () => e.doc.activeElement?.textContent, rules = () => /\brules\b/.test(page(e)?.className ?? '');
+  e.key('Space'); assert.equal(e.sb.screen, 'select', 'PREMI UN TASTO'); e.key('Space'); e.key('NumpadEnter'); assert.equal(e.sb.screen, 'guide');
+  for (const other of ['Tab', 'ShiftLeft', 'ControlLeft', 'AudioVolumeUp', 'F5']) { e.key(other); assert.equal(e.sb.screen, 'guide', other); }
+  e.win.fire('keydown', { code: 'KeyR', key: 'r', metaKey: true, repeat: false }); assert.equal(e.sb.screen, 'guide', 'Cmd+R is for the browser');
+  for (const button of ['Enter', 'Space']) { assert.equal(lit(), T.go); e.key('ArrowUp'); assert.equal(lit(), T.rules); e.key(button); assert.equal(rules(), true, button); e.key('Escape'); assert.equal(e.sb.screen, 'guide'); assert.equal(rules(), false); }
+  e.key('ArrowUp'); e.key('KeyX'); assert.equal(e.sb.screen, 'fight', 'a letter goes on, wherever the focus is');
+  const g = await boot({ hash: 'seed=1,cpu=off', coarse: false }); for (let i = 0; i < 3; i++) g.key('Space'); assert.equal(g.sb.screen, 'guide'); g.key('Space', true); assert.equal(g.sb.screen, 'guide', 'held'); g.key('Space'); assert.equal(g.sb.screen, 'fight');
+});
 test('REGOLE, from the commands: the five rules with who has them, in the words of what he holds; back where one was', async () => {
   const pad = newPad('Xbox'), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), tap = (i) => { push(pad, i); e.frame(2); push(pad, i, false); e.frame(2); }, rules = () => (/\brules\b/.test(page(e)?.className ?? '') ? told(e) : null), five = ['STORDITO', 'TRASFIGURAZIONE', 'RAFFICA', 'GIÙ DAL CAMINO', 'MOLTIPLICAZIONE'];
   const says = (what, ...words) => { const row = how(e)[told(e).indexOf(what)]; for (const w of words) assert.ok(row.includes(w), `${what}: ${w}: ${row}`); };

@@ -238,7 +238,7 @@ ui.addEventListener('click', ({ target }) => { const b = target.closest('button'
 // The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
 const buttons = () => [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); // those that are seen
 function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]'); }
-const pressFocused = () => (buttons().find((b) => b === document.activeElement) || wayOn())?.click();
+const lit = () => buttons().find((b) => b === document.activeElement), pressFocused = () => (lit() || wayOn())?.click();
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`).
 function moveFocus(d, across) {
   const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
@@ -251,22 +251,19 @@ function moveFocus(d, across) {
   if (to !== at) heard(seen(), 'menu_move');
 }
 
-// Keyboard: Enter presses the button that has the focus, once each time; arrows move it, Esc / P pause and resume.
+// Keyboard: Enter and the space bar press the button that has the focus, once each time; arrows move it, Esc / P pause and resume. Where a page asks for any key, one that writes something goes on:
+// not Tab, which moves the focus as the arrows do, nor Shift, nor the volume, nor what is pressed with Ctrl or Cmd.
 window.addEventListener('keydown', (e) => {
-  const button = ['Enter', 'Space'].includes(e.code); // of the page: these press the one that has the focus, which may have changed by then
-  if (holds('keys')) { if (button) e.preventDefault(); return; }
-  const page = here();
-  if (page.any) {
-    if (button) e.preventDefault(); // they would also press the button that comes out
-    if (!e.repeat) doing(null, () => page.any(app()));
-    return;
-  }
-  if (e.code === 'Escape' || (e.code === 'KeyP' && !page.calls)) { goBack(page); return; }
-  if (page.plays) return;
-  if (e.code === 'Enter' || (page.calls && e.key?.length === 1 && e.code !== 'Space' && !(e.ctrlKey || e.metaKey || e.altKey))) {
+  const button = ['Enter', 'NumpadEnter', 'Space'].includes(e.code), writes = e.key?.length === 1 && !(e.ctrlKey || e.metaKey || e.altKey);
+  if (holds('keys')) { if (button) e.preventDefault(); return; } // the browser would press the button that comes out
+  const page = here(), back = e.code === 'Escape' || e.code === 'KeyP';
+  if (page.plays) { if (back) goBack(page); return; }
+  if (button || (writes && (page.any || page.calls)) || (e.code === 'Escape' && page.any)) {
     e.preventDefault();
-    if (!e.repeat) pressFocused();
-  } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+    if (e.repeat) return;
+    if (page.any && !(button && lit())) doing(null, () => page.any(app())); else pressFocused();
+  } else if (back) goBack(page);
+  else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
     e.preventDefault();
     moveFocus((e.code === 'ArrowLeft' || e.code === 'ArrowUp') ? -1 : 1, e.code === 'ArrowUp' || e.code === 'ArrowDown');
   }
