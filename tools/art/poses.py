@@ -97,6 +97,9 @@ POSES = {
     'offer':       ((6, 92),   86, 116, (50, 180),  (58, 198),   (-36, 0),   (40, 0)), # Gesù, for the loaves: up, and the near arm passes under his face, not before it
     'blow':        ((14, 84),  62, 60, (-10, 108), (-2, 98),    (-32, 0),   (44, 0)),
     'toss':        ((8, 78),   60, 74, (70, 112),   (84, 124),   (-36, 0),   (40, 0), {'arms': 0.2}),
+    # judo: the leg goes past his and reaps it, all the way back; the sack over the head, and down with it; who is thrown goes on the back as the sack does, and off it
+    'osoto':       ((22, 92),  86, 78, (82, 164),   (84, 140),   (112, 96, 40), (4, 0), {'arms': 0}),
+    'reap':        ((22, 94),  40, 44, (88, 92),    (98, 84),   (-58, 92, -100), (32, 0), {'arms': 0}),
     'super':       ((10, 88),  84, 88, (4, 208),    (50, 204),   (-30, 0),   (42, 0)),
     # the throw of everybody: both hands on his shoulders, then a turn of the hips; the donkey takes him by the clothes with his teeth, and up goes the head
     'grip':        ((8, 88),   74, 80, (76, 146),   (86, 156),   (-34, 0),   (40, 0), {'arms': 0.1}),

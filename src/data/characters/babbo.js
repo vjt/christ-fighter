@@ -45,7 +45,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 10, active: 4, recovery: 20, damage: 85, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 80, y: 55, w: 100, h: 70 },
-          cancel: ['special', 'super'], pose: 'kickH' },
+          cancel: ['special', 'super'], pose: 'osoto', then: 'reap' },
     cK: { kind: 'normal', height: 'low', startup: 5, active: 3, recovery: 9, damage: 28, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'low',
           hitbox: { x: 75, y: 10, w: 75, h: 30 },
