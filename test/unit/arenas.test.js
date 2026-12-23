@@ -161,7 +161,7 @@ test('the pictures of a place are asked for before one goes there, and it is pai
   assert.ok(one.frame(600, 1000).calls > 0); assert.deepEqual(one.stage.lamps().map(({ x }) => Math.round(x)), [500, 1100]);
   // one whose picture fails again and again is given up, and so is one when another is asked for, or none
   one.stage.ask({ ...late, id: 'lost' }).then((it) => came.push(['lost', it]));
-  for (let i = 0; i < 3; i++) waiting[1].on.error.forEach((f) => f());
+  for (let i = 1; i <= 3; i++) { waiting[1].fails = i; waiting[1].on.error.forEach((f) => f()); } // as picture.js counts them
   await settle(); assert.deepEqual(came.at(-1), ['lost', false]); assert.ok(one.stage.ready && one.stage.place === late && waiting[1].onerror === null);
   one.stage.ask({ ...late, id: 'first' }).then((it) => came.push(['first', it])); one.stage.ask({ ...late, id: 'second' }).then((it) => came.push(['second', it])); one.stage.ask(null);
   await settle(); assert.deepEqual(came.slice(-2), [['first', false], ['second', false]]); assert.ok(one.stage.ready && one.stage.place === late);

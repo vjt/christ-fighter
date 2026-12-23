@@ -7,12 +7,15 @@ function ask(file, first) {
   const img = new Image(), url = urlOf(file);
   let wait = 1000;
   if (first) img.fetchPriority = 'high';
-  img.onerror = () => { setTimeout(() => { img.src = url; }, wait); wait *= 2; };
+  img.fails = 0;
+  img.onerror = () => { img.fails += 1; setTimeout(() => { img.removeAttribute('src'); img.src = url; }, wait); wait *= 2; };
   img.src = url;
   return img;
 }
 
-// A picture that did not arrive (a lift, a tunnel) is asked for again, each time after twice the wait. One that was asked for ahead is that one, for the first who asks.
+// A picture that did not arrive (a lift, a tunnel) is asked for again, each time after twice the wait. It is emptied first: told the same address again, WebKit says at
+// once that it failed, and asks the net for nothing (measured in Playwright's WebKit, test/browser/picture.shared.js, not on an iPhone). `fails`: how many times it did not come. It is counted here, by who asks: who
+// draws it may begin to look at it later. One that was asked for ahead is that one, for the first who asks.
 export function loadPicture(file) { const img = ahead.get(file) ?? ask(file, false); ahead.delete(file); return img; }
 
 // Pictures asked for before the code that draws them is here, which takes them with loadPicture. Those asked for so before, and not taken, are given up.
