@@ -36,8 +36,6 @@ export function createSolid() {
       }
       return Promise.all(ids.map((id) => kept.get(id)?.done));
     },
-    // Who fights has chosen not to wait for them: the line is for what a painted match needs.
-    stop() { for (const [id, { model, part, stop }] of kept) if (!model && part < 1) { stop.abort(); kept.delete(id); } },
     // `me` fights `him` after this match: his file comes meanwhile. Called while nobody fights, again and again. What is waited for goes first: the models of this match,
     // and what else the caller knows of (`busy`). With another one, or with nobody, the one that was coming is given up. A file that did not come is asked for again
     // only by load().

@@ -89,7 +89,10 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
   }
   // The code of the fight first: it is little, and asked for beside the models it comes as late as they do. Painted, if one of them did not come.
-  function models() { const ids = asked; Promise.all(holding.map((name) => ask(name))).then(() => asked === ids && solid.load(ids)).then(() => { if (asked === ids) dress(true); }); }
+  function models() {
+    const ids = asked, go = () => { if (asked === ids) solid.load(ids).then(() => { if (asked === ids) dress(true); }); };
+    if (holding.every((name) => at[name] === 'here')) go(); else Promise.all(holding.map((name) => ask(name))).then(go);
+  }
   const waits = (ids) => !!lacks() || (!paints(ids) && !solid?.has(ids));
   // Who draws the bodies of a match is decided before it begins, and it stays so to its end.
   function choose(state) {
@@ -169,7 +172,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     lacks,
     // At a press on the page that waits: what did not come is asked for once more; or he goes on without the models, painted.
     again() { retry(); dress(true); },
-    paint() { plain = true; solid?.stop(); dress(true); },
+    paint() { plain = true; dress(true); },
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
     // it is known whom the first of them fights: at his home, or in the place that was `chosen`; what did not come is asked for again, the look too: here, at a press, and not at every frame.
     load(ids, chosen = null) {
