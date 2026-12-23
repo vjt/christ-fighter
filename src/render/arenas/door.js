@@ -1,3 +1,4 @@
+import { HOME } from '../late.js';
 import { createStage } from './stage.js';
 
 // The door of the places, for the game. It is not in the first page and neither is what it needs: it comes with what comes late (../late.js), holds no match, and the
@@ -6,9 +7,6 @@ import { createStage } from './stage.js';
 // `stable` is the stage of the first page, where the title is, and (...screen) what it was last resized to. A match is fought there when it is the home of who is
 // fought, and when his place is not here as it begins: no match waits for a place. Then that place is asked for again with the next match.
 // `ask(name)`: a promise of a file that comes late. The place of a match is asked for when the match is made: its file, then its pictures.
-
-// Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
-export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
 
 export function createPlaces(stable, ask, calm, camera, ...screen) {
   const stage = createStage({ calm, camera }); stage.resize(...screen);

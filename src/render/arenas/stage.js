@@ -40,11 +40,10 @@ function paintDark(g, b) {
   f.addColorStop(0, 'rgba(4, 3, 10, 0)'); f.addColorStop(1, 'rgba(4, 3, 10, 0.72)');
   g.fillStyle = f; g.fillRect(b.l, b.t, b.r - b.l, b.b - b.t);
 }
-// A picture that is all here, and read: drawing it does not wait. Or that failed `TRIES` times: then it says false.
+// A picture that is all here, and read: drawing it does not wait. Or that failed `TRIES` times, seen from here or not (picture.js counts them): then it says false.
 const arrived = (img) => new Promise((done) => {
-  const read = () => img.decode().then(() => done(true), () => done(true));
-  let failed = 0;
-  if (img.complete && img.naturalWidth) read(); else { img.addEventListener('load', read, { once: true }); img.addEventListener('error', () => { if (++failed === TRIES) done(false); }); }
+  const read = () => img.decode().then(() => done(true), () => done(true)), lost = () => { if (img.fails >= TRIES) done(false); };
+  if (img.complete && img.naturalWidth) read(); else { img.addEventListener('load', read, { once: true }); img.addEventListener('error', lost); lost(); }
 });
 
 // `camera`: `look()` is how far it is from the middle of the stage, `sights()` the views at the ends of its way. `get(file)`: a picture. `swing(i)`: how far from straight down lamp `i` hangs now, in radians,

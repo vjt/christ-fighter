@@ -26,18 +26,25 @@ function pauseBars(ctx, q) {
   }
 }
 
+// How much of the stick and of the buttons is there: from 1 to 0. In the last picture of a finisher they do nothing but skip it, and any finger does that: they
+// leave it to be seen, in so many ticks, and are back with the next match.
+const FADES = 12;
+export const shownOf = ({ phase, phaseTicks, result }) => (phase === 'fatality' ? Math.max(0, 1 - phaseTicks / FADES) : phase === 'matchEnd' && result?.fatality ? 0 : 1);
+
 // Drawn in CSS px over the whole canvas. Opacity stays low so a fighter behind a control is visible.
-// `view` is the stage view; the overlay does not use it (controls live in screen space).
-export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick = null, pressed = {} } = {}) {
+// `view` is the stage view; the overlay does not use it (controls live in screen space). `shown`: see above; the pause is always there.
+export function drawTouchOverlay(ctx, layout, view, { superReady = false, stick = null, pressed = {}, shown = 1 } = {}) {
   void view;
   const { D, R } = layout;
   ctx.save();
+  pauseBars(ctx, layout.pause);
+  if (shown <= 0) { ctx.restore(); return; }
+  if (shown < 1) ctx.globalAlpha = shown;
   const c = layout.stick.center;
   ctx.beginPath(); ctx.arc(c.cx, c.cy, R, 0, Math.PI * 2);
   ctx.lineWidth = 3; ctx.strokeStyle = stick ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.18)'; ctx.stroke();
   ctx.beginPath(); ctx.arc(c.cx + (stick ? stick.dx : 0), c.cy + (stick ? stick.dy : 0), R * 0.4, 0, Math.PI * 2);
   ctx.fillStyle = stick ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.12)'; ctx.fill();
-  pauseBars(ctx, layout.pause);
   const b = layout.buttons;
   disc(ctx, b.light, T.btnPunch, T.btnFast, D, !!pressed.light);
   disc(ctx, b.heavy, T.btnPunch, T.btnStrong, D, !!pressed.heavy);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { HOME } from '../../src/render/arenas/door.js';
+import { HOME, PICTURES } from '../../src/render/late.js';
 import { MUSIC } from '../../src/data/music.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
@@ -135,6 +135,15 @@ test('everybody has a home, and it is a place', () => {
   for (const id of ROSTER_ORDER) assert.ok(places[HOME[id]], `${id} lives in ${HOME[id]}`);
 });
 
+// The renderer asks for the pictures of a place before the file of the place is here to name them (src/render/renderer.js).
+test('the pictures of each place away from the stable are in the table of the first page as its file names them: all, no other, and each is a file', () => {
+  const away = Object.keys(places).filter((id) => id !== 'stable'); assert.deepEqual(Object.keys(PICTURES).sort(), away.sort());
+  for (const id of away) {
+    assert.deepEqual([...PICTURES[id]].sort(), [...new Set(picturesOf(places[id]))].sort(), id);
+    assert.deepEqual(fs.readdirSync(`assets/arenas/${id}`).sort(), PICTURES[id].map((name) => `${name}.webp`).sort(), `the folder of ${id}`);
+  }
+});
+
 test('the pictures of a place are asked for before one goes there, and it is painted at once; one whose picture fails does not come; without them nothing is drawn until they are here', async () => {
   const waiting = [], held = (one) => one.made.reduce((sum, cv) => sum + cv.width * cv.height * 4, 0);
   const never = () => { const img = { complete: false, naturalWidth: 0, on: {}, addEventListener(what, f) { (this.on[what] ??= []).push(f); }, decode: async () => {} }; waiting.push(img); return img; };
@@ -152,7 +161,7 @@ test('the pictures of a place are asked for before one goes there, and it is pai
   assert.ok(one.frame(600, 1000).calls > 0); assert.deepEqual(one.stage.lamps().map(({ x }) => Math.round(x)), [500, 1100]);
   // one whose picture fails again and again is given up, and so is one when another is asked for, or none
   one.stage.ask({ ...late, id: 'lost' }).then((it) => came.push(['lost', it]));
-  for (let i = 0; i < 3; i++) waiting[1].on.error.forEach((f) => f());
+  for (let i = 1; i <= 3; i++) { waiting[1].fails = i; waiting[1].on.error.forEach((f) => f()); } // as picture.js counts them
   await settle(); assert.deepEqual(came.at(-1), ['lost', false]); assert.ok(one.stage.ready && one.stage.place === late && waiting[1].onerror === null);
   one.stage.ask({ ...late, id: 'first' }).then((it) => came.push(['first', it])); one.stage.ask({ ...late, id: 'second' }).then((it) => came.push(['second', it])); one.stage.ask(null);
   await settle(); assert.deepEqual(came.slice(-2), [['first', false], ['second', false]]); assert.ok(one.stage.ready && one.stage.place === late);

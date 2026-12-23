@@ -5,8 +5,9 @@ import { createPainted } from './figures/painted.js';
 import { drawPoseSheet } from './skin-dummy.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
-import { createLate } from './late.js';
+import { createLate, HOME, PICTURES } from './late.js';
 import { createMotion } from './motion.js';
+import { loadAhead } from './picture.js';
 import { createStage } from './stage.js';
 import { getChar, ROSTER } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
@@ -31,11 +32,12 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   let stage = createStage({ calm, camera }); // the stable of the title, until the door of the places is here: then that, which has it
   const motion = createMotion();
   let things = REST, look = PLAIN;
-  // One more door is one more line. `holds`: no match begins without it; `open(file)`: what is made of the file, when it is here with all that it needs.
+  // One more door is one more line. `holds`: no match begins without it; `early`: none waits for it, but it is of a match, and asked for when one is made;
+  // `open(file)`: what is made of the file, when it is here with all that it needs.
   const DOORS = {
     fight: { holds: true, open(file) { things = file.createFight({ calm, reach: (state, i) => figures.reach?.(i) }); } },
     look: { holds: false, open(file) { look = file.createLook({ calm }); } },
-    'arenas/door': { holds: false, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, cssW, cssH, dpr, view); stage.go(asked); } },
+    'arenas/door': { holds: false, early: true, open(file) { stage = file.createPlaces(stage, late.ask, calm, camera, cssW, cssH, dpr, view); stage.go(asked); } },
   };
   const late = createLate(), holding = Object.keys(DOORS).filter((name) => DOORS[name].holds), at = {}, came = {}; // by door: 'coming', 'here' or 'lost'; and a promise that says whether it came
   // Asks for a door that nobody has asked for; or `again`, for one that did not come. Gives that promise.
@@ -45,6 +47,15 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
       came[name] = late.ask(name).then((file) => { DOORS[name].open(file); at[name] = 'here'; return true; }, () => { at[name] = 'lost'; return false; });
     }
     return came[name];
+  }
+  // Where a match is fought is known when it is known who is fought, and no match waits for its place: its code and its pictures are asked for then, at once,
+  // beside the door and not after it. The stage of the places takes the pictures from picture.js.
+  let bound = null; // the place that was asked for so, last
+  function towards(him) {
+    const id = HOME[him] ?? 'stable'; if (id === bound) return;
+    bound = id; const names = PICTURES[id] ?? [];
+    if (names.length) late.ask(`arenas/${id}`).catch(() => {}); // the door says what became of it
+    loadAhead(names.map((name) => `assets/arenas/${id}/${name}.webp`));
   }
   // What a match waits for: nothing (null), what is 'coming' (or will be, when load() has asked for it), or what is 'lost': it did not come, and only load() asks again.
   const lacks = () => (holding.every((name) => at[name] === 'here') ? null : holding.some((name) => at[name] === 'lost') ? 'lost' : 'coming');
@@ -129,9 +140,13 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     // draws a fight with a renderer of his own. artReady() does not say it: that is for the title.
     things: () => Promise.all(holding.map((name) => ask(name))).then((all) => all.every(Boolean)),
     lacks,
-    // These characters are about to fight. Their models are asked for, if there is any 3D, and what no match begins without; what did not come is asked for again,
-    // the look too: here, at a press, and not at every frame.
-    load(ids) { asked = ids; solid?.load(ids); for (const name of Object.keys(DOORS)) if (DOORS[name].holds || at[name]) ask(name, true); if (ids[1]) stage.go?.(ids); },
+    // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
+    // it is known whom the first of them fights; what did not come is asked for again, the look too: here, at a press, and not at every frame.
+    load(ids) {
+      asked = ids; solid?.load(ids);
+      for (const name of Object.keys(DOORS)) if (DOORS[name].holds || DOORS[name].early || at[name]) ask(name, true);
+      if (ids[1]) { towards(ids[1]); stage.go?.(ids); }
+    },
     more() { solid?.more(); },
     // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
