@@ -40,6 +40,8 @@ const SCENES = {
   'places-bue-pole': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE, place: 'pole' },
   'places-gesu-workshop': { ...FINISHER, at: [790, 880], who: ['gesu', 'giuseppe'], taps: true, plan: WHOLE, place: 'workshop' },
   'places-babbo-grotto': { ...FINISHER, who: ['babbo', 'madonna'], taps: true, plan: WHOLE, place: 'grotto' },
+  'places-gesu-golgotha': { ...FINISHER, at: [790, 880], who: ['gesu', 'gesu'], taps: true, plan: WHOLE, place: 'golgotha' },
+  'places-bue-golgotha': { ...FINISHER, who: ['bue', 'gesu'], taps: true, plan: WHOLE, place: 'golgotha' },
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
