@@ -41,7 +41,7 @@ test('SUONO goes round three values and is found again; who had yes or no still 
   const store = new Map(), kept = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, three = { sound: ['yes', 'effects', 'no'] }, make = (r = three) => createOptions(kept, undefined, r);
   const o = make(); assert.deepEqual([o.value('sound'), o.at('sound'), o.value('arrows'), o.at('arrows')], ['yes', 0, 'yes', 0]);
   for (const [v, on] of [['effects', true], ['no', false], ['yes', true]]) { assert.equal(o.toggle('sound'), on); assert.equal(o.value('sound'), v); assert.equal(make().value('sound'), v); }
-  store.set('sb-sound', 'effects'); assert.equal(make({}).value('sound'), 'yes'); store.set('sb-sound', 'no'); assert.equal(make().value('sound'), 'no'); assert.equal(make({}).get('sound'), false);
+  store.set('sb-sound', 'effects'); assert.equal(make({}).value('sound'), 'yes'); assert.equal(createOptions(kept, undefined, {}, { sound: 'no' }).value('sound'), 'no', 'or what it starts from'); store.set('sb-sound', 'no'); assert.equal(make().value('sound'), 'no'); assert.equal(make({}).get('sound'), false);
 });
 test('without a piece and without voices nothing is asked for but the effects, and they are played as before', async () => {
   const env = browser(), { sound, s } = await fight(env, { music: {}, voices: {} }); sound.hear(more(s, swing('regalo'), hit('L1'), { type: 'ko', loser: 1 }, { type: 'superflash', idx: 0 }));

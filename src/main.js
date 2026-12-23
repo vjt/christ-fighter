@@ -67,14 +67,16 @@ function holds(way, id = '') {
 }
 const gamepad = createGamepad(pads, { used: (id) => { turned = holds('pad', id); }, pressed: () => sound.touch() });
 window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') holds('touch'); }, { capture: true, passive: true });
-const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.get('detail'); again(); } }, { sound: ['yes', 'effects', 'no'] });
+const options = createOptions(kept, (name) => { if (name === 'sound') sound.follow(); if (name === 'detail') { renderer.detail = options.value('detail'); again(); } },
+  { sound: ['yes', 'effects', 'no'], detail: ['yes', 'no', 'painted'] }, { detail: navigator.connection?.saveData ? 'painted' : 'yes' }); // 3D for everybody; who pays for what comes, and says so, gets it if he asks for it
 const sound = createSound({ level: () => options.value('sound') });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
-const renderer = createRenderer(canvas, { solid: flags.figures === '3d', detail: options.get('detail'), watch: (sheet) => watchContext(sheet, {
-  lost: () => { renderer.lose(); again(); onPause('context'); }, goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
+const renderer = createRenderer(canvas, { solid: flags.figures !== 'painted', detail: options.value('detail'), watch: (sheet) => watchContext(sheet, {
+  lost: () => { if (!renderer.lose()) return; again(); onPause('context'); }, // a painted match goes on
+  goOn: () => onResume('context'), back: (same) => { renderer.regain(same); again(); onResume('context'); },
 }) });
 const stats = createStats();
 const acc = createAccumulator({ rate: () => paceOf(state) });
@@ -141,7 +143,7 @@ document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
-  const running = game.screen === 'fight' && !game.paused;
+  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight';
   // what was pressed while the ticks stood still is not a command; directions still held are
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;

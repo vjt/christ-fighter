@@ -97,17 +97,19 @@ The skirt of a tunic and the coils of a tail bend a lot: rings of points close t
 
 ## In the game
 
-With `#figures=3d`, until everybody has a model. Without the flag nothing of it is downloaded: `renderer.js` asks for `figures/solid.js` only then, and a test follows the imports.
+For everybody, if both of who fight have a model that is ready (`READY`). `#figures=painted` is the game without any 3D. Who wants to be painted downloads nothing of it: `renderer.js` asks for `figures/solid.js` when a
+match may be in 3D, and a test follows the imports.
 
 - **Who draws the bodies** is one of two files with the same functions (`figures/cast.js` says which): `painted.js`, `solid.js`. What is to be seen of each fighter, a flash, a halo, a tool, a parcel, is decided
   in `cast.js`, once for both. A match is all in 3D or all painted, and stays as it began.
 - **Three sheets:** the stage behind, the bodies, and in front of them projectiles, blood, bars and buttons.
 - **What is not in the file** of the model is made in `solid/things.js`: the halo and the tools, that follow his bones. The parcel is painted.
 - **On the cross** (`spread` in `puppet.js`) his hands go where his own arms are stretched to 97%, at the height of the beam, and the beam is as wide as that.
-- **The models are waited for:** a screen with a bar before the match, and a button to play it painted. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
+- **The models are waited for:** a screen with a bar before the match, and a button to play it painted, there from the first moment. What comes while somebody fights is read after that match, not in it. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
   downloaded one at a time, while nobody fights. Published, a model is in `m/<hash of the file>/`, beside the builds, and `src/data/stored.js` says where: a new build does not make anybody download it again.
 - **When there is no 3D:** without WebGL 2, or with a model that does not come, the match is painted and nobody waits. If the phone takes the graphics chip away (`app/context.js`) the game stands still, painted, because the sheet without its chip is white; after three seconds in sight it goes on so.
-- **GRAFICA** in the pause, only in 3D: LEGGERA is one pixel a point and flat shadows. The result screen says so to who has less than 50 frames a second.
+- **GRAFICA** in the pause and after a match, where there is WebGL 2: ALTA, LEGGERA (one pixel a point and flat shadows), DIPINTA (no 3D, from the next match on; the chip has its memory back). Who has asked his browser to
+  save data starts from DIPINTA. After a match in 3D with less than 50 frames a second the result screen names the next one down. To make everybody start from DIPINTA: the last argument of `createOptions` in `main.js`.
 
 ## The page
 

@@ -21,10 +21,11 @@ const REST = { watch() {}, note() {}, bleed() {}, placed: (state) => state.fight
 const STILL = { dx: 0, dy: 0 }, NONE = [];
 const PLAIN = { note() {}, shake: () => STILL, blows: () => NONE, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
 
-// `solid`: the bodies in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
+// `solid`: the bodies may be in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
 // and what is in front of them, which is `canvas` and takes the touches. Else all of it is on `canvas`.
-// `detail`: whether a match in 3D has the bodies' shadows on themselves and on each other, and as many pixels as the screen; else flat shadows, and a pixel for a point. `watch(sheet)`: called with the sheet of the bodies, once there is one.
-export function createRenderer(canvas, { solid: wanted = false, detail = true, watch = () => {} } = {}) {
+// `detail`: what the player has chosen. 'yes': a match in 3D has the bodies' shadows on themselves and on each other, and as many pixels as the screen; 'no': flat shadows, and a pixel for a point;
+// 'painted': no 3D, from the next match on, and nothing of it is asked for. `watch(sheet)`: called with the sheet of the bodies, once there is one.
+export function createRenderer(canvas, { solid: able = false, detail = 'yes', watch = () => {} } = {}) {
   const ctx = canvas.getContext('2d');
   let cssW = 0, cssH = 0, dpr = 1;
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
@@ -59,7 +60,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     loadAhead(names.map((name) => `assets/arenas/${id}/${name}.webp`));
   }
   // Whether a match between these two is painted, as far as it is known. One that is fought is what it is; while the models may still come it is not.
-  const paints = (ids) => (match?.tick > 0 && asked === fought ? figures === painted : plain || broken || (!solid && !coming) || !!solid?.lost(ids));
+  const paints = (ids) => (match?.tick > 0 && asked === fought ? figures === painted : !wants || plain || broken || (!solid && !coming) || !!solid?.lost(ids));
   // What a match waits for, the files that hold it and, painted, the pictures of the two: nothing (null), what is 'coming' (or will be, when load() has asked for it), or what is
   // 'lost': only again() asks for it.
   function lacks() {
@@ -70,37 +71,47 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   const retry = () => { for (const name of Object.keys(DOORS)) if (DOORS[name].holds || DOORS[name].early || at[name]) ask(name, true); };
   // Whether something of this match is still on its way: the painted pictures, a file that comes late, its place.
   const due = () => { if (!art.ready() || stage.waits?.()) return true; for (const name in at) if (at[name] === 'coming') return true; return false; };
-  const painted = createPainted({ calm: () => lessMotion.matches, then() { if (art.ready()) loadFaces(); } }), { art } = painted, under = wanted ? document.createElement('canvas') : null;
+  const painted = createPainted({ calm: () => lessMotion.matches, then() { if (art.ready()) loadFaces(); } }), { art } = painted;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
-  let solid = null, coming = wanted, figures = painted, match = null, asked = [], wish = null, broken = false, dropped = null, plain = false, fought = null, sheet = null; // `coming`: the code of the 3D is not here yet; `asked`: whose models are wanted meanwhile, and `wish`: the place that was chosen for their match, if one was; `broken`: the phone has taken the graphics chip away, `dropped`: from this match; `plain`: he goes on without the models; `fought`: the two of the match that is drawn, as `asked`; `sheet`: see pose-sheet.js
+  let wants = detail !== 'painted', sharp = detail !== 'no', under = null; // `wants`: the next match may be in 3D; `sharp`: see `detail`; `under`: the sheet behind the bodies
+  let solid = null, coming = false, figures = painted, match = null, asked = [], wish = null, broken = false, dropped = null, plain = false, fought = null, sheet = null; // `coming`: the code of the 3D is on its way; `asked`: whose models are wanted meanwhile, and `wish`: the place that was chosen for their match, if one was; `broken`: the phone has taken the graphics chip away, `dropped`: from this match; `plain`: he goes on without the models; `fought`: the two of the match that is drawn, as `asked`; `sheet`: see pose-sheet.js
   const combo = createComboTracker();
   const sign = createFinishSign();
-  if (wanted) {
-    import('./figures/solid.js').then(({ createSolid }) => {
-      solid = createSolid(); solid.detail = detail; coming = false;
-      for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }
-      canvas.before(under, solid.sheet); fit(); models(); watch(solid.sheet);
-    }).catch(() => { solid = null; coming = false; dress(true); /* no WebGL 2: painted, as ever */ });
+  // What is heavy to make is not made while somebody fights, whatever the line brings then: it waits until nobody does. `busy`: whether somebody does, as main.js says.
+  let busy = false; const waiting = [];
+  const quiet = () => (busy ? new Promise((go) => { waiting.push(go); }) : Promise.resolve());
+  // Asks for the code of the 3D, the first time that a match may be in it, and at the next one again if it did not come. It is here and does not start: there is no WebGL 2, and
+  // all is painted, as ever.
+  async function bring() {
+    if (!able || solid || coming) return;
+    let file = null; coming = true;
+    try { file = await import('./figures/solid.js'); await quiet(); solid = file.createSolid({ quiet }); } catch { able = !file; }
+    coming = false; if (!solid) { dress(true); return; }
+    under = document.createElement('canvas'); solid.detail = sharp;
+    for (const c of [under, solid.sheet]) { c.className = 'sheet'; c.hidden = true; }
+    canvas.before(under, solid.sheet); fit(); models(); watch(solid.sheet);
   }
+  if (wants) bring();
   const title = () => asked.length < 2; // no match has been asked for
+  const skips = (ids) => !paints(ids) && !solid?.has(ids);
   // The pictures of who is drawn painted, now and in the next match, and no others. `now`: a match waits for them, and what did not come is asked for again.
   function dress(now = false) {
     const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || title() || paints(ids)), next = paints(asked);
     art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
   }
-  function models() { const ids = asked; solid.load(ids).then(() => { if (asked === ids) dress(true); }); } // painted, if one of them did not come
+  function models() { if (!wants) return; if (!solid) { bring(); return; } const ids = asked; solid.load(ids).then(() => { if (asked === ids) dress(true); }); } // painted, if one of them did not come
   // Who draws the bodies of a match is decided before it begins, and it stays so to its end.
   function choose(state) {
     if (match === state && state.tick > 0) return;
     if (match !== state) fought = asked;
-    match = state; if (solid) by(!broken && !plain && solid.has(charsOf(state)) ? solid : painted);
+    match = state; if (solid) { by(wants && !broken && !plain && solid.has(charsOf(state)) ? solid : painted); if (!wants) solid.rest(); }
     dress();
   }
   function by(who) { figures = who; under.hidden = solid.sheet.hidden = who === painted; }
 
   function fit() { // the other two sheets, as large as this one
     if (!solid) return;
-    const d = detail ? dpr : 1;
+    const d = sharp ? dpr : 1;
     under.width = Math.round(cssW * d); under.height = Math.round(cssH * d); under.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
     solid.resize(cssW, cssH, d);
   }
@@ -171,19 +182,21 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
     // it is known whom the first of them fights: at his home, or in the place that was `chosen`; what did not come is asked for again, the look too: here, at a press, and not at every frame.
     load(ids, chosen = null) {
-      asked = [...ids]; wish = chosen; plain = false; if (solid) models(); dress(true); retry();
+      asked = [...ids]; wish = chosen; plain = false; models(); dress(true); retry();
       if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
     // Who fights whom after this match, if that is known: his model comes meanwhile. The line is first for this match: not while something of it is on its way.
-    more(me, him) { solid?.more(me, him, due()); },
-    // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
-    lose() { broken = true; dropped = figures === solid ? match : null; by(painted); dress(true); },
+    more(me, him) { if (wants) solid?.more(me, him, due()); },
+    // The graphics chip is taken away: painted at once, in the middle of a match too; it says whether somebody was in 3D. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
+    lose() { const seen = figures === solid; broken = true; dropped = seen ? match : null; by(painted); dress(true); return seen; },
     regain(same) { broken = false; if (same && dropped && dropped === match) { by(solid); dress(); } },
-    // Whether a match between these two cannot begin yet: it lacks what none begins without, or it will be in 3D and is not ready to be. `part`: how much of what it
-    // waits for is here, from 0 to 1.
-    waits: (ids) => !!lacks() || (!paints(ids) && !solid?.has(ids)),
-    part: (ids) => (!lacks() ? solid?.part(ids) ?? 0 : paints(asked) ? (late.part(holding) + art.part(asked)) / 2 : late.part(holding)),
-    set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
+    // Whether a match between these two cannot begin yet: it lacks what none begins without, or it will be in 3D and its models are not here, which he may go on without (`skips`).
+    // `part`: how much of what it waits for is here, from 0 to 1.
+    waits: (ids) => !!lacks() || skips(ids), skips,
+    part: (ids) => (paints(ids) ? (late.part(holding) + art.part(asked)) / 2 : late.part(holding) * (solid?.part(ids) ?? 0)),
+    set detail(value) { wants = value !== 'painted'; if (wants) sharp = value !== 'no'; if (solid) { solid.detail = sharp; fit(); } }, // the match that is fought keeps what it has, if he wants the next one painted
+    get able() { return able; }, // whether there is any 3D to choose: until its code is here nobody knows of a phone that has no WebGL 2
+    set busy(on) { busy = on; if (!on) for (const go of waiting.splice(0)) go(); },
     artCount: () => art.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: art.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
     get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
   };

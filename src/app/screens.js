@@ -61,9 +61,9 @@ const row = (...what) => { const r = el('div', 'row'); r.append(...what); return
 // The buttons that more than one screen has.
 const write = ({ feedback, open }) => (feedback?.can ? button(T.feedback, () => open('feedback')) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, T.sounds);
-const detail = ({ solid, options }) => (solid ? choice(T.detail, 'detail', options, [T.high, T.low]) : '');
+const detail = ({ renderer, options }) => (renderer.able ? choice(T.detail, 'detail', options, [T.high, T.low, T.painted]) : '');
 // The line with the last two, where there is one of them.
-const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.solid && !app.feedback?.can; return r; };
+const extras = (app) => { const r = row(detail(app), write(app)); r.hidden = !app.renderer.able && !app.feedback?.can; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });
@@ -75,10 +75,12 @@ const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
 const STAY = 4000; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed
 // What the page that waits says now, and how much is here.
 function waiting({ game, renderer }, s) {
-  const lacks = renderer.lacks(), [title, bar, hint, main] = s.children, words = lacks ? T.building : T.loading;
-  if (title.textContent !== words) { title.textContent = words; bar.setAttribute('aria-label', words); main.textContent = lacks ? T.notComing : T.playNow; }
-  hint.hidden = !!lacks; main.hidden = lacks === 'coming';
-  bar.value = renderer.part(game.config.chars);
+  const { chars } = game.config, lacks = renderer.lacks(), lost = lacks === 'lost', saints = !lost && (!lacks || renderer.skips(chars)), [title, bar, hint, main] = s.children;
+  const words = saints ? T.loading : T.building, way = lost ? T.notComing : T.playNow;
+  if (title.textContent !== words) { title.textContent = words; bar.setAttribute('aria-label', words); }
+  if (main.textContent !== way) main.textContent = way;
+  hint.hidden = !saints; main.hidden = !saints && !lost;
+  bar.value = renderer.part(chars);
 }
 
 // The screens, one entry each: main.js asks here, and does not know them by name. Each of these is given what the page may need, `app` of main.js.
@@ -142,14 +144,14 @@ export const SCREENS = {
   },
   map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
-  // The match waits (renderer.waits). For the saints in 3D, and the player may go on without them; or for what no match begins without (renderer.lacks): then there is
-  // nothing to skip, and when it did not come a touch asks for it again.
+  // The match waits (renderer.waits). For the saints in 3D, and the player may go on without them, from the first moment (renderer.skips); or for what no match begins without
+  // (renderer.lacks): then there is nothing to skip, and when it did not come a touch asks for it again.
   loading: {
     fights: true,
     back: ({ act }) => act('quit'),
     frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
     page(s, app) {
-      const { game, act, renderer } = app, main = button('', () => (renderer.lacks() ? renderer.again() : renderer.paint()));
+      const { game, act, renderer } = app, main = button('', () => (renderer.lacks() === 'lost' ? renderer.again() : renderer.paint()));
       s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), main); waiting(app, s);
       return main;
     },
@@ -168,12 +170,12 @@ export const SCREENS = {
   result: {
     fps: true,
     page(s, app) {
-      const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options } = app, main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
+      const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options } = app, lighter = { yes: T.low, no: T.painted }[options.value('detail')], main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
       s.append(el('h1', '', winner === 0 ? T.youWin : winner === 1 ? T.youLose : T.draw));
       if (fatality) s.append(el('p', '', T.fatalities[fatality].name));
       if (forgiven) s.append(el('p', '', T.forgive));
       if (ladder) s.append(el('p', '', rungLine(ladder)));
-      if (solid && slow && options.get('detail')) s.append(el('p', '', T.slow));
+      if (solid && slow && lighter) s.append(el('p', '', `${T.slow} ${T.detail}: ${lighter}`));
       s.append(main, button(T.changeSaint, () => act('change')), extras(app));
       return main;
     },

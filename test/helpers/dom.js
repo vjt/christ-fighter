@@ -99,7 +99,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   }
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
   set('window', win); set('document', doc); set('Image', Img); set('screen', {});
-  set('location', { hash: hash ? '#' + hash : '', href: 'http://x/', reload() { env.reloads += 1; } });
+  if (!/figures=/.test(hash)) hash += `${hash && ','}figures=painted`; // there is no graphics chip here: a test that wants to see what the game does then says `figures=3d`, which the game itself does not read
+  set('location', { hash: '#' + hash, href: 'http://x/', reload() { env.reloads += 1; } });
   set('performance', { now: () => env.now, getEntriesByType: () => [{ transferSize: line, requestStart: 0, responseEnd: 1000 }] });
   set('navigator', { getGamepads: () => pads(), standalone: false, connection });
   set('matchMedia', win.matchMedia);
