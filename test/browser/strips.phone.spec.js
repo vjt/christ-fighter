@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { boot, press, sb } from './helpers.js';
+import { T } from '../../src/data/strings.js';
+import { boot, mapHere, press, sb } from './helpers.js';
 
 // Strips of pictures of a fight, tick by tick: what a blow, a guard, a special, a super, a throw, a K.O. and a win look like, painted and in 3D.
 // They prove nothing, they are to be looked at: so they run only when asked for by name (`gh workflow run one.yml -f test='strip: strong'`), and come out
@@ -53,9 +54,9 @@ for (const [a, b] of [['asinello', 'babbo'], ['bue', 'giuseppe'], ['gesu', 'asin
 const COILS = { id: 'coils', crop: [200, 90, 420, 230], w: 840, h: 460, cols: 1, rows: 3 };
 for (const [name, solid] of [['tail-coils-painted', false], ['tail-coils-solid', true]]) SCENES[name] = { ...FINISHER, solid, who: ['madonna', 'bue'], place: 'stable', taps: true, plan: [[292, 324, 32], [388, 388, 1]], strips: [COILS] };
 // Her coils beside her tail, in three places: the finisher, and the super.
-for (const [place, host] of [['stable', 'bue'], ['pole', 'babbo'], ['golgotha', 'gesu']]) {
-  SCENES[`coils-${place}`] = { ...FINISHER, solid: true, who: ['madonna', host], place, taps: true, plan: [[292, 324, 32], [388, 388, 1]], strips: [{ ...COILS, id: `coils-${place}` }] };
-  SCENES[`coilsuper-${place}`] = { at: [380, 580], full: true, solid: true, who: ['madonna', host], place, keys: [[0, 'Space']], plan: [[34, 100, 6]], strips: [{ ...COILS, id: `coilsuper-${place}`, crop: [170, 90, 420, 230], cols: 2, rows: 6 }] };
+for (const place of ['stable', 'pole', 'golgotha']) {
+  SCENES[`coils-${place}`] = { ...FINISHER, solid: true, who: ['madonna', 'babbo'], map: place, taps: true, plan: [[292, 324, 32], [388, 388, 1]], strips: [{ ...COILS, id: `coils-${place}` }] };
+  SCENES[`coilsuper-${place}`] = { at: [380, 580], full: true, solid: true, who: ['madonna', 'babbo'], map: place, keys: [[0, 'Space']], plan: [[34, 100, 6]], strips: [{ ...COILS, id: `coilsuper-${place}`, crop: [170, 90, 420, 230], cols: 2, rows: 6 }] };
 }
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
@@ -104,7 +105,9 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
   const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
-  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
+  if (scene.map) await mapHere(page);
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', ...(scene.map ? [T.place, T.places[scene.map]] : ['BOTTE!']));
+  if (scene.map) await page.waitForFunction((p) => (document.documentElement.dataset.place ?? 'stable') === p && window.__sb.solid.count >= 2, scene.map, { timeout: 90_000 });
   if (scene.place) await expect.poll(() => sb(page, () => document.documentElement.dataset.place ?? 'stable'), { timeout: 30_000 }).toBe(scene.place); // it comes while the commands are shown: a match that begins before it is fought in the stable
   await press(page, 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
