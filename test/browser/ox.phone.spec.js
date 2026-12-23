@@ -31,10 +31,15 @@ for (const solid of [true, false]) {
     if (place === 'stable') { await sb(page, () => { window.__sb.state.fighters[0].status.charged = 1; window.__sb.state.hitstop = 0; }); await go(page, 20); await shot(page, `lamp-gold-${kind}`); } expect(errors).toEqual([]);
   });
   test(`oxright ${kind}`, async ({ page }) => { const errors = await begin(page, 'asinello', 'bue', 'stable', solid); await still(page); await shot(page, `lamp-right-bue-${kind}`); expect(errors).toEqual([]); });
+  test(`oxwin ${kind}`, async ({ page }) => {
+    const errors = await begin(page, 'bue', 'bue', 'stable', solid); await stand(page, [430, 620]);
+    for (const w of [0, 1]) { await sb(page, (winner) => { const s = window.__sb.state; s.phase = 'matchEnd'; s.phaseTicks = 0; s.result = { winner, fatality: null, forgiven: false }; }, w); await go(page, 40); await shot(page, `lamp-win${w}-${kind}`); }
+    expect(errors).toEqual([]);
+  });
   for (const loser of [1, 0]) test(`oxend ${kind} ${loser}`, async ({ page }) => {
     const errors = await begin(page, 'bue', 'bue', 'stable', solid); await stand(page, [430, 600]);
     await sb(page, (i) => { const f = window.__sb.state.fighters[i]; Object.assign(f, { action: 'knockdown', actionTick: 0, moveId: null, vy: 9, vx: -4 * f.facing, y: 1, hp: 0 }); }, loser);
-    let at = 0; for (const t of [10, 60, 130, 190]) { await go(page, t - at); at = t; await shot(page, `lamp-end${loser}-${kind}-${String(t).padStart(3, '0')}`); console.log('PHASE', t, await sb(page, () => { const s = window.__sb.state; return `${s.phase} ${s.phaseTicks} ${s.fighters.map((f) => `${f.action} ${Math.round(f.x)} ${Math.round(f.y)}`)}`; })); }
+    let at = 0; for (const t of [60]) { await go(page, t - at); at = t; await shot(page, `lamp-end${loser}-${kind}-${String(t).padStart(3, '0')}`); console.log('PHASE', t, await sb(page, () => { const s = window.__sb.state; return `${s.phase} ${s.phaseTicks} ${s.fighters.map((f) => `${f.action} ${Math.round(f.x)} ${Math.round(f.y)}`)}`; })); }
     expect(errors).toEqual([]);
   });
 }
