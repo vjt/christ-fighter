@@ -92,13 +92,15 @@ export function readModel(model, look) {
   if (!read.has(model)) { readBalls(model); read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look)); }
   return read.get(model);
 }
-// `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say. `signal`: of who may give it up.
-export async function loadModel(url, got = () => {}, signal = undefined) {
+// The file of a model. `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say. `signal`: of who may give it up.
+export async function loadFile(url, got = () => {}, signal = undefined) {
   const answer = await fetch(url, { signal }); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
   const all = Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got(bytes += value.length, all); }
-  return (await new GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '')).scene;
+  return new Blob(parts).arrayBuffer();
 }
+export const modelIn = async (file) => (await new GLTFLoader().parseAsync(file, '')).scene;
+export const loadModel = async (url, got) => modelIn(await loadFile(url, got));
 // A model that nobody is made of any more: what it takes on the graphics chip and in memory.
 export function dropModel(model) {
   model.traverse((o) => {

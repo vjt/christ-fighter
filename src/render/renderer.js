@@ -60,7 +60,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
   }
   // What a match waits for: nothing (null), what is 'coming' (or will be, when load() has asked for it), or what is 'lost': it did not come, and only load() asks again.
   const lacks = () => (holding.every((name) => at[name] === 'here') ? null : holding.some((name) => at[name] === 'lost') ? 'lost' : 'coming');
-  // Whether something of the next match is still on its way: the painted pictures, a file that comes late, its place.
+  // Whether something of this match is still on its way: the painted pictures, a file that comes late, its place.
   const due = () => { if (!painted.ready() || stage.waits?.()) return true; for (const name in at) if (at[name] === 'coming') return true; return false; };
   const painted = createPainted({ calm: () => lessMotion.matches }), under = wanted ? document.createElement('canvas') : null;
   const charsOf = (state) => state.fighters.map((f) => f.charId);
@@ -150,8 +150,8 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
       for (const name of Object.keys(DOORS)) if (DOORS[name].holds || DOORS[name].early || at[name]) ask(name, true);
       if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
-    // The models of later matches, into what the browser keeps. The line is first for the next match: not while something of it is on its way.
-    more() { if (!due()) solid?.more(); },
+    // Who fights whom after this match, if that is known: his model comes meanwhile. The line is first for this match: not while something of it is on its way.
+    more(me, him) { solid?.more(me, him, due()); },
     // The graphics chip is taken away: painted at once, in the middle of a match too. Given back: the same match is in 3D again if it is `same`, one that has not gone on meanwhile; or else the next one.
     lose() { broken = true; dropped = figures === solid ? match : null; by(painted); },
     regain(same) { broken = false; if (same && dropped && dropped === match) by(solid); },
