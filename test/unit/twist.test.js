@@ -66,7 +66,7 @@ for (const file of FILES) test(`${file}: the skin of an upper arm is never wrung
     const show = (where) => {
       run(s, 1); const p = motion.pose(s, f, c); pose(bonesOf(c, p, 1, f.y / (c.stats.h / 200)), p, (p.flip ? -1 : 1) * f.facing, { cut: !FREE.has(f.action), held: guardOf(f.action) });
       for (const { arm, none, half, swing, hung, rest, was, now } of arms) {
-        const by = swing ? (swing.quaternion.angleTo(hung) * 180) / Math.PI : 0; if (swing) hung.copy(swing.quaternion);
+        const hangs = swing?.quaternion.clone().normalize(), by = swing ? (hangs.angleTo(hung) * 180) / Math.PI : 0; if (swing) hung.copy(hangs); // the angle of two that are not of length 1 by a hundred millionth is wrong by 0.02 degrees
         now.forEach((q, i) => was[i].copy(q)); now[0].copy(arm.quaternion); now[1].multiplyQuaternions(arm.quaternion, none.quaternion); now[2].multiplyQuaternions(arm.quaternion, half.quaternion); if (!where) continue;
         const [a, n, h] = now.map((q, i) => (q.angleTo(was[i]) * 180) / Math.PI), twist = (half.quaternion.angleTo(rest) * 180) / Math.PI;
         if (!(twist < 120)) wrong.add(`${where}: ${twist.toFixed(0)} degrees between two neighbours`); if (!(h < a + n + 0.01)) wrong.add(`${where}: the second moves ${h.toFixed(0)} degrees in a tick, the first ${n.toFixed(0)} and the arm ${a.toFixed(0)}`);
