@@ -25,10 +25,10 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
 # 1. The code, in a directory of its own that no earlier build ever used; what it shows and plays beside the builds, each file by what is in it.
 # The mannequin that stands in for a model never goes out, nor a draft of one, nor anything that would load them.
 ! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
-FILMS=$(node tools/film.mjs "$FILM" "$ENDINGS") # it stops here if one of them is missing, or too heavy
+FIRST=$(node tools/film.mjs "$FILM"); LAST=$(node tools/film.mjs "$ENDINGS") # it stops here if one of them is missing, or too heavy
 mkdir -p "$DEST/b/$BUILD"
 cp -R src css ${TRIAL:+trial} "$DEST/b/$BUILD/"
-printf '%s\n' '// Written by tools/deploy.sh.' "$FILMS" > "$DEST/b/$BUILD/src/data/film.js"
+for F in "film $FIRST" "finals $LAST"; do printf '%s\n' '// Written by tools/deploy.sh.' "${F#* }" > "$DEST/b/$BUILD/src/data/${F%% *}.js"; done
 rm -f "$DEST/b/$BUILD/trial/"*.glb
 # The files of assets/ go beside the builds, by what is in them: who has one keeps it from a build to the next, and so does the CDN. The build is told
 # where they are: the models by their name, with their size; the rest by their path. The films too, by the paths the game asks for.

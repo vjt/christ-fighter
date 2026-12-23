@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SAYS } from '../../src/data/endings.js';
-import { ENDINGS } from '../../src/data/film.js';
+import { ENDINGS } from '../../src/data/finals.js';
 import { ROSTER_ORDER, ladderOf } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
 import { lineAt, linesOf } from '../../src/app/lines.js';

@@ -10,7 +10,7 @@ const fetched = (url) => { const c = new AbortController(); return { file: fetch
 
 // `file`: in assets/. `is`: { bytes, seconds }. `key`: under which name the device remembers that it was seen; `store`: what lasts on the device, or null. `spare`: who holds the device wants no
 // bytes that he did not ask for. `rate`: how fast the line is, bytes a second (line.js). `bring(url)`: { file, stop }, a promise of what is in it, or of null, and what gives it up.
-// `dress(section, video)`: puts on the screen what is shown over the film.
+// `dress(section, video, hint)`: puts on the screen what is shown over the film.
 export function createFilm({ file, is, key = '', store = null, spare = false, rate = () => 0, bring = fetched, dress = () => {} }) {
   const url = urlOf(`assets/${file}`);
   const can = document.createElement('video').canPlayType(PLAYS) !== '';
@@ -77,7 +77,7 @@ export function createFilm({ file, is, key = '', store = null, spare = false, ra
       const touched = () => { if (s.dataset.mute === 'yes') dumb(false); else over(); };
       s.addEventListener('touchend', (e) => { e.preventDefault(); touched(); }, { passive: false });
       s.addEventListener('click', touched);
-      s.append(video, hint); dress(s, video);
+      s.append(video, hint); dress(s, video, hint);
       on = { video, over, dumb, still: false, far: false }; // `still`: it waits; `far`: it is played from its address
       next();
       return s;
