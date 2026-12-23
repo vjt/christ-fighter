@@ -205,19 +205,7 @@ html, body {
 .panel .plate { display: flex; gap: 1rem; align-items: center; justify-content: center; }
 .panel .plate .strip { text-align: left; }
 .panel .note { position: absolute; top: max(0.625rem, 4vh); left: 0; right: 0; font-weight: 900; opacity: 1; }
-.panel .write { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1.25rem; width: min(100vw - 3rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 47.5rem); }
-.panel .side { grid-row: span 2; display: flex; flex-direction: column; gap: 0.75rem; }
-.panel textarea, .panel input {
-  box-sizing: border-box; width: 100%; padding: 0.5rem 0.75rem;
-  border: 0.125rem solid rgba(242, 230, 192, 0.55); border-radius: 0.75rem;
-  background: rgba(242, 230, 192, 0.08); color: #f2e6c0;
-  font: 500 var(--small)/1.3 var(--font); /* under 16 px an iPhone enlarges the page */
-  user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; touch-action: manipulation; resize: none;
-}
-.panel textarea { height: 26vh; }
-.panel input { height: 2.75rem; }
 .panel ::placeholder { color: #f2e6c0; opacity: 0.6; }
-.panel .said { min-height: 1.2em; font-weight: 900; opacity: 1; }
 /* The map of the places (app/map.js): twice as wide as high, as large as the screen lets it be. What is on it is in hundredths of it; the title is ink, and the buttons stand in the corners of the screen.
    Until its picture is here, or if it does not come, it is plain parchment. */
 .panel.map { --ink: #3a1a0a; --red: #b3121d; background: radial-gradient(#3a2213, #120a06 75%); }
@@ -275,9 +263,6 @@ html, body {
   .panel .note { top: 0.625rem; }
   .panel .keys { line-height: 1.15; }
   .panel h1.compact { font-size: max(1.375rem, 5.5vmin); }
-  .panel.feedback { justify-content: flex-start; padding-top: 0.75rem; } /* over the keyboard */
-  .panel.feedback h1 { display: none; }
-  .panel textarea { height: 5rem; }
   .panel.guide .keys { row-gap: 0.25rem; }
   .panel .keys { column-gap: 0.625rem; }
   .panel .columns { gap: 0 1rem; }
