@@ -350,7 +350,7 @@ test('whether something that is heard in a match of these two is still to come: 
 });
 test('in the page: the match ends, the winner has his say over that page, and is silent once it is left', async () => {
   const env = browser(), e = await boot({ hash: 'seed=1,cpu=off,p1=babbo,p2=babbo', coarse: false, local: new Map(), audio: env.Audio, fetch: async (url) => (String(url).endsWith('.m4a') ? env.get(url) : { ok: true, text: async () => '' }) }), wait = async () => { for (let i = 0; i < 3; i++) await e.settle(); }; e.frame(3); await wait();
-  e.key('Enter'); await wait(); e.button('SFIDA').click(); e.button('BOTTE!').click(); await wait(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); await wait(); const n = env.played.length;
+  e.key('Enter'); await wait(); e.button('SFIDA').click(); e.button('BOTTE!').click(); await wait(); await e.dressed(); e.button('BOTTE!').click(); e.until(() => e.sb.state.phase === 'fight'); await wait(); const n = env.played.length;
   Object.assign(e.sb.state, { phase: 'finishFail', phaseTicks: RULES.FINISH_FAIL_TICKS - 1, finish: { winner: 0, fatality: 'pacco_regalo', beat: 0, results: [false] } }); e.until(() => e.sb.screen === 'result');
   const talk = env.played.slice(n).filter((p) => /^(prete|babbo)_/.test(p.name)); assert.ok(talk.some((p) => p.name.startsWith('babbo_win'))); assert.ok(talk.every((p) => p.node.stopped === undefined)); e.button('RIVINCITA').click(); for (const p of talk) assert.equal(p.node.stopped, env.now + 0.03, p.name);
 });

@@ -115,6 +115,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   await import(`../../src/main.js?run=${++instance}`);
   env.sb = win.__sb;
   env.settle = () => new Promise((r) => setImmediate(r));
+  env.dressed = async () => { for (let i = 0; !env.sb.artReady; i++) { if (i > 500) throw new Error('somebody has no coat'); await new Promise((r) => { setTimeout(r, 2); }); } }; // the second of two of the same: his coat is made a little at a time (render/dyed.js)
   env.frame = (n = 1, ms = 1000 / 60) => {
     for (let i = 0; i < n; i++) { env.now += ms; for (const come of [...env.coming]) come(); const f = env.frames.splice(0); for (const fn of f) fn(env.now); }
   };
