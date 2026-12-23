@@ -58,16 +58,18 @@ const WAYS = {
   Enter: (page) => ({ down: () => page.keyboard.down('Enter'), up: () => page.keyboard.up('Enter'), move: () => page.keyboard.press('ArrowDown') }),
   A: (page) => { const set = (b, on) => page.evaluate(([b, on]) => { window.__pad.buttons[b] = { pressed: on, value: +on }; }, [b, on]); return { down: () => set(0, true), up: () => set(0, false), async move() { await set(13, true); await page.waitForTimeout(150); await set(13, false); } }; },
 };
-for (const [name, way] of Object.entries(WAYS)) test(`${name}, held and pressed again and again through the wait, chooses nothing: the match is in 3D; who moves to the button first goes on painted`, async ({ page }) => {
+// The first press on the page of the commands says only what he has in his hands now.
+async function inHand(page, { down, up }) { const guide = page.locator('.guide'); await expect(guide).toHaveClass(/touch/); await down(); await page.waitForTimeout(100); await up(); await expect(guide).not.toHaveClass(/touch/); await page.waitForTimeout(100); }
+for (const [name, way] of Object.entries(WAYS)) test(`${name}, held and pressed again and again through the wait, chooses nothing: the match is in 3D`, async ({ page }) => {
   if (name === 'A') await page.addInitScript(PADS);
-  const come = await waitFor3d(page), errors = await title(page), { down, up, move } = way(page), now = page.getByRole('button', { name: NOW }); await beforeIt(page); await expect(page.locator('.guide')).toBeVisible(); await page.waitForTimeout(200);
+  const come = await waitFor3d(page), errors = await title(page), { down, up } = way(page), now = page.getByRole('button', { name: NOW }); await beforeIt(page); await inHand(page, { down, up });
   await down(); await expect.poll(async () => (await where(page))[0]).toBe('loading'); await expect(now).toBeVisible(); for (let i = 0; i < 5; i++) { await down(); await page.waitForTimeout(60); }
   expect(await where(page), 'held').toEqual(['loading', 0]); for (let i = 0; i < 5; i++) { await up(); await page.waitForTimeout(80); await down(); await page.waitForTimeout(80); } expect(await where(page), 'pressed').toEqual(['loading', 0]); await expect(now).toBeVisible(); await up();
   come(); await inFight(page); expect((await solid(page)).on).toBe(true); expect(errors).toEqual([]);
 });
 for (const [name, way] of Object.entries(WAYS)) test(`${name}, once he has moved to the button: the match begins painted`, async ({ page }) => {
   if (name === 'A') await page.addInitScript(PADS);
-  await waitFor3d(page); const errors = await title(page), { down, up, move } = way(page), now = page.getByRole('button', { name: NOW }); await beforeIt(page); await expect(page.locator('.guide')).toBeVisible(); await page.waitForTimeout(200);
+  await waitFor3d(page); const errors = await title(page), { down, up, move } = way(page), now = page.getByRole('button', { name: NOW }); await beforeIt(page); await inHand(page, { down, up });
   await down(); await page.waitForTimeout(100); await up(); await expect(now).toBeVisible(); await move(); await expect(now).toBeFocused(); await down(); await page.waitForTimeout(100); await up(); await inFight(page); expect((await solid(page)).on).toBe(false); expect(errors).toEqual([]);
 });
 test('a finger that is down where the way to play now comes, before it does, does nothing when it goes up, though the browser gives the tap to what is there then', async ({ page }) => {
