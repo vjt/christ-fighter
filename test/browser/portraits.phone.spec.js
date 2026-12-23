@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { TITLE } from '../../src/render/figures/still.js';
 import { boot, sb } from './helpers.js';
 
-// Not a test but a tool, which needs a browser: the faces of the menus and the two of the title, made of the models, with the light, the bones and the camera of the game.
+// Not a test but a tool, which needs a browser: the faces of the menus, each in his four sets of clothes, and the two of the title, made of the models, with the light, the bones and the camera of the game.
 //   gh workflow run one.yml --ref <branch> -f test=portraits        then tools/ci-shots.sh <run-id> portrait        and tools/art/portraits.py makes of them what is in assets/
 // It is asked for by its name, and the suite passes it over.
 test.skip(!/^portraits/.test(process.env.TEST ?? ''), 'by hand');
@@ -20,17 +20,17 @@ test('portraits', async ({ page }) => {
   test.setTimeout(300_000); const { errors } = await boot(page, 'seed=1');
   const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, ARMS, LIGHT, BY, TITLE }) => {
     const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
-    const [{ createScene, loadModel }, { MODELS, urlOf }, { castOf }, { createMotion }, { createMatch }, { step }, { STAGE }, { getChar }, { createStage }, { createCamera }, { default: stable }] = await Promise.all(
-      ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
+    const [{ createScene, loadFile, loadModel, whereIn }, { MODELS, urlOf, whereOf }, { DYES }, { castOf }, { createMotion }, { createMatch }, { step }, { STAGE }, { getChar }, { createStage }, { createCamera }, { default: stable }] = await Promise.all(
+      ['render/figures/solid/scene', 'render/figures/solid/models/index', 'data/dyes', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
     const calm = () => true, camera = createCamera({ calm }), stage = createStage({ calm, camera }); stage.enter(stable);
-    const M = 100, canvas = document.createElement('canvas'), scene = createScene(canvas), models = {}, out = {}, lamps = stage.lamps(), said = { lamps };
+    const M = 100, canvas = document.createElement('canvas'), scene = createScene(canvas), models = {}, masks = {}, out = {}, lamps = stage.lamps(), said = { lamps };
     // These two on the stage as they stand before a match, long enough for hair and cloth to hang still.
-    async function stand(ids, turn = null) { // `turn`: he is alone, for his face
-      for (const id of ids) models[id] ??= await loadModel(urlOf(id));
+    async function stand(ids, turn = null, set = 0) { // `turn`: he is alone, for his face
+      for (const id of ids) { models[id] ??= await loadModel(urlOf(id)); if (set) masks[id] ??= await whereIn(await loadFile(whereOf(id)), models[id]); }
       const state = createMatch({ chars: ids.length > 1 ? ids : [ids[0], ids[0]], cpu: [null, null], seed: 1 }), motion = createMotion(), who = state.fighters.slice(0, ids.length);
       const cast = castOf(state, who, who.map((f) => motion.pose(state, f, getChar(f.charId), { win: false })));
       if (turn !== null) { const pose = { ...cast[0].pose, angles: { ...cast[0].pose.angles, ...ARMS } }; Object.assign(cast[0], { halo: false, wins: true, pose }); } // `wins`: his hands are where the pose has them
-      scene.stand(cast.map(({ char, other }) => ({ model: models[char.id], look: MODELS[char.id], char, other }))); scene.cast.forEach(({ puppet }) => { puppet.root.rotation.y = -((turn ?? 0) * Math.PI) / 180; }); cast.forEach((one, i) => { for (let n = 0; n < 90; n++) scene.act(i, one, 1); }); return cast;
+      scene.stand(cast.map(({ char }) => ({ model: models[char.id], look: MODELS[char.id], char, colours: DYES[char.id][set], where: set ? masks[char.id] : null }))); scene.cast.forEach(({ puppet }) => { puppet.root.rotation.y = -((turn ?? 0) * Math.PI) / 180; }); cast.forEach((one, i) => { for (let n = 0; n < 90; n++) scene.act(i, one, 1); }); return cast;
     }
     // The part of the stage from `left` and `top`, `w` x `h` units, `k` points each, by the light of `by`.
     function take(name, { left, top, w, h, k }, by) {
@@ -52,10 +52,10 @@ test('portraits', async ({ page }) => {
       });
       return box;
     }
-    for (const id of Object.keys(MODELS)) {
-      const how = { ...PLAIN, ...FRAMES[id] }; await stand([id], how.turn); const box = headOf(scene.cast[0]), side = (box.b - box.t) / how.tall, x = (box.l + box.r) / 2, y = (box.t + box.b) / 2; said[id] = { box, side };
+    for (const id of Object.keys(MODELS)) for (const set of DYES[id].keys()) {
+      const how = { ...PLAIN, ...FRAMES[id] }; await stand([id], how.turn, set); const box = headOf(scene.cast[0]), side = (box.b - box.t) / how.tall, x = (box.l + box.r) / 2, y = (box.t + box.b) / 2; said[id] = { box, side };
       const frame = { left: x - side / 2, top: box.t - side * how.top, w: side, h: side, k: FACE / side };
-      scene.light(LIGHT); take(`face-${id}`, frame, BY.map(([dx, dy]) => ({ x: x + dx, y: y + dy })));
+      scene.light(LIGHT); take(`face-${id}${set ? `-${set}` : ''}`, frame, BY.map(([dx, dy]) => ({ x: x + dx, y: y + dy })));
     }
     scene.light(); await stand(['babbo', 'gesu']); take('title', TITLE, lamps);
     return { out, said };

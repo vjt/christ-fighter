@@ -122,7 +122,7 @@ def main():
             coef = (c / al, s / al, p['ax'] - (c * sx + s * sy) / al, -s / ac, c / ac, p['ay'] - (-s * sx + c * sy) / ac)
             box = (p['x'], p['y'], p['x'] + p['w'], p['y'] + p['h'])
             layers = [((dark if 'B' in b else sheet).crop(box), 1)]
-            if lamp:  # as lightOn in src/render/skin-cutout.js
+            if lamp:  # as lightOn in src/render/figures/cutout.js
                 lx, ly = ox + lamp[0] * K - (sx + ex) / 2, oy - lamp[1] * K - (sy + ey) / 2
                 far = math.hypot(lx, ly)
                 along, across, strong = (lx * c + ly * s) / far, (ly * c - lx * s) / far, 1 / (1 + (far / K / 380) ** 2)

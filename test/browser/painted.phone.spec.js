@@ -67,7 +67,7 @@ for (const [figures, skin] of [['3d', '-3d'], ['painted', '']]) test(`the coils 
 });
 test('the graphics chip is taken away in a match, and the pictures of the two are slow: it stands still until they are here, and nobody is a mannequin', async ({ page }) => {
   await counted(page); await boot(page, 'seed=1,p1=babbo,p2=babbo,cpu=off,figures=3d'); await whole(page); await page.waitForFunction(() => window.__sb.solid); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await inFight(page);
-  expect(await sb(page, () => window.__sb.solid.on)).toBe(true); let away = true; await page.route('**/assets/babbo-alt.webp*', (route) => (away ? route.abort() : route.continue())); await sb(page, () => { window.mannequins = 0; });
+  expect(await sb(page, () => window.__sb.solid.on)).toBe(true); let away = true; await page.route('**/assets/clothes/babbo-painted.webp*', (route) => (away ? route.abort() : route.continue())); await sb(page, () => { window.mannequins = 0; });
   const cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await page.evaluate(() => document.querySelectorAll('body > .sheet')[1].getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await page.waitForFunction(() => window.__sb.paused); const { tick } = await sb(page, () => ({ tick: window.__sb.state.tick }));
   const again = page.getByRole('button', { name: AGAIN }); await expect(again, 'three seconds, and then the page that waits').toBeVisible({ timeout: 10_000 }); expect(await at(page)).toEqual(['loading', tick]);

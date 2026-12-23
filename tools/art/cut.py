@@ -3,8 +3,8 @@
 
 usage: tools/art/cut.py <id> [--check out.png]
 
-Reads tools/art/<id>.json and the picture it names; writes assets/<id>.webp, assets/<id>-alt.webp (the same pieces in
-the second colour), assets/<id>-light.webp (the light of the lantern), assets/<id>-face.webp (the portrait)
+Reads tools/art/<id>.json and the picture it names; writes assets/<id>.webp, assets/clothes/<id>-painted.webp (which
+part of his clothes each point of it is of, see `dye`), assets/<id>-light.webp (the light of the lantern), assets/<id>-face.webp (the portrait)
 and src/data/atlas/<id>.js. --check writes the picture with the joints and outlines on it, nothing else.
 
 The json:
@@ -29,13 +29,12 @@ The json:
           in another place than the side view needs it (the donkey's tail, between his legs): `size` against the
           picture, `at` along and across the bone in rig units, `rest` in degrees, `before` the bone it is drawn before
   face    [x, y, side]: the square of the picture, head and shoulders, that is his portrait in the menus
-  dye     the second colour, for a fight between two of the same:
-          { color, keep, white?, pieces: { <piece>: { hue?, sat?, val?, inside? } } }.
-          Only the cloth is dyed: in each piece named, the pixels whose hue (degrees, -180 to 180), saturation and value
-          (0 to 1) are inside; [a, b, c, d] is nothing below a, all from b to c, nothing above d. `inside`: a polygon
-          of the picture, for cloth that skin or leather of the same colour touches. `keep`: the cloth is of a full
-          colour and keeps its shine; without it the cloth is dyed as with ink, and the cloth as light as `white`
-          takes the whole colour
+  dye     the parts of his clothes, to which src/data/dyes.js gives a colour: up to four of
+          { <piece>: { hue?, sat?, val?, along?, inside?, rings?, patches? } }.
+          A point of a piece is of that part if its hue (degrees, -180 to 180), saturation and value (0 to 1), and where it
+          is along the piece (0 to 1), are inside: [a, b, c, d] is nothing below a, all from b to c, nothing above d.
+          `inside`: a polygon of the picture, for cloth that skin or leather of the same colour touches. `rings`: stripes
+          across the bone, one in so many rig units; `patches`: [seed, size in rig units], as on a cow
 """
 import json, math, os, sys
 import numpy as np
@@ -46,7 +45,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SS = 2  # masks are drawn this many times larger, then reduced: smooth edges
 FACE = 288  # the side of a portrait, in pixels
 RIM = 2.4  # width of the edge that the lantern lights, in rig units
-SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))  # where the lantern is, on a piece: see lightOn in skin-cutout.js
+SIDES = ((1, 0), (-1, 0), (0, 1), (0, -1))  # where the lantern is, on a piece: see lightOn in figures/cutout.js
 WARM, EDGE, NIGHT = (255, 170, 80), (255, 201, 135), (6, 8, 34)
 
 
@@ -174,30 +173,33 @@ def widened(chan, axis, back, front):
     return pick(low) + (pick(low + 1) - pick(low)) * (row - low)
 
 
-def dyed(piece, dye, pick, place):
-    """A piece with its cloth in another colour: see `dye` above. `place`: from the picture to the piece."""
+def cloth(piece, pick, place, unit):
+    """How much each point of a piece is of a part of his clothes, 0 to 1: see `dye` above. `place`: from the picture to the piece; `unit`: its pixels per rig unit."""
     a = np.asarray(piece).astype(np.float32) / 255
     rgb = a[..., :3]
     top, low = rgb.max(-1), rgb.min(-1)
     d = np.maximum(top - low, 1e-3)
     r, g, b = (rgb[..., i] for i in range(3))
     hue = np.where(top == r, (g - b) / d, np.where(top == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
-    seen = {'hue': (hue + 180) % 360 - 180, 'sat': d / np.maximum(top, 1e-3), 'val': top}
+    y, x = np.mgrid[:piece.height, :piece.width] + 0.5
+    seen = {'hue': (hue + 180) % 360 - 180, 'sat': d / np.maximum(top, 1e-3), 'val': top, 'along': x / piece.width}
     much = np.ones(top.shape)
     for k, band in pick.items():
         if k == 'inside':
             mask = Image.new('L', (piece.width * SS, piece.height * SS))
             ImageDraw.Draw(mask).polygon([(x * SS, y * SS) for x, y in map(place, band)], fill=255)
             much *= np.asarray(mask.resize(piece.size, Image.BOX)) / 255
+        elif k == 'rings':
+            much *= np.clip(np.sin((x + 0.12 * (y - piece.height / 2)) * 2 * np.pi / (band * unit)) / 0.3 + 0.5, 0, 1)
+        elif k == 'patches':
+            rng, field = np.random.default_rng(band[0]), 0
+            for i in range(24):
+                turn, wave = rng.uniform(0, 7), 2 * np.pi / (band[1] * unit) * rng.uniform(0.7, 1.4) * (3 if i % 4 == 3 else 1)
+                field = field + np.cos((np.cos(turn) * x + np.sin(turn) * y) * wave + rng.uniform(0, 7)) * (0.5 if i % 4 == 3 else 1)
+            much *= np.clip(field / 0.5 + 0.2, 0, 1)
         else:
             much *= np.interp(seen[k], band, (0, 1, 1, 0))
-    color = np.array([int(dye['color'][i:i + 2], 16) for i in (1, 3, 5)]) / 255
-    if dye.get('keep'):
-        cloth = low[..., None] + (top - low)[..., None] * color / color.max()
-    else:
-        cloth = top[..., None] * color / dye.get('white', 0.77)
-    out = rgb + (np.minimum(cloth, 1) - rgb) * much[..., None]
-    return Image.fromarray(np.dstack([out * 255, a[..., 3] * 255]).round().astype(np.uint8), 'RGBA')
+    return much
 
 
 def outline(b):
@@ -286,19 +288,24 @@ def main():
         sheet.paste(im, (px, py))
     os.makedirs(f'{ROOT}/assets', exist_ok=True)
     sheet.save(f'{ROOT}/assets/{cid}.webp', quality=88, method=6)
-    dye = spec['dye']
-    for k, pick in dye['pieces'].items():
-        im, px, py, jx, jy, _ = pieces[k]
-        b = spec['bones'].get(k) or loose[k]
-        (ax, ay), (bx, by) = b['a'], b['b']
-        scale = spec['unit'] / spec['px'] * b.get('size', 1)
-        n = math.hypot(bx - ax, by - ay)
-        cos, sin = (bx - ax) / n * scale, (by - ay) / n * scale
-        def place(p):
-            along, across = (p[0] - ax) * cos + (p[1] - ay) * sin, (p[1] - ay) * cos - (p[0] - ax) * sin
-            return jx + along, jy + across * (width(fat[k], along / spec['unit'])[int(across > 0)] if k in fat else 1)
-        sheet.paste(dyed(im, dye, pick, place), (px, py))
-    sheet.save(f'{ROOT}/assets/{cid}-alt.webp', quality=88, method=6)
+    where = np.zeros((y + row, W, 4))
+    for n, part in enumerate(spec['dye']):
+        for k, pick in part.items():
+            im, px, py, jx, jy, _ = pieces[k]
+            b = spec['bones'].get(k) or loose[k]
+            (ax, ay), (bx, by) = b['a'], b['b']
+            scale = spec['unit'] / spec['px'] * b.get('size', 1)
+            length = math.hypot(bx - ax, by - ay)
+            cos, sin = (bx - ax) / length * scale, (by - ay) / length * scale
+            def place(p):
+                along, across = (p[0] - ax) * cos + (p[1] - ay) * sin, (p[1] - ay) * cos - (p[0] - ax) * sin
+                return jx + along, jy + across * (width(fat[k], along / spec['unit'])[int(across > 0)] if k in fat else 1)
+            here = np.s_[py:py + im.height, px:px + im.width, n]
+            where[here] = np.maximum(where[here], cloth(im, pick, place, spec['unit']) * (np.asarray(im)[..., 3] > 0))
+    # the fourth of them is grey, under the other three: a picture with an alpha loses its colours where that is nothing
+    where = (where * 7).round() / 7 * 255
+    os.makedirs(f'{ROOT}/assets/clothes', exist_ok=True)
+    Image.fromarray(np.vstack([where[..., :3], np.repeat(where[..., 3:], 3, axis=-1)]).round().astype(np.uint8)).save(f'{ROOT}/assets/clothes/{cid}-painted.webp', lossless=True, quality=100, method=6)
     left, top, side = spec['face']
     face = fig.crop((left, top, left + side, top + side)).convert('RGBa').resize((FACE, FACE), Image.LANCZOS).convert('RGBA')
     face.save(f'{ROOT}/assets/{cid}-face.webp', quality=88, method=6)
@@ -327,12 +334,11 @@ def main():
     with open(f'{ROOT}/src/data/atlas/{cid}.js', 'w') as f:
         f.write(f"// Generated by tools/art/cut.py from tools/art/{cid}.json. Do not edit.\n"
                 f"export default {{ image: 'assets/{cid}.webp', w: {W}, h: {y + row}, unit: {spec['unit']},\n"
-                f"  alt: {{ image: 'assets/{cid}-alt.webp', color: '{dye['color']}' }},\n"
                 f"  face: 'assets/{cid}-face.webp',\n"
                 f"  light: {{ image: 'assets/{cid}-light.webp', step: {step}, scale: 0.5 }},\n"
                 f"  depth: {spec['depth']}, body: {{ shoulder: {spec['shoulder']}, back: {spine / spec['unit']:.1f}, front: {(chest.height - spine) / spec['unit']:.1f} }}, pieces: {{\n"
                 + '\n'.join(lines) + '\n}, loose: {\n' + ''.join(h + '\n' for h in hang) + '} };\n')
-    print(f'{cid}: {W}x{y + row},', *(f'{os.path.getsize(f"{ROOT}/assets/{n}.webp") // 1024} KB' for n in (cid, f'{cid}-alt', f'{cid}-light', f'{cid}-face')))
+    print(f'{cid}: {W}x{y + row},', *(f'{os.path.getsize(f"{ROOT}/assets/{n}.webp") // 1024} KB' for n in (cid, f'clothes/{cid}-painted', f'{cid}-light', f'{cid}-face')))
 
 
 main()

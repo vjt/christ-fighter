@@ -12,7 +12,8 @@ import stable from './arenas/stable.js';
 import { createStage } from './arenas/stage.js';
 import { getChar } from '../data/roster.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
-import { colorOf } from './palette.js';
+import { colorOf, setsOf } from './palette.js';
+import { dressed } from '../data/clothes.js';
 import { createArt } from './skin-cutout.js';
 
 // What a fight has and the title has not is not in the first page: late.js has its files, and here are its doors, the files that are asked for and give the rest.
@@ -65,7 +66,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // What a match waits for, the files that hold it and, painted, the pictures of the two: nothing (null), what is 'coming' (or will be, when load() has asked for it), or what is
   // 'lost': only again() asks for it.
   function lacks() {
-    const missing = !title() && paints(asked) && !art.has(asked);
+    const missing = !title() && paints(asked) && !art.has(asked, sets);
     if (holding.some((name) => at[name] === 'lost') || (missing && art.lost(asked))) return 'lost';
     return missing || holding.some((name) => at[name] !== 'here') ? 'coming' : null;
   }
@@ -99,7 +100,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   // The pictures of who is drawn painted, now and in the next match, and no others: not of a match that had not begun when another one was asked for, as that of the title never does. `now`: a match waits for them, and what did not come is asked for again.
   function dress(now = false) {
     const ids = match ? charsOf(match) : [], here = figures === painted && (match?.tick > 0 || (asked === fought && !title() && paints(ids))), next = paints(asked);
-    art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now); if (now && next) art.again(asked);
+    art.draws([...(here ? [ids] : []), ...(next ? [asked] : [])], now, [...(here ? [setsOf(match)] : []), ...(next ? [sets] : [])]); if (now && next) art.again(asked);
     if (match && first()) still ??= createStill(faces);
   }
   // The code of the fight first: it is little, and asked for beside the models it comes as late as they do. Painted, if one of them did not come.
@@ -156,7 +157,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     const actors = look.struck(state, things.held(state, placed)); // who is drawn: the fighters, but for one who is held, one who trembles under a blow, and for a scene of their own
     const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
     const cast = castOf(state, actors, poses, { wins, flash: look.flash }), lamps = stage.lamps();
-    const shown = figures !== painted || art.has(charsOf(state)); // no mannequin in a match, which waits: the stage is empty
+    const shown = figures !== painted || art.has(charsOf(state), setsOf(state)); // no mannequin in a match, which waits: the stage is empty
     if (first()) still?.draw(ctx, scene);
     else if (shown) figures.floor(back, scene, cast, lamps);
     things.floor(back, scene, state);
@@ -183,7 +184,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     // Asks for what no match begins without. A promise that says whether it is here: a page that begins with a fight waits for it (main.js), and so does whoever
     // draws a fight with a renderer of his own. `ids`: who fights in it, painted if their models are not here; the promise does not wait for their pictures.
     things(ids = null, picked = []) {
-      if (ids) { asked = [...ids]; sets = picked; plain = !solid?.has(ids); dress(true); }
+      if (ids) { asked = [...ids]; sets = dressed(ids, picked); plain = !solid?.has(ids); dress(true); }
       return Promise.all(holding.map((name) => ask(name))).then((all) => all.every(Boolean));
     },
     lacks,
@@ -193,7 +194,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     // These characters are about to fight. Their models are asked for, if there is any 3D, what no match begins without, and the place of the match as soon as
     // it is known whom the first of them fights: at his home, or in the place that was `chosen`; `picked`: the sets that they wear (palette.js); what did not come is asked for again, the look too: here, at a press, and not at every frame.
     load(ids, chosen = null, picked = []) {
-      asked = [...ids]; sets = picked; wish = chosen; plain = false; models(); dress(true); retry();
+      asked = [...ids]; sets = dressed(ids, picked); wish = chosen; plain = false; models(); dress(true); retry();
       if (ids[1]) { towards(placeOf(ids, chosen)); stage.go?.(ids, chosen); }
     },
     // Whether the first two of those are still to come, on the pages before a match is asked for: they go before the music of the pages, because without them he waits once he has pressed.
