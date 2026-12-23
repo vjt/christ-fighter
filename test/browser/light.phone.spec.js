@@ -24,19 +24,10 @@ async function begin(page, a, b, place) {
   expect(await sb(page, () => window.__sb.solid.on)).toBe(true); await sb(page, () => window.__clock.hold());
   return errors;
 }
-const night = (page, kind) => sb(page, (kind) => {
-  const of = globalThis.__of ?? { lamp: { color: 0xffaa50 }, night: { sky: 0x8fa6d8, bounce: 0.35 } }, rgb = [16, 8, 0].map((s) => ((of.night.sky >> s) & 255) / 255);
-  const lin = rgb.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)), light = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-  const half = lin.map((c) => (c + light) / 2).map((c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)).reduce((n, c) => n * 256 + Math.round(c * 255), 0);
-  const now = { ...of.night, ...(kind === 'half' ? { sky: half } : {}), ...(kind === 'floor' ? { bounce: of.night.bounce * 1.5 } : {}) }; globalThis.__scene.light({ lamp: of.lamp, night: now });
-  return `${kind} sky ${now.sky.toString(16)} bounce ${now.bounce}`;
-}, kind);
-for (const [place, a, b] of [['stable', 'babbo', 'bue'], ['stable', 'asinello', 'bue'], ['golgotha', 'babbo', 'bue'], ['golgotha', 'asinello', 'bue'], ['pole', 'gesu', 'bue'], ['pole', 'bue', 'gesu']]) test(`nightlook ${place} ${a} ${b}`, async ({ page }) => {
+for (const place of ['pole', 'stable', 'golgotha']) for (const [a, b] of [['babbo', 'bue'], ['bue', 'gesu'], ['gesu', 'babbo']]) test(`nightlook ${place} ${a} ${b}`, async ({ page }) => {
   const errors = await begin(page, a, b, place);
   await sb(page, () => { const { fighters } = window.__sb.state; fighters[0].x = 380; fighters[1].x = 620; }); await go(page, 60);
-  for (const kind of ['now', 'half', 'floor']) {
-    console.log('NIGHT', place, a, b, await night(page, kind)); await sb(page, () => { window.__sb.state.hitstop = 1000; }); await go(page, 1); await shot(page, `look-night-${place}-${a}-${b}-${kind}`);
-  }
+  await sb(page, () => { window.__sb.state.hitstop = 1000; }); await go(page, 1); await shot(page, `look-night-${place}-${a}-${b}`);
   expect(errors).toEqual([]);
 });
 // Who fights his double, and who is of gold after a Trasfigurazione.
