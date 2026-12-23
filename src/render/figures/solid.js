@@ -62,9 +62,9 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     reach: (i) => scene.cast[i].reach, // he has fought: he is on the stage
     floor(ctx, view, cast, lamps) { if (!detail) shadows(ctx, view, cast, lamps); }, // else they have theirs with the bodies
     draw(ctx, view, cast, lamps, state, { doubles = [] } = {}) {
-      const who = cast.map(({ char, other }) => `${char.id} ${other}`).join();
+      const who = cast.map(({ char, other, wood }) => `${char.id} ${other} ${wood}`).join();
       if (who !== standing) {
-        standing = who; scene.stand(cast.map(({ char, other }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, other })));
+        standing = who; scene.stand(cast.map(({ char, other, wood }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, other, wood })));
         tidy(cast.map(({ char }) => char.id));
       }
       const of = lamps.of ?? null; if (of !== lit) { lit = of; scene.light(of ?? undefined); }

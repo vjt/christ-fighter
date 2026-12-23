@@ -46,7 +46,8 @@ function newMatch() {
   fps.reset();
   const seed = flags.seed ? Number(flags.seed) + matches : (Date.now() & 0x7fffffff);
   matches += 1;
-  return createMatch({ ...game.config, seed });
+  const match = createMatch({ ...game.config, seed }); if (game.mode === 'lessons') pages.lessons.begin(match);
+  return match;
 }
 let state = newMatch();
 
@@ -140,12 +141,13 @@ function about() {
 // What comes late (render/late.js), and of it the pages that come at the first press that wants them. One opens if one is still where one pressed; if it did not come, that is said, and the next press asks again.
 const { ask } = createLate(), pages = {}, MAKES = {
   feedback: (file) => file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }),
+  lessons: (file) => file.createLessons({ store: kept, hands: () => hands, glass: () => showTouch && layout, act }),
   radio: (file) => file.createRadio(sound),
 };
 function want(name) {
-  const at = uiKey;
-  if (pages[name]) open(name);
-  else ask(`../app/${name}`).then((file) => { pages[name] ??= MAKES[name](file); if (uiKey === at) open(name); }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
+  const at = uiKey, show = () => (name in SCREENS ? act(name) : open(name)); // a screen of the game (game.js), or a sheet over the one that is there
+  if (pages[name]) show();
+  else ask(`../app/${name}`).then((file) => { pages[name] ??= MAKES[name](file); if (uiKey === at) show(); }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
 }
 
 const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
@@ -253,7 +255,7 @@ function moveFocus(d, across) {
   if (!all.length) return;
   const row = (b) => (b?.dataset.of ? all.filter((x) => x.dataset.of === b.dataset.of) : []), inside = row(all[at]);
   let to = next(inside.length && across ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
-  if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true'));
+  if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true') ?? all[to]);
   all[to].focus();
   if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');
@@ -303,7 +305,7 @@ function onTick() {
   // who has lost to the computer has seen its finisher often enough: once it is done, a press of his goes on to the end of the match, all in one. Between two people the winner has earned it.
   const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
   do {
-    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : 0]);
+    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : game.mode === 'lessons' ? pages.lessons.play() : 0]);
     sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
   // on the glass there is one way to a special, the swipe: who has found it is not shown it any more
@@ -367,7 +369,7 @@ function onFrame() {
   drawn = now;
   renderer.draw(state, {
     flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events,
-    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() } : null,
+    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() && game.mode !== 'lessons' } : null,
   });
   const dt = performance.now() - t0;
   stats.addRender(dt); stats.frame();

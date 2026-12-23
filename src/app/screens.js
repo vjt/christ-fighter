@@ -20,7 +20,7 @@ function plate(id, open) {
 }
 
 // One tile per saint with his face, and under them who the chosen one is.
-function grid(chosen, onPick, open) {
+export function grid(chosen, onPick, open) {
   const tiles = el('div', 'tiles');
   for (const id of ROSTER_ORDER) {
     const b = button('', () => onPick(id), 'tile');
@@ -51,6 +51,7 @@ function commands(s, { hands, layout, open, game }, label, onward) {
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
 const STAY = 4000; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed
+const leave = ({ renderer, act }) => { renderer.leave(); act('back'); }; // the match that waits
 const PATIENCE = 1000; // milliseconds: who waits for less is not told that he may go on painted
 // What the page that waits says now, and how much is here.
 function waiting({ game, renderer, seen }, s) {
@@ -88,10 +89,13 @@ export const SCREENS = {
     page(s, app) {
       const { fine, film, open, want, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
+  },
+  lessons: { // CATECHISMO (lessons.js), which comes late: nobody is here before it
+    music: true, back: ({ act }) => act('back'), wants: ({ config: { chars } }) => chars, card: ({ config: { chars } }) => [chars[0], 'moves'], page: (s, app) => app.pages.lessons.page(s, app),
   },
   film: { any: ({ film }) => film.skip(), whole: (app) => shows(app, app.film) },
   select: {
@@ -125,27 +129,28 @@ export const SCREENS = {
   map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   // The match waits (renderer.waits). For the saints in 3D, and after a second the player may go on without them (renderer.skips); or for what no match begins without
-  // (renderer.lacks): then there is nothing to skip, and when it did not come a touch asks for it again.
+  // (renderer.lacks): then there is nothing to skip, and when it did not come a touch asks for it again. A request may also never end, and nothing tells it from a slow one: the way back is there
+  // from the beginning. It has not the focus: who goes on pressing, as he did on the page before, does not go back.
   loading: {
     fights: true,
-    back: ({ act }) => act('quit'),
+    back: leave,
     frame(app, s) { waiting(app, s); if (!app.renderer.waits(app.game.config.chars)) app.act('ready'); },
     page(s, app) {
       const { renderer, game, lookForNew } = app, lost = () => renderer.lacks() === 'lost', again = () => renderer.again(); let early = false, asked = false; // `early`: a finger came down when the button was not there: it was not for it, wherever the browser says that it went up
       // An old build is not kept for ever. Asked for twice, what does not come may be gone with it: then the new one is loaded, and what he has won on the ladder is lost, which else could not go on.
       const way = button('', (e) => { if (early && e.detail) e.stopPropagation(); else if (!lost()) renderer.paint(); else if (asked) lookForNew(() => game.screen === 'loading' && lost()).then(again); else { asked = true; again(); } });
       s.addEventListener('pointerdown', (e) => { early = e.target !== way; });
-      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way); waiting(app, s);
+      s.append(el('h1', 'compact'), Object.assign(document.createElement('progress'), { max: 1, value: 0 }), el('p', 'hint', T.loadingLine), way, button(T.back, () => leave(app))); waiting(app, s);
     },
   },
-  fight: { plays: true, fights: true, back: ({ pause }) => pause() },
+  fight: { plays: true, fights: true, back: ({ pause }) => pause(), whole: ({ game, pages }) => (game.mode === 'lessons' ? pages.lessons.strip() : null) },
   pause: {
     fps: true, fights: true, still: true,
     back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
     card: ({ config: { chars } }) => [chars[0], 'moves'],
     page(s, app) {
       const { act, open } = app, main = button(T.resume, () => act('resume'));
-      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), button(T.quit, () => act('quit'))); // two lines: the smallest phone has no room for a sixth
+      s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), row(app.game.mode === 'lessons' ? app.pages.lessons.skip() : '', button(T.quit, () => act('quit')))); // two lines: the smallest phone has no room for a sixth
       return main;
     },
   },

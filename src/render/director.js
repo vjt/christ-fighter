@@ -2,6 +2,7 @@ import { RULES, STAGE } from '../sim/constants.js';
 import { attackOf } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
+import { whereHit } from './grab.js';
 import { colorOf } from './palette.js';
 import { KO_SLOW } from './pace.js';
 import { drawTitle } from './words.js';
@@ -58,7 +59,7 @@ export function createDirector({ calm = () => false } = {}) {
   return {
     note(ev, state) {
       fresh(state);
-      if (ev.type === 'hit') { const b = blows[ev.defender]; b.x = ev.x; b.y = ev.y; b.at = state.tick; }
+      if (ev.type === 'hit') { const b = blows[ev.defender], { x, y } = whereHit(ev, state); b.x = x; b.y = y; b.at = state.tick; }
       else if (ev.type === 'ko' && blows[ev.loser].at === state.tick) { const b = blows[ev.loser]; last.x = b.x; last.y = b.y; last.born = state.tick; last.stop = state.hitstop; } // not who dies of poison: no blow, no rays
     },
     // The shot the camera holds now, `{ zoom, x, rise }`, or null: where the two are. `camera`: where it would be without one (camera.js), to go from there and back.

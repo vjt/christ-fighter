@@ -86,7 +86,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   class Img extends Target {
     constructor() { super(); this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; env.images.push(this); }
     set src(v) {
-      this._src = v;
+      this._src = v; this.emptied = false;
       const come = () => {
         if (!env.coming.delete(come)) return; // at the next frame, or before it
         const r = image(v, this);
@@ -96,7 +96,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
       env.coming.add(come); queueMicrotask(come);
     }
     get src() { return this._src; }
-    removeAttribute() {}
+    removeAttribute(k) { if (k === 'src') this.emptied = true; }
     async decode() {}
   }
   const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });

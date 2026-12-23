@@ -11,6 +11,7 @@ export const T = {
   tapToStart: 'TOCCA PER INIZIARE',
   pressAny: 'PREMI UN TASTO', // of the keyboard or of the pad: no page is told of a pad before one of its buttons is pressed
   film: 'VIDEO',
+  lessons: 'CATECHISMO', // what is said in it: lessons.js
   radio: 'RADIO',
   skipTouch: 'TOCCA PER SALTARE',
   forSound: 'TOCCA PER L’AUDIO',

@@ -39,6 +39,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       beside: move?.beside ? move.beside * within(f, move) : 0, // units nearer to us than the other one: he steps to his side, and a leg goes past him
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
       other: inAlt(state, f.idx),                        // in his second colour
+      wood: !!f.wood,                                    // carved: the dummy of the lessons (app/course.js)
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it
       halo: !!(skin.halo || (skin.hat === 'halo' && (f.carisma?.used === false || doublesOf(state, f.idx).length))), // she always has it; for him it is the Resurrezione still to be spent, and among his doubles it says who is true

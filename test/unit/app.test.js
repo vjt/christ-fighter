@@ -36,6 +36,16 @@ test('what a match waits for does not come: asked for twice, a newer build is lo
   served = 'bbb'; assert.deepEqual(await again(), ['loading', 1]); assert.deepEqual(await again(), ['loading', 1], 'once: the page is still the old one');
   assert.deepEqual(Object.keys(SCREENS).filter((page) => SCREENS[page].renews), ['title', 'select'], 'unasked, only where nothing is lost: not at the top of the ladder, nor in the film there');
 });
+test('a picture that never comes, nor fails: the page that waits has a way back from its beginning, for the glass, the keys and the pad; who only goes on pressing does not take it; the picture is given up, and the next match asks for it anew', async () => {
+  const his = /\/gesu(-light)?\.webp/, pad = newPad(), push1 = (e, i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
+  for (const leave of [(e) => e.button(T.back).click(), (e) => e.key('Escape'), (e) => { e.key('ArrowDown'); e.key('Enter'); }, (e) => push1(e, 1), (e) => { push1(e, 13); push1(e, 0); }]) {
+    let never = true; const e = await boot({ hash: 'seed=1,p1=babbo,p2=gesu', coarse: false, pads: () => [pad], image: (file) => (never && his.test(file) ? 'never' : 'load') }), asked = () => e.images.filter((i) => his.test(i.src)), toFight = () => { for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); };
+    e.key('Enter'); toFight(); assert.equal(e.sb.screen, 'loading'); assert.ok(e.buttons().includes(T.back), 'at once'); assert.equal(asked().length, 2);
+    for (let i = 0; i < 5; i++) { e.key('Enter'); e.key('Space'); push1(e, 0); } assert.equal(e.sb.screen, 'loading');
+    leave(e); e.frame(3); assert.equal(e.sb.screen, 'select'); assert.deepEqual(asked().map((i) => i.emptied), [true, true], 'and nobody asks for it here');
+    never = false; toFight(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 4, 'at addresses of their own: WebKit would give them the requests that are not answered'); assert.ok(e.images.every((i) => his.test(i.src) || !i.src.includes('?')), 'and nobody else');
+  }
+});
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
   const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
   e.down(1, c.cx + 0.6 * R, c.cy); e.frame(2);

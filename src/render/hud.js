@@ -126,7 +126,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
   ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
   ctx.textBaseline = 'alphabetic';
   for (const f of state.fighters) {
-    const c = getChar(f.charId);
+    const c = getChar(f.charId), name = f.wood || c.name; // the dummy of the lessons has its own
     const x = view.offX + BAR_X[f.idx] * k;
     const y = view.offY + BAR_Y * k;
     const frac = f.hp / c.stats.hp;
@@ -156,12 +156,12 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
     }
     let edge = f.idx === 0 ? x : x + BAR_W * k;
     if (inAlt(state, f.idx)) { // against his double: his name on his colour (always the one on the right)
-      const pw = ctx.measureText(c.name).width + 2 * PLATE * k;
+      const pw = ctx.measureText(name).width + 2 * PLATE * k;
       ctx.fillStyle = c.skin.alt; ctx.fillRect(edge - pw, view.offY + 17 * k, pw, 27 * k);
       edge -= PLATE * k;
     }
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(c.name, edge, view.offY + NAME_Y * k);
+    ctx.fillText(name, edge, view.offY + NAME_Y * k);
   }
   // timer between the bars, round pips under each bar
   const secs = Math.max(0, Math.ceil(state.timer / 60));
