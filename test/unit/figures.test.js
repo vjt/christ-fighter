@@ -39,6 +39,11 @@ test('a blow with a turn of the whole body is known: in 3D he turns round in it 
   const spins = (id, moveId) => { const s = place(newFight({ chars: [id, 'gesu'] }), 300, 420); if (moveId) Object.assign(s.fighters[0], { action: 'attack', moveId, actionTick: 3 }); return shown(s)[0].spins; };
   assert.deepEqual([spins('giuseppe', 'K2'), spins('giuseppe', 'H'), spins('giuseppe'), spins('asinello', 'doppio')], [true, false, false, false]);
 });
+test('who has somebody between his legs is painted in two parts: the far leg, the other one, and then all the rest of him', () => {
+  const s = place(newFight({ chars: ['giuseppe', 'gesu'] }), 300, 400), [j, g] = s.fighters; Object.assign(j, { action: 'attack', moveId: 'throw', actionTick: 5 });
+  const lines = (astride) => { const { ctx, calls } = paper(); createPainted().draw(ctx, view, shown(s, [{ ...j, astride }, { ...g, action: 'hitstun', held: true }]), LAMPS, s); return calls.filter(([k]) => k === 'stroke').length; }; // of two mannequins
+  assert.equal(lines(true), lines(false), 'nothing twice and nothing left out');
+});
 test('who is under the floor stands as he would on it, and is cut there, with his shadow; who is about to be buried is made ready for it', () => {
   const s = place(newFight({ chars: ['bue', 'gesu'] }), 300, 420), [, g] = s.fighters, on = shown(s)[1]; const low = { ...g, y: -150 }, under = shown(s, [low])[0];
   assert.deepEqual(under.bones, on.bones); assert.deepEqual(under.pose, on.pose); assert.deepEqual([on.cut, under.cut], [false, true]);

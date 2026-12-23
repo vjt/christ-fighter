@@ -85,5 +85,6 @@ export default {
               cancel: ['super'], pose: 'drop', prop: 'hammer' },
   },
   skin: { type: 'dummy', color: '#8a5a2b', accent: '#d9c9a3', fx: '#ff8a2a', alt: '#5c9a46', hat: 'none', bulk: 1.1, body: 'wood' },
+  hold: { pose: 'scissors', lift: 'scissors', then: 'catapult', by: 'legs' },
   rig: 'humanoid',
 };
