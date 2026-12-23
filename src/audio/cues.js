@@ -14,7 +14,8 @@ const one = (id) => () => [{ id }];
 const CUES = {
   // in a chain the quick blows go up by half a tone each, and the one that ends it is as it is made
   hit(e, state) {
-    const light = forceOf(e, state) < HEAVY, n = e.blocked || e.armored ? 0 : (e.combo ?? 1) - 1;
+    const light = forceOf(e, state) < HEAVY, clean = !e.blocked && !e.armored, n = clean ? (e.combo ?? 1) - 1 : 0;
+    if (clean && getChar(state.fighters[e.attacker].charId).moves[e.move].prop === 'bell') return [{ id: 'hit_bell' }];
     return [{ id: e.armored ? 'armor_hit' : `${e.blocked ? 'guard' : 'hit'}_${light ? 'light' : 'heavy'}`, rate: light && n > 0 ? up(Math.min(n, CLIMB - 1)) : 1, loose: !(n > 0) }];
   },
   swing(e, state) {
@@ -37,7 +38,7 @@ const CUES = {
 // The sounds of the pages: the light goes to another button or another fighter, something is chosen, back, a fight begins.
 export const PRESSES = ['menu_move', 'menu_pick', 'menu_back', 'menu_fight'];
 // Every sound that may be asked for.
-export const IDS = ['hit_light', 'hit_heavy', 'guard_light', 'guard_heavy', 'armor_hit', 'swing_heavy', 'body_fall', 'superflash', 'ko', 'round_start', 'match_end', 'resurrection_day', 'resurrection', 'finish_good', 'finish_missed', 'fatality', 'breaker', ...PRESSES];
+export const IDS = ['hit_light', 'hit_heavy', 'hit_bell', 'guard_light', 'guard_heavy', 'armor_hit', 'swing_heavy', 'body_fall', 'superflash', 'ko', 'round_start', 'match_end', 'resurrection_day', 'resurrection', 'finish_good', 'finish_missed', 'fatality', 'breaker', ...PRESSES];
 export const EVENTS = Object.keys(CUES);
 CUES.fall = one('ko');
 

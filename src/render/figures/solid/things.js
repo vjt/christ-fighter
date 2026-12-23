@@ -6,6 +6,7 @@ import { held } from '../../props.js';
 const WOOD = { color: 0xb47a40, roughness: 0.75 }, STEEL = { color: 0xb9c2c8, roughness: 0.4, metalness: 0.25 }, PINE = { color: 0xd9a663, roughness: 0.8 }, BURLAP = { color: 0xa9793f, roughness: 1 }, GOLD = { color: 0xe0a93a, roughness: 0.5 }, RED = { color: 0xb8322a, roughness: 0.9 };
 const BLUE = { color: 0x4d7c9b, roughness: 0.45 }, WHITE = { color: 0xd9e4ea, roughness: 0.45 }, DARK = { color: 0x10151a, roughness: 0.3 }, CLOTH = { color: 0xb08d58, roughness: 0.95 }, COPPER = { color: 0xb5652f, roughness: 0.4, metalness: 0.25 }, IRON = { color: 0x3a4149, roughness: 0.5, metalness: 0.25 };
 const FISH = [[-1, 2.2, 1.6], [6, 5, 3], [16, 8.6, 4.8], [27, 9.4, 5.4], [37, 7.6, 4.6], [45, 4, 2.8], [49, 0.8, 0.8]];
+const BRASS = { color: 0xe0a63a, roughness: 0.35, metalness: 0.25 }, LEATHER = { color: 0x7a4a2a, roughness: 0.8 };
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
     [WOOD, 'bar', [46, 2.2], [15, 0, 0], 0],
@@ -33,6 +34,10 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
   ],
   plank: [[PINE, 'box', [84, 8, 15], [34, 0, 0], 0]],
   stub: [[PINE, 'box', [32, 8, 15], [8, 0, 0], 0], [PINE, 'box', [12, 2.4, 5], [28, 2, 4], 4], [PINE, 'box', [10, 2.4, 6], [27, -1.6, -4], -5]],
+  bell: [
+    [BRASS, 'bar', [26, 9, 14], [16, 0, 0], -90], [BRASS, 'bar', [4, 15], [16, -13, 0], 90], [BRASS, 'box', [9, 5, 4], [16, 15, 0], 0], // its side before the knuckles; the rim, and what it hangs by
+    [LEATHER, 'box', [11, 21, 21], [-1, 0, 0], 0], [STEEL, 'bar', [6, 4], [16, -17, 0], 90], // the strap, and the clapper
+  ],
 };
 const AROUND = 10; // corners of what is round
 const SHAPES = {

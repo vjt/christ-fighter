@@ -128,7 +128,7 @@ export function putTool(ctx, name, { sx, sy }, k, dir, angle) {
 }
 
 // How a tool is held in each pose: degrees from the forearm, up for a hand that points forward.
-export const GRIP = { idle: 45, tap: 44, hook: 49, drop: 47, slide: 38.8, sawUp: 9, fishSlap: -12, unload: -40, mace: 0, crack: -12 };
+export const GRIP = { idle: 45, tap: 44, hook: 49, drop: 47, slide: 38.8, sawUp: 9, fishSlap: -12, unload: -40, mace: 0, crack: -12, clang: 0 };
 // The forearm that holds it, and the angle of the tool, from the way he faces.
 export function held(segs, pose) {
   const arm = segs.find((s) => s.id === 'armF_l');

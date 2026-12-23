@@ -6,6 +6,7 @@ import { createHands, whereHit } from './grab.js';
 import { createInCroce } from './in-croce.js';
 import { colorOf } from './palette.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
+import { drawRosary } from './rosary.js';
 
 export { createPainted } from './figures/painted.js';
 
@@ -27,7 +28,7 @@ export function createFight({ calm, reach }) {
     floor(ctx, scene, state) { effects.drawFloor(ctx, scene, state.tick); },
     behind(ctx, scene, state, cast, lamps) { lying(ctx, scene, state, false); cross.behind(ctx, scene, state, lamps); glory.behind(ctx, scene, state, cast); drawHearths(ctx, scene, state, calm()); },
     front(ctx, scene, state, cast, winner) {
-      lying(ctx, scene, state, true); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
+      lying(ctx, scene, state, true); drawRosary(ctx, scene, cast); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
       if (cross.isOn(state)) cross.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
       for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     },

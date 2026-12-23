@@ -2,8 +2,8 @@ import { edge, paintFish, shades, STEEL, T, timber, TOOLS } from './props.js';
 import { rounded } from './view.js';
 
 // The things that are held in a hand and nowhere else, beside those of props.js, which fly and lie too: the saw and the plane, a fish by its tail, the load of the donkey, a sack with a pot and an anvil on it,
-// full and `emptied`, the sack of the presents, held by its neck, and a plank, whole and as what is left of it once it is broken. In 3D they are in figures/solid/things.js.
-export const HELD = ['hammer', 'saw', 'plane', 'fish', 'load', 'emptied', 'sack', 'plank', 'stub'];
+// full and `emptied`, the sack of the presents, held by its neck, a plank, whole and as what is left of it once it is broken, and the bell on the fist of the ox. In 3D they are in figures/solid/things.js.
+export const HELD = ['hammer', 'saw', 'plane', 'fish', 'load', 'emptied', 'sack', 'plank', 'stub', 'bell'];
 function bag(g, r) { // half as high as `r`
   g.fillStyle = shades(g, 0, -r, 0, r, SACK); g.beginPath(); g.moveTo(-5, 0); g.bezierCurveTo(-2, -r, 10, 1 - r, 18, 2 - r); g.bezierCurveTo(32, 2 - r, 33, r - 3, 24, r); g.bezierCurveTo(12, r + 2, -3, r, -5, 0); g.fill(); edge(g);
   g.strokeStyle = 'rgba(70, 44, 18, 0.6)'; g.lineWidth = 0.8; for (const x of [4, 12, 20]) { g.beginPath(); g.moveTo(x, 3 - r); g.quadraticCurveTo(x + 4, 1, x, r - 1); g.stroke(); }
@@ -57,4 +57,12 @@ Object.assign(TOOLS, {
     g.fillStyle = '#4a2f14'; for (const x of [48, 71]) { g.beginPath(); g.ellipse(x, 0.6, 2.2, 1.3, 0.2, 0, 2 * Math.PI); g.fill(); } // two knots
   } },
   stub: { box: [-9, -6, 46, 12], paint(g) { g.save(); broken(g, -8, 29); g.clip(); timber(g, -8, -4.5, 46, 9, 0, PINE); g.restore(); broken(g, -8, 29); ink(g); } },
+  bell: { box: [-10, -23, 42, 44], paint(g) { // a cowbell strapped on the fist, its side before the knuckles
+    g.fillStyle = shades(g, 0, -10, 0, 10, [[0, '#8f5a34'], [0.4, '#a86c40'], [1, '#4a2a14']]); rounded(g, -7, -10, 14, 20, 3); g.fill(); edge(g); // the strap
+    g.strokeStyle = '#a07a1c'; g.lineWidth = 2.6; g.beginPath(); g.arc(16, -16, 4.6, Math.PI, 0); g.stroke(); // what it hangs by
+    g.fillStyle = '#3a2a1c'; g.beginPath(); g.arc(16, 16, 4, 0, Math.PI * 2); g.fill(); // the clapper
+    g.fillStyle = shades(g, 2, 0, 30, 0, [[0, '#8a5a12'], [0.35, '#e0a63a'], [0.62, '#ffe9a0'], [1, '#9a6a18']]);
+    g.beginPath(); g.moveTo(7, -14); g.quadraticCurveTo(16, -18, 25, -14); g.quadraticCurveTo(26.5, 0, 30, 12); g.lineTo(2, 12); g.quadraticCurveTo(5.5, 0, 7, -14); g.fill(); edge(g);
+    rounded(g, 1, 10.5, 30, 4, 2); g.fill(); edge(g); // the rim
+  } },
 });

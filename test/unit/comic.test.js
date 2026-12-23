@@ -85,6 +85,11 @@ test('the blow that closes a combo has a word of who gives it, over the head of 
   assert.equal(said.at(-1).i, land.i + 33); assert.equal(texts(seen[h3 + 34].over).length, 1, 'each lasts 34 ticks');
 });
 
+test('the cowbell of Il Bue says its own word when it rings, also in the middle of nothing; not on a guard', () => {
+  const ring = (more) => watch([[0, IN.HEAVY]], { chars: ['bue', 'gesu'], ...more }), seen = ring(), [hit] = blows(seen); assert.equal(blows(seen).length, 1);
+  assert.deepEqual(texts(seen[hit].over), [T.fatalities.seminatore.bell]); assert.deepEqual(texts(seen[hit - 1].over), []); assert.ok(ring({ guard: true }).every((x) => x.over.said.length === 0));
+});
+
 test('the words are chosen by the tick; a list of one works, and so does none', () => {
   const a = watch(CHAIN), b = watch(CHAIN); assert.deepEqual(a.map((x) => texts(x.over)), b.map((x) => texts(x.over)), 'the same fight says the same');
   const late = watch([[1, IN.LIGHT], [7, IN.LIGHT], [15, IN.LIGHT]]), first = (seen) => seen.find((x) => x.over.said.length); assert.notEqual(texts(first(late).over)[0], texts(first(a).over)[0], 'a tick later, another one');

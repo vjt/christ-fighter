@@ -7,6 +7,7 @@ import { tipOfTool } from '../helpers/tool.js';
 import { posesOnSheet, SHEET } from '../../src/render/pose-sheet.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { SERPENT } from '../../src/data/rigs/serpent.js';
+import { beadsOf, LASHES } from '../../src/render/rosary.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { lay, settle } from '../../src/render/rigs.js';
 import { lowestOf, tailOf } from '../../src/render/tail.js';
@@ -128,11 +129,12 @@ test('on the floor she lies on the line she stands on, in every pose but those i
     assert.ok(Math.abs(lowestOf(tailOf(SERPENT), lay(SERPENT, standing, { floor: 0 }).tail.at.map(([, y]) => y))) < 0.01, name);
   }
 });
-test('what she strikes with is in the box: a hand, her teeth or the tip of the tail', () => {
+test('what she strikes with is in the box: a hand, her teeth, the tip of the tail or the cross of her rosary', () => {
   const R = 12;
   for (const [mid, m] of Object.entries(HER.moves)) {
     if (!m.hitbox) continue;
     const e = hers(m.pose, m.air ? 40 : 0), h = m.hitbox, front = h.x + h.w / 2, ends = ['armF_l', 'armB_l', 'head', 'tail8'].map((id) => ({ id, x: e[id].x2, y: e[id].y2 }));
+    if (m.pose === LASHES) { const { x, y } = beadsOf(m.startup, m.startup).beads.at(-1); ends.push({ id: 'cross', x: e.armF_l.x2 + x, y: e.armF_l.y2 + y }); }
     const inside = ends.filter((p) => Math.abs(p.x - h.x) <= h.w / 2 + R && p.y >= h.y - R && p.y <= h.y + h.h + R);
     assert.ok(inside.length, `${mid} ${m.pose}: ${JSON.stringify(ends)}`);
     if (m.kind === 'normal') assert.ok(inside.some((p) => Math.abs(front - p.x) <= R), `${mid} ${m.pose}: nothing at the front of the box, ${front}: ${JSON.stringify(inside)}`);

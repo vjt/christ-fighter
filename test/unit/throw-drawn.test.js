@@ -45,7 +45,7 @@ for (const a of ROSTER_ORDER) test(`${a} takes and throws each of the others, on
       continue;
     }
     assert.ok(o.held && apart >= near - 1e-6, `${name}: ${apart}`);
-    if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she has him by the ankles
+    if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she is on him, and he is on his feet
     const tips = move.by ? [bones[one][move.by].x2] : ['armF_l', 'armB_l'].map((id) => bones[one][id].x2), hand = Math.max(...tips);
     assert.ok(o.y > 5, name); assert.ok(hand > apart - wide(b) / 2 - 12 && hand <= apart + 20, `${name}: hands at ${hand}, he is at ${apart}, ${wide(b)} wide`);
   }
