@@ -113,8 +113,8 @@ test('in the last picture of a finisher the stick and the buttons go, and stay a
   assert.ok(whole.rest.length > 10 && whole.rest.every(([, a]) => a === 1)); assert.deepEqual(half.rest.map(([k]) => k), whole.rest.map(([k]) => k)); assert.ok(half.rest.every(([, a]) => a === 0.5)); assert.deepEqual(none.rest, []);
 });
 
-test('how a special is done, over the fight: only for who is told so, nearly not there, and gone with the controls', () => {
+test('how a special is done, over the fight: only for who is told so, with the stage seen through it, and gone with the controls', () => {
   const L = computeLayout(VIEWPORTS[0]), draw = (how) => { const said = [], own = { globalAlpha: 1 }, ctx = new Proxy(own, { get: (t, k) => t[k] ?? (() => { said.push([k, own.globalAlpha]); }) }); own.save = () => { own.kept = [...(own.kept ?? []), own.globalAlpha]; }; own.restore = () => { own.globalAlpha = own.kept.pop(); }; drawTouchOverlay(ctx, L, null, how); return said; };
-  const without = draw({}), told = draw({ hint: true }), faint = told.filter(([, a]) => a !== 1); assert.ok(faint.length > 10 && faint.every(([, a]) => a === 0.3)); assert.deepEqual(told.filter(([, a]) => a === 1), without);
-  assert.ok(draw({ hint: true, shown: 0.5 }).filter(([k]) => k === 'stroke').every(([, a]) => a <= 0.5)); assert.deepEqual(draw({ hint: true, shown: 0 }), draw({ shown: 0 }));
+  const without = draw({}), told = draw({ hint: true }), faint = told.filter(([, a]) => a !== 1); assert.ok(faint.length > 10 && faint.every(([k, a]) => a === (/^(setLineDash|strokeRect)$/.test(k) ? 0.3 : 0.7))); assert.deepEqual(told.filter(([, a]) => a === 1), without);
+  assert.deepEqual([...new Set(draw({ hint: true, shown: 0.5 }).filter(([k]) => /^(stroke|strokeRect|fillText)$/.test(k)).map(([, a]) => a))].sort(), [0.15, 0.35, 0.5, 1], 'the pause is there as it was'); assert.deepEqual(draw({ hint: true, shown: 0 }), draw({ shown: 0 }));
 });
