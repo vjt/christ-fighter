@@ -179,10 +179,12 @@ export function cpuInput(state, idx) {
   } else if (ai.seen !== null && state.tick >= ai.blockUntil) {
     ai.seen = null;
   }
-  // the other one can do nothing for some ticks more, the quick punch would still be in time, and nothing flies or lies between them: who is free drops his guard, once for each move as often as his level says, and goes and gives it to him
+  // dizzy, standing still for his Trasfigurazione, or open, he is there to be taken: straight to him, nobody steps back, and there is no room for him
+  const easy = o.action === 'dizzy' || isStill(o) || isOpen(o), gives = roomOf(state, f, o, ai, level) && !easy;
+  // the other one can do nothing for some ticks more, the quick punch would still be in time, and nothing flies or lies between them: who is free, and is not giving room, drops his guard, once for each move as often as his level says, and goes and gives it to him
   const left = spentFor(o), { moves, commands: { stand }, stats: { walkF } } = getChar(f.charId), jab = moves[stand.light], spare = left - jab.startup - 2, trap = trapAhead(state, f);
   if (!left) ai.takes = null;
-  else if (isActionable(f) && !trap && !state.projectiles.some((p) => p.owner === o.idx) && spare >= 0 && inReach(dist - walkF * spare, o, jab.hitbox)) {
+  else if (isActionable(f) && !gives && !trap && !state.projectiles.some((p) => p.owner === o.idx) && spare >= 0 && inReach(dist - walkF * spare, o, jab.hitbox)) {
     ai.takes ??= chance(state, level.punishPct);
     if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
   }
@@ -199,9 +201,7 @@ export function cpuInput(state, idx) {
   if (landed && !ai.landed) ai.until = state.tick;
   ai.landed = landed;
 
-  // dizzy, standing still for his Trasfigurazione, or open, he is there to be taken: straight to him, nobody steps back, and there is no room for him
-  const easy = o.action === 'dizzy' || isStill(o) || isOpen(o);
-  const gives = roomOf(state, f, o, ai, level) && !easy, back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
+  const back = backBit(state, f), goes = (bits) => { ai.hold = bits; return gives && th && ai.caught && bits === back ? 0 : bits; }; // who walks back guards: while he gives room, only if he has seen the blow coming, or he would guard them all
 
   const fwd = forwardBit(f);
   if (trap?.thin && trap.near && ai.hold === fwd) ai.until = state.tick; // he does not walk into a cloud
