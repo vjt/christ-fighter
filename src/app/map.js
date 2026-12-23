@@ -39,8 +39,8 @@ function drawing(stops, at) {
 
 export function createMap() {
   const picture = loadPicture('assets/map.webp');
-  // The map with these stops on it: `stop(place)` makes each, and `who(place)` says whose faces are there, { id, beaten }.
-  function chart(stops, at, stop, who) {
+  // The map with its title and these stops on it: `stop(place)` makes each, and `who(place)` says whose faces are there, { id, beaten }.
+  function chart(head, stops, at, stop, who) {
     const c = el('div', 'chart'), roads = el('div', 'roads'), show = () => { c.className = 'chart painted'; c.style.backgroundImage = `url("${picture.src}")`; };
     if (picture.complete && picture.naturalWidth) show(); else picture.addEventListener('load', show, { once: true }); // until then, plain parchment
     roads.innerHTML = drawing(stops, at); c.append(roads);
@@ -49,7 +49,7 @@ export function createMap() {
       for (const { id, beaten } of who(place)) { const f = el('span', beaten ? 'beaten' : ''); f.append(face(id)); faces.append(f); }
       s.append(faces, el('b', '', T.places[place])); c.append(s);
     }
-    return c;
+    c.append(head); return c;
   }
   const feet = (...what) => { const f = el('div', 'feet'); f.append(...what); return f; };
   return {
@@ -57,18 +57,18 @@ export function createMap() {
     places(s, { game: { config }, act, moving }) {
       const [, foe] = config.chars, chosen = config.place ?? HOME[foe], main = button(T.go, () => act('fight'));
       s.className += ' map';
-      s.append(chart(LADDER_ORDER.map((id) => HOME[id]), 0, (place) => {
+      s.append(chart(el('h1', 'compact', T.where), LADDER_ORDER.map((id) => HOME[id]), 0, (place) => {
         const b = button('', () => act(moving() ? 'place' : 'fight', { place }), 'stop');
         b.dataset.of = 'place'; b.setAttribute('aria-label', T.places[place]); b.setAttribute('aria-pressed', String(place === chosen)); if (place === chosen) b.dataset.first = '1';
         return b;
-      }, (place) => (HOME[foe] === place ? [{ id: foe }] : [])), el('h1', 'compact', T.where), feet(button(T.back, () => act('back')), main));
+      }, (place) => (HOME[foe] === place ? [{ id: foe }] : [])), feet(button(T.back, () => act('back')), main));
       return main;
     },
     // The road of the Scala Santa: who is beaten, who is next, who waits. Who climbs it is not on it, nor does it pass by his home.
     road(s, { game: { ladder: { rungs, at } }, title }) {
       const main = button(T.next, () => { /* the page hears it */ }), { name, nick } = T.chars[rungs[at]], next = HOME[rungs[at]], head = el('h1', 'compact', title);
       s.className += ' map'; head.append(el('small', '', `${name} «${nick}»`));
-      s.append(chart(rungs.map((id) => HOME[id]), at, (place) => el('div', place === next ? 'stop next' : 'stop'), (place) => rungs.map((id, i) => ({ id, beaten: i < at })).filter(({ id }) => HOME[id] === place)), head, feet(main));
+      s.append(chart(head, rungs.map((id) => HOME[id]), at, (place) => el('div', place === next ? 'stop next' : 'stop'), (place) => rungs.map((id, i) => ({ id, beaten: i < at })).filter(({ id }) => HOME[id] === place)), feet(main));
       return main;
     },
   };
