@@ -4,7 +4,7 @@ import { getChar } from '../../data/roster.js';
 import { doublesOf, doubleX } from '../../sim/doubles.js';
 import { getMove, isGone } from '../../sim/moves.js';
 import { bonesOf } from '../body.js';
-import { inAlt } from '../palette.js';
+import { setOf } from '../palette.js';
 
 // Who draws the bodies of a match. Each way of drawing them is a file here, and has the same three things; what is above does not know which one it is.
 //   load(ids)                          asks for the pictures or the models of these characters; `count()` and `ready()` say how far they are
@@ -38,7 +38,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       spins: !!move?.via && !!rigOf(char).poses[move.pose].flip, // it is a blow with a turn of his whole body: he is seen to turn round
       beside: move?.beside ? move.beside * within(f, move) : 0, // units nearer to us than the other one: he steps to his side, and a leg goes past him
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
-      other: inAlt(state, f.idx),                        // in his second colour
+      set: setOf(state, f.idx),                          // what he wears (palette.js)
       wood: !!f.wood,                                    // carved: the dummy of the lessons (app/course.js)
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it

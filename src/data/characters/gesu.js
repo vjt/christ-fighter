@@ -93,6 +93,6 @@ export default {
                   hitbox: { x: 40, y: 120, w: 64, h: 110 }, rise: 16, landRecovery: 12, invuln: [0, 6],
                   cancel: ['super'], pose: 'rise' },
   },
-  skin: { type: 'dummy', color: '#e8e0d0', accent: '#6b4a2b', fx: '#ffc61a', alt: '#9c3340', hat: 'halo', bulk: 1, body: 'cloth' },
+  skin: { type: 'dummy', color: '#e8e0d0', accent: '#6b4a2b', fx: '#ffc61a', hat: 'halo', bulk: 1, body: 'cloth' },
   rig: 'humanoid',
 };

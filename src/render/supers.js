@@ -1,6 +1,8 @@
 import { getMove } from '../sim/moves.js';
 import { STAGE } from '../sim/constants.js';
-import { loadPicture } from './picture.js';
+import { late } from './late.js';
+import { setOf } from './palette.js';
+import { isHere, loadPicture } from './picture.js';
 import { VENOM } from './props.js';
 
 // What a super is made of, drawn over the bodies: the simulation has only a box that hits. The box hits all that is in it at its first tick: so what is
@@ -42,6 +44,14 @@ const WITH = { babbo: ['deer'], bue: ['clods'], madonna: ['coil', 'apple'] }, NO
 const SOLID = { coil: 'coil-3d' }; // a painting that is of a fighter's own body has another beside it, in the skin of the model: a match in 3D asks for that one and draws it, and not for the first
 const asked = {};
 export const painted = (name) => (asked[name] ??= { img: loadPicture(`assets/supers/${name}.webp`), w: PAINTED[name][0], h: PAINTED[name][1], px: PAINTED[name][2] });
+// Those of la Madonna's own tail, in the set that she wears (dyed.js): made once, when it is here; until then, and if that file does not come, as it was painted: so who draws it later asks as soon as
+// the picture is here. If it did not come it is asked for again in the next match, not at every frame of this one. `wide`: how much of it is of her.
+const dyes = new Map(); // by picture, by set: { cv, lost }, what is made of it, once it is, and the match in which that did not come
+export function tailOf(img, state, idx, wide) {
+  const set = setOf(state, idx); if (!set) return img; if (!dyes.has(img)) dyes.set(img, []); const made = dyes.get(img), was = made[set];
+  if (isHere(img) && (!was || (was.lost && was.lost !== state))) { const one = made[set] = { cv: null, lost: null }; late.ask('dyed').then(({ coilsOf }) => coilsOf(img, set, wide)).then((cv) => { one.cv = cv; }).catch(() => { one.lost = state; }); }
+  return was?.cv ?? img;
+}
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
 const oval = (g, x, y, rx, ry, turn = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 2 * Math.PI); g.fill(); };
 function line(g, width, ...at) { g.lineWidth = width; g.beginPath(); g.moveTo(at[0], at[1]); for (let i = 2; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.stroke(); }
@@ -201,8 +211,8 @@ let venom = null;
 function paintVenom(g) { g.fillStyle = VENOM; dot(g, 6, 6, 4.2); g.fillStyle = '#ecdcff'; dot(g, 4.8, 7.4, 1.3); }
 export const venomOf = () => (venom ??= sheetOf(12, 12, 1, 1, paintVenom));
 const COILS = 5, TURN = 2, FIRST_COIL = 40, COIL_GAP = 38, EDEN = { x: 125, up: 118, fall: 26 }, DROPS = 6, GARDEN = 26; // the coils: how many, ticks one takes to close, the last as the box opens, where the first is and units to the next, each over half of the one before: her box is 20 to 230 ahead; the apple: where it stops, units a tick it falls; ticks to the end
-function peccato(ctx, t, tick, f, move, run, hand, solid) {
-  const coil = painted(solid ? SOLID.coil : 'coil'), apple = painted('apple'), venom = venomOf();
+function peccato(ctx, t, tick, f, move, run, hand, solid, state) {
+  const own = painted(solid ? SOLID.coil : 'coil'), coil = { ...own, img: tailOf(own.img, state, f.idx) }, apple = painted('apple'), venom = venomOf();
   const much = part((GARDEN - t) / 6), up = t < 0 ? EDEN.up - EDEN.fall * t : EDEN.up + 4 * Math.sin(tick * 0.25);
   ctx.globalAlpha = much;
   for (let i = 0; i < COILS; i++) {
@@ -240,7 +250,7 @@ export function createSupers({ solid = () => false } = {}) {
     draw(ctx, view, state, cast) {
       const way = solid();
       for (const f of state.fighters) {
-        if (state.tick > 0) for (const name of WITH[f.charId] ?? NONE) painted((way && SOLID[name]) || name);
+        if (state.tick > 0) for (const name of WITH[f.charId] ?? NONE) { const { img } = painted((way && SOLID[name]) || name); if (SOLID[name]) tailOf(img, state, f.idx); }
         const made = f.action === 'attack' ? DRAWN[f.moveId] : undefined;
         if (!made) continue;
         const move = getMove(f), t = f.actionTick - move.startup - state.freeze, k = view.scale, run = runOf(f); // the game stands still before it, at its tick 0: those ticks are counted too
@@ -248,7 +258,7 @@ export function createSupers({ solid = () => false } = {}) {
         if (t >= 0) { for (const last = Math.min(t, LONGEST - 1); run.n <= last; run.n++) run.at[run.n] = f.x; run.far = Math.max(run.far, (f.x - run.from) * f.facing); } // a tick that was not drawn: he was here, as far as is known
         ctx.save();
         ctx.transform(k * f.facing, 0, 0, k, view.offX + f.x * k, view.offY + STAGE.FLOOR_Y * k); // from here on: units from the floor under him, x the way he looks, y down
-        made.draw(ctx, t, state.tick, f, move, run, handOf(cast, f, hand), way);
+        made.draw(ctx, t, state.tick, f, move, run, handOf(cast, f, hand), way, state);
         ctx.restore();
       }
     },

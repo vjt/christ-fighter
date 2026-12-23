@@ -1,8 +1,9 @@
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
+import { late } from '../late.js';
 import { STORED } from '../../data/stored.js';
-import { MODELS, READY, urlOf } from './solid/models/index.js';
-import { createScene, dropModel, loadFile, modelIn, readModel } from './solid/scene.js';
+import { MODELS, READY, urlOf, whereOf } from './solid/models/index.js';
+import { createScene, dropModel, loadFile, modelIn, readModel, whereIn } from './solid/scene.js';
 
 // The bodies in 3D (cast.js says what is asked of them). They are on a sheet of their own, `sheet`: what is behind them goes on a canvas under it, what is in
 // front on one over it. Their shadows are on it too. It throws where there is no WebGL 2. `quiet()`: a promise, kept when nobody fights: a file is read then, which
@@ -10,8 +11,8 @@ import { createScene, dropModel, loadFile, modelIn, readModel } from './solid/sc
 export function createSolid({ quiet = async () => {}, shadows = () => {} } = {}) {
   const sheet = document.createElement('canvas'), scene = createScene(sheet), cut = createCut();
   const files = new Map(); // by character: { file, part, here, lost, stop }: the promise of his file, which stays when it is here; how much of it has come, whether all has, whether it did not come, and what gives it up
-  const kept = new Map(); // by character: { model, lost, done }: who fights, or is to: his model, once his file is read
-  let w = 0, h = 0, standing = null, tick = 0, detail = true, lit = null; // `lit`: the place whose light the bodies have, null in the stable
+  const kept = new Map(); // by character: { model, lost, done, where, dress }: who fights, or is to: his model, once his file is read; and once he wears something else than what he came in, where its parts are: `dress` is the promise of it, null when it is over
+  let w = 0, h = 0, standing = null, tick = 0, detail = true, lit = null, dyes = null; // `dyes`: the colours of the other sets (dyes.js), once somebody wears one; `lit`: the place whose light the bodies have, null in the stable
   const modelOf = (id) => kept.get(id)?.model;
   // His file, asked for if it is not here nor on its way. `how`: what the browser is told of it then.
   function fileOf(id, how) {
@@ -22,16 +23,25 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     return one;
   }
   // Two on the graphics chip and no more, 13 MB each: who is not on the stage is read again when he is back, from his file, a tenth of that.
-  const tidy = (here) => { for (const [id, { model }] of kept) if (model && !here.includes(id)) { dropModel(model); kept.delete(id); } };
+  const tidy = (here) => { for (const [id, { model, where }] of kept) if (model && !here.includes(id)) { dropModel(model, where); kept.delete(id); } };
+  // The picture of the parts of his clothes, which is little and comes beside his model, and their colours, with what dyes the coils of la Madonna, which are pictures here too (supers.js). If one of them does
+  // not come, no match is painted for it: he is as he came, all of him. They are asked for again at the next match.
+  function dress(id, one) {
+    if ((one.where && dyes) || one.dress) return;
+    const parts = one.where ? null : Promise.all([loadFile(whereOf(id)), one.done]).then(async ([bytes]) => { await quiet(); if (one.model) one.where = await whereIn(bytes, one.model); });
+    one.dress = Promise.allSettled([parts, Promise.all([late.ask('dyes'), late.ask('dyed')]).then(([file]) => { dyes = file.DYES; })]).then(() => { one.dress = null; });
+  }
   return {
     sheet,
     // `ids`: who fights next, as far as it is known. If one of them is in no file the match is painted (`lost`), and nobody's file is asked for. A file that
-    // ahead() has asked for already is taken as it is, whole or not. A promise, kept when each of them is here or did not come.
-    load(ids) {
-      if (ids.every((id) => READY.includes(id))) for (const id of ids) {
-        const was = kept.get(id); if (was && !was.lost) continue;
-        const one = { model: null, lost: false, done: null }; kept.set(id, one);
+    // ahead() has asked for already is taken as it is, whole or not. `sets`: what they wear. A promise, kept when each of them is here or did not come; it does not
+    // wait for the clothes, which may never answer: then who is painted, because the other did not come, would wait for his pictures too.
+    load(ids, sets = []) {
+      if (ids.every((id) => READY.includes(id))) for (const [i, id] of ids.entries()) {
+        const was = kept.get(id); if (was && !was.lost) { if (sets[i]) dress(id, was); continue; }
+        const one = { model: null, lost: false, done: null, where: null, dress: null }; kept.set(id, one);
         one.done = fileOf(id).file.then(async (file) => { await quiet(); return modelIn(file); }).then((model) => { readModel(model, MODELS[id]); one.model = model; }).catch(() => { one.lost = true; });
+        if (sets[i]) dress(id, one);
       }
       return Promise.all(ids.map((id) => kept.get(id)?.done));
     },
@@ -54,7 +64,8 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
       tidy([]); kept.clear(); files.clear();
     },
     count: () => [...kept.values()].filter((x) => x.model).length,
-    has: (ids) => ids.every((id) => modelOf(id)),
+    has: (ids, sets = []) => ids.every((id, i) => modelOf(id) && !(sets[i] && kept.get(id).dress)), // who has gone back to the first ones waits for no clothes
+    wears: (id, set) => !set || !!(dyes && kept.get(id)?.where), // whether he has that set on
     lost: (ids) => ids.some((id) => !READY.includes(id) || kept.get(id)?.lost), // he stays painted, and who fights him too
     part: (ids) => ids.reduce((sum, id) => sum + (files.get(id)?.part ?? 0), 0) / ids.length,
     resize(width, height, dpr) { w = width; h = height; scene.resize(w, h, dpr); },
@@ -62,9 +73,9 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     reach: (i) => scene.cast[i].reach, // he has fought: he is on the stage
     floor(ctx, view, cast, lamps) { if (!detail) shadows(ctx, view, cast, lamps); }, // else they have theirs with the bodies
     draw(ctx, view, cast, lamps, state, { doubles = [] } = {}) {
-      const who = cast.map(({ char, other, wood }) => `${char.id} ${other} ${wood}`).join();
+      const who = cast.map(({ char, set, wood }) => `${char.id} ${set} ${wood}`).join();
       if (who !== standing) {
-        standing = who; scene.stand(cast.map(({ char, other, wood }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, other, wood })));
+        standing = who; scene.stand(cast.map(({ char, set, wood }) => ({ model: modelOf(char.id), look: MODELS[char.id], char, wood, colours: set ? dyes[char.id][set] : null, where: set ? kept.get(char.id).where : null })));
         tidy(cast.map(({ char }) => char.id));
       }
       const of = lamps.of ?? null; if (of !== lit) { lit = of; scene.light(of ?? undefined); }

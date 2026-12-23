@@ -71,7 +71,7 @@ async function model(run) {
   say(T.reading); await frame(); await frame(); // the words are on the screen before the page stands still
   let t = performance.now(); for (const [id, one] of models) readModel(one, MODELS[id]); out.read = performance.now() - t;
   const canvas = el('canvas'), scene = createScene(canvas), gl = canvas.getContext('webgl2');
-  t = performance.now(); scene.stand(run.who.map((id, i) => ({ model: models.get(id), look: MODELS[id], char: getChar(id), other: i > 0 && id === run.who[0] }))); out.stand = performance.now() - t;
+  t = performance.now(); scene.stand(run.who.map((id) => ({ model: models.get(id), look: MODELS[id], char: getChar(id) }))); out.stand = performance.now() - t;
   out.chip = chipOf(gl); gl.getExtension('WEBGL_lose_context')?.loseContext();
   return out;
 }

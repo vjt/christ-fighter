@@ -6,9 +6,9 @@
 // in front projectiles, sparks, blood, bars and buttons. What a phone has to hold when the game is in 3D. `far`: there, the two are held as far apart as they can be, whatever they do.
 // `place`: where that whole picture is, one of src/data/arenas.js; the stable without it.
 import { FREE } from '../src/render/figures/solid/puppet.js';
-import { createScene, loadModel } from '../src/render/figures/solid/scene.js';
+import { createScene, loadFile, loadModel, whereIn } from '../src/render/figures/solid/scene.js';
 import { createMeter } from './meter.js';
-import { MODELS, urlOf } from '../src/render/figures/solid/models/index.js';
+import { MODELS, urlOf, whereOf } from '../src/render/figures/solid/models/index.js';
 import { cpuInput } from '../src/ai/cpu.js';
 import { parseFlags } from '../src/app/flags.js';
 import { HOME } from '../src/render/late.js';
@@ -27,6 +27,8 @@ import { createLook } from '../src/render/look.js';
 import { castOf } from '../src/render/figures/cast.js';
 import { createPainted } from '../src/render/figures/painted.js';
 import { createArt } from '../src/render/skin-cutout.js';
+import { DYES } from '../src/render/dyes.js';
+import { setsOf } from '../src/render/palette.js';
 import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
@@ -257,15 +259,15 @@ begin(); look();
 shell = createShell({ onPause: pause, onResume: resume, onResize: resize, releaseAll: () => manager.releaseAll(), isCoarse: coarse });
 for (const type of ['pointerdown', 'keydown', 'focus']) window.addEventListener(type, () => resume('hidden')); // no menu here: any touch goes on
 resize(); write();
-art.draws([[who, who]]);
+art.draws([[who, who]], false, [setsOf(state)]);
 loop = startLoop({
   acc: createAccumulator(),
   onTick: () => { const t = performance.now(); tick(manager.sample(t)); spent += performance.now() - t; },
   onFrame: () => { const t = performance.now(); draw(); const now = performance.now(); if (!stopped.size) meter.frame(keyOf(), t, spent + now - t); spent = 0; },
 });
 setInterval(write, 500);
-loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then((model) => {
-  const s = createScene(modelCanvas); s.stand([false, true].map((second) => ({ model, look: MODELS[who], char, other: second })));
+loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then(async (model) => {
+  const s = createScene(modelCanvas), where = other ? null : await whereIn(await loadFile(whereOf(who)), model); s.stand(setsOf(state).map((set) => ({ model, look: MODELS[who], char, colours: DYES[who][set], where: set ? where : null })));
   s.light(stage.place);
   scene = s; scene.shadow = mode.shadow; place(); look(); write();
 }).catch((e) => { trouble = `niente 3D: ${e.message}`; write(); });

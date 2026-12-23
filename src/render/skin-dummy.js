@@ -2,11 +2,13 @@ import { rigOf } from '../data/rigs/index.js';
 import { hurtbox, worldBox } from '../sim/boxes.js';
 import { getMove } from '../sim/moves.js';
 import { bonesOf } from './body.js';
+import { colorIn } from './palette.js';
 import { solve } from './rig.js';
 import { drawHeld } from './props.js';
 import './tools.js';
 import { aboutMiddle, worldToScreen } from './view.js';
-import { drawCutout, GILT, headTop, PALE } from './skin-cutout.js';
+import { drawCutout } from './figures/cutout.js';
+import { GILT, headTop, PALE } from './skin-cutout.js';
 
 const WIDTH = { torso: 44, armF_u: 18, armB_u: 18, armF_l: 15, armB_l: 15, legF_u: 18, legB_u: 18, legF_l: 15, legB_l: 15, footF: 12, footB: 12 };
 
@@ -63,15 +65,15 @@ function drawDummyHead(ctx, char, { sx, sy, r, facing, k }) {
 }
 
 // One fighter in a pose: the painted pieces when they are loaded, else the mannequin.
-// `sc` is the size against the rig, `flash` the colour of a fresh hit or null, `alt`: in his second colour, `move`:
+// `sc` is the size against the rig, `flash` the colour of a fresh hit or null, `set`: of his clothes, `move`:
 // null, or what is in his hand (`prop`) and the pose that says how it is held (`pose`). A pose that turns its back (`flip`)
 // is that of a man who faces the other way. `part`: see PARTS.
-export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swing, lamp = null, flash = null, halo = false, alt = false, gold = false, glow = 0, pale = false, wood = false, move = null, part = 'whole' }) {
+export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swing, lamp = null, flash = null, halo = false, set = 0, gold = false, glow = 0, pale = false, wood = false, move = null, part = 'whole' }) {
   if (pose.flip) { const { P } = frame; frame = { ...frame, facing: -frame.facing, P: (x, y) => P(-x, y) }; }
-  const painted = art?.get(char.id, alt), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
+  const painted = art?.get(char.id, set), segs = painted ? bonesOf(char, pose, sc, up) : solve(rigOf(char), pose, sc);
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
-  if (painted) drawCutout(ctx, frame, segs, char, { art: painted, scale: sc, turn: pose.turn.arms, swing, flash, lamp, alt, gold, glow, pale, wood, held, shows: PARTS[part] });
-  else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : alt ? char.skin.alt : char.skin.color), held, shows: PARTS[part] });
+  if (painted) drawCutout(ctx, frame, segs, char, { art: painted, scale: sc, turn: pose.turn.arms, swing, flash, lamp, set, gold, glow, pale, wood, held, shows: PARTS[part] });
+  else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : set ? colorIn(char.id, set) : char.skin.color), held, shows: PARTS[part] });
   if (halo && part !== 'behind' && part !== 'far') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
 }
 
@@ -80,7 +82,7 @@ export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swi
 const farLeg = ({ id }) => /^(leg|foot)B/.test(id), PARTS = { whole: () => true, behind: (s) => s.z > 0, front: (s) => !(s.z > 0), far: farLeg, near: (s) => !farLeg(s) };
 
 // One of the cast (figures/cast.js).
-export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, glow, pale, wood, flash, halo, tool }, opts = {}) {
+export function drawFighter(ctx, view, { f, char: c, pose, size, set, gold, glow, pale, wood, flash, halo, tool }, opts = {}) {
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
   const { turn = 0 } = f, moved = f.y < 0 || turn !== 0, mid = worldToScreen(view, f.x, f.y + c.stats.h / 2); let { lamp } = opts;
@@ -90,7 +92,7 @@ export function drawFighter(ctx, view, { f, char: c, pose, size, other, gold, gl
     const a = turn * f.facing, dx = lamp && lamp.sx - mid.sx, dy = lamp && lamp.sy - mid.sy;
     aboutMiddle(ctx, mid.sx, mid.sy, a); if (lamp) lamp = { sx: mid.sx + dx * Math.cos(a) + dy * Math.sin(a), sy: mid.sy - dx * Math.sin(a) + dy * Math.cos(a) };
   }
-  drawFigure(ctx, frame, pose, c, { art: opts.art, sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp, part: opts.part, flash, move: tool, alt: other, gold, glow, pale, wood, halo });
+  drawFigure(ctx, frame, pose, c, { art: opts.art, sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp, part: opts.part, flash, move: tool, set, gold, glow, pale, wood, halo });
   if (moved) ctx.restore();
   if (opts.debug) {
     ctx.strokeStyle = '#00ff66'; ctx.lineWidth = 1;

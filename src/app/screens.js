@@ -12,10 +12,10 @@ function explained(label, line, onClick) {
   return b;
 }
 
-// The name plate of the chosen one: who he is, and the button of his card.
+// The name plate of the chosen one: the place of his clothes (wardrobe.js), who he is, and the button of his card.
 function plate(id, open) {
   const { name, nick } = T.chars[id], p = el('div', 'plate'), who = el('div', 'strip');
-  who.append(el('strong', '', name), el('span', '', `«${nick}»`)); p.append(who, button(T.card, () => open('card')));
+  who.append(el('strong', '', name), el('span', '', `«${nick}»`)); p.append(el('div', 'wear'), who, button(T.card, () => open('card')));
   return p;
 }
 
@@ -33,7 +33,7 @@ export function grid(chosen, onPick, open) {
 
 const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
-const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: () => act('filmEnd') });
+const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: (lost) => act('filmEnd', { lost }) });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
 const letter = ({ writes, want }) => (writes ? button(T.feedback, () => want('feedback')) : '');
@@ -55,12 +55,12 @@ const leave = ({ renderer, act }) => { renderer.leave(); act('back'); }; // the 
 const PATIENCE = 1000; // milliseconds: who waits for less is not told that he may go on painted
 // What the page that waits says now, and how much is here.
 function waiting({ game, renderer, seen }, s) {
-  const { chars } = game.config, lacks = renderer.lacks(), lost = lacks === 'lost', saints = !lost && (!lacks || renderer.skips(chars)), [title, bar, hint, way] = s.children;
+  const { chars } = game.config, lacks = renderer.lacks(), lost = lacks === 'lost', saints = !lost && (!lacks || renderer.skips(chars)), may = saints || renderer.naked(), [title, bar, hint, way] = s.children;
   const words = saints ? T.loading : T.building, says = lost ? T.notComing : T.playNow;
   if (title.textContent !== words) { title.textContent = words; bar.setAttribute('aria-label', words); }
   if (way.textContent !== says) way.textContent = says;
   if (lost) way.dataset.main = '1'; else delete way.dataset.main; // to go on without the models is not what one came for: it has to be looked for
-  hint.hidden = !saints; way.disabled = !lost && !(saints && seen >= PATIENCE); // its place is kept: nothing moves when it comes
+  hint.hidden = !saints; way.disabled = !lost && !(may && seen >= PATIENCE); // its place is kept: nothing moves when it comes
   bar.value = renderer.part(chars);
 }
 
@@ -129,8 +129,8 @@ export const SCREENS = {
   map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
   guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   // The match waits (renderer.waits). For the saints in 3D, and after a second the player may go on without them (renderer.skips); or for what no match begins without
-  // (renderer.lacks): then there is nothing to skip, and when it did not come a touch asks for it again. A request may also never end, and nothing tells it from a slow one: the way back is there
-  // from the beginning. It has not the focus: who goes on pressing, as he did on the page before, does not go back.
+  // (renderer.lacks): then there is nothing to skip but the clothes, if they are all that is missing (renderer.naked), and when it did not come a touch asks for it again. A request may also never end,
+  // and nothing tells it from a slow one: the way back is there from the beginning. It has not the focus: who goes on pressing, as he did on the page before, does not go back.
   loading: {
     fights: true,
     back: leave,

@@ -7,6 +7,7 @@ import { createAccumulator, startLoop } from './app/loop.js';
 import { createStats } from './app/stats.js';
 import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
+import { wear } from './render/palette.js';
 import { paceOf } from './render/pace.js';
 import { shownOf } from './render/touch-overlay.js';
 import { createLate, placeOf } from './render/late.js';
@@ -46,7 +47,7 @@ function newMatch() {
   fps.reset();
   const seed = flags.seed ? Number(flags.seed) + matches : (Date.now() & 0x7fffffff);
   matches += 1;
-  const match = createMatch({ ...game.config, seed }); if (game.mode === 'lessons') pages.lessons.begin(match);
+  const match = createMatch({ ...game.config, seed }); wear(match, game.config.clothes); if (game.mode === 'lessons') pages.lessons.begin(match);
   return match;
 }
 let state = newMatch();
@@ -76,7 +77,7 @@ const options = createOptions(kept, (name) => { if (name === 'sound') sound.foll
 // Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
 const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
 const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, not before the radio; the others come after it
-const sound = createSound({ level: () => options.value('sound'), free: (begun) => !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
+const sound = createSound({ level: () => options.value('sound'), free: (begun) => !watched() && !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
@@ -157,6 +158,7 @@ function askEnding() {
   if (ending || asksEnding || !game.ladder) return;
   asksEnding = true; ask('../app/ending').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
 }
+const watched = () => !!{ film, ending: ending?.film }[game.screen]?.busy; // somebody looks at a film that is still on its way: the line is for it
 const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
 function hold() { const out = away(); film.hold(out); ending?.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
@@ -179,29 +181,31 @@ function syncUi() {
   const sec = buildPage(here(), app());
   if (!sec) return;
   note = '';
-  ui.append(sec);
+  ui.append(sec); wardrobe?.put();
   // to write is what one came for; on a phone that would cover the page with the keyboard before it is read
   (buttons()[at] || (fine() && sec.querySelector('textarea')) || wayOn())?.focus({ preventScroll: true });
 }
-// The map of the places comes late: no page waits for it, and without it none speaks of it. If it did not come, it is asked for again at a press.
-let map = null, mapAt = ''; // 'coming', 'here' or 'lost'
+// The map of the places and the clothes come late: no page waits for them, and without them none speaks of them. What did not come is asked for again at a press.
+let map = null, mapAt = '', wardrobe = null; // 'coming', 'here' or 'lost'
 function askMap(again = false) {
-  if (mapAt && !(again && mapAt === 'lost')) return;
+  if (mapAt && !again) return;
+  if (!wardrobe) ask('../app/wardrobe').then((file) => { wardrobe ??= file.createWardrobe({ game, ui, store: kept, spare, said: flags.clothes }); }, () => {});
+  if (mapAt && mapAt !== 'lost') return;
   mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
-const likely = () => game.likely, before = (two) => film.busy || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
+const likely = () => game.likely, before = (two) => film.busy || watched() || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
 // No match goes on without what it needs: else the page that waits comes, in the middle too, if the graphics chip is gone.
 const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !flags.poses && renderer.waits(game.config.chars)) game.dispatch({ type: 'wait' }); };
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
-  game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true); askEnding();
+  game.dispatch({ type, map: !!map, ...extra }); wardrobe?.dress(); if (mapAt) askMap(true); askEnding();
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
-  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
+  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); } // a thumb still on the stick goes on; a press is dropped by syncUi
   halt();
-  const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
-  sheet = null;
+  const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next, null, game.config.clothes);
+  sheet = null; if (extra.lost && game.screen === 'summit') note = T.notComing;
   anew(); // the screen may have changed, or only a selection
   if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
   if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
@@ -381,7 +385,7 @@ function onFrame() {
 
 renderer.choose(state); // the pictures of the title are asked for before its first frame: a page that is not in sight has none
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
-if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars);
+if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars, game.config.clothes);
 loopCtl = startLoop({ onTick, onFrame, acc }); halt();
 syncUi();
 lookForNew();
@@ -400,6 +404,7 @@ window.__sb = {
   get frameTimes() { return stats.frameTimes(); },
   get artReady() { return renderer.artReady(); },
   get map() { return mapAt; }, // the map of the places: '' until it is asked for, then 'coming', and 'here' or 'lost'
+  get clothes() { return !!wardrobe; },
   get look() { return renderer.look(); }, // the look of a fight: a promise, kept when it is here or did not come. Who reads this asks for it
   get things() { return renderer.things(); }, // the same, for what no match begins without
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them

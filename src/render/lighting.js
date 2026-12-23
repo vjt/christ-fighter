@@ -1,6 +1,6 @@
 import { STAGE } from '../sim/constants.js';
 
-// The shadows on the floor. The light on the bodies is in skin-cutout.js.
+// The shadows on the floor. The light on the bodies is in figures/cutout.js.
 const LEAN = 0.5 / 244, FLAT = 0.24; // how a shadow falls for each unit of height: sideways per unit from
                                      // under the lantern, and down on the screen
 const TALL = 290;                    // where it is thinnest

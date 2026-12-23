@@ -6,7 +6,7 @@ const LOCK = { from: 'head', clear: [SKULL, TRUNK, ...ARMS], rods: [
 const SHINS = LEGS.slice(2);
 export const gesu = {
   file: 'gesu.glb',
-  dye: { own: '#d9ceb6', other: '#27458f' }, // tunic and trousers; the mantle keeps its red
+  light: [0.695, 0.132, 0.293], // tunic and trousers, the mantle, the rope
   shown: 27, waist: 50,
   // His shoulders are those of the drawing, so the guard is the one of the game. Who blocks has his fists 8 units lower: the elbows hang and the eyes are in sight.
   holds: { guard: { bent: 1, lower: 0 }, cover: { bent: 1, lower: 8 }, hurt: { bent: 0.8, lower: 0 } },

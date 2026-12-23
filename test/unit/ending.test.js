@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SAYS } from '../../src/data/endings.js';
 import { ENDINGS } from '../../src/data/finals.js';
 import { ROSTER_ORDER, ladderOf } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
@@ -8,7 +7,7 @@ import { lineAt, linesOf } from '../../src/app/lines.js';
 import { wonWith } from '../../src/app/won.js';
 import { browser } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
-import '../../src/app/ending.js'; // it comes late to the page: read already, it comes there without a wait
+import { createEnding } from '../../src/app/ending.js'; // it comes late to the page: read already, it comes there without a wait
 
 // The film at the top of the Scala Santa: whose it is, when it is asked for, and that the top is there with it and without it.
 const FILM = ENDINGS.babbo, LAST = ladderOf('babbo').length - 1;
@@ -16,7 +15,7 @@ const FILM = ENDINGS.babbo, LAST = ladderOf('babbo').length - 1;
 const page = async (film, { answer, sounds, said = async () => ({ ok: false, status: 404 }), ...opts } = {}) => {
   const asked = [], heard = [], fetch = async (url, o) => {
     if (String(url).endsWith('.vtt')) { heard.push(String(url).replace(/^.*\/assets\//, '')); return said(heard.length); }
-    if (!String(url).endsWith('.mp4')) return sounds && /\.m4a$/.test(url) ? sounds() : { ok: true, text: async () => '' };
+    if (!String(url).endsWith('.mp4')) return sounds && /\.m4a$/.test(url) ? sounds(o) : { ok: true, text: async () => '' };
     asked.push({ url: String(url).replace(/^.*\/assets\//, ''), ...o }); if (answer) return answer(o);
     let more = true; return { ok: true, status: 200, body: { getReader: () => ({ read: async () => (more ? (more = false, { done: false, value: new Uint8Array(8) }) : { done: true }) }) } };
   };
@@ -38,7 +37,7 @@ const never = ({ signal }) => new Promise((r, no) => { signal?.addEventListener(
 const sees = (e) => (e.sb.screen === 'ending' ? e.film() && 'the film' : e.sb.screen);
 const FINALE = T.ending, heavy = `${FINALE} (${(FILM.bytes / 1e6).toFixed(1).replace('.', ',')} MB)`;
 
-test('there is one for each of them', () => { assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); assert.ok(Object.keys(SAYS).every((id) => ROSTER_ORDER.includes(id))); });
+test('there is one for each of them', () => { assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); });
 test('it is his who climbs, and it is asked for once, from the last rung but one on', async () => {
   const e = await page('plays'); e.button('SCALA SANTA').click();
   for (let i = 0; i < LAST - 1; i++) { await begins(e); assert.deepEqual(e.asked, [], `rung ${i + 1}`); await won(e); }
@@ -72,6 +71,12 @@ test('not all here at the top: from its address if the line brings it faster tha
     e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /\/assets\/endings\/babbo\.mp4$/); await calm(e); assert.equal(given(), true, 'the line is for the player');
   }
 });
+test('a film that he looks at while it comes has the line: the voices that are on their way are given up, and asked for again after it', async () => {
+  const signals = [], sounds = async (o) => { if (!o?.signal) return { ok: false, status: 404 }; signals.push(o.signal); return never(o); }, open = () => signals.filter((s) => !s.aborted).length;
+  const e = await top(await page('waits', { audio: browser().Audio, sounds })); await calm(e); assert.equal(sees(e), 'summit'); assert.ok(open() > 0, 'nobody looks at it yet: they come');
+  e.button(FINALE).click(); await calm(e); assert.equal(sees(e), 'the film'); assert.equal(open(), 0); const n = signals.length; await calm(e); assert.equal(signals.length, n, 'and nothing is asked for beside it');
+  e.film().fire('touchend'); await calm(e); assert.equal(sees(e), 'summit'); assert.ok(open() > 0, 'he has gone on');
+});
 test('who spares his bytes has nothing by itself: the top, and a button that says what it weighs', async () => {
   const e = await top(await page('plays', { connection: { saveData: true }, line: 1e9 })); assert.deepEqual(e.asked, []); assert.equal(sees(e), 'summit'); assert.deepEqual(e.buttons(), [heavy, T.changeSaint]);
   e.button(heavy).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /\/assets\/endings\/babbo\.mp4$/); last(e).fire('ended'); assert.equal(sees(e), 'summit');
@@ -80,6 +85,12 @@ test('a browser that cannot play it: nothing is asked for, no button, the top at
 test('it is not there, or it breaks: the top', async () => {
   const lost = await top(await page('plays', { answer: async () => ({ ok: false, status: 404 }) })); assert.equal(sees(lost), 'summit'); assert.equal(lost.asked.length, 1, 'once');
   for (const how of ['breaks', 'refuses']) { const e = await top(await page(how)); await e.settle(); assert.equal(sees(e), 'summit', how); }
+});
+test('he asks for it and it does not come: the top says so, once, and the button asks for it again; by itself it says nothing, nor does one that he has skipped', async () => {
+  const e = await top(await page('breaks')), said = () => e.ui.all().filter((x) => x.className === 'note').map((x) => x.textContent); await e.settle(); assert.deepEqual([sees(e), said()], ['summit', []], 'he has asked for nothing');
+  for (let i = 0; i < 2; i++) { const n = e.videos.length; e.button(FINALE).click(); await e.settle(); assert.deepEqual([sees(e), said(), e.videos.length], ['summit', [T.notComing], n + 1]); }
+  const w = await top(await page('waits', { answer: never })); w.button(FINALE).click(); w.film().fire('touchend'); assert.deepEqual([sees(w), w.ui.all().some((x) => x.className === 'note')], ['summit', false]);
+  const p = await top(await page('plays')); last(p).fire('ended'); p.button(FINALE).click(); last(p).fire('ended'); assert.ok(!p.ui.all().some((x) => x.className === 'note'), 'it came to its end');
 });
 test('the net breaks it off: what came of it stays, it goes on from there after a second, and it is shown from memory; who has left the ladder has no more of it', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] }); const answer = async ({ headers: { Range } }) => { let n = 0; return { ok: true, status: Range ? 206 : 200, body: { getReader: () => ({ read: async () => { if (n++ === 0) return { done: false, value: new Uint8Array(8) }; if (!Range) throw new TypeError('The network connection was lost.'); return { done: true }; } }) } }; };
@@ -95,7 +106,8 @@ test('a rung that is lost: he keeps what has come, and it is shown when he has w
   const e = await climb(await page('plays')); await won(e, 1); assert.equal(e.sb.screen, 'result'); e.button(T.retry).click(); e.button('BOTTE!').click(); await calm(e); await won(e); assert.equal(sees(e), 'the film'); assert.equal(e.asked.length, 1);
 });
 test('the top says his own sentence, or the one of all if he has none', async () => {
-  const words = (e) => e.ui.all().map((x) => x.textContent); assert.ok(words(await top(await page(''))).includes(SAYS.babbo ?? T.summitLine));
+  const words = (e) => e.ui.all().map((x) => x.textContent), e = await top(await page('')); assert.ok(words(e).includes(FILM.says)); assert.ok(!words(e).includes(T.summitLine));
+  const g = { ladder: null, config: { chars: ['babbo', 'gesu'] } }, { says } = createEnding({ game: g, films: { babbo: { says: 'x' } } }); assert.deepEqual([says('babbo'), says('gesu')], ['x', undefined]);
 });
 test('the file of the lines: each with its times and all its rows, whoever wrote it; what is no line is left out', () => {
   const two = [{ from: 0, to: 2, text: 'uno' }, { from: 2, to: 4.5, text: 'due e mezzo' }]; assert.deepEqual(linesOf(LINES), two); assert.deepEqual(linesOf(LINES.replace(/\n/g, '\r\n')), two); assert.deepEqual(linesOf(''), []);
@@ -106,6 +118,9 @@ test('what is said in the film changes with its own time: forward, back, while i
   Object.assign(e, { w: 390, h: 844 }); e.win.fire('resize'); e.frame(200); assert.equal(line(e), 'uno', 'the phone is upright: the film stands still, and so does what is said'); Object.assign(e, { w: 844, h: 390 }); e.win.fire('resize');
   last(e).fire('ended'); e.button(FINALE).click(); assert.equal(at(e, 3), 'due e mezzo'); assert.equal(e.heard.length, 1);
   const dumb = await top(await page('plays', { said: given, kept: [['sb-sound', 'no']] })); await calm(dumb); assert.equal(at(dumb, 3), 'due e mezzo', 'without sound too');
+});
+test('nothing is said over a film that has no picture yet', async () => {
+  const e = await top(await page('waits', { said: given, line: 1e9 })); await calm(e); assert.equal(sees(e), 'the film'); assert.equal(at(e, 0), ''); last(e).readyState = 4; assert.equal(at(e, 0), 'uno');
 });
 test('without the file of the lines the film is shown all the same; one that did not come for the net is asked for again when it is shown again', async () => {
   for (const [said, then] of [[undefined, ''], [async (n) => { if (n < 3) throw new TypeError('net'); return given(); }, 'uno']]) {

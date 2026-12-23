@@ -1,6 +1,6 @@
 // What the files of models/ are made of. One file for each character: what is his own in the 3D, and nothing else (docs/model.md).
 //   file      the model
-//   dye       the cloth: its `own` colour, the mean one in the picture under the mask, and the `other` that he wears against his double (docs/model.md)
+//   light     how light each part of his clothes is as he came, the first three (render/dyes.js): what its colour is made lighter or darker by. tools/art/clothes.py says it
 //   shown     degrees he is turned from the camera when he stands
 //   waist     degrees his back turns on the hips; past that the hips go with it
 //   holds     how the arms are held when no blow says where the hands go: `bent` times what the game bends them, the hands `lower` by so many units
