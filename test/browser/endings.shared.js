@@ -25,7 +25,8 @@ export function endingTests(name, sizes) {
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(300); await page.touchscreen.tap(422, 340); // where the top has its buttons
     await page.waitForFunction(() => window.__sb.screen === 'summit'); await page.waitForTimeout(500); expect((await now(page)).screen).toBe('summit');
     await expect(page.getByText(TOP)).toBeVisible(); await expect(page.getByText(SENTENCE)).toBeVisible(); const again = page.getByRole('button', { name: 'IL FINALE' }); await expect(again).toBeVisible();
-    for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await page.waitForTimeout(300); await shot(page, `${name}-top-${width}`); }
+    for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await page.waitForTimeout(300); await shot(page, `${name}-top-${width}`);
+      const { left, right } = await page.getByText(SENTENCE).evaluate((p) => { const range = document.createRange(); range.selectNodeContents(p); return range.getBoundingClientRect().toJSON(); }); expect(left, `${width}`).toBeGreaterThanOrEqual(15); expect(right, `${width}`).toBeLessThanOrEqual(width - 15); }
     await page.setViewportSize({ width: 844, height: 390 }); await again.tap(); await expect.poll(async () => (await now(page)).at).toBeGreaterThan(0.3); await page.touchscreen.tap(422, 200); await page.waitForFunction(() => window.__sb.screen === 'summit');
     await press(page, 'CAMBIA SANTO'); await page.waitForFunction(() => window.__sb.screen === 'select' && window.__sb.game.ladder === null); expect(asked.filter((a) => a.startsWith('fetch'))).toEqual(['fetch gesu.mp4']); expect(await page.evaluate(() => localStorage.getItem('sb-won'))).toBe('gesu');
     expect(errors.filter((e) => !e.startsWith('Failed to load resource'))).toEqual([]);

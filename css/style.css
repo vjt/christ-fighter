@@ -158,6 +158,7 @@ html, body {
 @media (hover: hover) { .panel .tile:not([aria-pressed="true"]):hover canvas { filter: brightness(0.8); } }
 .panel .summit { width: clamp(5rem, 36vh, 16.25rem); }
 .panel .summit canvas { display: block; width: 100%; box-sizing: border-box; border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
+.panel .summit + p { padding: 0 max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); text-wrap: balance; } /* what is said of him, which may be long */
 .panel .strip { display: flex; flex-direction: column; min-height: 2.875rem; line-height: 1.2; }
 .panel .strip strong { font-size: max(1.1 * var(--small), 4.4vmin); }
 .panel .strip span { font-size: max(var(--small), 2.8vmin); }
