@@ -8,7 +8,7 @@ const LEATHER = { period: 16, damping: 0.3, follow: 0.35, limit: 25 }, STRAP = {
 
 export const giuseppe = {
   file: 'giuseppe.glb',
-  dye: { own: '#7a644c', other: '#5c9a46' }, // the shirt
+  dye: { own: '#7a644c', other: '#4d7038' }, // the shirt
   shown: 27, waist: 50,
   holds: { guard: { bent: 0.75, lower: 8 }, cover: { bent: 0.85, lower: 0 }, hurt: { bent: 0.6, lower: 0 } },
   chains: {

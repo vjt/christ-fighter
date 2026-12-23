@@ -5,7 +5,7 @@ import { LEGS, row } from './parts.js';
 const EAR = { from: 'head', clear: [], rods: [{ period: 42, damping: 0.3, follow: 1, limit: 16 }, { period: 52, damping: 0.25, follow: 1, limit: 30 }] };
 export const asinello = {
   file: 'asinello.glb',
-  dye: { own: '#76706d', other: '#cfc8bc' }, // the whole hide: his double is white. Muzzle, eyes, mane, hooves and clothes keep their colours
+  dye: { own: '#76706d', other: '#fff7e8' }, // the whole hide: his double is white. Muzzle, eyes, mane, hooves and clothes keep their colours
   shown: 27, waist: 50,
   // his hands are not lowered: his long muzzle hangs where they would go
   holds: { guard: { bent: 0.75, lower: 0 }, cover: { bent: 0.85, lower: 4 }, hurt: { bent: 0.6, lower: 0 } },
