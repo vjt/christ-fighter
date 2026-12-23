@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { T } from '../../src/data/strings.js';
 import { ladderOf } from '../../src/data/roster.js';
-import { boot, mapHere, press, sb, shot } from './helpers.js';
+import { boot, endMatch, mapHere, press, sb, shot } from './helpers.js';
 
 // Not to land. All that have a model, in 3D: to see now what breaks when they are all there. Only by name: gh workflow run one.yml --ref six -f test='six: places'
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
