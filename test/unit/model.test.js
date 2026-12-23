@@ -343,26 +343,42 @@ for (const file of FILES) {
 }
 
 // A thigh made up for this, so that where its skin is can be said and not only measured: oval, much deeper to the front than to the side, and deeper from 15 cm down than at the hip, as the leg of
-// wide trousers is. From a belt 10 cm over the hip hangs a ring of flaps that go a little outward. Half a centimetre is what surfaceOf() is out by here: the oval has 16 corners there.
-test('a flap lies on the skin of the thigh that lifts it, beside the middle of the thigh too and where the thigh is thicker than under the belt at rest', () => {
-  const WIDE = 0.1, deep = (s) => 0.1 + 0.4 * Math.min(0.15, Math.max(0, s)), BELT = 0.13, ids = Array.from({ length: 8 }, (_, i) => `hem_${i + 1}`), round = Array.from({ length: 64 }, (_, i) => (i / 32) * Math.PI);
-  const angle = (i) => (i * Math.PI) / 4, hang = (i) => new Vector3(Math.sin(angle(i)) * 0.12, -1, Math.cos(angle(i)) * 0.12).normalize();
+// wide trousers is. From a belt 10 cm over the hip hangs a ring of flaps that go a little outward: at rest they are out of it. Half a centimetre is what surfaceOf() is out by here: the oval has 16 corners there.
+// `beside`: where the thigh is, to the side of the middle of the belt, `cuts`: as in models/. The cloth of a flap is a flat piece as wide as half the way to the next one, on both sides.
+const WIDE = 0.1, deepAt = (s) => 0.08 + 0.4 * Math.min(0.15, Math.max(0, s));
+function overOval(beside, cuts = []) {
+  const BELT = 0.13, ids = Array.from({ length: 8 }, (_, i) => `hem_${i + 1}`), round = Array.from({ length: 64 }, (_, i) => (i / 32) * Math.PI), angle = (i) => (i * Math.PI) / 4;
+  const home = (i) => new Vector3(Math.sin(angle(i)) * BELT, 0, Math.cos(angle(i)) * BELT), hang = (i) => new Vector3(Math.sin(angle(i)) * 0.12, -1, Math.cos(angle(i)) * 0.12).normalize(), aside = (i, to) => home(i + to).sub(home(i)).multiplyScalar(0.5);
   const points = { knee: [], hips: round.flatMap((a) => [0, 0.1, 0.2, 0.3, 0.4].map((y) => [new Vector3(Math.sin(a) * 0.05, y, Math.cos(a) * 0.05), 1])) }; // the trunk is thin: it is in nobody's way here
-  points.thigh = round.flatMap((a) => Array.from({ length: 46 }, (_, i) => [new Vector3(Math.sin(a) * WIDE, -i / 100, Math.cos(a) * deep(i / 100)), 1])); ids.forEach((id, i) => { points[id] = [0, 0.2, 0.4].map((y) => [hang(i).multiplyScalar(y), 1]); });
+  points.thigh = round.flatMap((a) => Array.from({ length: 46 }, (_, i) => [new Vector3(Math.sin(a) * WIDE, -i / 100, Math.cos(a) * deepAt(i / 100)), 1])); ids.forEach((id, i) => { points[id] = [-1, 0, 1].flatMap((to) => [0, 0.2, 0.4].map((y) => [hang(i).multiplyScalar(y).add(aside(i, to)), 1])); });
+  const bones = {}, bone = (name, on, x, y, z) => { const b = new Bone(); b.name = name; b.position.set(x, y, z); on?.add(b); bones[name] = b; return b; };
+  const hips = bone('hips', null, 0, 1, 0), thigh = bone('thigh', hips, beside, -0.1, 0); bone('knee', thigh, 0, -0.45, 0); ids.forEach((id, i) => { const { x, y, z } = home(i); bone(id, hips, x, y, z); }); hips.updateMatrixWorld(true);
+  const skirt = createSkirt(measureSkirt({ model: hips, bones, points, body: ['hips'], ids, chain: { from: 'hips', clear: [['thigh', 'knee']], cuts }, rods: ids.map((id, i) => ({ id, axis: hang(i), long: 0.4, reach: 1, follow: 0 })) }), bones);
+  return {
+    flaps: skirt.flaps, lift: (degrees) => { thigh.rotation.x = (-degrees * Math.PI) / 180; hips.updateMatrixWorld(true); skirt.tell(-10, 1); hips.updateMatrixWorld(true); },
+    // how far in the thigh a place of the cloth of the flap `i` is, in cm: `h` of the way down, on its rod or, `to` one side, on its edge; null: it is behind him, beside the thigh or past the knee
+    under: (i, h, to = 0) => {
+      const f = skirt.flaps[i], p = thigh.worldToLocal(hang(i).multiplyScalar(h * f.reach).add(aside(i, to)).applyQuaternion(new Quaternion().setFromUnitVectors(f.hang, f.rest)).add(new Vector3().setFromMatrixPosition(bones[f.id].matrixWorld)));
+      return f.home.z <= 0 || Math.abs(p.x) >= WIDE || -p.y < 0 || -p.y > 0.45 ? null : (deepAt(-p.y) * Math.sqrt(1 - (p.x / WIDE) ** 2) - p.z) * 100;
+    },
+  };
+}
+test('a flap lies on the skin of the thigh that lifts it, beside the middle of the thigh too and where the thigh is thicker than under the belt at rest', () => {
   const wrong = []; let asked = 0;
   for (const beside of [-0.06, 0, 0.06]) {
-    const bones = {}, bone = (name, on, x, y, z) => { const b = new Bone(); b.name = name; b.position.set(x, y, z); on?.add(b); bones[name] = b; return b; };
-    const hips = bone('hips', null, 0, 1, 0), thigh = bone('thigh', hips, beside, -0.1, 0); bone('knee', thigh, 0, -0.45, 0); ids.forEach((id, i) => bone(id, hips, Math.sin(angle(i)) * BELT, 0, Math.cos(angle(i)) * BELT)); hips.updateMatrixWorld(true);
-    const skirt = createSkirt(measureSkirt({ model: hips, bones, points, body: ['hips'], ids, chain: { from: 'hips', clear: [['thigh', 'knee']] }, rods: ids.map((id, i) => ({ id, axis: hang(i), long: 0.4, reach: 1, follow: 0 })) }), bones);
-    for (const lift of [60, 80, 100]) {
-      thigh.rotation.x = (-lift * Math.PI) / 180; hips.updateMatrixWorld(true); skirt.tell(-10, 1); hips.updateMatrixWorld(true);
-      for (const f of skirt.flaps) for (const h of [0, 0.5, 1]) {
-        const p = thigh.worldToLocal(new Vector3().setFromMatrixPosition(bones[f.id].matrixWorld).addScaledVector(f.rest, h * f.reach)), s = -p.y; if (f.home.z <= 0 || Math.abs(p.x) >= WIDE || s < 0 || s > 0.45) continue; // behind him, beside the thigh, past the knee
-        asked++; const under = (deep(s) * Math.sqrt(1 - (p.x / WIDE) ** 2) - p.z) * 100; if (!(under < 0.5)) wrong.push(`thigh ${beside * 100} to the side, lifted ${lift}: ${f.id}, ${h} of the way down, is ${under.toFixed(1)} cm in it`);
-      }
-    }
+    const { flaps, lift, under } = overOval(beside);
+    for (const up of [60, 80, 100]) { lift(up); flaps.forEach((f, i) => { for (const h of [0, 0.5, 1]) { const deep = under(i, h); if (deep === null) continue; asked++; if (!(deep < 0.5)) wrong.push(`thigh ${beside * 100} to the side, lifted ${up}: ${f.id}, ${h} of the way down, is ${deep.toFixed(1)} cm in it`); } }); }
   }
   assert.ok(asked > 30, `${asked} places`); assert.deepEqual(wrong, []);
+});
+// The whole piece is asked in one place, over the middle of the thigh; it is flat and the thigh is not, so its edge may be a little deeper: 1 cm.
+test('a flap beside a cut lies on the thigh with all its cloth, as far as the cut', () => {
+  const wrong = []; let asked = 0;
+  for (const beside of [3, 5, 7]) {
+    const { flaps, lift, under } = overOval(beside / 100, [['hem_1', 'hem_2']]);
+    for (const up of [60, 80, 100]) { lift(up); for (const [i, to] of [[0, 1], [1, -1]]) for (const h of [0.5, 1]) { const deep = under(i, h, to); if (deep === null) continue; asked++; if (!(deep < 1)) wrong.push(`thigh ${beside} to the side, lifted ${up}: the edge of ${flaps[i].id}, ${h} of the way down, is ${deep.toFixed(1)} cm in it`); } }
+  }
+  assert.ok(asked > 15, `${asked} places`); assert.deepEqual(wrong, []);
 });
 
 test('the check says what is wrong', () => {
