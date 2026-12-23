@@ -32,7 +32,7 @@ export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].include
 export const nailsOf = (action) => ({ nail1: 1, nail2: 2, crucified: 2 })[action] ?? 0;
 export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
-const HOME = new Vector3(0.93, -0.36, 0.09).normalize(); // from the trunk, where his left arm hangs when its turn is counted: the way opposite to it, from where no way back is the short one, is 24 degrees or more from all the arms in the poses and the moves
+const HOME = new Vector3(0.68, -0.67, 0.30).normalize(); // from the trunk, where his left arm hangs when its turn is counted. The middle of the ways from which no arm of those who have the twist bones is wrung over 120 degrees or jumps in any move (test/unit/twist.test.js)
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
 
 const LIMBS = ['F', 'B'].flatMap((s) => [
