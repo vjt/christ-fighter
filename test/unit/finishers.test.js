@@ -63,12 +63,13 @@ async function play(chars, { hits = 3, calm = false, skips = false, more = 30, c
 }
 const BOX = 0, PAPER = 302, PARCEL = 559, BOW = 781, TAG = 903, SIGN = 0, FEZ = 257, PYRAMID = 374, CABBAGE = 0, BELL = 117, FAR = 0, NEAR = 302, SHEPHERD = 604, WARDROBE = 0, OPEN = 182, DOOR = 364, SCREW = 585, CURLS = [435, 485, 535], TABLE = 0, BILL = 377; // where each thing begins in its sheet
 const has = (f, sx) => f.sheet.some((pic) => pic.sx === sx), of = (f, sx) => f.sheet.find((pic) => pic.sx === sx);
-// Where the fez is on the head of `i`, from the end of the bone of his head: rig units `past` it along the bone and `beside` it; how far it is turned from the bone, toward his back; how wide it is, and which way it looks.
-function fezOf(f, i) {
-  const at = f.said.findIndex(([k, , sx]) => k === 'drawImage' && sx === FEZ), before = f.said.slice(0, at), last = (name) => before.findLast(([k]) => k === name);
+// Where a thing of the sheet is on the head of `i`, by the point of it that it turns about: rig units from his neck `up` the bone of his head and `ahead` of it; how far it is
+// turned from the bone, toward his front (`hangs`); how wide it is, which way it looks, and where that point is on the paper, from its top.
+function wornOf(f, i, sx) {
+  const at = f.said.findIndex(([k, , x]) => k === 'drawImage' && x === sx), before = f.said.slice(0, at), last = (name) => before.findLast(([k]) => k === name);
   const [, px, py] = last('translate'), [, turn] = last('rotate'), [, flip] = last('scale'), w = f.who[i], { x1, y1, x2, y2 } = w.head, long = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / long, uy = (y2 - y1) / long;
-  const dx = ((px - VIEW.offX) / VIEW.scale - w.x) * w.facing - x2, dy = STAGE.FLOOR_Y - (py - VIEW.offY) / VIEW.scale - w.y - y2, size = getChar('asinello').stats.h / 200;
-  return { past: (dx * ux + dy * uy) / size, beside: (dx * uy - dy * ux) / size, back: Math.atan2(ux, uy) - turn * w.facing, wide: of(f, FEZ).dw / VIEW.scale / size, flip };
+  const dx = ((px - VIEW.offX) / VIEW.scale - w.x) * w.facing - x1, dy = STAGE.FLOOR_Y - (py - VIEW.offY) / VIEW.scale - w.y - y1, size = getChar('asinello').stats.h / 200;
+  return { up: (dx * ux + dy * uy) / size, ahead: (dx * uy - dy * ux) / size, hangs: turn * w.facing - Math.atan2(ux, uy), wide: of(f, sx).dw / VIEW.scale / size, flip, py, bone: long / size };
 }
 const HEAD = ATLAS.asinello.pieces.head, SKULL = { over: (HEAD.w - HEAD.ax - HEAD.len) / ATLAS.asinello.unit, across: HEAD.h / ATLAS.asinello.unit }; // of his painted head: rig units of it past the end of its bone, where his eye is; and from his nape to his nose
 
@@ -175,9 +176,12 @@ test('Fuga in Egitto: the kick, the bray and the sign, the run; the stable is em
   assert.ok(back.every((f) => loser(f).hidden) && (winner(back[0]).x - (side > 0 ? EDGE[0] : EDGE[1])) * side < 0 && winner(back[0]).action === 'walkF' && winner(back[0]).facing === side, 'alone, by the other side');
   assert.ok(back.every((f) => has(f, FEZ) && has(f, PYRAMID)), 'a fez on his head, a pyramid in his teeth');
   for (const f of back) {
-    const fez = fezOf(f, 0), near = (a, b) => Math.abs(a - b) < 1e-6;
-    assert.ok(fez.past > 3 && fez.past < SKULL.over - 3 && near(fez.beside, 0), `tick ${f.p}: its opening is on his forehead, past the end of the bone and so over his eye, and on his head: ${fez.past} of ${SKULL.over}`);
-    assert.ok(fez.wide < 0.8 * SKULL.across && near(fez.back, 0.2) && fez.flip === side, `tick ${f.p}: narrower than his head, pushed back, its tassel behind him: ${fez.wide}, ${fez.back}`);
+    const fez = wornOf(f, 0, FEZ), past = fez.up - fez.bone, near = (a, b) => Math.abs(a - b) < 1e-6;
+    assert.ok(past > 3 && past < SKULL.over - 3 && near(fez.ahead, 0), `tick ${f.p}: its opening is on his forehead, past the end of the bone and so over his eye, and on his head: ${past} of ${SKULL.over}`);
+    assert.ok(fez.wide < 0.8 * SKULL.across && near(fez.hangs, -0.2) && fez.flip === side, `tick ${f.p}: narrower than his head, pushed back, its tassel behind him: ${fez.wide}, ${fez.hangs}`);
+    // the pyramid: the corner he holds it by is where his mouth is, under his eye and ahead of it, and all the rest is ahead of that
+    const held = wornOf(f, 0, PYRAMID);
+    assert.ok(held.up > 0 && held.up < fez.bone / 2 && held.ahead > 10 && held.ahead < SKULL.across && held.flip === side && near(held.hangs, 0.3), `tick ${f.p}: ${held.up}, ${held.ahead}, ${held.hangs}`);
   }
   assert.deepEqual([winner(last).action, inPicture(winner(last)), has(last, FEZ), has(last, PYRAMID), has(last, SIGN), loser(last).hidden], ['idle', true, true, true, true, true], 'and there he stands');
   assert.ok(seen.every((f) => f.who.every(({ y }) => y >= 0)), 'nobody goes under the floor here: the 3D is not told of it');
@@ -394,7 +398,7 @@ test('when all is done one thing is still alive: once at 40, twice at 90', async
   const calm = await play(['babbo', 'gesu'], { more: 130, calm: true });
   assert.ok(calm.from('matchEnd', 0).every((f) => still(f, PARCEL) === still(calm.at('matchEnd', 20), PARCEL)), 'less motion: the parcel is still');
   assert.deepEqual(calm.from('matchEnd', 0).filter((f) => has(f, BOW)).map((f) => f.p).filter((p) => stirs.includes(p) || rests.includes(p)), stirs, 'and its bow moves');
-  const donkey = await play(['asinello', 'babbo'], { more: 130 }), bite = (p) => still(donkey.at('matchEnd', p), PYRAMID) + donkey.at('matchEnd', p).who[0].neck * VIEW.scale, jaw = bite(20); // from his neck: his head moves as he breathes
+  const donkey = await play(['asinello', 'babbo'], { more: 130 }), bite = (p) => wornOf(donkey.at('matchEnd', p), 0, PYRAMID).py + donkey.at('matchEnd', p).who[0].neck * VIEW.scale, jaw = bite(20); // from his neck: his head moves as he breathes
   for (const p of rests) assert.ok(Math.abs(bite(p) - jaw) < 1, `shut at ${p}: ${bite(p)}, ${jaw}`);
   for (const p of [44, 94, 104]) assert.ok(bite(p) > jaw + 2, `he chews at ${p}, his jaw goes down: ${bite(p)}, ${jaw}`);
   assert.ok(donkey.from('matchEnd', 0).every((f) => f.who[0].action === 'idle'));
@@ -410,8 +414,8 @@ test('from the right it is the same, the other way round', async () => {
   const runs = flight.from('fatality', 0).slice(0, 40).map((f) => f.who[1].x); assert.ok(runs.every((x, i) => i === 0 || x <= runs[i - 1]) && runs[39] < home - 700, 'off to the left');
   const back = flight.from('fatality', 78)[0].who[1]; assert.ok(back.x > EDGE[1] && back.facing === -1 && back.action === 'walkF', 'and back from the right');
   assert.deepEqual([flight.last.who[1].action, flight.last.who[1].x < EDGE[1] && flight.last.who[1].x > EDGE[0], has(flight.last, FEZ), flight.last.who[0].hidden], ['idle', true, true, true]);
-  const fez = fezOf(flight.last, 1), other = fezOf((await play(['asinello', 'babbo'])).last, 0), round = (o) => Object.values(o).map((v) => Math.round(v * 1e6) / 1e6 + 0); // plus nothing: no zero has a sign
-  assert.deepEqual(round({ ...fez, flip: -fez.flip }), round(other), 'the fez is on his forehead as from the left, seen from its other side');
+  const left = (await play(['asinello', 'babbo'])).last, round = ({ py, ...o }) => Object.values(o).map((v) => Math.round(v * 1e6) / 1e6 + 0); // plus nothing: no zero has a sign
+  for (const thing of [FEZ, PYRAMID]) { const mine = wornOf(flight.last, 1, thing); assert.deepEqual(round({ ...mine, flip: -mine.flip }), round(wornOf(left, 0, thing)), 'what he has brought back is on him as from the left, seen from its other side'); }
   assert.ok(w.x > l.x);
 });
 
