@@ -60,7 +60,7 @@ export function createComic({ calm = () => false, words = T } = {}) {
       r.n = ev.combo; r.sum += ev.damage; r.hit = now;
       if (ev.combo >= 2 && !r.said && def.action === 'knockdown') { // the blow that closes a combo: he does not stand after it
         r.said = true; pop(pick(words.closers?.[att.charId], now), def.x, def.y + getChar(def.charId).stats.h + POP.head, getChar(att.charId).skin.fx);
-      }
+      } else if (getChar(att.charId).moves[ev.move].prop === 'bell') pop(words.fatalities.seminatore.bell, def.x, def.y + getChar(def.charId).stats.h + POP.head, GOLD); // whenever it rings
     } else if (ev.type === 'ko') {
       match = state; round = state.round; stop = state.hitstop + 1;
       if (runs[1 - ev.loser].n > 0) end(1 - ev.loser); // he does not get up: it ends here

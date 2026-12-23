@@ -18,6 +18,7 @@ import {
 // two fight on the plane z = 0, and there the camera shows exactly what the game's flat view shows, so hands and feet are where the
 // boxes of the game are.
 const M = 100;          // units of the game in a metre
+const ASTRIDE = 34;     // units each leg goes to its side, of who has a neck between them
 const FAR = 9, EYE = HIGH / M; // where the camera is: metres from the plane (at the full size; as they get smaller it goes away), and from the floor
 const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degrees or so from the side
 const LANTERN = 0xd0b8aa, NIGHT = 0x9ba6c1;
@@ -226,9 +227,9 @@ export function createScene(canvas) {
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
-      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), 0); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
-      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), ticks });
+      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
+      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
+      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
       cast[i].dress(one, segs, way);
     },

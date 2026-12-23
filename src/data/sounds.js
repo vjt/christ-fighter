@@ -2,6 +2,7 @@
 export const SOUNDS = {
   hit_light: { hit_light_1: 14, hit_light_2: 15, hit_light_3: 14 },
   hit_heavy: { hit_heavy_a: 26 },
+  hit_bell: { hit_bell: 31 },
   guard_light: { guard_light: 11 },
   guard_heavy: { guard_heavy: 18 },
   armor_hit: { armor_hit: 21 },

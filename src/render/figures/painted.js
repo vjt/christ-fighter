@@ -15,9 +15,9 @@ export function createPainted({ calm = () => false, art = null } = {}) {
       if (cast.length === 1) { show(0); return; }
       // who strikes is in front: a fist or a tool is not behind the one it lands on; but a scene may say who
       const strikes = (i) => cast[i].f.action === 'attack', said = cast.findIndex(({ f }) => f.front), front = said >= 0 ? said : strikes(0) && !strikes(1) ? 0 : 1, back = 1 - front;
-      const coils = cast[back].f.held && cast[front].pose.tail; // the end of her tail goes round behind him
-      if (coils) show(front, 'behind');
-      show(back); show(front, coils ? 'front' : 'whole');
+      const [behind, before] = !cast[back].f.held ? [] : cast[front].pose.tail ? ['behind', 'front'] : cast[front].f.astride ? ['far', 'near'] : []; // the end of her tail goes round behind him, and so does a leg
+      if (behind) show(front, behind);
+      show(back); show(front, before);
     },
   };
 }

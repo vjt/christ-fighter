@@ -51,7 +51,6 @@ POSES = {
     'jab':         ((8, 90),   76, 82, (97, 150),   (48, 150),   (-30, 0),   (34, 0)),
     'jab2':        ((12, 88),  72, 78, (42, 140),   (105, 142),  (-32, 0),   (38, 0), {'arms': 0.6}),
     'cross':       ((16, 86),  66, 74, (115, 162),  (62, 136),   (-34, 0, -35), (42, 0)),
-    'heavy':       ((14, 82),  58, 68, (122, 128),  (20, 120),   (-38, 0),   (50, 0)),
     'cjab':        ((-8, 36),  50, 60, (104, 68),   (66, 92),    (-20, 0),   (32, 0)),
     'straight':    ((18, 86),  66, 74, (116, 140),  (58, 132),   (-34, 0, -35), (42, 0)),
     'shove':       ((22, 84),  60, 72, (113, 132),  (114, 146),  (-38, 0, -35), (48, 0), {'arms': 0}), # both hands on his chest
@@ -73,7 +72,6 @@ POSES = {
     'uppercut':    ((4, 100),  86, 90, (34, 222),   (22, 120),   (-14, 6),   (14, 30)),
     # the carpenter. A tool makes the arm longer: the hand stops short, and the hammer ends where a fist would
     'tap':         ((12, 87),  72, 78, (88, 140),   (52, 134),   (-32, 0),   (38, 0)),
-    'bash':        ((14, 82),  62, 72, (101, 128),  (20, 120),   (-38, 0),   (50, 0)),
     'hook':        ((4, 62),   76, 82, (62, 140),   (28, 100),   (-30, 0),   (34, 0)),
     'sawUp':       ((4, 100),  86, 90, (34, 172),   (22, 120),   (-14, 6),   (14, 30)),
     # behind the plane on the floor; one knee down, the hammer on the nail in front of him
@@ -97,12 +95,43 @@ POSES = {
     'offer':       ((6, 92),   86, 116, (50, 180),  (58, 198),   (-36, 0),   (40, 0)), # Gesù, for the loaves: up, and the near arm passes under his face, not before it
     'blow':        ((14, 84),  62, 60, (-10, 108), (-2, 98),    (-32, 0),   (44, 0)),
     'toss':        ((8, 78),   60, 74, (70, 112),   (84, 124),   (-36, 0),   (40, 0), {'arms': 0.2}),
+    # judo: the leg goes past his and reaps it, all the way back; the sack over the head, and down with it; who is thrown goes on the back as the sack does, and off it
+    'osoto':       ((18, 92),  98, 86, (66, 160),   (68, 142),   (110, 84, 28), (4, 0), {'arms': 0}),
+    'reap':        ((22, 94),  40, 44, (88, 92),    (98, 84),   (-58, 92, -100), (32, 0), {'arms': 0}),
+    'whirl':       ((-8, 90),  104, 92, (-70, 160),  (50, 150),   (-36, 0),   (22, 0)),
+    'mace':        ((-8, 84),   67, 74, (80, 118),   (0, 101),    (-46, 0),   (36, 0)),
+    'lug':         ((-4, 80),  45, 62, (18, 156),   (26, 150),   (-34, 0),   (32, 0)),
+    # viet vo dao: a kick with a turn of the whole body; the legs round his neck, then on the hands, and away with him; the plank, and the sawdust blown off what is left of it
+    'spinkick':    ((-39, 95), 46, 72, (19, 108),   (31, 124),   (-24, 0), (-125, 98, -104), {'flip': True}),
+    'scissors':    ((14, 48),  166, 150, (-60, 7),  (-92, 88),   (96, 60, 60), (94, 80, 60)),
+    'catapult':    ((12, 116), 250, 246, (-34, 7),  (2, 7),      (88, 142, 50), (80, 160, 54)),
+    'plank':       ((-8, 90),  100, 92, (-44, 184),  (-36, 196),  (-36, 0),   (22, 0)),
+    'crack':       ((2, 84),   66, 74, (69, 146),   (56, 146),   (-42, 0),   (44, 0)),
+    'puff':        ((6, 90),   70, 68, (46, 150),   (24, 104),   (-32, 0),   (30, 0)),
     'super':       ((10, 88),  84, 88, (4, 208),    (50, 204),   (-30, 0),   (42, 0)),
     # the throw of everybody: both hands on his shoulders, then a turn of the hips; the donkey takes him by the clothes with his teeth, and up goes the head
     'grip':        ((8, 88),   74, 80, (76, 146),   (86, 156),   (-34, 0),   (40, 0), {'arms': 0.1}),
     'fling':       ((20, 82),  52, 60, (102, 104),  (114, 116),  (-40, 0, -40), (50, 0), {'arms': 0}),
-    'nip':         ((14, 80),  42, 8, (14, 92),     (34, 84),    (-40, 0),   (40, 0)),
-    'jerk':        ((6, 90),   84, 112, (-14, 112), (10, 104),   (-36, 0),   (36, 0)),
+    'nip':         ((6, 86),   52, 62, (-4, 112),   (8, 94),     (-58, 0, -45), (36, 0)),
+    'jerk':        ((0, 95),  100, 116, (-58, 158), (44, 160),   (-8, 0),    (42, 52)),
+    # the arts of Gesù. The round kick: the knee comes up, the hip turns over, the foot goes in at the belt, and the leg folds again: it is a low blow, and has to look like one
+    'cock':        ((2, 96),  110, 100, (-46, 126), (34, 160),   (20, 84, -56), (-2, 0)),
+    'mawashi':     ((22, 94), 128, 112, (-52, 96), (20, 154),    (115, 90, 30), (4, 0), {'legs': -0.6}),
+    # both palms on him, one low and one high; and up he goes
+    'bless':       ((10, 84),  74, 80, (79, 119),   (86, 158),    (-44, 0, -30), (42, 0), {'arms': 0.1}),
+    'heal':        ((16, 93),  84, 108, (58, 204),  (70, 194),   (-34, 0, -50), (40, 0), {'arms': 0}),
+    # the fish
+    'fishBack':    ((-4, 90),  98, 92, (-22, 206),  (44, 158),   (-34, 0),   (22, 0)),
+    'fishSlap':    ((10, 87),  74, 80, (77, 136),   (6, 118),    (-38, 0, -25), (42, 0), {'arms': 0}),
+    'fishEnd':     ((16, 82),  62, 74, (70, 90),    (-8, 112),   (-42, 0, -35), (48, 0), {'arms': -0.5}),
+    # the donkey: over on his hands, a hoof in the chest; his head back before the bite; the load from his back
+    'dive':        ((-14, 98), -58, -85, (28, 8), (4, 8),  (-46, 0, -45), (8, 0)),
+    'au':          ((12, 129), -84, -40, (44, 7),   (-2, 7),     (110, 88, 40), (-58, 222, -210)), # his far foot points up: a pitch past the quarter turn is counted from under it
+    'batido':      ((10, 126), -80, -50, (42, 7),   (-4, 7),     (84, 62, 0),   (-70, 208, -200)),
+    'coil':        ((-10, 88), 104, 122, (-46, 120), (12, 116),  (-36, 0),   (20, 0)),
+    'laden':       ((-6, 86),  98, 92, (-46, 186),  (-26, 192),  (-36, 0),   (22, 0)),
+    'unload':      ((0, 82),   70, 84, (62, 146),   (68, 152),   (-44, 0, -35), (38, 0), {'arms': 0.2}),
+    'spill':       ((8, 72),   36, 40, (86, 78),    (92, 82),    (-50, 0, -45), (42, 0), {'arms': 0}),
     # hurt
     'hit':         ((-8, 90), 106, 118, (-2, 100),  (26, 120),   (-36, 0),   (16, 0)),
     'block':       ((-4, 90),  88, 86, (26, 178),   (34, 186),   (-34, 0),   (20, 0)),
@@ -115,6 +144,17 @@ POSES = {
     'dizzy':       ((0, 94),   94, 68, (-10, 97),   (22, 100),   (-20, 0),   (18, 0)),
     'dead':        ((-20, 24), 180, 180, (-20, 14), (-40, 40),   (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
     'win':         ((0, 96),   90, 92, (-36, 212),  (36, 212),   (-18, 0),   (18, 0)),
+    # the ox, who does kyokushinkai. The low kick: the knee high and the heel at the thigh, the shin comes down on his leg, and the hoof lands beyond it
+    'chamber':     ((-6, 97),  94, 82, (-42, 120),  (50, 160),   (38, 66, -30), (-12, 0), {'legs': 0}),
+    'lowkick':     ((28, 84), 114, 94, (-42, 108),  (28, 152),   (106, 47, 18), (2, 0)),
+    'stamp':       ((34, 74),  72, 74, (14, 88),    (66, 142),   (92, 0),    (-16, 0, -50)),
+    # the cowbell on his fist: at his hip with the other hand before him, then the fist goes out as that hand comes back, and on through him
+    'draw':        ((-14, 84), 104, 84, (-50, 116), (52, 150),   (-44, 0),   (22, 0)),
+    'clang':       ((16, 82),  68, 80, (92, 146),   (8, 104),    (-40, 0, -30), (52, 0)),
+    'through':     ((24, 80),  58, 70, (100, 92),   (22, 100),   (-40, 0, -40), (54, 0)),
+    # his throw: both hands behind the neck, and the knee comes up as they pull him down on it
+    'clinch':      ((14, 92),  62, 50, (90, 138),   (96, 134),   (26, 44, -40), (-6, 0), {'arms': 0}),
+    'kneeUp':      ((30, 96), 102, 62, (62, 126),   (70, 132),   (72, 92, -28), (4, 0), {'arms': 0}),
 }
 
 # The tail: bones of the same length, and how thick it is at the hip and at the end of each, as in her picture.
@@ -137,13 +177,11 @@ SERPENT = {
     'slap':        ((8, 88),   76, 82, (88, 142),   (44, 150),   0),
     'slap2':       ((12, 86),  72, 78, (38, 138),   (94, 136),   0.4),
     'backhand':    ((16, 85),  66, 74, (103, 152),  (50, 130),   0.6),
-    'bite':        ((26, 80),  50, 12, (84, 112),   (98, 116),   0.8),
     'cjab':        ((-2, 32),  52, 60, (84, 58),    (64, 84),    0.4),
     'cuppercut':   ((6, 58),   74, 82, (74, 140),   (28, 96),    0.4),
     'spit':        ((12, 86),  70, 22, (-8, 104),   (10, 98),    0.4),
     # the tail
     'tailJab':     ((0, 52),   108, 98, (-44, 104), (36, 118),   (157, 66), {'deep': 40}),
-    'tailWhip':    ((6, 48),  118, 104, (-54, 92),  (28, 116),   (194, 88), {'deep': 25}),
     'ctail':       ((-10, 34), 74, 80, (22, 66),    (46, 92),    (156, 15), {'deep': 50}),
     'csweep':      ((4, 34),  104, 96, (-52, 48),   (34, 90),    (194, 17), {'deep': 30}),
     'tailUp':      ((-14, 48), 156, 112, (-92, 28),  (-72, 24),   (66, 200), {'up': True}),
@@ -153,9 +191,6 @@ SERPENT = {
     'slither':     ((-24, 27), 10, 26, (72, 15),    (88, 19),    (-200, 6), {'arms': 0.2, 'deep': 30, 'weight': 0.01}),
     'squeeze':     ((-8, 62),   84, 74, (-52, 150),  (46, 176),   ((92, 72), (92, 110))),
     'super':       ((16, 42),  100, 84, (-26, 148), (56, 154),   (204, 104), {'deep': 20}),
-    # the throw of everybody: the end of the tail goes round his ankles, then up with them
-    'grip':        ((-4, 66),   88, 76, (-48, 140),  (44, 160),   ((92, 14), (92, 34))),
-    'fling':       ((-2, 54),  112, 96, (-52, 112),  (30, 128),   (150, 84), {'deep': 35}),
     # hurt
     'hit':         ((-8, 88), 106, 118, (-2, 98),   (26, 118),   -0.6),
     'block':       ((-4, 88),  88, 86, (26, 176),   (34, 184),   0),
@@ -167,12 +202,23 @@ SERPENT = {
     'dizzy':       ((0, 90),   94, 68, (-10, 95),   (22, 98),    0.6),
     'dead':        ((-20, 27), 180, 180, (-20, 14), (-40, 40),   (180, 5), {'arms': 0.25, 'deep': 30, 'weight': 0.01}),
     'win':         ((0, 97),   90, 92, (-36, 212),  (36, 212),   0),
+    # kung fu, the way of the snake. Her strong kick: low, the tail gathered behind her; it goes round her and across him, and on up
+    'cocked':      ((-6, 52),  64, 80, (40, 104),   (62, 116),   (-128, 84), {'deep': 50}),
+    'lash':        ((30, 44),  108, 94, (-28, 140), (82, 126),   (194, 104), {'deep': 30, 'near': 22, 'weight': 0.0015}),
+    'lashUp':      ((14, 50),  94, 88, (-40, 150), (64, 132),   (150, 112), {'deep': 40, 'near': 18, 'weight': 0.008}),
+    # the rosary is a nunchaku: it whirls over her head, and out with her arm
+    'whirl':       ((-8, 86),  92, 84, (-56, 168),  (52, 146),   -0.5),
+    'flail':       ((12, 87),  78, 80, (46, 150),   (-34, 122),  0.6),
+    'follow':      ((16, 86),  74, 78, (36, 104),   (-32, 128),  0.6),
+    # her throw: she is on him, and her tail round him from the belly to the feet; then it shuts
+    'mount':       ((50, 116),  98, 70, (-40, 178),  (79, 169),  ('wound', 90, 32, 22)),
+    'crush':       ((50, 94),   88, 66, (84, 128),   (72, 120),   ('wound', 90, 26, 23.5)),
 }
 
 
-def rod(hip, spine, tip, floor, deep, up, weight):
+def rod(hip, spine, tip, floor, deep, up, weight, near=0):
     """The tail from the hip to the tip, going on from the spine: the least bending, see above. `deep`: what is too long of
-    it bows away from the camera, by about so many degrees, and not up. Returns the end of each bone, from the hip."""
+    it bows away from the camera, by about so many degrees, and not up. `near`: how much nearer to it than she is the tip ends. Returns the end of each bone, from the hip."""
     n = len(THICK) - 1
     stiff = np.sqrt(np.array(THICK[:-1]) / THICK[0])
     stiff[0] = 0.5  # at the hip she bends as a woman does
@@ -191,7 +237,7 @@ def rod(hip, spine, tip, floor, deep, up, weight):
         bend = stiff * np.diff(np.concatenate([[[math.cos(s)], [math.sin(s)], [0]], d], 1), axis=1)
         sunk = np.maximum(0, lie - y) if floor else 0 * y
         down = weight * lie * (y - lie) if floor else 0 * y  # and it is heavy: what can lie on the floor does
-        return np.concatenate([bend.ravel(), down, hard * np.array([x[-1] - tip[0], y[-1] - tip[1], z[-1]]), hard * sunk])
+        return np.concatenate([bend.ravel(), down, hard * np.array([x[-1] - tip[0], y[-1] - tip[1], z[-1] + near]), hard * sunk])
     to = math.atan2(tip[1] - hip[1], tip[0] - hip[0])
     v = np.concatenate([np.linspace(s, to, n + 1)[1:], math.radians(deep) * np.cos(np.linspace(0, math.pi, n))])
     free = np.arange(2 * n if deep else n)
@@ -213,17 +259,41 @@ def rod(hip, spine, tip, floor, deep, up, weight):
         raise ValueError(f'the tail ends at {x[-1]:.0f}, {y[-1]:.0f}, not at {tip}')
     if floor and not up and abs((y - lie).min()) > 2:
         raise ValueError(f'the tail is {(y - lie).min():.1f} over the floor')
-    z = z * (1 if z.sum() > 0 else -1)  # it bends as much to one side as to the other
+    z = z * (1 if near or z.sum() > 0 else -1)  # it bends as much to one side as to the other
     return [[round(float(q), 1) for q in p] for p in zip(x - hip[0], y - hip[1], z)]
+
+
+def wound(hip, x, wide, deep):
+    """The tail round who stands at x while she sits on him: across his front first, and down to the floor, closer as he gets
+    thinner. `wide`, `deep`: from his middle to that of the tail. How often it goes round comes from its length."""
+    def walk(turns, floor):
+        ends, t = [(*hip, 0.0)], 0
+        while len(ends) < len(THICK) and t < 1:
+            t = min(1, t + 0.002)
+            a, thin = math.pi * (1 + 2 * turns * t), 1 - 0.65 * t
+            r = x - hip[0] + (wide - x + hip[0]) * min(1, 4 * turns * t)  # it leaves her hip, and is on him after a quarter
+            p = (x + thin * r * math.cos(a), hip[1] + (floor - hip[1]) * t, thin * deep * math.sin(a))
+            if math.dist(p, ends[-1]) >= BONE:
+                ends.append(p)
+        return ends
+    floor = 0
+    for _ in range(12):  # to where its lowest point is on the line she stands on (planted)
+        few, many = 0.2, 3
+        for _ in range(12):
+            turns = (few + many) / 2
+            few, many = (few, turns) if len(walk(turns, floor)) == len(THICK) else (turns, many)
+        ends = walk(many, floor)
+        floor -= min(p[1] + TILT * p[2] - thick / 2 for p, thick in zip(ends, THICK))
+    return [[round(p[0] - hip[0], 1), round(p[1] - hip[1], 1), round(p[2], 1)] for p in ends[1:]]
 
 
 def planted(hip, spine, tip, asked):
     """The same, and where it touches the floor it is drawn on the line she stands on. What is farther away is drawn higher
     (TILT): a tail that bows away and touches the floor only there would hang over her shadow. So all of her stands nearer
     by as much. Her hip and the tip stay where they are in the picture."""
-    floor, up, nearer = not asked.get('air'), asked.get('up'), 0
+    floor, up, near, nearer = not asked.get('air'), asked.get('up'), asked.get('near', 0), 0
     for _ in range(40):
-        ends = rod((hip[0], hip[1] + nearer), spine, (tip[0], tip[1] + nearer), floor, asked.get('deep', 0), up, asked.get('weight', WEIGHT))
+        ends = rod((hip[0], hip[1] + nearer), spine, (tip[0], tip[1] + TILT * near + nearer), floor, asked.get('deep', 0), up, asked.get('weight', WEIGHT), near)
         touch = min(zip([[0, 0, 0], *ends], THICK), key=lambda e: e[0][1] - e[1] / 2)[0]  # it may be the hip
         if not floor or up or abs(TILT * touch[2] - nearer) < 0.1:
             return ends
@@ -285,6 +355,8 @@ def serpent(name, hip, torso, head, hf, hb, tail, asked={}):
     p = solve(name, hip, torso, head, hf, hb, None, None, asked)
     if not isinstance(tail, tuple):
         lies = f"{{ mode: 'coil', sway: {tail:g} }}"
+    elif tail[0] == 'wound':
+        lies = f"{{ mode: 'shape', at: [{tail[1]}, 0], ends: {wound(hip, *tail[1:])} }}"
     elif isinstance(tail[0], tuple):
         lies = f"{{ mode: 'wrap', at: {list(tail[0])}, top: {tail[1][1]} }}"
     else:
@@ -329,11 +401,11 @@ def main():
             bad.append(str(e))
             continue
         row = f"p({p['hip'][0]}, {p['hip'][1] - 100}, {p['arms']:g}, {p['legs']:g}, {', '.join(f'{x:g}' for x in p['angles'])})"
-        rows.append(f"  {name + ':':<13}" + (f'{{ ...{row}, flip: true }},' if p['flip'] else f'{row},'))
+        rows.append(f"  {name}: " + (f'{{ ...{row}, flip: true }},' if p['flip'] else f'{row},'))
     hers = []
     for name, spec in SERPENT.items():
         try:
-            hers.append(f"  {name + ':':<13}{serpent(name, *spec)},")
+            hers.append(f"  {name}: {serpent(name, *spec)},")
         except ValueError as e:
             bad.append(f'serpent {name}: {e}')
     print('\n'.join(rows + hers))

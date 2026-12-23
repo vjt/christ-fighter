@@ -67,6 +67,7 @@ export function createEffects({ calm = () => false, longDrops = false } = {}) { 
       // It is cream: in the colour of who hits it is lost on a coat of that colour.
       if (ev.blocked) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color, text: T.blocked });
       else if (ev.combo < 2 && (force >= HEAVY || getChar(att.charId).moves[ev.move].kind !== 'normal')) list.push({ kind: 'text', born, x: ev.x, y: ev.y, color: CREAM, text: `-${ev.damage}` });
+      if (!ev.blocked && !ev.armored && getChar(att.charId).moves[ev.move].prop === 'bell') list.push({ kind: 'breaker', born, x: ev.x, y: ev.y, color: GOLD }); // it rings
       struck[def.idx] = { x: ev.x, y: ev.y, dir };
       if (cuts(ev, state)) blood.spray(born, struck[def.idx], { count: Math.max(6, Math.min(12, force)), force });
     } else if (ev.type === 'letGo') { // they push each other away

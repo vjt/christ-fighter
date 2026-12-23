@@ -2,10 +2,11 @@ import { createEffects } from './effects.js';
 import { drawHearths, drawSoot } from './chimney.js';
 import { createGlory } from './glory.js';
 import { createStars } from './stars.js';
-import { createHands } from './grab.js';
+import { createHands, whereHit } from './grab.js';
 import { createInCroce } from './in-croce.js';
 import { colorOf } from './palette.js';
 import { drawHazard, drawProjectile, isOver } from './props.js';
+import { drawRosary } from './rosary.js';
 
 export { createPainted } from './figures/painted.js';
 
@@ -18,7 +19,7 @@ export function createFight({ calm, reach }) {
   return {
     // Before a frame is drawn, and for each thing that happened since the last one.
     watch(state) { effects.watch(state); },
-    note(e, state) { effects.add(e, state); cross.note(e, state, effects); },
+    note(e, state) { effects.add(whereHit(e, state), state); cross.note(e, state, effects); },
     bleed: effects.bleed, // a little blood where a scene of the look asks for it (finishers.js)
     // The fighters as the scene wants them; and of those, who is drawn where while one is in the hands of the other.
     placed: (state) => cross.cast(state),
@@ -27,7 +28,7 @@ export function createFight({ calm, reach }) {
     floor(ctx, scene, state) { effects.drawFloor(ctx, scene, state.tick); },
     behind(ctx, scene, state, cast, lamps) { lying(ctx, scene, state, false); cross.behind(ctx, scene, state, lamps); glory.behind(ctx, scene, state, cast); drawHearths(ctx, scene, state, calm()); },
     front(ctx, scene, state, cast, winner) {
-      lying(ctx, scene, state, true); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
+      lying(ctx, scene, state, true); drawRosary(ctx, scene, cast); glory.front(ctx, scene, state, cast); drawSoot(ctx, scene, state, calm());
       if (cross.isOn(state)) cross.front(ctx, scene, state, cast[1 - winner].f, cast[1 - winner].bones);
       for (const p of state.projectiles) drawProjectile(ctx, scene, p, colorOf(state, p.owner));
     },

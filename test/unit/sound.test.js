@@ -21,8 +21,9 @@ test('what is heard of a blow: how hard it is, on the body, on the guard, on arm
   assert.deepEqual(['L1', 'H', 'regalo', 'tormenta'].map((m) => heard([hit(m)])[0]), ['hit_light', 'hit_heavy', 'hit_heavy', 'hit_heavy']);
   assert.deepEqual([heard([hit('L1', { blocked: true })]), heard([hit('H', { blocked: true })]), heard([hit('H', { armored: true })])], [['guard_light'], ['guard_heavy'], ['armor_hit']]);
   for (const id of ROSTER_ORDER) for (const [button, says] of [['light', 'hit_light'], ['kickLight', 'hit_light'], ['heavy', 'hit_heavy'], ['kickHeavy', 'hit_heavy']]) for (const stance of ['stand', 'crouch', 'air']) {
-    const move = ROSTER[id].commands[stance][button]; if (move) assert.deepEqual(heard([hit(move)], [id, 'gesu']), [says], `${id} ${move}`);
+    const move = ROSTER[id].commands[stance][button]; if (move) assert.deepEqual(heard([hit(move)], [id, 'gesu']), [ROSTER[id].moves[move].prop === 'bell' ? 'hit_bell' : says], `${id} ${move}`);
   }
+  const { heavy } = ROSTER.bue.commands.stand; assert.deepEqual([{}, { blocked: true }, { armored: true }].map((how) => heard([hit(heavy, how)], ['bue', 'gesu'])), [['hit_bell'], ['guard_heavy'], ['armor_hit']], 'the cowbell rings on a face, not on a guard');
 });
 test('two blows that land together are one sound; the tolls go up, and the last is another', () => {
   assert.deepEqual(heard([hit('H'), { ...hit('H'), attacker: 1, defender: 0 }, { type: 'ko', loser: 0 }, { type: 'ko', loser: 1 }], ['babbo', 'babbo']), ['hit_heavy']); assert.deepEqual(heard([{ type: 'fall', loser: 0 }, { type: 'fall', loser: 1 }]), ['ko']);

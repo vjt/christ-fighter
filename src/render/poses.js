@@ -17,10 +17,12 @@ const easeInOut = (t) => t * t * (3 - 2 * t);
 const windUp = (t, s) => t * t * ((s + 1) * t - s);
 
 // `t` outside 0..1 goes past a pose; elbows and knees still stop where they stop. Between a pose that faces the
-// opponent and one that turns its back (`flip`) he goes through the crouch, the pose that changes least when it turns.
-export function blend(rig, a, b, t) {
+// opponent and one that turns its back (`flip`) he goes through the crouch, the pose that changes least when it turns, or through `over`: the leg
+// that is up in it stays up, and is on the other side of him then.
+const crossed = (pose) => ({ ...pose, angles: Object.fromEntries(Object.entries(pose.angles).map(([id, v]) => [id.replace(/^(leg|foot)([FB])/, (_, l, s) => l + (s === 'F' ? 'B' : 'F')), v])) });
+export function blend(rig, a, b, t, over) {
   if (!a.flip !== !b.flip) {
-    const turning = ({ flip }) => (flip ? { ...rig.poses.crouch, flip } : rig.poses.crouch);
+    const hinge = rig.poses[over ?? 'crouch'], turning = ({ flip }) => (flip ? { ...(over ? crossed(hinge) : hinge), flip } : hinge);
     return t < 0.5 ? blend(rig, a, turning(a), 2 * t) : blend(rig, turning(b), b, 2 * t - 1);
   }
   const angles = {};
@@ -39,10 +41,10 @@ export function blend(rig, a, b, t) {
 }
 
 // Between two poses that stand on the floor: so does what is between them.
-export function blendPlanted(rig, a, b, t) {
+export function blendPlanted(rig, a, b, t, over) {
   if (t === 0) return a;
   if (t === 1) return b;
-  return settle(rig, blend(rig, a, b, t), { floor: 0 });
+  return settle(rig, blend(rig, a, b, t, over), { floor: 0 });
 }
 
 const ballX = (rig, pose, foot) => soleOf(rig, solve(rig, pose).find((s) => s.id === foot)).ball.x;
@@ -88,15 +90,20 @@ function running(rig, f, pose, scale, much) {
 // `turns` rolls that many times in its active ticks, one that `runs` runs. `via`: the pose the start-up goes through, in
 // place of a wind-up; `then`: the one that follows if the move hits.
 const VIA = 0.65, THROW = 8, RAISE = 24; // a share of the start-up; ticks
+// Of who throws with more than his hands (grab.js): `much` 0, the pose of the throw, 1, the one that he lifts him in (`lift`), 2, the last one (`then`).
+export function lifting(rig, m, much) {
+  const at = [m.pose, m.lift, m.then].map((name) => rig.poses[name]); return much < 1 ? blendPlanted(rig, at[0], at[1], much) : blendPlanted(rig, at[1], at[2], much - 1);
+}
 function attackPose(char, f, m, from, stance) {
   const rig = rigOf(char), POSES = rig.poses, pose = POSES[m.pose];
   const force = strikeOf(m).hitstop ?? 0, active = m.active || 0;
   const mix = f.y === 0 ? blendPlanted : blend;
+  if (f.lifted !== undefined) return lifting(rig, m, f.lifted);
   if (m.still) return mix(rig, from, blendPlanted(rig, pose, POSES.breath, 0.08 * (1 - Math.cos(f.actionTick / 11))), easeInOut(clamp01(f.actionTick / RAISE))); // he gets into it, and stays there breathing
   if (movePhase(f, m) === 'startup') {
     const t = f.actionTick / m.startup;
-    if (m.via) return t < VIA ? mix(rig, from, POSES[m.via], easeOut(t / VIA)) : mix(rig, POSES[m.via], pose, ((t - VIA) / (1 - VIA)) ** 2);
-    return mix(rig, from, pose, pose.flip ? t : windUp(t, force / 3.5)); // to turn his back is a wind-up already
+    if (m.via && !pose.flip) return t < VIA ? mix(rig, from, POSES[m.via], easeOut(t / VIA)) : mix(rig, POSES[m.via], pose, ((t - VIA) / (1 - VIA)) ** 2);
+    return mix(rig, from, pose, pose.flip ? t : windUp(t, m.lift ? 0 : force / 3.5), m.via); // to turn his back is a wind-up already
   }
   if (m.rise) { // in the air until it lands, then `stun` counts the landing recovery down
     if (f.y > 0 || f.vy > 0) return blend(rig, pose, POSES.jumpDown, easeInOut(clamp01(-f.vy / m.rise)));
@@ -112,9 +119,9 @@ function attackPose(char, f, m, from, stance) {
     if (m.runs) return running(rig, f, pose, char.stats.h / 200, Math.min(1, since / 3, (active - since) / 3));
   }
   const past = force / (pose.flip ? 200 : 100); // with his back turned he comes from the crouch, twice as fast
-  if (since < active) return mix(rig, from, pose, 1 + past * Math.sin((Math.PI * since) / active));
+  if (since < active) return mix(rig, from, pose, 1 + past * Math.sin((Math.PI * since) / active), m.via);
   if (!m.recovery) return pose;
-  return mix(rig, pose, stance, easeInOut(clamp01((since - active) / m.recovery)));
+  return mix(rig, pose, stance, easeInOut(clamp01((since - active) / m.recovery)), m.via);
 }
 
 // The getting up goes through two poses, at these shares of its time: on one hand, then on one knee. Straight from the back to the

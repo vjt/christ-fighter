@@ -8,6 +8,7 @@ export default {
            jumpSquat: 3, w: 56, h: 200, crouchH: 130 },
   carisma: { id: 'resurrezione', label: 'Resurrezione', params: {} },
   forgives: true, // who he does not finish
+  hold: { pose: 'bless', then: 'heal' }, // his palms on him: rise, and walk
   ai: { melee: 134, far: ['n', 'n', 'b'], flurry: 'L' },
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
@@ -36,7 +37,7 @@ export default {
     H: { kind: 'normal', startup: 8, active: 4, recovery: 16, damage: 80, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 84, y: 110, w: 88, h: 42 },
-          cancel: ['special', 'super'], pose: 'heavy' },
+          cancel: ['special', 'super'], pose: 'fishSlap', via: 'fishBack', then: 'fishEnd', prop: 'fish' },
     cL: { kind: 'normal', startup: 3, active: 3, recovery: 7, damage: 20, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'mid',
           hitbox: { x: 66, y: 50, w: 64, h: 28 },
@@ -53,7 +54,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 9, active: 4, recovery: 18, damage: 75, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 80, y: 55, w: 100, h: 70 },
-          cancel: ['special', 'super'], pose: 'kickH' },
+          cancel: ['special', 'super'], pose: 'mawashi', via: 'cock', then: 'cock' },
     cK: { kind: 'normal', height: 'low', startup: 4, active: 3, recovery: 8, damage: 24, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'low',
           hitbox: { x: 75, y: 10, w: 75, h: 30 },

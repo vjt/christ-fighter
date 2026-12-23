@@ -7,6 +7,7 @@ import { tipOfTool } from '../helpers/tool.js';
 import { posesOnSheet, SHEET } from '../../src/render/pose-sheet.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { SERPENT } from '../../src/data/rigs/serpent.js';
+import { beadsOf, LASHES } from '../../src/render/rosary.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { lay, settle } from '../../src/render/rigs.js';
 import { lowestOf, tailOf } from '../../src/render/tail.js';
@@ -64,9 +65,9 @@ test('no ankle folds more than an ankle can', () => {
     }
   }
 });
-const HANDS = new Set(['turnkick']);
+const HANDS = new Set(['turnkick', 'au', 'batido', 'catapult']);
 test('no foot is in the floor, and on the ground one at least is on it', () => {
-  const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'dead', 'onCross']);
+  const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'dead', 'onCross', 'scissors']);
   for (const n of KEY_POSES) {
     const low = lowestSole(HUMANOID, solve(HUMANOID, HUMANOID.poses[n]));
     assert.ok(low > -0.5, `${n}: ${low}`);
@@ -80,7 +81,7 @@ test('no foot is in the floor, and on the ground one at least is on it', () => {
 });
 test('a man on his feet has no fist as low as his soles', () => {
   for (const n of KEY_POSES) {
-    if (HANDS.has(n) || ['down', 'dead', 'fall'].includes(n)) continue;
+    if (HANDS.has(n) || ['down', 'dead', 'fall', 'scissors'].includes(n)) continue; // his legs are round a neck
     const segs = solve(HUMANOID, HUMANOID.poses[n]);
     assert.equal(lowestSupport(HUMANOID, segs), lowestSole(HUMANOID, segs), n);
   }
@@ -94,8 +95,8 @@ test('the limb that strikes, or its tool, ends where the hitbox ends', () => {
     const c = getChar(id), k = c.stats.h / 200;
     for (const [mid, m] of Object.entries(c.moves)) {
       if (m.kind !== 'normal' && !m.prop || !m.hitbox) continue;
-      const segs = solve(HUMANOID, HUMANOID.poses[m.pose], k), e = Object.fromEntries(segs.map((s) => [s.id, s])), h = m.hitbox;
-      const limbs = [e.armF_l, e.armB_l].map((s) => ({ x: s.x2, y: s.y2 })).concat([e.footF, e.footB].map((s) => soleOf(HUMANOID, s).ball));
+      const { [m.pose]: pose } = HUMANOID.poses, way = pose.flip ? -1 : 1, segs = solve(HUMANOID, pose, k), e = Object.fromEntries(segs.map((s) => [s.id, s])), h = m.hitbox;
+      const limbs = [e.armF_l, e.armB_l].map((s) => ({ x: s.x2, y: s.y2 })).concat([e.footF, e.footB].map((s) => soleOf(HUMANOID, s).ball)).map(({ x, y }) => ({ x: way * x, y })); // who turns his back strikes behind him
       const tip = (m.prop ? [tipOfTool(segs, m, k)] : limbs).sort((a, b) => b.x - a.x)[0], short = h.x + h.w / 2 - tip.x;
       const why = `${id} ${mid} ${m.pose}: the tip is at ${tip.x.toFixed(1)}, ${tip.y.toFixed(1)}`;
       assert.ok(Math.abs(short) <= R, `${why}, ${short.toFixed(1)} from the front of the box`);
@@ -115,7 +116,7 @@ test('the pose sheet has room for every pose of a fighter', () => {
 const HER = getChar('madonna'), K = HER.stats.h / 200;
 const hers = (name, up = 0) => Object.fromEntries(solve(SERPENT, lay(SERPENT, SERPENT.poses[name], { floor: -up / K }), K).map((s) => [s.id, s]));
 test('the serpent has every pose the game asks a skeleton for', () => {
-  const moves = new Set(Object.values(ROSTER).flatMap((c) => Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.then])));
+  const moves = new Set(Object.values(ROSTER).flatMap((c) => Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then])));
   const nails = ['nail1', 'nail2', 'onCross']; // In Croce is done to Gesù alone
   for (const name of KEY_POSES) if (!moves.has(name) && !nails.includes(name)) assert.ok(SERPENT.poses[name], name);
 });
@@ -128,11 +129,12 @@ test('on the floor she lies on the line she stands on, in every pose but those i
     assert.ok(Math.abs(lowestOf(tailOf(SERPENT), lay(SERPENT, standing, { floor: 0 }).tail.at.map(([, y]) => y))) < 0.01, name);
   }
 });
-test('what she strikes with is in the box: a hand, her teeth or the tip of the tail', () => {
+test('what she strikes with is in the box: a hand, her teeth, the tip of the tail or the cross of her rosary', () => {
   const R = 12;
   for (const [mid, m] of Object.entries(HER.moves)) {
     if (!m.hitbox) continue;
     const e = hers(m.pose, m.air ? 40 : 0), h = m.hitbox, front = h.x + h.w / 2, ends = ['armF_l', 'armB_l', 'head', 'tail8'].map((id) => ({ id, x: e[id].x2, y: e[id].y2 }));
+    if (m.pose === LASHES) { const { x, y } = beadsOf(m.startup, m).beads.at(-1); ends.push({ id: 'cross', x: e.armF_l.x2 + x, y: e.armF_l.y2 + y }); }
     const inside = ends.filter((p) => Math.abs(p.x - h.x) <= h.w / 2 + R && p.y >= h.y - R && p.y <= h.y + h.h + R);
     assert.ok(inside.length, `${mid} ${m.pose}: ${JSON.stringify(ends)}`);
     if (m.kind === 'normal') assert.ok(inside.some((p) => Math.abs(front - p.x) <= R), `${mid} ${m.pose}: nothing at the front of the box, ${front}: ${JSON.stringify(inside)}`);
