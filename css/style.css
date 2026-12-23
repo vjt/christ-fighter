@@ -109,6 +109,7 @@ html, body {
   color: #f2e6c0;
   font: 900 max(var(--small), 3.2vmin)/1.15 var(--font);
 }
+.panel button:disabled { visibility: hidden; }
 .panel [data-main] {
   position: relative;
   min-height: 3.5rem;

@@ -132,6 +132,13 @@ for (const [id, p] of Object.entries(places)) {
   });
 }
 
+// How bright a colour is: 0 to 1, by the luminance of its light.
+const bright = (hex) => [[16, 0.2126], [8, 0.7152], [0, 0.0722]].reduce((sum, [at, part]) => { const c = ((hex >> at) & 255) / 255; return sum + part * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); }, 0);
+test('the light on the bodies in 3D has another colour in each place, and is as strong in all: the painted ones are as light in one as in another', () => {
+  const step = bright(0x808080) - bright(0x7f7f7f); // a colour is a whole number of steps
+  for (const [id, { lamp, night }] of Object.entries(places)) for (const [what, is, as] of [['lamp', lamp.color, places.stable.lamp.color], ['night', night.sky, places.stable.night.sky]]) assert.ok(Math.abs(bright(is) - bright(as)) < step, `${id}: its ${what} is ${bright(is).toFixed(3)} bright, that of the stable ${bright(as).toFixed(3)}`);
+});
+
 test('everybody has a home, and it is a place', () => {
   for (const id of ROSTER_ORDER) assert.ok(places[HOME[id]], `${id} lives in ${HOME[id]}`);
 });

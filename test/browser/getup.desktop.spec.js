@@ -10,14 +10,14 @@ for (const id of ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna']) {
     await page.setViewportSize({ width: CELL.w * CELL.cols, height: 720 });
     const { errors } = await boot(page, 'seed=1');
     await page.waitForFunction(() => window.__sb.artReady);
-    await page.evaluate(async () => {
+    await page.evaluate(async (id) => {
       const at = (p) => import(new URL(p, document.baseURI).href), stage = document.createElement('canvas');
       stage.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:720px;visibility:hidden'; document.body.append(stage);
       const renderer = (await at('src/render/renderer.js')).createRenderer(stage); renderer.resize();
-      if (!(await renderer.things())) throw new Error('the things of a fight did not come'); // no fight is drawn without them: the dust of the fall is one
+      if (!(await renderer.things([id, id === 'babbo' ? 'gesu' : 'babbo']))) throw new Error('the things of a fight did not come'); // no fight is drawn without them: the dust of the fall is one
       window.film = { stage, renderer, ...(await at('src/sim/match.js')), ...(await at('src/sim/step.js')), ...(await at('src/sim/constants.js')) };
-    });
-    await page.waitForFunction(() => window.film.renderer.artReady()); // a renderer loads the pictures for itself
+    }, id);
+    await page.waitForFunction(() => window.film.renderer.artReady()); // it has asked for the pictures of the two
     const drawn = await page.evaluate(([id, CELL]) => {
       const { stage, renderer, createMatch, step, STAGE } = window.film, sheet = document.createElement('canvas');
       sheet.style.cssText = 'position:fixed;left:0;top:0;z-index:99999'; document.body.append(sheet);

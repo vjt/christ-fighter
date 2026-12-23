@@ -1,7 +1,8 @@
 import { ATLAS } from '../data/atlas/index.js';
 import { rigOf } from '../data/rigs/index.js';
 import { hinge } from './loose.js';
-import { loadPicture } from './picture.js';
+import { getChar } from '../data/roster.js';
+import { isHere, loadPicture } from './picture.js';
 
 // Draws a fighter from painted pieces, one per bone.
 // In the atlas every piece lies with its bone along +x, from (ax, ay) to (ax + len, ay).
@@ -42,8 +43,6 @@ export function lightOn(m, lx, ly, far) {
   return [{ side: along > 0 ? 0 : 1, alpha: Math.abs(along) * strong }, { side: across > 0 ? 2 : 3, alpha: Math.abs(across) * strong }];
 }
 
-const loaded = new Map(); // character id -> { coats: [his own, the second colour], light, ready }
-
 // A coat is a sheet with all the pieces, and its tinted copies.
 function tinted(coat, color, alpha) {
   const key = color + alpha;
@@ -75,43 +74,49 @@ function gilded(coat, back) {
 
 // A double: his colours as they are in the night, without the lantern.
 export const PALE = '#8fa9d6'; const PALED = 0.26;
-export function paint(id, alt) { const art = loaded.get(id); if (art?.ready) tinted(art.coats[alt ? 1 : 0], PALE, PALED); }
 
-// Starts loading the pictures of the characters in `flashes`, which gives the colour of the hits of each. The copies are
-// made on load, not on the first hit of a match. The second colour is worn against one's double, so only his hits land on it.
-export function loadArt(flashes) {
-  for (const id of Object.keys(flashes)) {
-    const atlas = ATLAS[id], files = [atlas.image, atlas.alt.image, atlas.light.image], images = files.map(loadPicture);
-    const [own, alt] = images.map((img) => ({ img, tints: new Map() }));
-    const art = { coats: [own, alt], light: images[2], ready: false };
-    loaded.set(id, art);
-    let left = files.length;
-    images.forEach((img) => {
-      img.onload = () => {
-        left -= 1;
-        if (left) return;
-        for (const coat of art.coats) tinted(coat, ...BACK_TINT);
-        for (const c of Object.values(flashes)) tinted(own, c, FLASH_ALPHA);
-        tinted(alt, flashes[id], FLASH_ALPHA);
-        art.ready = true;
-      };
-    });
-  }
+const picturesOf = ({ own, alt, light }) => (alt ? [own.img, light, alt.img] : [own.img, light]), whole = (art) => picturesOf(art).every(isHere);
+const isDouble = (ids) => ids.length > 1 && ids[0] === ids[1];
+const bin = (coat, but = []) => { for (const [key, cv] of coat?.tints ?? []) if (!but.includes(key)) { cv.width = 0; coat.tints.delete(key); } }; // Safari keeps the pixels of a canvas longer than the canvas
+// The pictures of who is drawn painted, and of nobody else: by character { own, alt, light }. `own` and `alt`: his coats, { img, tints }; `alt`, null but against his double, is
+// the second colour. `then()`: somebody's are all here.
+export function createArt(then = () => {}) {
+  const kept = new Map(), of = (ids) => ids.flatMap((id) => (kept.has(id) ? picturesOf(kept.get(id)) : [])); let came = 0;
+  return {
+    // From now on these pairs are drawn, or one alone while the other is not known: who is new is asked for, who is in none is let go. `first`: a match waits (picture.js).
+    // The tinted copies are made when they are here, not on the first hit: for the limbs behind, the hits that may land on him, the doubles that he calls.
+    draws(pairs, first = false) {
+      const who = new Set(pairs.flat()), coat = (file) => ({ img: loadPicture(file, first), tints: new Map() });
+      for (const id of [...kept.keys()]) if (!who.has(id)) { for (const img of of([id])) img.stop(); bin(kept.get(id).own); bin(kept.get(id).alt); kept.delete(id); }
+      for (const id of who) {
+        const atlas = ATLAS[id]; if (!atlas) continue; // he is a mannequin
+        const his = pairs.filter((ids) => ids.includes(id)), art = kept.get(id) ?? { own: coat(atlas.image), alt: null, light: loadPicture(atlas.light.image, first) }; kept.set(id, art);
+        if (his.some(isDouble)) art.alt ??= coat(atlas.alt.image); else if (art.alt) { art.alt.img.stop(); bin(art.alt); art.alt = null; }
+        const wants = [BACK_TINT, ...his.flat().map((one) => [getChar(one).skin.fx, FLASH_ALPHA]), ...(Object.values(getChar(id).moves).some((m) => m.doubles) ? [[PALE, PALED]] : [])], keys = wants.map((w) => w.join(''));
+        const dress = () => { for (const c of [art.own, art.alt]) if (c) { bin(c, keys); for (const w of wants) tinted(c, ...w); } };
+        if (whole(art)) dress(); else for (const img of picturesOf(art)) img.onload = () => { if (whole(art)) { dress(); came += 1; then(); } };
+      }
+    },
+    // His, if they are all here, with the coat that he wears.
+    get(id, alt = false) { const art = kept.get(id); return art && whole(art) && (!alt || art.alt) ? art : null; },
+    // Of these two: whether all is here, whether something did not come, how much is here, from 0 to 1. again(): what did not come is asked for at once.
+    has(ids) { return ids.every((id) => !ATLAS[id] || this.get(id, isDouble(ids))); },
+    lost: (ids) => of(ids).some((img) => img.fails && !isHere(img)), part: (ids) => of(ids).filter(isHere).length / (of(ids).length || 1),
+    again(ids) { for (const img of of(ids)) img.now(); },
+    count: () => came, ready: () => [...kept.values()].every(whole), // `count`: how many times somebody's were all here
+  };
 }
-export const hasArt = (id) => !!loaded.get(id)?.ready;
 export function headTop(id) { // rig units from the end of the head's bone to the top of the picture
   const { unit, pieces: { head } } = ATLAS[id];
   return (head.w - head.ax - head.len) / unit;
 }
-export const artCount = () => [...loaded.values()].filter((a) => a.ready).length;
-export const artReady = () => [...loaded.values()].every((a) => a.ready);
 
 // `scale` is the fighter's size against the rig (stats.h / 200), `turn` that of the shoulders in the pose,
 // `swing` how far each loose piece is from its rest, `flash` a colour or null, `lamp` where the lantern is on the
 // screen, or null for no light, `alt`: in his second colour, `held`: draws what is in the near hand, behind the fist,
-// `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
-export function drawCutout(ctx, frame, segs, char, { scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
-  const atlas = ATLAS[char.id], art = loaded.get(char.id), coat = art.coats[alt ? 1 : 0];
+// `art`: his pictures (createArt), `gold`: he is all of gold, `glow`: he is on his way to it, `pale`: he is a double, `shows`: which of the bones to draw, if not all.
+export function drawCutout(ctx, frame, segs, char, { art, scale, turn, swing = {}, flash = null, lamp = null, alt = false, gold = false, glow = 0, pale = false, held = null, shows = () => true }) {
+  const atlas = ATLAS[char.id], coat = alt ? art.alt : art.own;
   const byId = Object.fromEntries(segs.map((s) => [s.id, s]));
   const loose = Object.entries(atlas.loose);
   if (glow > 0) { gilded(coat, false); gilded(coat, true); }

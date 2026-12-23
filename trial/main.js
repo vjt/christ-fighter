@@ -26,6 +26,7 @@ import { createEffects } from '../src/render/effects.js';
 import { createLook } from '../src/render/look.js';
 import { castOf } from '../src/render/figures/cast.js';
 import { createPainted } from '../src/render/figures/painted.js';
+import { createArt } from '../src/render/skin-cutout.js';
 import { createComboTracker, drawHud } from '../src/render/hud.js';
 import { createMotion } from '../src/render/motion.js';
 import { drawProjectile } from '../src/render/props.js';
@@ -46,7 +47,7 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
 const where = Object.values(HOME).includes(flags.place) ? flags.place : 'stable';
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), feel = createLook({ calm }), combo = createComboTracker(), painted = createPainted({ calm });
+const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), feel = createLook({ calm }), combo = createComboTracker(), art = createArt(), painted = createPainted({ calm, art });
 stage.enter((await import(`../src/render/arenas/${where}.js`)).default);
 let state, motion, poses;
 function begin() {
@@ -256,7 +257,7 @@ begin(); look();
 shell = createShell({ onPause: pause, onResume: resume, onResize: resize, releaseAll: () => manager.releaseAll(), isCoarse: coarse });
 for (const type of ['pointerdown', 'keydown', 'focus']) window.addEventListener(type, () => resume('hidden')); // no menu here: any touch goes on
 resize(); write();
-painted.load([who]);
+art.draws([[who, who]]);
 loop = startLoop({
   acc: createAccumulator(),
   onTick: () => { const t = performance.now(); tick(manager.sample(t)); spent += performance.now() - t; },
@@ -271,4 +272,4 @@ loadModel(other ? new URL(other, import.meta.url).href : urlOf(who)).then((model
 
 // Where a point of the stage is in the page, on the side `name`.
 const onPage = (name, x, y) => { const part = parts()[name], { sx, sy } = worldToScreen(viewOf(part), x, y); return { x: part.x + sx, y: sy }; };
-window.__trial = { onPage, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return painted.ready(); }, begin, stage, where };
+window.__trial = { onPage, art, get view() { return Object.fromEntries(Object.entries(parts()).filter(([, p]) => p).map(([k, p]) => [k, { ...viewOf(p), w: p.w }])); }, get middle() { return middle; }, get layout() { return layout; }, mode, lamp, change, draw, effects, report, meter, zoom: (k) => { near = k; }, camera, get state() { return state; }, get scene() { return scene; }, get poses() { return poses; }, get drawnReady() { return art.ready(); }, begin, stage, where };

@@ -17,6 +17,6 @@ export const gesu = {
     hemL: { bones: row('hemL', 10), from: 'hem', ring: true, clear: SHINS, rods: [{ period: 42, damping: 0.5, follow: 0, limit: 120 }] },
     sleeveF: { bones: ['sleeveF_1'], from: 'armF_l', clear: [], rods: [{ period: 40, damping: 0.5, follow: 0.7, limit: 35 }] }, sleeveB: { bones: ['sleeveB_1'], from: 'armB_l', clear: [], rods: [{ period: 40, damping: 0.5, follow: 0.7, limit: 35 }] },
     // the end of the cloak, that hangs behind his left shoulder
-    mantle: { bones: row('mantle', 4), from: 'torso', clear: [TRUNK, ...ARMS, ...LEGS], rods: [{ period: 60, damping: 0.45, follow: 0.5, limit: 50 }, { period: 60, damping: 0.4, follow: 0.4, limit: 60 }] },
+    mantle: { bones: row('mantle', 4), from: 'torso', over: 'hem', clear: [TRUNK, ...ARMS, ...LEGS], rods: [{ period: 60, damping: 0.45, follow: 0.5, limit: 50 }, { period: 60, damping: 0.4, follow: 0.4, limit: 60 }] },
   },
 };

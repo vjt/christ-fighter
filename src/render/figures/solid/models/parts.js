@@ -9,6 +9,7 @@
 //     from    the bone it hangs from;  end  a bone at the tip that only carries something
 //     rods    a spring for each bone (the last one goes for the rest of them): see springs.js
 //     clear   what it cannot go through: round bars from one joint to another, or a ball where there is no second one. In a `ring` the thighs that lift it, and nothing else (skirt.js)
+//     over    the skirt it hangs over, as a cloak: it lies on that one, and does not go through it (drape.js)
 //     body    it is part of the trunk, and the arms go round it;  arms  the arms go round it wherever the springs left it
 export const row = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i + 1}`);
 export const THIGHS = [['legF_u', 'legF_l'], ['legB_u', 'legB_l']], LEGS = [...THIGHS, ['legF_l', 'footF'], ['legB_l', 'footB']], SKULL = ['head', 'head_top'], TRUNK = ['torso', 'head'], ARMS = [['armF_u', 'armF_l'], ['armB_u', 'armB_l']];

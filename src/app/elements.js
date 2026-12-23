@@ -19,9 +19,9 @@ export function face(id) {
   paintFace(c, id);
   return c;
 }
-// A button that says what the player has chosen (options.js), and changes it. `then(on)`: what goes with it on the page.
-export function choice(label, name, options, words, then = () => {}) {
-  const show = () => { b.textContent = `${label}: ${words[options.at(name)]}`; then(options.get(name)); };
+// A button that says what the player has chosen (options.js), and changes it. `word(i)`: how the value at that place is called. `then(on)`: what goes with it on the page.
+export function choice(label, name, options, word, then = () => {}) {
+  const show = () => { b.textContent = `${label}: ${word(options.at(name))}`; then(options.get(name)); };
   const b = button('', () => { options.toggle(name); show(); });
   show(); return b;
 }

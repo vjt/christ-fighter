@@ -5,7 +5,9 @@ import { createStars } from './stars.js';
 import { createHands } from './grab.js';
 import { createInCroce } from './in-croce.js';
 
-// What a fight has more than a scene at rest: the marks of the blows and the blood, the hands of a throw, the stars, the glory, the hearths and the soot, the cross.
+export { createPainted } from './figures/painted.js';
+
+// What a fight has more than a scene at rest: who draws the painted bodies, the marks of the blows and the blood, the hands of a throw, the stars, the glory, the hearths and the soot, the cross.
 // It is not in the first page (late.js): the renderer draws a scene at rest until it is here, and no fight begins before.
 // `calm()`: less motion is wanted; `reach(state, i)`: how far the arms of fighter i go, if the one who draws the bodies knows.
 export function createFight({ calm, reach }) {
