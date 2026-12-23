@@ -20,7 +20,7 @@ const TEXT = new Set(['.html', '.js', '.css', '.json', '.webmanifest']);
 // Who has the line, as with the published game (measured against it: share.mjs). A body goes out in pieces, one at a time for each browser, each when the one before has left us: a piece of the file that
 // the browser wants most, which it says itself (the header `priority`, u=0 to 7, 3 if it says nothing), and between files that it wants alike each has a piece in turn. So one that it gives up leaves the line.
 // Given to node whole, all of a file is on the wire at once: what is asked for after it waits behind it, wanted more or not, given up or not.
-const PIECE = 16_384, lines = new WeakMap(); // by connection: { waiting: [{ res, body, at, u }], out }, `out` the one whose piece is on its way to the wire
+const PIECE = 4_096, lines = new WeakMap(); // by connection: { waiting: [{ res, body, at, u }], out }, `out` the one whose piece is on its way to the wire
 function send(req, res, body) {
   const { session } = res.stream ?? {}; if (!session) { res.end(body); return; } // HTTP/1.1
   if (!lines.has(session)) lines.set(session, { waiting: [], out: null });

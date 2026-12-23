@@ -61,7 +61,7 @@ jobs:
           npx playwright install --with-deps chromium
       - run: sudo modprobe sch_netem || { sudo apt-get update -q && sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" && sudo modprobe sch_netem; }
       # what is in the hands of the kernel cannot be taken back either: little of it, and no longer a queue than the live server makes
-      - run: sudo modprobe tcp_bbr && sudo sysctl -w net.ipv4.tcp_notsent_lowat=16384 net.ipv4.tcp_congestion_control=bbr net.core.default_qdisc=fq
+      - run: sudo modprobe tcp_bbr && sudo sysctl -w net.ipv4.tcp_notsent_lowat=4096 net.ipv4.tcp_congestion_control=bbr net.core.default_qdisc=fq
       - env:
           PAGES: ${{ inputs.pages }}
           SCRIPT: ${{ inputs.script }}

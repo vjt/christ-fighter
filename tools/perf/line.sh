@@ -29,6 +29,8 @@ for I in "${!LINES[@]}"; do
   [ -z "${RATES:-}" ] || [[ " $RATES " == *" $DOWN "* ]] || continue
   WHOLE=; [ "$I" -lt $((${#LINES[@]} - 1)) ] || WHOLE=1 # on the last line, the fastest: each page to its end too
   tc qdisc replace dev ${NS}0 root netem rate "${DOWN}mbit" delay "${MS}ms" limit $QUEUE       # towards the browser
+  # no more on its way than the line holds, and a quarter: what has left the server cannot be taken back, and the live server keeps that short (measured: share.mjs)
+  ip route change 10.199.0.0/24 dev ${NS}0 proto kernel scope link src 10.199.0.1 cwnd lock "$(awk "BEGIN { print int($DOWN * 1e6 / 8 * 2 * $MS / 1000 * 1.25 / 1448) + 1 }")"
   tc -n $NS qdisc replace dev ${NS}1 root netem rate "${UP}mbit" delay "${MS}ms" limit $QUEUE  # from it
   inside "WHOLE=$WHOLE" node "${SCRIPT:-tools/perf/line.mjs}" "$DOWN Mbit, $((2 * MS)) ms" "$@" # SCRIPT: another look over the same lines (tools/perf/place.mjs)
 done
