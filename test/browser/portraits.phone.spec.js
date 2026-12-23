@@ -1,0 +1,61 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import { boot, sb } from './helpers.js';
+
+// Not a test but a tool, which needs a browser: the faces of the menus and the two of the title, made of the models, with the light, the bones and the camera of the game.
+//   gh workflow run one.yml --ref <branch> -f test=portraits        then tools/ci-shots.sh <run-id> portrait        and tools/art/portraits.py makes of them what is in assets/
+// It is asked for by its name, and the suite passes it over.
+test.skip(!/^portraits/.test(process.env.TEST ?? ''), 'by hand');
+test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
+const FACE = 576; // twice what is kept
+// Of each: how large the square is against his head, and where in it his head is, the middle of its box from the left and its top. `turn`: in degrees, how much farther to us than in his guard.
+const FRAMES = { babbo: {}, gesu: {}, giuseppe: {}, madonna: {}, bue: {}, asinello: {} }, PLAIN = { side: 1.7, across: 0.5, top: 0.08, turn: 0 };
+const TITLE = { left: 470, top: 130, w: 660, h: 370, k: 2.5 }; // the part of the stage that the two are in, in units of the game, and its points a unit
+
+test('portraits', async ({ page }) => {
+  test.setTimeout(300_000); const { errors } = await boot(page, 'seed=1');
+  const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, TITLE }) => {
+    const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
+    const [{ createScene, loadModel }, { MODELS, urlOf }, { castOf }, { createMotion }, { createMatch }, { step }, { STAGE }, { getChar }, { createStage }, { createCamera }, { default: stable }] = await Promise.all(
+      ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
+    const calm = () => true, camera = createCamera({ calm }), stage = createStage({ calm, camera }); stage.enter(stable);
+    const M = 100, canvas = document.createElement('canvas'), scene = createScene(canvas), models = {}, out = {}, lamps = stage.lamps(), said = { lamps };
+    // These two on the stage as they stand before a match, long enough for hair and cloth to hang still.
+    async function stand(ids) {
+      for (const id of ids) models[id] ??= await loadModel(urlOf(id));
+      const state = createMatch({ chars: ids.length > 1 ? ids : [ids[0], ids[0]], cpu: [null, null], seed: 1 }), motion = createMotion(), who = state.fighters.slice(0, ids.length);
+      const cast = castOf(state, who, who.map((f) => motion.pose(state, f, getChar(f.charId), { win: false }))); if (ids.length < 2) cast[0].halo = false;
+      scene.stand(cast.map(({ char, other }) => ({ model: models[char.id], look: MODELS[char.id], char, other }))); cast.forEach((one, i) => { for (let n = 0; n < 90; n++) scene.act(i, one, 1); }); return cast;
+    }
+    // The part of the stage from `left` and `top`, `w` x `h` units, `k` points each, by the light of `by`.
+    function take(name, { left, top, w, h, k }, by) {
+      scene.resize(Math.round(w * k), Math.round(h * k), 1);
+      scene.draw({ view: { scale: k, offX: -left * k, offY: -top * k, floor: STAGE.FLOOR_Y }, w: w * k, h: h * k, lamps: by.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle: left + w / 2, shown: scene.cast.length });
+      out[name] = canvas.toDataURL('image/png');
+    }
+    // The box of all that goes with the head, in units of the game, y down: what the camera makes nearer is left out of it, a few hundredths.
+    function headOf({ puppet }) {
+      const box = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity }; puppet.root.updateMatrixWorld(true);
+      puppet.root.traverse((m) => {
+        if (!m.isSkinnedMesh) return;
+        const { attributes: { position, skinIndex, skinWeight } } = m.geometry, up = (b) => { while (b) { if (b.name === 'head') return true; b = b.parent; } return false; }, of = m.skeleton.bones.map(up), v = m.position.clone(); m.skeleton.update();
+        for (let i = 0; i < position.count; i++) {
+          let all = 0; for (let j = 0; j < 4; j++) if (of[skinIndex.getComponent(i, j)]) all += skinWeight.getComponent(i, j); if (all < 0.6) continue;
+          v.fromBufferAttribute(position, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); const x = v.x * M, y = STAGE.FLOOR_Y - v.y * M;
+          box.l = Math.min(box.l, x); box.r = Math.max(box.r, x); box.t = Math.min(box.t, y); box.b = Math.max(box.b, y);
+        }
+      });
+      return box;
+    }
+    for (const id of Object.keys(MODELS)) {
+      const how = { ...PLAIN, ...FRAMES[id] }, [{ f }] = await stand([id]), box = headOf(scene.cast[0]), side = how.side * Math.max(box.b - box.t, box.r - box.l), x = (box.l + box.r) / 2; said[id] = { box, side };
+      const frame = { left: x - side * how.across, top: box.t - side * how.top, w: side, h: side, k: FACE / side };
+      take(`face-${id}`, frame, lamps); take(`face-${id}-near`, frame, [{ x: f.x + 230, y: 90 }, { x: f.x - 260, y: 90 }]);
+    }
+    await stand(['babbo', 'gesu']); take('title', TITLE, lamps);
+    return { out, said };
+  }, { FACE, FRAMES, PLAIN, TITLE });
+  console.log('PORTRAITS', JSON.stringify(shots.said)); fs.mkdirSync('test-results/screens', { recursive: true });
+  for (const [name, url] of Object.entries(shots.out)) fs.writeFileSync(`test-results/screens/portrait-${name}.png`, Buffer.from(url.split(',')[1], 'base64'));
+  expect(errors).toEqual([]);
+});
