@@ -8,6 +8,7 @@ const now = (page) => page.evaluate(() => { const v = document.querySelector('.f
 export function endingTests(name, sizes) {
   test('the ladder up to its film: asked for once, from the last rung but one on, and heard without a touch; the touch that skips it presses nothing; the top has his sentence and the button that shows it again', async ({ page }) => {
     test.setTimeout(150_000); const asked = []; page.on('request', (r) => { if (r.url().includes('/assets/endings/')) asked.push(`${r.resourceType()} ${r.url().replace(/^.*\//, '')}`); });
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); // a full screen window cannot change its size
     await withSentences(page); await page.setViewportSize({ width: 844, height: 390 }); const { errors } = await boot(page, 'touch,cpu=off,seed=1,p1=gesu');
     await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).tap(); await climb(page); const rungs = await sb(page, () => window.__sb.game.ladder.rungs.length);
     for (let i = 0; i < rungs; i++) {

@@ -28,6 +28,7 @@ const begins = async (e) => { e.button('AVANTI').click(); e.button('BOTTE!').cli
 // Up to the last rung, which is still to be won.
 const climb = async (e) => { e.button('SCALA SANTA').click(); for (let i = 0; i < LAST; i++) { await begins(e); await won(e); } assert.equal(e.sb.game.ladder.at, LAST); await begins(e); return e; };
 const top = async (e) => { await climb(e); await won(e); return e; };
+// It never comes: at the beginning of a match it is given up, and asked for again after it.
 const never = ({ signal }) => new Promise((r, no) => { signal?.addEventListener('abort', () => no(new DOMException('', 'AbortError'))); });
 const sees = (e) => (e.sb.screen === 'ending' ? e.film() && 'the film' : e.sb.screen);
 const FINALE = T.ending, heavy = `${FINALE} (${(FILM.bytes / 1e6).toFixed(1).replace('.', ',')} MB)`;
@@ -61,9 +62,9 @@ test('who wants no sound sees it without', async () => { const e = await top(awa
 test('not all here at the top: from its address if the line brings it faster than it is shown, and its download stops; else the top at once, and the button asks for it', async () => {
   const rate = FILM.bytes / FILM.seconds;
   for (const [line, shown] of [[Math.ceil(rate), true], [Math.floor(rate), false], [0, false]]) {
-    const e = await top(await page('plays', { answer: never, line })); assert.equal(e.asked.length, 1); assert.equal(sees(e), shown ? 'the film' : 'summit', `${line} bytes a second`); await calm(e); assert.equal(e.asked[0].signal.aborted, shown);
+    const e = await top(await page('plays', { answer: never, line })), given = () => e.asked.at(-1).signal.aborted; assert.equal(sees(e), shown ? 'the film' : 'summit', `${line} bytes a second`); await calm(e); assert.equal(given(), shown);
     if (shown) last(e).fire('ended'); else assert.ok(e.buttons().includes(FINALE), 'no weight on it: it is not he who spares');
-    e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /\/assets\/endings\/babbo\.mp4$/); await calm(e); assert.equal(e.asked[0].signal.aborted, true, 'the line is for the player');
+    e.button(FINALE).click(); assert.equal(sees(e), 'the film'); assert.match(last(e).src, /\/assets\/endings\/babbo\.mp4$/); await calm(e); assert.equal(given(), true, 'the line is for the player');
   }
 });
 test('who spares his bytes has nothing by itself: the top, and a button that says what it weighs', async () => {
@@ -76,7 +77,7 @@ test('it is not there, or it breaks: the top', async () => {
   for (const how of ['breaks', 'refuses']) { const e = await top(await page(how)); await e.settle(); assert.equal(sees(e), 'summit', how); }
 });
 test('who leaves the ladder has no more of it: its download is given up, and what is here is let go', async () => {
-  const e = await climb(await page('plays', { answer: never })); assert.equal(e.asked[0].signal.aborted, false); e.key('Escape'); e.button(T.quit).click(); await calm(e); assert.equal(e.sb.game.ladder, null); assert.equal(e.asked[0].signal.aborted, true);
+  const e = await climb(await page('plays', { answer: never })), given = () => e.asked.at(-1).signal.aborted; assert.equal(given(), false); e.key('Escape'); e.button(T.quit).click(); await calm(e); assert.equal(e.sb.game.ladder, null); assert.equal(given(), true);
   const freed = [], { revokeObjectURL } = URL; URL.revokeObjectURL = (u) => { freed.push(u); };
   try { const g = await top(await page('plays')), { src } = last(g); last(g).fire('ended'); await calm(g); assert.ok(!freed.includes(src), 'the button shows it again'); g.button(T.changeSaint).click(); await calm(g); assert.ok(freed.includes(src)); } finally { URL.revokeObjectURL = revokeObjectURL; }
 });
