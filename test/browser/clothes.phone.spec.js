@@ -58,15 +58,15 @@ test('the twenty-four, painted', async ({ page }) => {
   fs.mkdirSync('test-results/screens', { recursive: true }); fs.writeFileSync('test-results/screens/clothes-painted.png', Buffer.from(url.split(',')[1], 'base64')); expect(errors).toEqual([]);
 });
 
-// What it costs, each fighter: bytes and time of his model and of the picture of his parts, what that is on the chip, and the time to paint one coat, all of it and the longest that the page stands still for it.
+// What it costs, each fighter: bytes and time of his model and of the picture of his parts, what that is on the chip, and the time to paint one coat: all of it, the longest that the page stands still meanwhile, and the longest when nothing is painted.
 test('what a set of clothes costs', async ({ page }) => {
   test.setTimeout(120_000); const { errors } = await boot(page, 'seed=1');
   const all = await sb(page, async ({ IDS }) => {
     const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href), [{ loadFile, modelIn, whereIn }, { urlOf, whereOf }, { coatOf }, { loadPicture, isHere }] = await Promise.all(['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/dyed', 'render/picture'].map(at)), said = {};
-    const timed = async (what) => { const t = performance.now(), made = await what(); return [made, Math.round((performance.now() - t) * 10) / 10]; }, until = async (is) => { while (!is()) await new Promise((go) => { setTimeout(go, 20); }); };
+    const timed = async (what) => { const t = performance.now(), made = await what(); return [made, Math.round((performance.now() - t) * 10) / 10]; }, longest = async (what) => { let last = performance.now(), held = 0, goes = true; const beat = () => { const now = performance.now(); held = Math.max(held, now - last); last = now; if (goes) setTimeout(beat); }; beat(); const [, all] = await timed(what); goes = false; return [all, Math.round(held * 10) / 10]; }, until = async (is) => { while (!is()) await new Promise((go) => { setTimeout(go, 20); }); };
     for (const id of IDS) {
       const file = await loadFile(urlOf(id)), bytes = file.byteLength, [model, read] = await timed(() => modelIn(file)), little = await loadFile(whereOf(id)), size = little.byteLength, [where, more] = await timed(() => whereIn(little, model));
-      const img = loadPicture(`assets/${id}.webp`), parts = loadPicture(`assets/clothes/${id}-painted.webp`); await until(() => isHere(img) && isHere(parts)); let last = performance.now(), held = 0, goes = true; const beat = () => { const now = performance.now(); held = Math.max(held, now - last); last = now; if (goes) setTimeout(beat); }; beat(); const [, all] = await timed(() => coatOf(img, id, 1, parts)); goes = false; const coat = [all, Math.round(held * 10) / 10];
+      const img = loadPicture(`assets/${id}.webp`), parts = loadPicture(`assets/clothes/${id}-painted.webp`); await until(() => isHere(img) && isHere(parts)); const still = await longest(() => new Promise((go) => { setTimeout(go, 100); })), coat = [...await longest(() => coatOf(img, id, 1, parts)), still[1]];
       said[id] = { model: [bytes, read], parts: [size, more, Math.round((where.image.width * where.image.height * 4 * 4) / 3)], coat };
     }
     return said;
