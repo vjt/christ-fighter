@@ -11,7 +11,7 @@ function install() { // as in rules.phone.spec.js: the frames come when they are
 }
 async function go(page, n) { for (let left = n; left > 0; left -= MOST) await sb(page, (k) => window.__clock.go(k), Math.min(MOST, left)); }
 const changed = (page, file, ...pairs) => page.route(`**/${file}`, async (route) => { const r = await route.fetch(); let js = await r.text(); for (const [from, to] of pairs) { if (!js.includes(from)) throw new Error(`${file} is another`); js = js.replace(from, to); } await route.fulfill({ response: r, body: js }); });
-async function begin(page, a, b, place, solid) {
+async function begin(page, a, b, place, solid, [x, y] = [380, 620]) {
   test.setTimeout(500_000); await page.setViewportSize({ width: 844, height: 390 }); await page.addInitScript(install);
   await changed(page, 'render/late.js', ["HOME[ids[1]] ?? 'stable'", `'${place}'`]);
   if (solid) {
@@ -24,7 +24,7 @@ async function begin(page, a, b, place, solid) {
   await page.waitForFunction((p) => (document.documentElement.dataset.place ?? 'stable') === p, place, { timeout: 60_000 });
   await press(page, 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   if (solid) expect(await sb(page, () => window.__sb.solid.on)).toBe(true); await sb(page, () => window.__clock.hold());
-  await sb(page, () => { const { fighters } = window.__sb.state; fighters[0].x = 380; fighters[1].x = 620; }); await go(page, 60); await sb(page, () => { window.__sb.state.hitstop = 1000; });
+  await sb(page, (at) => { const { fighters } = window.__sb.state; fighters[0].x = at[0]; fighters[1].x = at[1]; }, [x, y]); await go(page, 60); await sb(page, () => { window.__sb.state.hitstop = 1000; });
   return errors;
 }
 // One picture of the bodies under some of the lights, read from their own sheet: what is quite covered is a body, and what shines without any light (a halo) is not counted.
@@ -46,19 +46,21 @@ const read = (page, kinds) => sb(page, (all) => {
     const [r, g, b, a] = base.subarray(4 * i, 4 * i + 4); if (a < 255 || none[4 * i] + none[4 * i + 1] + none[4 * i + 2] > 6) continue;
     const most = Math.max(r, g, b), least = Math.min(r, g, b); where[i] = (i % W < W / 2 ? 1 : 2) + (most > 150 && most - least < 45 ? 2 : 0); // 3 and 4: the white of a cloth, a beard, a horn
   }
+  const tops = [1e9, 1e9], lows = [0, 0], parts = {}; for (let i = 0; i < where.length; i++) if (where[i]) { const k = (where[i] + 1) % 2, row = Math.floor(i / W); tops[k] = Math.min(tops[k], row); lows[k] = Math.max(lows[k], row); }
+  const part = (i) => { const k = (where[i] + 1) % 2; return k * 10 + Math.min(9, Math.floor(10 * (lows[k] - Math.floor(i / W)) / (lows[k] - tops[k] + 1))); };
   for (const kind of all) {
-    const { data } = picture(kind), sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, r: 0, g: 0, b: 0, red: 0, full: 0 }));
-    for (let i = 0; i < where.length; i++) if (where[i]) { const s = sum[where[i]], [r, g, b] = data.subarray(4 * i, 4 * i + 3); s.n++; s.r += lin[r]; s.g += lin[g]; s.b += lin[b]; if (Math.max(r, g, b) >= 254) s.red++; if (Math.min(r, g, b) >= 254) s.full++; }
-    out[kind] = sum.slice(1).map((s) => [s.n, +s.r.toFixed(1), +s.g.toFixed(1), +s.b.toFixed(1), s.red, s.full]);
+    const by = Array.from({ length: 20 }, () => [0, 0]); const { data } = picture(kind), sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, r: 0, g: 0, b: 0, red: 0, full: 0 }));
+    for (let i = 0; i < where.length; i++) if (where[i]) { const s = sum[where[i]], [r, g, b] = data.subarray(4 * i, 4 * i + 3); const q = by[part(i)]; q[0]++; q[1] += 0.2126 * lin[r] + 0.7152 * lin[g] + 0.0722 * lin[b]; s.n++; s.r += lin[r]; s.g += lin[g]; s.b += lin[b]; if (Math.max(r, g, b) >= 254) s.red++; if (Math.min(r, g, b) >= 254) s.full++; }
+    out[kind] = sum.slice(1).map((s) => [s.n, +s.r.toFixed(1), +s.g.toFixed(1), +s.b.toFixed(1), s.red, s.full]); parts[kind] = by.map(([n, l]) => [n, +l.toFixed(2)]);
   }
-  picture('all'); return out;
+  picture('all'); return { ...out, parts, tops, lows };
 }, kinds);
 const bare = (page) => sb(page, () => { globalThis.__sheet.style.visibility = 'hidden'; }); // the bodies are on a sheet of their own, over the place
 const KINDS = ['all', 'albedo', 'lamp0', 'lamp1', 'open', 'rim', 'sky', 'floor'];
-for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) for (const [a, b] of [['bue', 'babbo'], ['gesu', 'asinello'], ['madonna', 'giuseppe']]) for (const solid of [true, false]) test(`brightlook ${place} ${solid ? 'solid' : 'painted'} ${a}`, async ({ page }) => {
-  const errors = await begin(page, a, b, place, solid), name = `lamp-${place}-${a}`;
-  if (solid) { console.log('MEASURE', JSON.stringify({ place, a, b, got: await read(page, KINDS) })); await shot(page, `${name}-now`); await bare(page); await shot(page, `${name}-bare`); }
+const PAIRS = [['bue', 'babbo'], ['gesu', 'asinello'], ['madonna', 'giuseppe']];
+for (const [where, xs] of [['lamp', [380, 620]], ['start', [650, 950]]]) for (const pair of PAIRS) for (const [a, b] of [pair, pair.toReversed()]) for (const solid of [true, false]) test(`highlook ${where} ${solid ? 'solid' : 'painted'} ${a}`, async ({ page }) => {
+  const errors = await begin(page, a, b, 'stable', solid, xs), name = `lamp-${where}-${a}`;
+  if (solid) { console.log('MEASURE', JSON.stringify({ where, a, b, got: await read(page, KINDS) })); await shot(page, `${name}-now`); await bare(page); await shot(page, `${name}-empty`); }
   else { await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `${name}-painted`); }
   expect(errors).toEqual([]);
 });
-for (const place of ['workshop', 'stable', 'golgotha', 'grotto', 'pole']) test(`emptylook ${place}`, async ({ page }) => { const errors = await begin(page, 'bue', 'babbo', place, true); await bare(page); await sb(page, () => { for (const t of [4000, 5000]) { window.__sb.state.tick = t; window.__clock.go(1); } }); await shot(page, `lamp-${place}-empty`); expect(errors).toEqual([]); });
