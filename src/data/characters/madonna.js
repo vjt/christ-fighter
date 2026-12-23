@@ -48,7 +48,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 13, active: 5, recovery: 24, damage: 80, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 10, guard: 'mid',
           hitbox: { x: 130, y: 60, w: 160, h: 60 },
-          cancel: ['special', 'super'], pose: 'lash', via: 'cocked', then: 'lashUp' },
+          cancel: ['special', 'super'], pose: 'lash', via: 'cocked', then: 'lashUp', beside: 20 },
     cK: { kind: 'normal', height: 'low', startup: 7, active: 4, recovery: 12, damage: 28, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 5, guard: 'low',
           hitbox: { x: 110, y: 4, w: 120, h: 28 },

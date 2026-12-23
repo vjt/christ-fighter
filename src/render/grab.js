@@ -89,9 +89,9 @@ export function inHands(state, actors) {
   });
 }
 
-// A hit, as it is to be seen: that of such a throw is on him where he is drawn, not where the match has him, or who has him on his back would strike himself.
+// A hit, as it is to be seen: that of a throw is on him where he is drawn, in the hands or on a back; where the match has him it would strike who throws, or nobody.
 export function whereHit(e, state) {
-  if (e.type !== 'hit' || !WAYS[getChar(state.fighters[e.attacker].charId).moves[e.move]?.by]) return e;
+  if (e.type !== 'hit' || getChar(state.fighters[e.attacker].charId).moves[e.move]?.kind !== 'throw') return e;
   const { x, y, charId } = inHands(state, state.fighters)[e.defender]; return { ...e, x, y: y + getChar(charId).stats.h / 2 };
 }
 

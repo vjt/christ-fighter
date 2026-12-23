@@ -255,7 +255,7 @@ function moveFocus(d, across) {
   if (!all.length) return;
   const row = (b) => (b?.dataset.of ? all.filter((x) => x.dataset.of === b.dataset.of) : []), inside = row(all[at]);
   let to = next(inside.length && across ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
-  if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true'));
+  if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true') ?? all[to]);
   all[to].focus();
   if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');

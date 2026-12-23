@@ -34,7 +34,7 @@ test('a painted match waits for the two who fight, on the page that waits, and b
   await counted(page); const asked = asks(page), free = await held(page, '**/assets/bue.webp'), { errors } = await boot(page, 'seed=1,cpu=off'); await whole(page);
   await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'IL BUE'); await sb(page, () => { window.mannequins = 0; }); await press(page, 'BOTTE!');
   await expect.poll(() => asked.filter((a) => !a.endsWith('-face')).slice(1).sort(), 'the two, once each').toEqual(['babbo', 'babbo-light', 'bue', 'bue-light']);
-  await press(page, 'BOTTE!'); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(500); expect(await at(page)).toEqual(['loading', 0]); await expect(page.locator('#ui button')).toBeHidden();
+  await press(page, 'BOTTE!'); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible(); await page.waitForTimeout(500); expect(await at(page)).toEqual(['loading', 0]); await expect(page.locator('#ui button:visible')).toHaveText(['INDIETRO']);
   free(); await inFight(page); await endMatch(page, 0); await press(page, 'RIVINCITA', 'BOTTE!'); await inFight(page);
   expect(asked.filter((a) => !a.endsWith('-face')).length, 'nothing more for a rematch').toBe(5); expect(await sb(page, () => window.mannequins)).toBe(0); expect(errors).toEqual([]);
 });
