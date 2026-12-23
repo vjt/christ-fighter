@@ -1,0 +1,83 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>map</title><link rel="stylesheet" href="../css/style.css">
+<!-- A rough drawing of the map of the places, to be looked at. Not to land. ?ladder or ?duel -->
+<style>
+body { background: radial-gradient(#3a2213, #120a06 75%); }
+#map { position: absolute; left: 50%; top: 50%; width: min(98vw, 196vh); aspect-ratio: 2; transform: translate(-50%, -50%); }
+#map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stop { position: absolute; width: 17%; transform: translate(-50%, -50%); text-align: center; }
+.stop canvas { width: 100%; display: block; mix-blend-mode: multiply; }
+.stop b { display: block; margin-top: -0.35em; font: 900 max(1.25rem, 3.4vmin)/1 var(--font); color: #3a1a0a; white-space: nowrap; }
+.who { position: absolute; top: -4%; right: -4%; display: flex; flex-direction: row-reverse; }
+.who span { position: relative; width: 2.6rem; height: 2.6rem; margin-left: -0.3rem; border-radius: 50%; border: 0.16rem solid #3a1a0a; background: #ecd9a8; overflow: hidden; }
+.who img { width: 100%; filter: sepia(0.5); }
+.who .beaten { overflow: visible; } .who .beaten img { filter: grayscale(1) sepia(0.6) opacity(0.55); border-radius: 50%; }
+.who .beaten::after { content: ""; position: absolute; inset: -0.35rem; background: linear-gradient(48deg, transparent 43%, #c1121f 44% 56%, transparent 57%), linear-gradient(-42deg, transparent 43%, #c1121f 44% 56%, transparent 57%); }
+.here::before { content: ""; position: absolute; left: -5%; right: -5%; top: -8%; bottom: 14%; border: 0.28rem solid #c1121f; border-radius: 50%; box-shadow: 0 0 1.2rem 0.3rem rgba(255, 196, 60, 0.85); transform: rotate(-4deg); }
+.head { position: absolute; left: 0; right: 0; top: 5.5%; text-align: center; font: 900 max(1.375rem, 6vmin)/1 var(--font); color: #3a1a0a; }
+.foot { position: absolute; left: 7%; right: 6%; bottom: 6.5%; display: flex; align-items: center; gap: 1rem; }
+.foot p { flex: 1; margin: 0; text-align: right; font: 500 max(1.25rem, 3vmin)/1.15 var(--font); color: #3a1a0a; } .foot p strong { font-weight: 900; }
+.foot button { flex: none; } .foot .panel { position: static; display: contents; }
+.foot button:not([data-main]) { color: #3a1a0a !important; border-color: #3a1a0a !important; }
+</style>
+<div id="map">
+<svg viewBox="0 0 1000 500">
+  <defs>
+    <filter id="edge" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="5" seed="7"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="6" seed="3" result="n"/><feColorMatrix in="n" values="0 0 0 0 0.35  0 0 0 0 0.18  0 0 0 0 0.05  0 0 0 1.5 -0.55"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>
+    <radialGradient id="paper" cx="50%" cy="46%" r="68%"><stop offset="0" stop-color="#efd9a4"/><stop offset="0.6" stop-color="#dcb878"/><stop offset="0.9" stop-color="#a26a33"/><stop offset="1" stop-color="#4a2410"/></radialGradient>
+  </defs>
+  <g filter="url(#edge)"><rect x="24" y="22" width="956" height="460" rx="16" fill="#1b0c05"/><rect x="32" y="30" width="940" height="444" rx="18" fill="url(#paper)"/><rect x="34" y="32" width="936" height="440" rx="18" fill="none" stroke="#2a1006" stroke-width="16" filter="url(#soft)"/>
+    <ellipse cx="655" cy="432" rx="20" ry="11" fill="#1b0c05"/><ellipse cx="655" cy="432" rx="17" ry="8" fill="#120a06"/></g>
+  <rect x="36" y="34" width="930" height="436" rx="18" fill="#000" filter="url(#grain)" opacity="0.5"/>
+  <g fill="none" stroke="#5a2a10" stroke-width="2" opacity="0.7"><path d="M300 210q8 -16 16 0m-4 -6q10 -18 20 6M655 205q8 -16 16 0m-4 -6q10 -18 20 6M350 335q8 -16 16 0"/><g transform="translate(905 300)"><circle r="26"/><path d="M0 -36L6 0L0 36L-6 0ZM-36 0L0 6L36 0L0 -6Z" fill="#5a2a10"/></g></g>
+  <g id="road" fill="none" stroke-linecap="round" stroke-dasharray="11 11"></g>
+  <g id="chest" transform="translate(392 425)" stroke="#3a1a0a" stroke-width="3" fill="#a8642c"><path d="M-30 -4h60v28h-60z"/><path d="M-30 -4q0 -24 30 -24t30 24z" fill="#8a4c1e"/><path d="M-18 -24v46M18 -24v46" stroke="#d9a441" stroke-width="5"/><rect x="-7" y="-9" width="14" height="15" rx="2" fill="#d9a441"/><circle cy="-3" r="2" fill="#3a1a0a"/></g>
+</svg>
+</div>
+<script type="module">
+import { T } from '../src/data/strings.js';
+import { LADDER_ORDER } from '../src/data/roster.js';
+import pole from '../src/render/arenas/pole.js';
+import golgotha from '../src/render/arenas/golgotha.js';
+import workshop from '../src/render/arenas/workshop.js';
+import grotto from '../src/render/arenas/grotto.js';
+const ladder = location.search === '?ladder', me = ladder ? 'gesu' : 'babbo', at = 2, foe = 'madonna', map = document.getElementById('map');
+const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
+const STOPS = { golgotha: [200, 145, 'IL GOLGOTA'], pole: [500, 128, 'IL POLO NORD'], workshop: [805, 160, 'LA BOTTEGA'], stable: [545, 318, 'LA STALLA'], grotto: [205, 335, 'LA GROTTA'] }, CHEST = [392, 425];
+// what is looked at of each place: x, y, how wide, in units of the stage
+const EYE = { pole: [560, 90, 480], golgotha: [560, 60, 520], workshop: [330, 60, 480], grotto: [500, 60, 520] };
+const rungs = LADDER_ORDER.filter((id) => id !== me), next = ladder ? HOME[rungs[at]] : HOME[foe];
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+async function vignette(id, place) {
+  const c = document.createElement('canvas'), W = c.width = 420, H = c.height = 280, g = c.getContext('2d'), s = new OffscreenCanvas(W, H), p = s.getContext('2d');
+  if (place) {
+    const [x, y, wide] = EYE[id], k = W / wide; p.setTransform(k, 0, 0, k, -x * k, -y * k);
+    for (const l of place.layers ?? place.planes ?? []) { if (!l.picture || l.front) continue; const im = await load(`../assets/arenas/${id}/${l.picture}.webp`); if (im) { const [a, b, d, e] = l.box; p.drawImage(im, a, b, d - a, e - b); } }
+  } else { // the stable, by hand
+    p.fillStyle = '#d8c090'; p.fillRect(0, 0, W, H); p.strokeStyle = p.fillStyle = '#4a2a14'; p.lineWidth = 9; p.beginPath(); p.moveTo(50, 120); p.lineTo(210, 36); p.lineTo(370, 120); p.moveTo(80, 108); p.lineTo(80, 232); p.moveTo(340, 108); p.lineTo(340, 232); p.moveTo(40, 234); p.lineTo(384, 234); p.stroke();
+    p.fillRect(160, 180, 100, 26); p.fillRect(172, 206, 8, 28); p.fillRect(240, 206, 8, 28); p.lineWidth = 4; for (let i = 0; i < 16; i++) { p.beginPath(); p.moveTo(160 + i * 6.6, 180); p.lineTo(156 + i * 7.2, 160 + (i % 3) * 5); p.stroke(); }
+    p.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 22, a = (i * Math.PI) / 5 - Math.PI / 2; p.lineTo(300 + r * Math.cos(a), 34 + r * Math.sin(a)); } p.fill(); p.lineWidth = 3; p.beginPath(); p.moveTo(318, 40); p.lineTo(400, 74); p.moveTo(318, 32); p.lineTo(404, 58); p.stroke();
+  }
+  // ink: the lines of the picture, and a thin wash of it
+  const light = place ? 'grayscale(1) brightness(2.6) contrast(1.15)' : 'grayscale(1)', ink = new OffscreenCanvas(W, H), q = ink.getContext('2d');
+  q.filter = light; q.drawImage(s, 0, 0); q.globalCompositeOperation = 'color-dodge'; q.filter = `${light} invert(1) blur(5px)`; q.drawImage(s, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'multiply'; q.globalAlpha = 0.45; q.filter = light; q.drawImage(s, 0, 0);
+  g.filter = 'sepia(1) contrast(1.25)'; g.drawImage(ink, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'destination-in';
+  const m = new OffscreenCanvas(W, H), n = m.getContext('2d'); n.filter = 'blur(13px)'; n.beginPath(); n.ellipse(W / 2, H / 2, W / 2 - 34, H / 2 - 30, 0, 0, 7); n.fill(); g.drawImage(m, 0, 0); return c;
+}
+const road = document.getElementById('road'), draw = (a, b, how) => {
+  const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2 + (y2 - y1) * 0.18, my = (y1 + y2) / 2 - (x2 - x1) * 0.12;
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', `M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`); p.setAttribute('stroke', how ? '#b3121d' : '#5a2a10'); p.setAttribute('stroke-width', how ? 7 : 5); p.setAttribute('opacity', how ? 1 : 0.6); road.append(p);
+};
+const way = (ladder ? rungs : LADDER_ORDER).map((id) => STOPS[HOME[id]]); way.forEach((s, i) => { if (i) draw(way[i - 1], s, ladder && i <= at); }); draw(way.at(-1), CHEST, false);
+for (const [id, [x, y, name]] of Object.entries(STOPS)) {
+  const s = document.createElement('div'); s.className = `stop${id === next ? ' here' : ''}`; s.style.left = `${x / 10}%`; s.style.top = `${y / 5}%`; s.append(await vignette(id, { pole, golgotha, workshop, grotto }[id])); s.append(Object.assign(document.createElement('b'), { textContent: name }));
+  const who = document.createElement('div'); who.className = 'who';
+  for (const [i, c] of (ladder ? rungs : [foe]).entries()) if (HOME[c] === id) { const f = document.createElement('span'); f.className = ladder && i < at ? 'beaten' : ''; f.innerHTML = `<img src="../assets/${c}-face.webp">`; who.append(f); }
+  s.append(who); map.append(s);
+}
+const h = document.createElement('div'); h.className = 'head'; h.textContent = ladder ? `${T.rung} ${at + 1} / ${rungs.length}` : 'DOVE LE PRENDI?'; map.append(h);
+const foot = document.createElement('div'), w = T.chars[rungs[at]]; foot.className = 'foot';
+foot.innerHTML = ladder ? `<p><strong>${w.name}</strong><br>${w.carisma} — ${w.line}</p><div class="panel"><button data-main>${T.next}</button></div>` : `<div class="panel"><button>${T.back}</button></div><p></p><div class="panel"><button data-main>${T.go}</button></div>`;
+map.append(foot); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => 0))); document.body.dataset.ready = '1';
+</script></html>
