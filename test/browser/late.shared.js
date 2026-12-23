@@ -1,6 +1,7 @@
 import { LATE } from '../../src/render/late.js';
 import { expect } from '@playwright/test';
-import { boot, sb } from './helpers.js';
+import { execFileSync } from 'node:child_process';
+import { boot, sb, shot } from './helpers.js';
 
 // The files that no match begins without (src/render/late.js), those that others need first.
 const behind = (name) => [...LATE[name].flatMap(behind), name];
@@ -21,6 +22,16 @@ export async function theNet(page, name) {
   await expect(page.getByRole('button', { name: 'GIOCA SUBITO, DIPINTI' })).toHaveCount(0); await expect(page.locator('#ui .hint')).toBeHidden();
   expect(await stands(page), name).toEqual(['loading', 0]);
   const asked = n; away = false; await again.click(); await begun(page); expect(n, name).toBe(asked + 1);
+}
+
+// A file of the first page does not come, once: no line of the game runs. The page says so, and its button opens it again. `named`: it names all its modules, as the one that is published does.
+export async function theFirstPage(page, name, named) {
+  const all = execFileSync('node', ['tools/modules.mjs', 'src/main.js'], { encoding: 'utf8' }).trim().split('\n'), file = 'src/render/hud.js'; expect(all).toContain(file);
+  if (named) await page.route((u) => u.pathname === '/', async (r) => { const got = await r.fetch(), html = await got.text(); await r.fulfill({ response: got, body: html.replace('</head>', `${all.map((m) => `<link rel="modulepreload" href="${m}">`).join('')}</head>`) }); });
+  let n = 0; await page.route(`**/${file}`, (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
+  await page.addInitScript(() => localStorage.setItem('sb-film', 'seen')); await page.goto('./#seed=1');
+  const again = page.getByRole('button', { name: AGAIN }); await expect(again).toBeVisible(); await expect(page.getByText(WAITS)).toBeVisible(); expect(await page.evaluate(() => !!window.__sb)).toBe(false); await shot(page, `first-lost-${name}`);
+  await again.click(); await expect(page.getByRole('button', { name: 'TOCCA PER INIZIARE' })).toBeVisible(); await expect(again).toHaveCount(0); expect(n).toBe(2);
 }
 
 // A file of the 3D does not come, once, while the title stands. It is asked for again when a match is, with what waited for it, and that match is in 3D.

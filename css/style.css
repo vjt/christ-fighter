@@ -39,7 +39,7 @@ html, body {
   display: block;
   touch-action: none;
 }
-.sheet[hidden] { display: none; }
+.sheet[hidden], .panel[hidden] { display: none; }
 #ui {
   position: fixed;
   inset: 0;

@@ -34,7 +34,8 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="ui"></div>
+<!-- What is seen when a file of the game does not come: nothing else is here then, so these two lines of strings.js are here too. The game's own pages take its place. -->
+<div id="ui"><section class="panel" hidden><h1 class="compact">STANNO MONTANDO LA STALLA</h1><button type="button" data-main="1" onclick="location.reload()">NON ARRIVA. TOCCA PER RIPROVARE.</button></section></div>
 <!-- What a phone held upright shows, first of all and before the game is here: that is why these words are not in strings.js. -->
 <div id="rotate">
 <h1>CHRIST<br>FIGHTER</h1>
@@ -42,6 +43,6 @@
 <small>Non gira? Toccami, o togli il blocco della rotazione.</small>
 </div>
 <div id="safe-probe"></div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js" onerror="document.querySelector('.panel').hidden = false"></script>
 </body>
 </html>
