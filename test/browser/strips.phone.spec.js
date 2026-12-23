@@ -50,9 +50,11 @@ const SCENES = {
 const ART = { crop: [222, 40, 400, 310], w: 480, h: 372, cols: 3, rows: 2 }, FILM = { id: 'film', crop: [222, 40, 400, 310], w: 300, h: 232, cols: 6, rows: 8 };
 const ARTS = { gesu: { kick: [3, 7, 14, 24, 32, 42], throw: [3, 5, 22, 32, 40, 48], blow: [3, 6, 13, 22, 30, 38] }, asinello: { kick: [3, 6, 13, 22, 30, 38], throw: [3, 5, 22, 32, 40, 48], blow: [3, 5, 12, 21, 28, 34] } };
 const PRESS = { kick: ['KeyM'], throw: ['KeyJ', 'KeyN'], blow: ['KeyK'] };
+ARTS.babbo = { kick: [3, 7, 12, 25, 31, 37], throw: [4, 9, 16, 24, 30, 42], blow: [3, 7, 11, 23, 30, 36] }; ARTS.giuseppe = { kick: [4, 9, 17, 27, 35, 45], throw: [4, 7, 16, 25, 30, 44], blow: [4, 10, 16, 28, 36, 44] };
 for (const [id, arts] of Object.entries(ARTS)) for (const [art, six] of Object.entries(arts)) {
-  const scene = { who: [id, 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 512], keys: [[0, ...PRESS[art]]] };
+  const scene = { who: [id, id === 'babbo' ? 'gesu' : 'babbo'], solid: true, at: [420, art === 'throw' ? 505 : 512], keys: [[0, ...PRESS[art]]] };
   SCENES[`film-${id}-${art}`] = { ...scene, plan: [[1, 48, 1]], strips: [FILM] };
+  SCENES[`left-${id}-${art}`] = { ...scene, at: [...scene.at].reverse(), plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }] };
   SCENES[`art-${id}-${art}`] = { ...scene, plan: six.map((t) => [t, t, 1]), strips: [{ ...ART, id: 'six' }, { ...ART, id: 'box', boxes: true }] };
 }
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
