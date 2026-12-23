@@ -77,8 +77,8 @@ for (const id of ['babbo', 'madonna']) test(`what a puppet and its springs read 
   const was = state(), read = readModel(model, look); assert.equal(readModel(model, look), read, 'once'); assert.deepEqual(state(), was, 'the model is as it came');
   const count = reads(model), [given, own] = [read, {}].map(({ body, springs }) => { const puppet = createPuppet(cloneSkinned(model), look, undefined, body), one = { puppet, springs: createSprings(puppet, springs), count: count() }; createThings(new Scene(), puppet).make({ halo: true, tools: ['hammer'] }); return one; });
   assert.equal(given.count, 0, 'who is made of it reads no point'); assert.ok(own.count > 10_000, `alone he reads ${own.count}`);
-  const turns = (a) => { const { f, next } = scene(a), all = []; next(20); Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); for (let i = 0; i < 30; i++) { next(); all.push(...a.springs.rods.flatMap((r) => [...r.b.quaternion.toArray(), ...r.b.position.toArray()])); } return all; };
-  const a = turns(given), b = turns(own); assert.ok(a.length > 3000 && a.every(Number.isFinite)); assert.ok(a.every((x, i) => Object.is(x, b[i])), 'every rod, bit for bit');
+  const turns = (a) => { const { f, next } = scene(a), all = [], parts = [...Object.values(a.puppet.bones), ...a.springs.rods.map((r) => r.b)]; next(20); Object.assign(f, { action: 'attack', moveId: 'K2', actionTick: 0, moveConnect: null }); for (let i = 0; i < 30; i++) { next(); all.push(...parts.flatMap((p) => [...p.quaternion.toArray(), ...p.position.toArray()])); } return all; };
+  const a = turns(given), b = turns(own); assert.ok(a.length > 3000 && a.every(Number.isFinite)); assert.ok(a.every((x, i) => Object.is(x, b[i])), 'every bone and every rod, bit for bit');
 });
 test('a slow phone: three ticks at once turn the body as far as three ticks one by one', async () => {
   // trunk and legs: the arms go round the beard where it was a tick ago, and what hangs is moved by its springs
