@@ -18,7 +18,8 @@ const begun = (page) => page.waitForFunction(() => window.__sb.screen === 'fight
 export async function theNet(page, name) {
   let n = 0, away = true; await page.route(address(name), (r) => { n += 1; return away ? r.abort() : r.continue(); });
   await boot(page, PAIR); await page.waitForFunction(() => window.__sb.artReady);
-  expect(await sb(page, () => window.__sb.things), name).toBe(false); expect(n, name).toBe(1);
+  await expect.poll(() => n, name).toBe(1); // the game has asked, for all at once. `things` and `look` ask too, for theirs, if they are read before
+  expect(await sb(page, () => window.__sb.things), name).toBe(false); await sb(page, () => window.__sb.look); expect(n, name).toBe(1);
   await toTheMatch(page);
   const again = page.getByRole('button', { name: AGAIN }); await expect(again).toBeVisible(); await expect(page.getByRole('progressbar', { name: WAITS })).toBeVisible();
   await expect(page.getByRole('button', { name: 'GIOCA SUBITO, DIPINTI' })).toHaveCount(0); await expect(page.locator('#ui .hint')).toBeHidden();
