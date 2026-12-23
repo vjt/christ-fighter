@@ -312,7 +312,7 @@ for (const ranges of [true, false]) test(`a match that waits for something has t
   sound.load(); sound.touch(); await calm(); assert.deepEqual(music(net), ['pages']); net.comes('pages', 10); await calm(); sound.line(); assert.equal(net.asks.at(-1).stopped, false, 'the line is free');
   free = false; sound.line(); await calm(); assert.equal(net.asks.findLast((x) => x.name === 'pages').stopped, true); sound.line(); await calm(); assert.deepEqual(music(net), ['pages'], 'nothing more is asked for');
   free = true; await calm(); sound.line(); await calm(); assert.deepEqual(music(net), ['pages', 'pages']); assert.equal(net.asks.findLast((x) => x.name === 'pages').Range, 'bytes=10-'); assert.equal(sound.now.music, null);
-  net.comes('pages'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.deepEqual(env.read, ['pages'], 'whole, as the browser reads it');
+  net.comes('pages'); await calm(); assert.equal(sound.now.music.piece, 'menu'); assert.equal(env.read.at(-1), 'pages', 'its bytes are whole: the browser can read them'); assert.equal(times(env, 'pages'), 0, 'from this line, no other');
 });
 test('what was given up is asked for again only by who still wants it: a fight has begun, and the music of the pages comes when he is back on one', async () => {
   const env = browser(), net = slow(env), two = ['babbo', 'gesu']; let free = true, level = 'yes'; globalThis.AudioContext = env.Audio; const sound = createSound({ level: () => level, get: net.get, music: BOTH, voices: {}, herald: {}, free: () => free });
