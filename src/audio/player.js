@@ -137,9 +137,9 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   const tuneOf = async (two) => { const piece = music[home(two)]; if (piece) await fileOf(piece); };
   function endMusic(seconds) {
     if (!song.on) return;
-    const { node, volume: { gain } } = song.on, now = ctx.currentTime, end = now + (ctx.state === 'running' && !asleep ? seconds : 0); song.on = null; // if time stands still, the end would be heard when it goes on again
+    const { node, volume: { gain } } = song.on, now = ctx.currentTime, loud = gain.value, end = now + (ctx.state === 'running' && !asleep ? seconds : 0); song.on = null; // if time stands still, the end would be heard when it goes on again
     song.silent = new Promise((r) => { node.onended = () => { node.buffer = null; r(); }; });
-    gain.setValueAtTime(gain.value, now); gain.linearRampToValueAtTime(0, end); node.stop(end);
+    gain.cancelScheduledValues(now); gain.setValueAtTime(loud, now); gain.linearRampToValueAtTime(0, end); node.stop(end);
   }
   const turn = () => { if (out) { out.gain.value = level() === 'no' ? 0 : 1; more.gain.value = level() === 'yes' ? 1 : 0; } };
   // In a pause time itself stops, for all that is heard, and so it does while nobody can see the page: then it goes on from there.

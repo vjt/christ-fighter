@@ -49,6 +49,12 @@ test('SUONO: without the music nothing is asked for and the radio says so; with 
     level = 'yes'; sound.follow(); await calm(); assert.deepEqual([of(env, 'round').length, sound.radio.off, times(env, 'pages')], [1, false, 0], without); env.now = 2; level = without; sound.follow(); assert.equal(sound.radio.off, true); env.now = 3; level = 'yes'; sound.follow(); await calm(); assert.deepEqual([sound.radio.at, of(env, 'round').length], [3, 1]);
   }
 });
+test('one that is stopped just before its second point, or while it goes away, goes away evenly from there', async () => {
+  for (const [when, loud] of [[10.3, 0.4], [11.5, 0.2]]) {
+    const env = browser(), sound = await radio(env); sound.tune(ROUND, () => assert.fail('it was stopped')); env.now = 0.5; await calm(); const [{ node, at }] = of(env, 'round'); assert.equal(at, 0.5, 'its point is at 10.5'); env.now = when; sound.tune(null);
+    assert.deepEqual([0, 0.1, 0.2, 0.3].map((t) => +node.to.gain.at(when + t).toFixed(3)), [loud, (loud * 2) / 3, loud / 3, 0].map((v) => +v.toFixed(3)), `${when}`);
+  }
+});
 test('while nobody sees the page the piece stands still', async () => {
   const env = browser(), sound = await radio(env); sound.tune(ROUND, () => {}); env.now = 1; await calm(); env.now = 4; sound.hold(true); env.now = 90; assert.equal(sound.radio.at, 3); sound.hold(false); env.now = 5; assert.equal(sound.radio.at, 4);
 });
