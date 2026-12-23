@@ -39,9 +39,9 @@ const SCENES = {
   'finisher-gesu': { ...FINISHER, who: ['gesu', 'babbo'], taps: true, plan: WHOLE }, 'finisher-gesu-miss': { ...FINISHER, who: ['gesu', 'babbo'], taps: 2, plan: MISSED },
 };
 // Of the branch six: every finisher with a winner and a loser in 3D, each at the home of who loses.
-for (const [a, b] of [['babbo', 'gesu'], ['asinello', 'babbo'], ['bue', 'giuseppe'], ['giuseppe', 'bue'], ['gesu', 'asinello'], ['giuseppe', 'gesu']]) SCENES[`six-${a}-${b}`] = { ...FINISHER, solid: true, who: [a, b], taps: true, plan: [[100, 660, 32]], strips: [SIX] };
+for (const [a, b] of [['babbo', 'gesu'], ['asinello', 'babbo'], ['bue', 'giuseppe'], ['giuseppe', 'bue'], ['gesu', 'asinello'], ['giuseppe', 'gesu'], ['madonna', 'gesu'], ['madonna', 'babbo'], ['babbo', 'madonna'], ['gesu', 'madonna'], ['bue', 'madonna']]) SCENES[`six-${a}-${b}`] = { ...FINISHER, solid: true, who: [a, b], taps: true, plan: [[100, 660, 32]], strips: [SIX] };
 // The same, painted, to put beside three of them.
-for (const [a, b] of [['asinello', 'babbo'], ['bue', 'giuseppe'], ['gesu', 'asinello']]) SCENES[`flat-${a}-${b}`] = { ...FINISHER, who: [a, b], taps: true, plan: [[196, 612, 32]], strips: [SIX] };
+for (const [a, b] of [['asinello', 'babbo'], ['bue', 'giuseppe'], ['gesu', 'asinello'], ['madonna', 'gesu'], ['babbo', 'madonna']]) SCENES[`flat-${a}-${b}`] = { ...FINISHER, who: [a, b], taps: true, plan: [[196, 612, 32]], strips: [SIX] };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
 // In the page, before anything else: the frames come when they are asked for.

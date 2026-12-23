@@ -4,7 +4,7 @@ import { boot, press, sb, shot } from './helpers.js';
 // Not to land. All that have a model, in 3D: to see now what breaks when they are all there. Only by name: gh workflow run one.yml --ref six -f test='six: places'
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 test.skip(!process.env.TEST && !process.env.ONLY, 'only by name');
-const IDS = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue'], PLACES = ['stable', 'pole', 'golgotha', 'workshop', 'grotto'], MOST = 12;
+const IDS = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna'], PLACES = ['stable', 'pole', 'golgotha', 'workshop', 'grotto'], MOST = 12;
 
 function install() { // as in rules.phone.spec.js: the frames come when they are asked for
   const real = window.requestAnimationFrame.bind(window), TICK = 1000 / 60 + 1e-7; let next = null, now = 0, held = false;
@@ -32,7 +32,7 @@ async function begin(page, a, b, place = null) {
   return { errors, stand, see: (name) => shot(page, `six-${name}`) };
 }
 
-for (const place of PLACES) for (const [a, b] of [['babbo', 'gesu'], ['giuseppe', 'asinello'], ['bue', 'babbo']]) test(`six: places, ${place}, ${a} and ${b}`, async ({ page }) => {
+for (const place of PLACES) for (const [a, b] of [['babbo', 'gesu'], ['giuseppe', 'asinello'], ['bue', 'babbo'], ['madonna', 'giuseppe']]) test(`six: places, ${place}, ${a} and ${b}`, async ({ page }) => {
   const { errors, stand, see } = await begin(page, a, b, place); await stand(400, 560); await see(`place-${place}-${a}-${b}`);
   console.log('SIX memory', a, b, place, JSON.stringify(await sb(page, () => { const { memory, triangles, calls } = globalThis.__scene, sheet = innerWidth * innerHeight * 36; return { all: memory, sheet, rest: memory - sheet, triangles, calls }; })));
   expect(errors).toEqual([]);
@@ -59,16 +59,19 @@ test('six: three Gesù', async ({ page }) => {
   await sb(page, () => { window.__sb.state.fighters[0].status.charged = 1; }); await go(page, 20); await see('three-4-gold'); expect(errors).toEqual([]);
 });
 
-// One who has a model against one who has not: what the game makes of it today.
-test('six: one painted', async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 }); const { errors } = await boot(page, 'p1=babbo,p2=madonna,cpu=off,seed=1,touch,figures=3d');
-  await page.waitForFunction(() => window.__sb.artReady); await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!'); const from = Date.now(); await press(page, 'BOTTE!');
-  await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 }); await page.waitForTimeout(1500);
-  console.log('SIX one painted', JSON.stringify(await sb(page, () => window.__sb.solid)), `${Date.now() - from} ms`); await shot(page, 'six-one-painted'); expect(errors).toEqual([]);
+// Her tail: she turns round, goes one way and the other, and goes down, in each place. One picture for a few ticks, side by side.
+for (const place of PLACES) test(`six: tail, ${place}`, async ({ page }) => {
+  const { errors, stand } = await begin(page, 'madonna', 'babbo', place), clip = { x: 172, y: 150, width: 500, height: 240 };
+  const see = (name) => shot(page, `six-tail-${place}-${name}`, clip), film = async (name, plan) => { let at = 0; for (const t of plan) { await go(page, t - at); at = t; await see(`${name}-${String(t).padStart(2, '0')}`); } };
+  await stand(480, 620); await see('still');
+  await sb(page, () => { const [f, o] = window.__sb.state.fighters; [f.x, o.x] = [o.x, f.x]; }); await film('turn', place === 'stable' ? [2, 4, 6, 9, 12, 16, 22, 30] : [6, 12]);
+  await stand(480, 760); await page.keyboard.down('KeyD'); await go(page, 18); await see('walk'); await page.keyboard.up('KeyD'); await page.keyboard.down('KeyA'); await film('back', [4, 10, 18]); await page.keyboard.up('KeyA');
+  await stand(480, 580); await page.keyboard.down('KeyS'); await go(page, 20); await see('crouch'); await page.keyboard.up('KeyS');
+  expect(errors).toEqual([]);
 });
 
 // From the choice to the first tick, for who presses on at once: `mbit` on the line, 40 ms to the server. The machine has no graphics card and reads the models slowly: what is said of the files is the line's.
-for (const mbit of [4, 10]) for (const [a, b, flag] of [['babbo', 'gesu', ',figures=3d'], ['asinello', 'bue', ',figures=3d'], ['asinello', 'bue', '']]) test(`six: wait, ${a} and ${b}${flag ? '' : ' painted'}, ${mbit} Mbit`, async ({ page }) => {
+for (const mbit of [4, 10]) for (const [a, b, flag] of [['babbo', 'gesu', ',figures=3d'], ['asinello', 'bue', ',figures=3d'], ['asinello', 'bue', ''], ['madonna', 'babbo', ',figures=3d'], ['madonna', 'gesu', ',figures=3d']]) test(`six: wait, ${a} and ${b}${flag ? '' : ' painted'}, ${mbit} Mbit`, async ({ page }) => {
   test.setTimeout(300_000); const cdp = await page.context().newCDPSession(page); await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: (mbit * 1e6) / 8, uploadThroughput: 125_000 });
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
