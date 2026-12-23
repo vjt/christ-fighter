@@ -6,7 +6,7 @@ import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
 import { FATALITIES } from '../../../data/fatalities.js';
 import { coneOf, readBalls } from './mesh.js';
-import { createPuppet, FREE, guardOf, nailsOf } from './puppet.js';
+import { createPuppet, FREE, guardOf, measurePuppet, nailsOf } from './puppet.js';
 import { createSprings, measureSprings } from './springs.js';
 import { createThings, thingsOf } from './things.js';
 import {
@@ -85,18 +85,21 @@ $&`);
   return m;
 }
 
-// What the springs read from the mesh of a model, and the lanterns (mesh.js, readBalls): once for each model, however many fight with it. Asked when the model
-// has come, it is not read in the first frame of a fight. The springs read a copy that stands as a fighter does: the model is left as it came. `look`: what is
-// his own (models/).
+// What the puppet and the springs read from the mesh of a model, and the lanterns (mesh.js, readBalls): once for each model, however many fight with it. Asked when
+// the model has come, it is not read in the first frame of a fight. They read a copy that stands as a fighter does: the model is left as it came. The
+// points of the mesh are let go, what was read from them is kept. `look`: what is his own (models/).
 const read = new WeakMap();
 export function readModel(model, look) {
-  if (!read.has(model)) { readBalls(model); read.set(model, measureSprings(createPuppet(cloneSkinned(model), look).root, look)); }
+  if (!read.has(model)) {
+    readBalls(model); const copy = cloneSkinned(model), body = measurePuppet(copy, look);
+    read.set(model, { body, springs: measureSprings(createPuppet(copy, look, undefined, body).root, look) });
+  }
   return read.get(model);
 }
-// The file of a model. `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say. `signal`: of who may give it up.
+// The file of a model. `got(bytes, all)`: how much of it is here; `all` is 0 if the server does not say, or has packed it: then it says how large the packed file is. `signal`: of who may give it up.
 export async function loadFile(url, got = () => {}, signal = undefined) {
   const answer = await fetch(url, { signal }); if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
-  const all = Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
+  const all = answer.headers.get('content-encoding') ? 0 : Number(answer.headers.get('content-length')) || 0, parts = [], reader = answer.body.getReader(); let bytes = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got(bytes += value.length, all); }
   return new Blob(parts).arrayBuffer();
 }
@@ -134,7 +137,7 @@ export function createScene(canvas) {
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
       if (o.skeleton) own.push(o.skeleton);
     });
-    const { idle, onCross } = rigOf(char).poses, puppet = createPuppet(m, look, idle.turn.arms), springs = createSprings(puppet, readModel(model, look));
+    const { idle, onCross } = rigOf(char).poses, { body, springs: measured } = readModel(model, look), puppet = createPuppet(m, look, idle.turn.arms, body), springs = createSprings(puppet, measured);
     const tall = char.stats.h / 200, { near, far } = onCross ? puppet.spread(bonesOf(char, onCross, 1), onCross, CROSS.beam / tall) : { near: 0, far: 0 }; // who has no such pose is never put on the cross
     const range = (to) => { if (me.front) gl.getContext().depthRange(0, to); }, layered = (o) => o.traverse((x) => { if (x.isMesh) { x.onBeforeRender = () => range(NEARER); x.onAfterRender = () => range(1); } });
     layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, (thing) => { layered(thing); readBalls(thing); }), copies = []; things.make(thingsOf(char));

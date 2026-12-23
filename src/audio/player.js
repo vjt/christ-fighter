@@ -37,8 +37,8 @@ export function begin(ctx, into, buffer, { loop: [from, to], gain }) {
 }
 
 // `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address, asked for as `how` says.
-// `home(chars)`: where these two fight, a name of the table of the music: the stable, until the game says where.
-export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable' }) {
+// `free()`: whether the line is, for what is only heard. `home(chars)`: where these two fight, a name of the table of the music: the stable, until the game says where.
+export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable', free = () => true }) {
   const ready = new Map(), last = new Map(), heard = [], live = new Set(); // the effects by name, and the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
   let veil = null, ear = createEar(), rest = 1, until = 0, muffled = false; // what everything goes through but the stars; what is left of the music when nobody speaks; until when somebody does
@@ -48,17 +48,36 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let moved = null; // the last sound of a move on a page: { nodes, volume }
   const song = { id: null, piece: null, turn: 0, coming: null, on: null, silent: Promise.resolve() }; // the piece that is here, or on its way: only one, and of where it is; `on`: while it is heard; `silent`: when the last one has ended
   const files = new Map(); // the files of the music, as they came: by name
+  const begun = new Map(), queue = [], giveUp = new Set(); // of the voices and the music: what is here of a file that was given up, who waits for the line, and what gives up a file that is on its way
 
   // What a file holds, as soon as it is here and the browser lets us read it: null if it is missing, or if it cannot.
   let open; const opened = new Promise((r) => { open = r; });
-  const fetched = async (path, how) => { try { const r = await get(urlOf(`assets/${path}.m4a`), how); return r.ok ? await r.arrayBuffer() : null; } catch { return null; } };
+  const fetched = async (path) => { try { const r = await get(urlOf(`assets/${path}.m4a`)); return r.ok ? await r.arrayBuffer() : null; } catch { return null; } };
+  // A voice, or a piece of music. Nobody waits for it, so it waits for what a match waits for: if that begins while it is on its way it is given up, and goes on later from where it was, if
+  // it is `wanted` still. So no byte comes twice, and it does not matter how much of it was here.
+  async function patient(path, wanted = () => true, how = {}) {
+    for (;;) {
+      while (!free()) await new Promise((r) => { queue.push(r); });
+      if (level() !== 'yes' || !wanted()) return null;
+      const parts = begun.get(path) ?? [], long = () => parts.reduce((n, p) => n + p.length, 0), size = long(), stop = new AbortController(); begun.delete(path); giveUp.add(stop);
+      try {
+        const r = await get(urlOf(`assets/${path}.m4a`), { ...how, signal: stop.signal, headers: size ? { Range: `bytes=${size}-` } : {} });
+        if (r.status !== 416) { // or there was no more of it
+          if (!r.ok) return null;
+          if (r.status !== 206) parts.length = 0;
+          for (const from = r.body.getReader(); ;) { const { done, value } = await from.read(); if (done) break; parts.push(value); }
+        }
+        const all = new Uint8Array(long()); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+        return all.buffer;
+      } catch { if (!stop.signal.aborted) return null; begun.set(path, parts); } finally { giveUp.delete(stop); }
+    }
+  }
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
-  const read = async (path) => decoded(await fetched(path));
   // The file of a piece stays, a megabyte: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
-  const fileOf = ({ file }) => { if (!files.has(file)) files.set(file, fetched(`music/${file}`, LATER).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
+  const fileOf = (piece) => { const { file } = piece, wanted = () => piece === music[place()] || (!!waiting && piece === music[home(waiting)]); if (!files.has(file)) files.set(file, patient(`music/${file}`, wanted, LATER).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
   // The encoder puts a frame of silence before the sound, and the file says to skip it. Who obeys gives back at least a frame less than the file has; who does not, all of them, and we skip it.
   const startOf = (buffer, frames) => (Math.round((buffer.duration * RATE) / FRAME) >= frames ? FRAME / RATE : 0);
-  const keep = async (into, dir, name, frames) => { const buffer = await read(`${dir}/${name}`); if (buffer) into.set(name, { buffer, from: startOf(buffer, frames) }); };
+  const keep = async (into, dir, name, frames, from = fetched) => { const buffer = await decoded(await from(`${dir}/${name}`)); if (buffer) into.set(name, { buffer, from: startOf(buffer, frames) }); };
 
   // One of the variants that are here, but for the one heard last; null if there is none.
   function pick(id, names, from) {
@@ -92,7 +111,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   const mouth = () => { const own = ctx.createGain(); own.connect(more); return own; };
   // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time. What speech.js needs and the first page has not is asked for
   // before it, by itself: WebKit asks again for a module that did not come, but not for one that did not come for another (measured in CI).
-  const learn = () => (learning ??= Promise.all([import('../data/voices.js'), import('./herald.js'), import('./shouts.js')]).then(() => import('./speech.js')).then((m) => { speech = m.createSpeech({ keep, pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
+  const learn = () => (learning ??= Promise.all([import('../data/voices.js'), import('./herald.js'), import('./shouts.js')]).then(() => import('./speech.js')).then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; }));
   const gather = async (chars) => { await learn(); await speech?.gather(chars); };
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over.
@@ -131,6 +150,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
 
   const sound = {
+    // At every frame: who waits for the line has it, once it is free; if it is not, what is on its way is given up.
+    line() { if (free()) for (const go of queue.splice(0)) go(); else for (const stop of giveUp) stop.abort(); },
     // Asks for the effects, once.
     load() {
       if (asked || level() === 'no') return;

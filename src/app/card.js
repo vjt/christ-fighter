@@ -37,7 +37,7 @@ export function cardPage({ id, hands, options, first, back }) {
   told.append(el('p', '', story), el('p', 'facts', facts), charism);
   who.append(face(id), told);
   const list = () => { const all = []; for (const [what, how] of rowsOf(id, hands, options.get('arrows'))) all.push(el('dt', '', what), line('dd', how)); moves.replaceChildren(...all); };
-  if (hands.way === 'touch') list(); else feet.append(choice(T.arrows, 'arrows', options, [T.yes, T.no], list)); // it says how they are done
+  if (hands.way === 'touch') list(); else feet.append(choice(T.arrows, 'arrows', options, (i) => [T.yes, T.no][i], list)); // it says how they are done
   const turn = button('', () => show(card.dataset.page === 'who' ? 'moves' : 'who'), 'turn'), show = (page) => { card.dataset.page = page; turn.textContent = page === 'who' ? T.card : T.who; };
   show(first); feet.append(turn, back); back.dataset.back = '1';
   card.append(who, moves);

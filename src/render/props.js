@@ -10,7 +10,7 @@ import { worldToScreen } from './view.js';
 const S = 200; // the side of the box in the picture of a parcel, in pixels
 const EDGE = 70; // room around it for the lid and the bow
 
-function canvas(w, h, paint) {
+export function canvas(w, h, paint) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   paint(cv.getContext('2d'));
@@ -91,14 +91,14 @@ function paintFish(g) {
 // below: turned up, that is in front of him.
 const T = 5;
 const WOOD = [[0, '#6f4a22'], [0.3, '#c98f4e'], [0.6, '#a56c33'], [1, '#4d3014']], STEEL = [[0, '#f2f6f8'], [0.35, '#aab4bb'], [1, '#4a535a']];
-function timber(g, x, y, w, h, r, tones = WOOD) {
+export function timber(g, x, y, w, h, r, tones = WOOD) {
   g.fillStyle = shades(g, 0, y, 0, y + h, tones); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
   g.save(); g.clip(); g.strokeStyle = 'rgba(50, 26, 6, 0.4)'; g.lineWidth = 0.35;
   for (let i = 1; i < 6; i++) { const v = y + (h * i) / 6; g.beginPath(); g.moveTo(x, v); g.bezierCurveTo(x + w * 0.3, v - 0.8, x + w * 0.6, v + 0.9, x + w, v - 0.2); g.stroke(); }
   g.restore();
 }
 function edge(g) { g.strokeStyle = 'rgba(20, 14, 8, 0.75)'; g.lineWidth = 0.5; g.stroke(); }
-const TOOLS = {
+export const TOOLS = {
   hammer: { box: [-9, -14, 51, 30], paint(g) {
     timber(g, -8, -2.2, 46, 4.4, 2);
     g.fillStyle = shades(g, 29, 0, 41, 0, STEEL);
@@ -133,7 +133,7 @@ const tool = (name) => picture(name, () => {
   return canvas(w * T, h * T, (g) => { g.scale(T, T); g.translate(-x, -y); paint(g); });
 });
 // A tool with the grip at a point of the screen; `k` screen pixels to a rig unit, `dir` 1 or -1.
-function putTool(ctx, name, { sx, sy }, k, dir, angle) {
+export function putTool(ctx, name, { sx, sy }, k, dir, angle) {
   const { box: [x, y, w, h] } = TOOLS[name];
   ctx.save();
   ctx.translate(sx, sy); ctx.scale(dir * k, k); ctx.rotate(angle);
@@ -149,12 +149,6 @@ export function held(segs, pose) {
   const arm = segs.find((s) => s.id === 'armF_l');
   return { arm, a: Math.atan2(arm.y2 - arm.y1, arm.x2 - arm.x1) + (GRIP[pose] * Math.PI) / 180 };
 }
-// The point of the tool in the hand that is furthest forward, in the units of the bones.
-export function tipOfTool(segs, { prop, pose }, scale) {
-  const { arm, a } = held(segs, pose), { box: [x, y, w, h] } = TOOLS[prop], cos = Math.cos(a), sin = Math.sin(a);
-  const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]; // y down, as it is painted
-  return corners.map(([u, v]) => ({ x: arm.x2 + scale * (u * cos + v * sin), y: arm.y2 + scale * (u * sin - v * cos) })).sort((p, q) => q.x - p.x)[0];
-}
 // The tool of a move, in the near hand; it turns with the forearm. `scale` is the fighter's size against the rig.
 export function drawHeld(ctx, frame, segs, { prop, pose }, scale) {
   const { arm, a } = held(segs, pose), { box: [x, y, w, h] } = TOOLS[prop];
@@ -168,32 +162,6 @@ export function drawHeld(ctx, frame, segs, { prop, pose }, scale) {
 // The cross of In Croce, in units, y up from the floor: the height of the beam and of the top, how far the beam goes `past` the hands,
 // how high the feet; it is `below` the floor for as much as it goes up. How far the hands are is his who hangs there: `half` is of the beam, for his arms.
 export const CROSS = { beam: 155, top: 250, post: 22, below: 40, past: 16, feet: 22 };
-const ROUGH = [[0, '#5a3d22'], [0.25, '#8f6539'], [0.65, '#6e4a28'], [1, '#33200f']], Q = 3; // pixels to a unit
-const cross = (half) => picture(`cross ${half}`, () => canvas(2 * half * Q, (CROSS.top + CROSS.below) * Q, (g) => {
-  const { beam, top, post, below } = CROSS;
-  g.scale(Q, Q);
-  g.save(); g.translate(half, 0); g.rotate(Math.PI / 2); timber(g, 0, -post / 2, top + below, post, 1.5, ROUGH); g.restore();
-  g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.fillRect(half - post / 2, top - beam + 9, post, 4); // the shade of the beam on the post
-  timber(g, 1, top - beam - 9, 2 * half - 2, 18, 2, ROUGH);
-  g.fillStyle = 'rgba(30, 16, 5, 0.55)'; // knots
-  for (const [x, y, r] of [[-74, 0, 3], [-35, 3, 2], [54, -2, 3.4], [0, 62, 3], [-4, 118, 2.4], [3, 190, 3]]) { g.beginPath(); g.ellipse(half + x, top - beam + y, r * 1.5, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
-  g.save(); g.translate(half, 14); g.rotate(-0.035); // the board, by the hand that wrote the one on the manger
-  timber(g, -46, -8, 92, 17, 1.2, [[0, '#e0c48e'], [1, '#b08d56']]);
-  g.fillStyle = '#3a2410'; g.font = 'bold 9.4px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(WORDS.crossSign, 0, 1, 86);
-  g.restore();
-}));
-// Standing at x, `up` units out of the hole it stands in.
-export function drawCross(ctx, view, x, up, half) {
-  const { top, below } = CROSS, k = view.scale, high = top + up, a = worldToScreen(view, x - half, high);
-  ctx.drawImage(cross(half), 0, 0, 2 * half * Q, Math.min(high, top + below) * Q, a.sx, a.sy, 2 * half * k, high * k);
-}
-// A nail at a point of the screen: flying along `angle`, or in the wood (null), when only its head shows.
-export function drawNail(ctx, { sx, sy }, k, angle) {
-  if (angle !== null) { putTool(ctx, 'nail', { sx, sy }, k, 1, angle); return; }
-  ctx.fillStyle = '#dfe6ea'; ctx.strokeStyle = '#1c2226'; ctx.lineWidth = 1.2 * k;
-  ctx.beginPath(); ctx.arc(sx, sy, 3.6 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx - k, sy - k, 1.2 * k, 0, Math.PI * 2); ctx.fill();
-}
 
 const made = new Map();
 export const picture = (key, make) => { if (!made.has(key)) made.set(key, make()); return made.get(key); };

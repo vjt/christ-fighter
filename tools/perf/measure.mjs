@@ -40,7 +40,7 @@ async function open(browser, server, screen, { seen = true, counted = false, mar
   const touch = !!screen.hasTouch;
   return {
     context, page, cdp, errors, touch,
-    go: (hash = '') => page.goto(`${server.url}#${hash}`, { waitUntil: 'commit' }),
+    go: (hash = '') => page.goto(`${server.url}#${hash.includes('figures=') ? hash : `${hash},figures=painted`}`, { waitUntil: 'commit' }), // painted, if it is not said otherwise
     title: () => page.waitForFunction(() => window.__sb?.artReady && document.querySelector('#ui [data-main]')),
     // By the button that is the way on, page after page, as fast as a finger can; the film is skipped, and the models are waited for.
     async through(until = 'fight') {

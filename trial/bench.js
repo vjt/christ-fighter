@@ -100,7 +100,7 @@ async function fight(run, solid) {
   if (isPortraitPhone(innerWidth, innerHeight, matchMedia('(pointer: coarse)').matches)) { say(T.turn); while (innerHeight > innerWidth) await frame(); }
   say(T.opening(n, solid));
   const page = await gamePage(); out.build = page.build;
-  try { localStorage.setItem('sb-film', 'seen'); } catch { /* then the film is pressed away like any other page */ }
+  try { localStorage.setItem('sb-film', 'seen'); if (solid && localStorage.getItem('sb-detail') !== 'no') localStorage.setItem('sb-detail', 'yes'); } catch { /* then the film is pressed away like any other page */ } // in 3D also for who has chosen to be painted
   // Nothing that the fingers do reaches the game: before the game listens, so these come first.
   for (const type of INPUT) window.addEventListener(type, (e) => { if (e.isTrusted) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
   for (const type of KEYS) window.addEventListener(type, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, { capture: true });
@@ -145,7 +145,7 @@ async function fight(run, solid) {
 }
 
 const STEPS = { screen: screenOf, model, painted: (run) => fight(run, false), solid: (run) => fight(run, true) };
-const flagsOf = (run, solid) => `${run.who ? `p1=${run.who[0]},p2=${run.who[1]},` : ''}${FIGHT}${solid ? ',figures=3d' : ''}`;
+const flagsOf = (run, solid) => `${run.who ? `p1=${run.who[0]},p2=${run.who[1]},` : ''}${FIGHT}${solid ? '' : ',figures=painted'}`;
 
 // The step that the run is at, and then the next. A step that was begun already when the page comes is one that the page did not live through.
 async function go(run) {

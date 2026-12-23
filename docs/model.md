@@ -15,7 +15,8 @@ packages, only node. Without the character it goes by how the name of the file b
 - One skinned mesh, or two; one material each. At most 20 thousand triangles in all. At most four weights a vertex (`JOINTS_0`,
   no `JOINTS_1`). Normals and tangents, or normals alone.
 - Textures: base colour, normal, roughness (metal in the same picture), 1024 at most, WebP, JPEG or PNG. **No light in the base colour**:
-  no lantern, no shadow; the page lights him.
+  no lantern, no shadow; the page lights him. Colours taken from a painting have its shade in them, and the page would put him in the shade a second time: they are made lighter by one
+  number, red, green and blue alike, until he is as light on the page as the painted one (Il Bue, L'Asinello and San Giuseppe 1.67). A point stops where its strongest channel is full, so that no hue moves.
 - **The mask of the cloth**, for the second colour of who fights his double: in the **red** of the picture of the roughness (green roughness, blue metal, as glTF wants), 255 where the
   cloth is dyed, 0 where it is not, in between on the edges. So no `occlusionTexture`, and that picture is saved without loss (PNG, or lossless WebP); 512 is enough. The page dyes it in the material
   (`skinOf` in `scene.js`): the colour `dye.other` of his data, as light or as dark as the cloth is in that point against `dye.own`, its mean colour. The checker sees that the picture is there and
@@ -97,17 +98,19 @@ The skirt of a tunic and the coils of a tail bend a lot: rings of points close t
 
 ## In the game
 
-With `#figures=3d`, until everybody has a model. Without the flag nothing of it is downloaded: `renderer.js` asks for `figures/solid.js` only then, and a test follows the imports.
+For everybody, if both of who fight have a model that is ready (`READY`). `#figures=painted` is the game without any 3D. Who wants to be painted downloads nothing of it: `renderer.js` asks for `figures/solid.js` when a
+match may be in 3D, and a test follows the imports.
 
 - **Who draws the bodies** is one of two files with the same functions (`figures/cast.js` says which): `painted.js`, `solid.js`. What is to be seen of each fighter, a flash, a halo, a tool, a parcel, is decided
   in `cast.js`, once for both. A match is all in 3D or all painted, and stays as it began.
 - **Three sheets:** the stage behind, the bodies, and in front of them projectiles, blood, bars and buttons.
 - **What is not in the file** of the model is made in `solid/things.js`: the halo and the tools, that follow his bones. The parcel is painted.
 - **On the cross** (`spread` in `puppet.js`) his hands go where his own arms are stretched to 97%, at the height of the beam, and the beam is as wide as that.
-- **The models are waited for:** a screen with a bar before the match, and a button to play it painted. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
+- **The models are waited for:** a screen with a bar before the match, and after a second a button to play it painted, which nobody presses without looking for it: it is not the way on. What comes while somebody fights is read after that match, not in it. No more than those on the stage are kept, 13 MB each on the graphics chip. After the first match the others are
   downloaded one at a time, while nobody fights. Published, a model is in `m/<hash of the file>/`, beside the builds, and `src/data/stored.js` says where: a new build does not make anybody download it again.
 - **When there is no 3D:** without WebGL 2, or with a model that does not come, the match is painted and nobody waits. If the phone takes the graphics chip away (`app/context.js`) the game stands still, painted, because the sheet without its chip is white; after three seconds in sight it goes on so.
-- **GRAFICA** in the pause, only in 3D: LEGGERA is one pixel a point and flat shadows. The result screen says so to who has less than 50 frames a second.
+- **GRAFICA** in the pause and after a match, where there is WebGL 2: ALTA, LEGGERA (one pixel a point and flat shadows), DIPINTA (no 3D, from the next match on, and the button says so; the chip has its memory back). Who has asked his browser to
+  save data starts from DIPINTA. After a match in 3D with less than 50 frames a second the result screen names the next one down. To make everybody start from DIPINTA: the last argument of `createOptions` in `main.js`.
 
 ## The page
 
@@ -124,7 +127,8 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   not always all of it. An arm that points up would pass where the head is: it opens outward from the shoulder, from nothing when the hand is at the foot of the head to all of it when it is
   at the top, by as much as the skin of the head, its hair and the sleeve need to pass beside each other (`head.js` measures them on the mesh once for each model). On the screen the hand stays where
   the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Nor does a raised arm stand before the face: when the hand is up on the arm's own side of the head,
-  the elbow goes round to that side too, as far as the outline of the head asks. So the near arm goes up behind the ear. Who faces left is the same man turned round, not a mirror image.
+  or over the head, the elbow goes round to that side too, as far as the outline of the head asks. So the near arm goes up behind the ear. In a blow to the height of the head and in a block the arm
+  is before the face, and that is right; `COVERS` in `model.test.js` says for whom, in which move, and how much of it. Who faces left is the same man turned round, not a mirror image.
 - **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
@@ -135,9 +139,10 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes. While the toes are up it
   pushes the heel, or whatever is lowest behind: the sole comes down until that is on the floor and not in it.
 - **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
-  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
+  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), asked straight under the cloth, beside the middle of the thigh too, and where a flap hangs from the belt
   slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. A flap hangs from the middle of its cloth. The skirt is a ring: when the hips turn round their axis all of it goes round.
-  Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it. A flap stays on the side of a leg on which it hangs at rest: a leg that does not lift it pushes it out there, and
+  Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it, as far as the cut: the cloth there is a stiff piece of its flap. A thigh that is under the cloth of a flap stops it, when it swings, where that lies on it.
+  What hangs over a skirt, as a cloak behind the back (`over` in `models/`), lies on that where the springs have left it in this tick: its cloth is kept out of the lines of the flaps and of the cloth from each to the next (`drape.js`). A flap stays on the side of a leg on which it hangs at rest: a leg that does not lift it pushes it out there, and
   stops it there when it swings. What the floor lifts is the half of a piece that is far from its joint, and what the next piece carries round the joint between them: near its own joint the cloth is where the body, or the piece
   before, has left it, and to lift that would take a turn of the whole piece. A skirt that goes on under the knee has a second ring, that hangs from the ends of the first and has the shins for its thighs; its
   cloth bends round the knee by degrees, and on the floor it lies in a heap. The floor holds what lies on it: that creeps, and does not swing like what hangs.

@@ -1,4 +1,5 @@
 import { followers, mean, named, placeOf, surfaceOf, thickness } from './mesh.js';
+import { createDrape, measureDrape } from './drape.js';
 import { createSkirt, measureSkirt } from './skirt.js';
 import { Matrix4, Quaternion, Vector3 } from '../../../vendor/three.js';
 
@@ -57,20 +58,23 @@ export function measureSprings(model, look) {
     return { id, chain, axis, long, reach, skin, far, tries, rest: b.quaternion.clone(), ...how, period: how.period * Math.sqrt(long / metre) };
   };
   const body = ['torso', 'hips', ...chains.filter((c) => c.body).flatMap((c) => c.bones)].filter((id) => points[id]);
+  const read = new Map(); // the rods of each chain: what hangs `over` a skirt is after it in his file, as a ring is after the one it hangs from
   const rings = new Map(); // a ring can hang from another one, flap from flap: `from` is then the name of that one, which is before it in his file
   return { bars, chains: chains.map((chain) => {
-    const above = rings.get(look.chains[chain.from]) || null, rods = chain.bones.map((_, i) => rodOf(chain, i));
+    const above = rings.get(look.chains[chain.from]) || null, rods = chain.bones.map((_, i) => rodOf(chain, i)), under = look.chains[chain.over]; read.set(chain, rods);
     if (chain.ring) rings.set(chain, measureSkirt({ model, bones, points, chain, rods, body, above, below: below(chain), ids: [...chain.bones, ...(below(chain) || look.chains[chain.from] || chain).bones] }));
-    return { rods, skirt: rings.get(chain) || null, above };
+    const drape = under && measureDrape({ bones, points, rings: [under, below(under)].filter(Boolean).map((c) => read.get(c)), rods, middle: rings.get(under).origin });
+    return { rods, skirt: rings.get(chain) || null, above, under: rings.get(under), drape };
   }) };
 }
 
-// `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here.
+// `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here. (Math.hypot does,
+// a list of what it is given at each call: of the files of the cloth, none has it where a tick goes through it many times.)
 export function createSprings({ root, bones, look }, measured = measureSprings(root, look)) {
   const bars = Object.fromEntries(Object.entries(measured.bars).map(([a, bar]) => [a, onStage(bar)])), solid = Object.values(bars);
   const made = new Map(), hang = (skirt, above) => { made.set(skirt, createSkirt(skirt, bones, made.get(above))); return made.get(skirt); };
-  const chains = measured.chains.map(({ rods, skirt, above }) => ({
-    skirt: skirt && hang(skirt, above),
+  const chains = measured.chains.map(({ rods, skirt, above, under, drape }) => ({
+    skirt: skirt && hang(skirt, above), drape: drape && createDrape(drape, bones, made.get(under).belt),
     rods: rods.map((r) => ({ ...r, b: bones[r.id], tries: r.tries.map((t) => ({ ...t, bar: bars[t.a] })), at: new Vector3(), v: new Vector3() })),
   }));
 
@@ -85,8 +89,8 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
   const from = new Vector3(), up = new Quaternion(), straight = new Vector3(), lean = new Quaternion(), rest = new Vector3(), goal = new Vector3(), was = new Vector3(), way = new Vector3(), free = new Vector3(), held = new Vector3();
   const world = new Quaternion(), spot = new Vector3(), off = new Vector3(), down = new Vector3(), hinge = new Vector3();
   const turn = (r) => world.setFromUnitVectors(straight, way).multiply(up).multiply(r.rest);
-  // One rod, one tick. `skirt` and `flap`: what tells it where to lie (skirt.js), if it is one of a ring.
-  function swing(r, skirt, flap, k, floor) {
+  // One rod, one tick. `skirt` and `flap`: what tells it where to lie (skirt.js), if it is one of a ring; `drape` and `tries`: what keeps it out of the skirt it hangs over (drape.js).
+  function swing(r, skirt, flap, drape, tries, k, floor) {
     const { b, at, v } = r, long = r.long * k;
     b.parent.updateWorldMatrix(false, false); b.parent.getWorldQuaternion(up); from.copy(b.position).applyMatrix4(b.parent.matrixWorld);
     straight.copy(r.axis).applyQuaternion(r.rest).applyQuaternion(up); // where the body takes it
@@ -105,6 +109,14 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
       const thick = inside(t, spot.copy(t.at).multiplyScalar(k).applyQuaternion(world).add(from), k, off);
       if (thick) { way.multiplyScalar(t.at.dot(r.axis) * k).addScaledVector(off, thick / off.length() - 1).normalize(); turn(r); }
     }
+    if (drape) {
+      free.copy(way);
+      for (const { at: place, room } of tries) {
+        const short = drape.short(spot.copy(place).multiplyScalar(k).applyQuaternion(world).add(from), room, off);
+        if (short) { way.multiplyScalar(place.dot(r.axis) * k).addScaledVector(off, short * k).normalize(); turn(r); }
+      }
+      held.addScaledVector(way, long).addScaledVector(free, -long);
+    }
     const ground = Math.min(floor, from.y); let lies = false; // where its joint is on the floor it lies flat
     if (from.y - r.far * k < ground) { // it lies on the floor, not in it: the end goes up until all of it is out
       for (let i = 0; i < LIFTS; i++) {
@@ -115,7 +127,7 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
         way.set(way.x * s, y, way.z * s).normalize(); turn(r);
       }
     }
-    // There it is, and so fast it goes. What stops a flap takes it along and does not throw it: of its own speed what goes into the leg is lost, and none is given. The floor holds what lies on it: it creeps, and does not swing.
+    // There it is, and so fast it goes. What stops a flap, or the skirt under a cloak, takes it along and does not throw it: of its own speed what goes into the leg is lost, and none is given. The floor holds what lies on it: it creeps, and does not swing.
     at.copy(from).addScaledVector(way, long); v.subVectors(at, was).sub(held);
     const into = v.dot(held); if (into < 0) v.addScaledVector(held, -into / held.lengthSq());
     if (fresh || lies) v.set(0, 0, 0);
@@ -131,7 +143,7 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
     tick() {
       const k = root.scale.x, floor = root.position.y < 0 ? root.position.y : 0;
       for (const bar of solid) place(bar, bones);
-      for (const { rods, skirt } of chains) { if (skirt) skirt.tell(floor, k); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], k, floor); }
+      for (const { rods, skirt, drape } of chains) { if (skirt) skirt.tell(floor, k); if (drape) drape.see(); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], drape, drape && drape.tries[i], k, floor); }
       fresh = false;
     },
   };
