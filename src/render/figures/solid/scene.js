@@ -38,26 +38,42 @@ const LAMPS = 2, GLOW = 7.5, OPEN = 1.55; // radians
 const depth = (y) => FAR - FAR / (1 - y / EYE);
 
 // The material of one of them: his own, and two things that the file does not know.
-// `clothes`: his second colour (`skin.alt` in the painted game), for who fights his double. The mask is the red of the picture of the roughness, which nothing else reads: there he takes the
-// colour `other`, as light or as dark as the cloth is in that point against its usual colour, `own`. Folds, wear and roughness stay. In the same way it is of gold after a Trasfigurazione.
+// `clothes`: what he wears (data/clothes.js). Each part of his clothes takes its colour, as light or as dark as the cloth is in that point against what it usually is, `light` (models/): folds,
+// wear and roughness stay. Where a part is: the first in the red of the picture of the roughness, which nothing else reads, the others in a picture of their own, which only who has chosen a set
+// has. In the same way he is of gold after a Trasfigurazione, where the first part is.
 // `flash`: the colour of a fresh hit over all of him, and how much of it there is, in the colours of the screen, as on the painted ones.
 const FLASH = 0.4, GILT = 0xffc53a, PALED = 0.26, BEHIND = -0.3; // the doubles: how much of their colour, and metres behind the plane
-// What he wears, for skinOf: `wear(gold)` changes it.
-function clothesOf({ own, other }, second) {
-  const usual = new Color(own), dyeOf = (c) => new Color(c).multiplyScalar(1 / Math.max(usual.r, usual.g, usual.b)), his = dyeOf(other), gold = dyeOf(GILT), dye = { value: his }, worn = { value: 0 };
-  const wear = (golden) => { dye.value = golden ? gold : his; worn.value = golden || second ? 1 : 0; }; wear(false);
-  return { dye, worn, wear };
+// For skinOf: `wear(gold)` changes it. `colours`: of the parts, none for who is dressed as he came; `where`: that picture of his, null if it did not come: then the first part alone is dyed.
+function clothesOf({ light }, colours = null, where = null) {
+  const gold = new Color(GILT).multiplyScalar(1 / light[0]), golden = { value: 0 }, wear = (on) => { golden.value = on ? 1 : 0; };
+  const dyes = PARTS.map((k) => (colours?.[k] ? [...new Color(colours[k]), stretchOf(light[k], colours[k])] : [0, 0, 0, 0]));
+  return { worn: !!colours, wear, uniforms: { gold: { value: gold }, golden, ...(colours && { dyes: { value: dyes.flat() }, light: { value: light }, where: { value: where } }) } };
 }
-function skinOf(material, { dye, worn }, flash) {
-  const m = material.clone();
+// Where a cloth gets much lighter than it was, its light and dark come nearer to each other, or its folds would be black; where it gets darker they go farther, or there would be none. The last
+// two parts lie over the others and have their folds.
+const PARTS = [0, 1, 2, 3, 4], stretchOf = (light, to) => (light ? Math.min(1.5, Math.max(0.5, (light / Math.max(...new Color(to))) ** 0.25)) : 1);
+function skinOf(material, { worn, uniforms }, flash) {
+  const m = material.clone(); if (worn) m.defines = { ...m.defines, WORN: '' };
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { dye, worn, flash: { value: flash.color }, flashes: flash.on });
-    shader.fragmentShader = `uniform vec3 dye, flash;\nuniform float worn, flashes;\n${shader.fragmentShader.replace('#include <roughnessmap_fragment>', `$&
+    Object.assign(shader.uniforms, uniforms, { flash: { value: flash.color }, flashes: flash.on });
+    shader.fragmentShader = `uniform vec3 gold, flash;\nuniform float golden, flashes;\n#ifdef WORN\n  uniform vec4 dyes[5]; uniform vec3 light; uniform sampler2D where;\n#endif\n${shader.fragmentShader.replace('#include <roughnessmap_fragment>', `$&
       #ifdef USE_ROUGHNESSMAP
-        diffuseColor.rgb = mix(diffuseColor.rgb, dye * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), texelRoughness.r * worn);
+        float bright = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+        #ifdef WORN
+          vec3 more = texture2D(where, vMapUv).rgb, shade = max(bright, 0.001) / light; float first = texelRoughness.r, over = mix(mix(shade.x, shade.y, more.r), shade.z, more.g);
+          #define DYE(i, how, much) diffuseColor.rgb = mix(diffuseColor.rgb, dyes[i].rgb * pow(how, dyes[i].a), (much) * sign(dyes[i].a));
+          DYE(0, shade.x, first) DYE(1, shade.y, more.r) DYE(2, shade.z, more.g) DYE(3, over, more.b * first) DYE(4, over, more.b * (1.0 - first))
+        #endif
+        diffuseColor.rgb = mix(diffuseColor.rgb, gold * bright, texelRoughness.r * golden);
       #endif`).replace('#include <colorspace_fragment>', '$&\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, flash, flashes);')}`;
   };
   return m;
+}
+// That picture, from its file, read as his other ones are. (The file that Three.js is in here has no Texture of its own to give: this one is the same as his colours.)
+export async function whereIn(file, model) {
+  let own = null; model.traverse((o) => { own ??= o.material?.map; });
+  const t = new own.constructor(await createImageBitmap(new Blob([file], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  Object.assign(t, { flipY: false, wrapS: own.wrapS, wrapT: own.wrapT, anisotropy: 4, needsUpdate: true }); return t;
 }
 
 // The floor, which only shows the shadows. A shadow takes away the light of one lantern and no more: it is as dark as that lantern's part of the light that
@@ -106,7 +122,8 @@ export async function loadFile(url, got = () => {}, how = {}) {
 export const modelIn = async (file) => (await new GLTFLoader().parseAsync(file, '')).scene;
 export const loadModel = async (url, got) => modelIn(await loadFile(url, got));
 // A model that nobody is made of any more: what it takes on the graphics chip and in memory.
-export function dropModel(model) {
+export function dropModel(model, where = null) {
+  if (where) { where.dispose(); where.image.close?.(); }
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose(); for (const t of Object.values(o.material)) if (t?.isTexture) { t.dispose(); t.image?.close?.(); }
@@ -126,9 +143,9 @@ export function createScene(canvas) {
   scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), FILL), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0, fresh = false; // `fresh`: the chip has not been given all that those on the stage may show (rehearse)
   canvas.addEventListener('webglcontextrestored', () => { fresh = true; });
-  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `other`: in his second colour. `buried`: he may end in the floor.
-  function actor({ model, look, char, other }, buried) {
-    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look.dye, other), skins = []; // `own`: what goes away with him; mesh and pictures are of the model
+  // One of them, made of his model, which is left as it was. `look`: what is his own (models/). `colours`, `where`: see clothesOf. `buried`: he may end in the floor.
+  function actor({ model, look, char, colours, where }, buried) {
+    const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look, colours, where), skins = []; // `own`: what goes away with him; mesh and pictures are of the model
     m.traverse((o) => {
       if (!o.isMesh) return;
       skins.push(o.material = skinOf(o.material, clothes, flash)); own.push(o.material);
@@ -142,7 +159,7 @@ export function createScene(canvas) {
     const range = (to) => { if (me.front) gl.getContext().depthRange(0, to); }, layered = (o) => o.traverse((x) => { if (x.isMesh) { x.onBeforeRender = () => range(NEARER); x.onAfterRender = () => range(1); } });
     layered(m); scene.add(puppet.root); const things = createThings(scene, puppet, (thing) => { layered(thing); readBalls(thing); }), copies = []; things.make(thingsOf(char));
     // One more of him, `x` metres from him: the same mesh on the same bones, without shadows, and never in gold. They are all made of the same thing, `paled`.
-    const plain = clothesOf(look.dye, other), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } }, paled = new Map(); // by mesh of his
+    const plain = clothesOf(look, colours, where), pale = { color: new Color(PALE).convertLinearToSRGB(), on: { value: PALED } }, paled = new Map(); // by mesh of his
     const paler = (o) => { if (!paled.has(o)) { paled.set(o, skinOf(o.material, plain, pale)); own.push(paled.get(o)); } return paled.get(o); };
     const copy = () => {
       const all = new Group(); all.visible = false;
@@ -171,8 +188,8 @@ export function createScene(canvas) {
     return me;
   }
   // What is on the stage: all the triangles, and what the models take, mesh and pictures, once each.
-  function weigh(models) {
-    const pictures = new Set(); triangles = bytes = 0;
+  function weigh(who) {
+    const models = who.map((x) => x.model), pictures = new Set(who.map((x) => x.where).filter(Boolean)); triangles = bytes = 0;
     for (const model of new Set(models)) {
       model.traverse((o) => {
         if (!o.isMesh) return;
@@ -215,8 +232,8 @@ export function createScene(canvas) {
   return {
     get cast() { return cast; },
     get triangles() { return triangles; },
-    // Who is on the stage: for each { model, look, stands, other }, see actor().
-    stand(who) { for (const a of cast) a.leave(); cast = who.map((one, i) => actor(one, who.some(({ char }, j) => j !== i && BURIES.has(char.id)))); weigh(who.map((x) => x.model)); fresh = true; },
+    // Who is on the stage: for each { model, look, char, colours, where }, see actor().
+    stand(who) { for (const a of cast) a.leave(); cast = who.map((one, i) => actor(one, who.some(({ char }, j) => j !== i && BURIES.has(char.id)))); weigh(who); fresh = true; },
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;

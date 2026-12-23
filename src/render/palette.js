@@ -1,8 +1,9 @@
-import { getChar } from '../data/roster.js';
+import { CLOTHES, dressed } from '../data/clothes.js';
 
-// Two of the same saint in a fight: the second wears his other colour (`skin.alt`).
-export const inAlt = (state, idx) => idx === 1 && state.fighters[0].charId === state.fighters[1].charId;
-export function colorOf(state, idx) {
-  const { skin } = getChar(state.fighters[idx].charId);
-  return inAlt(state, idx) ? skin.alt : skin.color;
-}
+// What the two of a match wear, which only who draws it knows: by match, the sets that they have chosen (data/clothes.js). Of a match that is not here nobody has chosen.
+const chosen = new WeakMap(), idsOf = (state) => state.fighters.map((f) => f.charId);
+export const wear = (state, picked) => { chosen.set(state, picked); };
+// The number of his set: against his double the second never has that of the first.
+export const setOf = (state, idx) => dressed(idsOf(state), chosen.get(state))[idx];
+export const colorOf = (state, idx) => CLOTHES[state.fighters[idx].charId][setOf(state, idx)].color;
+export const isDouble = (state, idx) => idx === 1 && state.fighters[0].charId === state.fighters[1].charId; // the second of two of the same

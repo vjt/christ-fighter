@@ -3,7 +3,7 @@ import { getChar } from '../../data/roster.js';
 import { doublesOf, doubleX } from '../../sim/doubles.js';
 import { getMove, isGone } from '../../sim/moves.js';
 import { bonesOf } from '../body.js';
-import { inAlt } from '../palette.js';
+import { setOf } from '../palette.js';
 
 // Who draws the bodies of a match. Each way of drawing them is a file here, and has the same three things; what is above does not know which one it is.
 //   load(ids)                          asks for the pictures or the models of these characters; `count()` and `ready()` say how far they are
@@ -33,7 +33,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       cut: f.y < 0 || (BURIES.has(state.finish?.fatality) && f.idx !== state.finish.winner),
       bones: bonesOf(char, pose, size, Math.max(0, f.y)), wins: wins(f),
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
-      other: inAlt(state, f.idx),                        // in his second colour
+      set: setOf(state, f.idx),                          // what he wears (data/clothes.js)
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it
       halo: !!(skin.halo || (skin.hat === 'halo' && (f.carisma?.used === false || doublesOf(state, f.idx).length))), // she always has it; for him it is the Resurrezione still to be spent, and among his doubles it says who is true

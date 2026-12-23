@@ -31,7 +31,7 @@ export function createGame(flags = {}) {
     if (game.ladder) { game.config.chars = [game.config.chars[0], rival]; game.ladder = null; game.mode = 'duel'; }
     go('select'); game.result = null; forgetPause();
   };
-  const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.place = null; begin(); };
+  const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.clothes = [game.config.clothes[0], 0]; game.config.place = null; begin(); };
   const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
   const climb = (map) => { if (map) go('rung'); else meet(); };
   // A draw is not a win: the rung is played again.
@@ -72,6 +72,7 @@ export function createGame(flags = {}) {
       chars: [p1, chosen ? flags.p2 : otherOf(p1)],
       cpu: [level(flags.cpu1), flags.cpu === 'off' ? null : (level(flags.cpu) || 'parroco')],
       seed: Number(flags.seed || 1),
+      clothes: [0, 0].map((none, i) => Number(String(flags.clothes ?? '').split('-')[i]) || none), // the set that each of them wears (data/clothes.js): #clothes=2-1
       place: null, // where the match is fought, if it was chosen; else at the home of who is fought
     },
     bout: 0, // how many have been asked for: a new number is a new match

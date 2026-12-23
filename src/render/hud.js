@@ -3,7 +3,7 @@ import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { RULES } from '../sim/constants.js';
 import { createCut } from './cut.js';
-import { inAlt } from './palette.js';
+import { colorOf, isDouble } from './palette.js';
 
 const FEDE_W = 200, FEDE_H = 10, POISON = '#a565ea', VENOM_PX = 18;
 const BAR_W = 380, BAR_H = 24, BAR_Y = 44, NAME_PX = 22, NAME_Y = 38;
@@ -155,9 +155,9 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
       ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
     }
     let edge = f.idx === 0 ? x : x + BAR_W * k;
-    if (inAlt(state, f.idx)) { // against his double: his name on his colour (always the one on the right)
+    if (isDouble(state, f.idx)) { // against his double: his name on his colour (always the one on the right)
       const pw = ctx.measureText(c.name).width + 2 * PLATE * k;
-      ctx.fillStyle = c.skin.alt; ctx.fillRect(edge - pw, view.offY + 17 * k, pw, 27 * k);
+      ctx.fillStyle = colorOf(state, f.idx); ctx.fillRect(edge - pw, view.offY + 17 * k, pw, 27 * k);
       edge -= PLATE * k;
     }
     ctx.fillStyle = '#ffffff';
@@ -185,7 +185,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
     // a small halo while the Resurrezione is still unspent
     if (f.carisma && f.carisma.used === false) {
       ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
-      const nw = ctx.measureText(getChar(f.charId).name).width + (inAlt(state, f.idx) ? 2 * PLATE * k : 0);
+      const nw = ctx.measureText(getChar(f.charId).name).width + (isDouble(state, f.idx) ? 2 * PLATE * k : 0);
       const x = f.idx === 0 ? view.offX + BAR_X[0] * k + nw + 22 * k : view.offX + (BAR_X[1] + BAR_W) * k - nw - 22 * k;
       const y = view.offY + (NAME_Y - 6) * k;
       ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, 3 * k);

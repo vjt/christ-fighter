@@ -4,7 +4,7 @@ import { row, THIGHS } from './parts.js';
 const EAR = { from: 'head', clear: [], rods: [{ period: 60, damping: 0.3, follow: 0.9, limit: 28 }] };
 export const bue = {
   file: 'bue.glb',
-  dye: { own: '#a96a45', other: '#8d99ad' }, // the whole hide: his double is grey
+  light: [0.397, 0.097, 0.046], // the whole hide, belt and collar, the skirt
   shown: 27, waist: 50,
   // shoulders wider than those of the drawing, as Babbo's; the fists stay out of his muzzle, crouched too, and in the block they are under his chin
   holds: { guard: { bent: 0.7, lower: 14 }, cover: { bent: 0.65, lower: 6 }, hurt: { bent: 0.6, lower: 0 } },

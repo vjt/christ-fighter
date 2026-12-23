@@ -7,6 +7,7 @@ import { createAccumulator, startLoop } from './app/loop.js';
 import { createStats } from './app/stats.js';
 import { createFps } from './app/fps.js';
 import { createRenderer } from './render/renderer.js';
+import { wear } from './render/palette.js';
 import { paceOf } from './render/pace.js';
 import { shownOf } from './render/touch-overlay.js';
 import { placeOf } from './render/late.js';
@@ -45,7 +46,7 @@ function newMatch() {
   fps.reset();
   const seed = flags.seed ? Number(flags.seed) + matches : (Date.now() & 0x7fffffff);
   matches += 1;
-  return createMatch({ ...game.config, seed });
+  const match = createMatch({ ...game.config, seed }); wear(match, game.config.clothes); return match;
 }
 let state = newMatch();
 
@@ -178,9 +179,9 @@ function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
   game.dispatch({ type, map: !!map, ...extra }); if (mapAt) askMap(true);
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
-  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place); } // a thumb still on the stick goes on; a press is dropped by syncUi
+  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); } // a thumb still on the stick goes on; a press is dropped by syncUi
   halt();
-  const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next);
+  const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next, null, game.config.clothes);
   sheet = null;
   anew(); // the screen may have changed, or only a selection
   if (ended && !game.result) sound.farewell();
@@ -360,7 +361,7 @@ function onFrame() {
 
 renderer.choose(state); // the pictures of the title are asked for before its first frame: a page that is not in sight has none
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
-if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars);
+if (game.screen === 'fight' && !flags.poses) await renderer.things(game.config.chars, game.config.clothes);
 loopCtl = startLoop({ onTick, onFrame, acc }); halt();
 syncUi();
 lookForNew();
