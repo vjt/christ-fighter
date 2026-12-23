@@ -143,6 +143,9 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   stops it there when it swings. What the floor lifts is the half of a piece that is far from its joint, and what the next piece carries round the joint between them: near its own joint the cloth is where the body, or the piece
   before, has left it, and to lift that would take a turn of the whole piece. A skirt that goes on under the knee has a second ring, that hangs from the ends of the first and has the shins for its thighs; its
   cloth bends round the knee by degrees, and on the floor it lies in a heap. The floor holds what lies on it: that creeps, and does not swing like what hangs.
+  A flap does not turn about its own length on the way. Its cloth stands as if it were a piece of what lifts it, the belt that leans and then the thigh, and from there it goes the shortest way; turned the shortest way from
+  where it hung, it would stand on its edge in the thigh. How it stood a tick ago goes with it, and what that is off it loses with its own period. The floor takes hold of a flap where it is lowest, so it comes to lie flat. A
+  flap that falls inward, when he lies or leans, falls only as far as it hangs lower than the trunk (`lowest` in `mesh.js`: the last skin that both thighs move), or where both thighs have gone away from it.
   **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
   How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
 - **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.

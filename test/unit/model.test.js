@@ -39,6 +39,8 @@ const COVERS = {
   giuseppe: { blockstun: [30], cU: [20, 10], bottega: [55, 10], glory: [90, 5] },
   madonna: { crouch: [25], H: [10, 5], K1: [50, 10], K2: [60, 15], jL: [10, 5], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10] },
 }, EVERY = 2; // ticks from one look to the next
+// Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
+const SINKS = { babbo: { down: [30, 45, 0.3] }, gesu: { down: [30, 45, 0.08] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
 // What the tests of one character need. `look`: his file in src/render/figures/solid/models/.
 function stageOf(who, look) {
   const c = getChar(who), size = c.stats.h / 200;
@@ -364,6 +366,39 @@ for (const file of FILES) {
         });
       }
       if (!holds[top.j].has(top.tick)) wrong.push(`${move}, facing ${facing}: ${ring.limbs[top.j].id} is highest at ${top.tick} and holds no flap there`);
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  // A flap that swings goes with its end; it does not turn about its own length on the way. Asked in the belt, from one tick to the next: how much farther its bone turns than its end does.
+  if (look.chains.hem && file.startsWith('assets/')) test(`${file}: no flap of the skirt turns about its own length in one tick`, async () => {
+    const a = await actor(file), hem = a.springs.rods.filter((r) => /^hemL?_/.test(r.id)), hips = a.puppet.bones.hips, stood = hips.getWorldQuaternion(new Quaternion()).invert(), wrong = [];
+    for (const facing of [1, -1]) for (const id of [...Object.keys(c.moves), 'down', 'crouch', 'walk']) {
+      const { s, f, show } = scene(a, facing), m = c.moves[id], bits = id === 'crouch' ? IN.DOWN : id === 'walk' ? IN.RIGHT : 0; for (let i = 0; i < 5; i++) { run(s, 1); show(); }
+      if (m) Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 }); else if (id === 'down') Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      let was = null;
+      for (let i = 1; i <= 60; i++) {
+        run(s, 1, i < 25 ? bits : 0); const away = m?.gone && f.actionTick <= m.gone[1]; if (away) a.springs.reset(); show(); // out of sight the page lets nothing swing
+        const belt = hips.getWorldQuaternion(new Quaternion()).multiply(stood).invert(), now = hem.map((r) => belt.clone().multiply(r.b.getWorldQuaternion(new Quaternion())));
+        if (was && !away) hem.forEach((r, k) => { const more = ((now[k].angleTo(was[k]) - r.axis.clone().applyQuaternion(now[k]).angleTo(r.axis.clone().applyQuaternion(was[k]))) * 180) / Math.PI; if (!(more < 60)) wrong.push(`${id} at ${i}, facing ${facing}: ${r.id} ${more.toFixed(0)} degrees`); });
+        was = now;
+      }
+    }
+    assert.deepEqual(wrong, []);
+  });
+
+  // How deep the cloth of the skirt is under his skin, more than at rest: the mean of all its points, over a move that lifts a thigh for long, or when he is thrown down.
+  if (SINKS[who]) test(`${file}: the skirt lies on him, not in him, when he is thrown down and in the moves that bend him most`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, body = fleshOf(root, /^(hips|torso|belly|leg|foot|toe)/), points = followers(root), wrong = [];
+    const cloth = a.springs.rods.filter((r) => /^hemL?_/.test(r.id)).flatMap((r) => points[r.id].filter(([, w]) => w > 0.5).map(([p]) => [bones[r.id], p])).filter((_, i) => i % 4 === 0);
+    const inHim = () => { body.bend(); return cloth.map(([b, p]) => Math.max(0, (body.depth(b.localToWorld(p.clone())) / root.scale.x) * M)); }, rest = inHim();
+    for (const [id, [from, to, most]] of Object.entries(SINKS[who])) {
+      let all = 0, looks = 0;
+      for (const facing of [1, -1]) {
+        const { f, next } = scene(a, facing); next(5); Object.assign(f, c.moves[id] ? { action: 'attack', moveId: id, actionTick: 0 } : { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+        for (let i = 1; i <= to; i++) { next(); if (i < from || (i - from) % 5) continue; looks++; all += inHim().reduce((sum, d, k) => sum + Math.max(0, d - rest[k]), 0) / cloth.length; }
+      }
+      if (!(all / looks < most)) wrong.push(`${id}: ${(all / looks).toFixed(2)} cm`);
     }
     assert.deepEqual(wrong, []);
   });
