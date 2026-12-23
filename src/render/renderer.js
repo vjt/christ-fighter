@@ -184,7 +184,7 @@ export function createRenderer(canvas, { solid: wanted = false, detail = true, w
     waits: (ids) => !!lacks() || (!paints(ids) && !solid?.has(ids)),
     part: (ids) => (!lacks() ? solid?.part(ids) ?? 0 : paints(asked) ? (late.part(holding) + art.part(asked)) / 2 : late.part(holding)),
     set detail(on) { detail = on; if (solid) { solid.detail = on; fit(); } },
-    artCount: () => art.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: () => !!match && art.ready(), get solid() { return solid && { count: solid.count(), on: figures === solid }; },
+    artCount: () => art.count() + (solid?.count() ?? 0) + (stage.count?.() ?? 0), artReady: art.ready, get solid() { return solid && { count: solid.count(), on: figures === solid }; },
     get view() { return view; }, get sight() { return sight; }, hudMetrics: () => hudMetrics(view), ring: () => ringAt(view),
   };
 }
