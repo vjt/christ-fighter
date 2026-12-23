@@ -83,6 +83,19 @@ export function surfaceOf(list, tip, ALONG = 8, ROUND = 16) {
     return (far[row + a] * (1 - v) + far[row + b] * v) * (1 - u) + (far[next + a] * (1 - v) + far[next + b] * v) * u;
   };
   skin.most = Math.max(...far); // it goes no farther than this
+  // How far from the line of the bone the skin is, the way `way` looks (across the bone, of length 1), straight over the place `p` beside that line: of the cut across the bone there, that has a corner on each
+  // side, the farthest place that is as far to the side as `p`. Past its widest corner it is as far as that corner. In the place of the bone, all of it.
+  const corners = Array.from({ length: ROUND }, (_, j) => ((j + 0.5) / ROUND) * 2 * Math.PI), ahead = corners.map(Math.cos), beside = corners.map(Math.sin);
+  skin.over = (p, way) => {
+    const t = (p.dot(axis) / long) * ALONG - 0.5, i = Math.floor(t), u = t - i, row = Math.max(0, Math.min(ALONG - 1, i)) * ROUND, next = Math.max(0, Math.min(ALONG - 1, i + 1)) * ROUND;
+    const f = way.dot(front), l = way.dot(left), x = p.dot(left) * f - p.dot(front) * l; let most = -Infinity, wide = Infinity, edge = 0, x0 = 0, h0 = 0;
+    for (let j = -1; j < ROUND; j++) {
+      const k = j < 0 ? ROUND - 1 : j, r = far[row + k] * (1 - u) + far[next + k] * u, x1 = r * (beside[k] * f - ahead[k] * l), h1 = r * (ahead[k] * f + beside[k] * l), off = Math.abs(x1 - x);
+      if (j >= 0 && x0 > x !== x1 > x) most = Math.max(most, h0 + ((h1 - h0) * (x - x0)) / (x1 - x0));
+      if (off < wide) { wide = off; edge = h1; } x0 = x1; h0 = h1;
+    }
+    return most > -Infinity ? most : edge;
+  };
   return skin;
 }
 

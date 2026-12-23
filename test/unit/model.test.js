@@ -5,7 +5,7 @@ import { createMeter } from '../../trial/meter.js';
 import { createPuppet, FREE, guardOf, nailsOf } from '../../src/render/figures/solid/puppet.js';
 import { followers, thickness, trunkOf } from '../../src/render/figures/solid/mesh.js';
 import { createSprings, measureSprings } from '../../src/render/figures/solid/springs.js';
-import { createSkirt } from '../../src/render/figures/solid/skirt.js';
+import { createSkirt, measureSkirt } from '../../src/render/figures/solid/skirt.js';
 import { Bone, cloneSkinned, Quaternion, Scene, Vector3 } from '../../src/vendor/three.js';
 import { readModel } from '../../src/render/figures/solid/scene.js';
 import { modelOf, MODELS, READY, urlOf } from '../../src/render/figures/solid/models/index.js';
@@ -177,6 +177,38 @@ for (const file of FILES) {
     }
   });
 
+  if (file.startsWith('assets/')) test(`${file}: when he lies, the floor holds the cloth that is on it: it does not sweep from side to side`, async () => {
+    const a = await actor(file), U = M / size, p = new Vector3(), joint = new Vector3();
+    for (const facing of [1, -1]) {
+      const { f, next } = scene(a, facing), was = {}, way = {}; next(5); Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 });
+      for (let i = 1; i <= 100; i++) {
+        next(); if (f.action === 'down') f.actionTick = 1; // he stays there
+        for (const r of a.springs.rods) {
+          const lies = r.skin.some((q) => p.copy(q).applyMatrix4(r.b.matrixWorld).y * U < 0.3), end = r.at.clone().sub(joint.setFromMatrixPosition(r.b.matrixWorld)).multiplyScalar(U).setY(0);
+          if (i > 35 && lies && was[r.id]) way[r.id] = (way[r.id] ?? 0) + end.distanceTo(was[r.id]); was[r.id] = lies ? end : null;
+        }
+      }
+      for (const [id, d] of Object.entries(way)) assert.ok(d < 60, `facing ${facing}: ${id} goes ${d.toFixed(0)} over the floor`);
+    }
+  });
+
+  // In his greatest moments one sees his face: the arm that is nearer goes up behind the ear.
+  if (file.startsWith('assets/')) test(`${file}: with his arms up, no arm stands before his face`, async () => {
+    const a = await actor(file), { root, bones } = a.puppet, names = []; root.traverse((o) => o.isBone && names.push(o)); root.updateMatrixWorld(true);
+    const isArm = (b) => { while (b && !/^(arm|hand)[FB]/.test(b.name)) b = b.parent; return !!b; }, arms = fleshOf(root, new RegExp(`^(${names.filter(isArm).map((b) => b.name).join('|')})$`));
+    // the face: the front half of the head, from the chin to the brow
+    const foot = a.at('head').y, high = a.at('head_top').y - foot, rest = followers(root).head.filter(([, w]) => w > 0.5).map(([p]) => [p, p.clone().applyMatrix4(bones.head.matrixWorld)]), mid = rest.reduce((sum, [, q]) => sum + q.z, 0) / rest.length;
+    const face = rest.filter(([, q]) => q.z > mid && q.y > foot + 0.1 * high && q.y < foot + 0.7 * high).map(([p]) => p), p = new Vector3(); assert.ok(face.length > 30, `${face.length} points`);
+    for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves)) {
+      const when = m.kind === 'super' ? [m.startup + Math.floor(m.active / 2)] : id === 'glory' ? [36, 80] : []; if (!when.length) continue;
+      const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'attack', moveId: id, actionTick: 0, y: m.air ? 90 : 0 });
+      for (let i = 1; i <= when.at(-1); i++) {
+        next(); if (!when.includes(i)) continue; arms.bend();
+        const hidden = face.filter((at) => arms.before(p.copy(at).applyMatrix4(bones.head.matrixWorld)) > 0).length / face.length; assert.ok(hidden < 0.05, `${id}, facing ${facing}, tick ${i}: ${Math.round(100 * hidden)} in 100 of the face are behind an arm`);
+      }
+    }
+  });
+
   test(`${file}: the boots stand on the floor, not in it`, async () => {
     const a = await actor(file), pts = followers(a.puppet.root), U = M / size;
     // with weights on the toes the whole boot; without, it is stiff, and only its ball can be right
@@ -309,6 +341,29 @@ for (const file of FILES) {
 
   test(`${file}: in every move and thrown on the floor, nothing goes under it`, async () => { hangsRight(await actor(file), scene, c); });
 }
+
+// A thigh made up for this, so that where its skin is can be said and not only measured: oval, much deeper to the front than to the side, and deeper from 15 cm down than at the hip, as the leg of
+// wide trousers is. From a belt 10 cm over the hip hangs a ring of flaps that go a little outward. Half a centimetre is what surfaceOf() is out by here: the oval has 16 corners there.
+test('a flap lies on the skin of the thigh that lifts it, beside the middle of the thigh too and where the thigh is thicker than under the belt at rest', () => {
+  const WIDE = 0.1, deep = (s) => 0.1 + 0.4 * Math.min(0.15, Math.max(0, s)), BELT = 0.13, ids = Array.from({ length: 8 }, (_, i) => `hem_${i + 1}`), round = Array.from({ length: 64 }, (_, i) => (i / 32) * Math.PI);
+  const angle = (i) => (i * Math.PI) / 4, hang = (i) => new Vector3(Math.sin(angle(i)) * 0.12, -1, Math.cos(angle(i)) * 0.12).normalize();
+  const points = { knee: [], hips: round.flatMap((a) => [0, 0.1, 0.2, 0.3, 0.4].map((y) => [new Vector3(Math.sin(a) * 0.05, y, Math.cos(a) * 0.05), 1])) }; // the trunk is thin: it is in nobody's way here
+  points.thigh = round.flatMap((a) => Array.from({ length: 46 }, (_, i) => [new Vector3(Math.sin(a) * WIDE, -i / 100, Math.cos(a) * deep(i / 100)), 1])); ids.forEach((id, i) => { points[id] = [0, 0.2, 0.4].map((y) => [hang(i).multiplyScalar(y), 1]); });
+  const wrong = []; let asked = 0;
+  for (const beside of [-0.06, 0, 0.06]) {
+    const bones = {}, bone = (name, on, x, y, z) => { const b = new Bone(); b.name = name; b.position.set(x, y, z); on?.add(b); bones[name] = b; return b; };
+    const hips = bone('hips', null, 0, 1, 0), thigh = bone('thigh', hips, beside, -0.1, 0); bone('knee', thigh, 0, -0.45, 0); ids.forEach((id, i) => bone(id, hips, Math.sin(angle(i)) * BELT, 0, Math.cos(angle(i)) * BELT)); hips.updateMatrixWorld(true);
+    const skirt = createSkirt(measureSkirt({ model: hips, bones, points, body: ['hips'], ids, chain: { from: 'hips', clear: [['thigh', 'knee']] }, rods: ids.map((id, i) => ({ id, axis: hang(i), long: 0.4, reach: 1, follow: 0 })) }), bones);
+    for (const lift of [60, 80, 100]) {
+      thigh.rotation.x = (-lift * Math.PI) / 180; hips.updateMatrixWorld(true); skirt.tell(-10, 1); hips.updateMatrixWorld(true);
+      for (const f of skirt.flaps) for (const h of [0, 0.5, 1]) {
+        const p = thigh.worldToLocal(new Vector3().setFromMatrixPosition(bones[f.id].matrixWorld).addScaledVector(f.rest, h * f.reach)), s = -p.y; if (f.home.z <= 0 || Math.abs(p.x) >= WIDE || s < 0 || s > 0.45) continue; // behind him, beside the thigh, past the knee
+        asked++; const under = (deep(s) * Math.sqrt(1 - (p.x / WIDE) ** 2) - p.z) * 100; if (!(under < 0.5)) wrong.push(`thigh ${beside * 100} to the side, lifted ${lift}: ${f.id}, ${h} of the way down, is ${under.toFixed(1)} cm in it`);
+      }
+    }
+  }
+  assert.ok(asked > 30, `${asked} places`); assert.deepEqual(wrong, []);
+});
 
 test('the check says what is wrong', () => {
   let look = MODELS.babbo;

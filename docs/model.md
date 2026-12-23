@@ -118,7 +118,8 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   in: from one tick to the next it goes at most 12 units farther than the drawing or his own hand do. So one that is deep in a belly gets out of it as far as that is worth the way, and
   not always all of it. An arm that points up would pass where the head is: it opens outward from the shoulder, from nothing when the hand is at the foot of the head to all of it when it is
   at the top, by as much as the skin of the head, its hair and the sleeve need to pass beside each other (`head.js` measures them on the mesh once for each model). On the screen the hand stays where
-  the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Who faces left is the same man turned round, not a mirror image.
+  the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Nor does a raised arm stand before the face: when the hand is up on the arm's own side of the head,
+  the elbow goes round to that side too, as far as the outline of the head asks. So the near arm goes up behind the ear. Who faces left is the same man turned round, not a mirror image.
 - **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
@@ -129,12 +130,12 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
 - **The feet** are turned by the sole, not by the bone. The boot is longer than the foot of the game: the floor pushes the ball up, then the toes. While the toes are up it
   pushes the heel, or whatever is lowest behind: the sole comes down until that is on the floor and not in it.
 - **Springs** (`springs.js`): one step a tick, like the simulation. The legs push the hem of the coat, the belly holds the beard, the floor everything:
-  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), and where a flap hangs from the belt
+  what lies on it is the cloth and the fur, not the middle of the piece. The thigh pushes by its real surface (`surfaceOf` in `mesh.js`), asked straight under the cloth, beside the middle of the thigh too, and where a flap hangs from the belt
   slides out of a thigh that is raised to it: no turning frees a flap that hangs from inside. A flap hangs from the middle of its cloth. The skirt is a ring: when the hips turn round their axis all of it goes round.
   Over a cut nothing is handed on, but a thigh lifts what it is under on both sides of it. A flap stays on the side of a leg on which it hangs at rest: a leg that does not lift it pushes it out there, and
   stops it there when it swings. What the floor lifts is the half of a piece that is far from its joint, and what the next piece carries round the joint between them: near its own joint the cloth is where the body, or the piece
   before, has left it, and to lift that would take a turn of the whole piece. A skirt that goes on under the knee has a second ring, that hangs from the ends of the first and has the shins for its thighs; its
-  cloth bends round the knee by degrees, and on the floor it lies in a heap.
+  cloth bends round the knee by degrees, and on the floor it lies in a heap. The floor holds what lies on it: that creeps, and does not swing like what hangs.
   **Not solved:** in the kicks some of the fur between two flaps still goes into the thigh.
   How long, how thick and how quick each piece is comes from the mesh: a short hem swings faster than a long one.
 - **Light:** the lantern is where the finger leaves it, the same for both. In 3D it casts a shadow, also of him on himself: that is usually the dearest thing on a phone, so the button OMBRA takes it away. Then the shadow on the floor is the flat one of the game.
