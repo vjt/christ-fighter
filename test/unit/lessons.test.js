@@ -138,6 +138,15 @@ test('the page comes at the press; one picks who learns and begins, against the 
   e.key('Escape'); assert.ok(e.buttons().includes(WORDS.skip)); e.button(T.quit).click(); assert.equal(e.sb.screen, 'lessons'); e.key('Escape'); assert.equal(e.sb.screen, 'title'); const c = e.sb.game.config; assert.deepEqual([e.sb.game.mode, c.chars, c.cpu], ['duel', ['gesu', 'bue'], [null, 'parroco']]);
   e.key('Enter'); e.button('SFIDA').click(); e.button(T.go).click(); e.button(T.go).click(); assert.equal(strip(e), undefined); assert.equal(e.sb.state.fighters[1].wood, undefined, 'a duel has no dummy');
 });
+test('a lesson that waits for a picture: by the button, the keys and the pad one goes back to the page of the lessons, with the one who was chosen, and may begin again', async () => {
+  const pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }, push = (e, i) => { for (const on of [true, false]) { pad.buttons[i] = { pressed: on, value: +on }; e.frame(2); } };
+  for (const leave of [(e) => e.button(T.back).click(), (e) => e.key('Escape'), (e) => { e.key('ArrowDown'); e.key('Enter'); }, (e) => push(e, 1), (e) => { push(e, 13); push(e, 0); }]) {
+    let never = true; const e = await toPage({ hash: 'seed=1,p1=bue,p2=madonna', pads: () => [pad], image: (file) => (never && /\/gesu(-light)?\.webp/.test(file) ? 'never' : 'load') });
+    e.button(T.chars.gesu.name).click(); e.button(WORDS.begin).click(); e.frame(3); assert.equal(e.sb.screen, 'loading'); never = false; leave(e); e.frame(3); // the page asks for it anew
+    assert.deepEqual([e.sb.screen, e.sb.game.mode, e.sb.game.config.chars], ['lessons', 'lessons', ['gesu', 'giuseppe']]); assert.ok(words(e).includes(WORDS.who)); assert.equal(strip(e), undefined);
+    await begin(e, WORDS.begin); assert.ok(said(e).startsWith('I. ')); e.key('Escape'); e.button(T.quit).click(); e.key('Escape'); assert.deepEqual([e.sb.screen, e.sb.game.mode, e.sb.game.config.chars], ['title', 'duel', ['bue', 'madonna']]);
+  }
+});
 test('over the fight stand the lesson, what to do and the priest; three jumps are three dots, and then it is the next one; what is learned stays on the device', async () => {
   const local = knows('walk'), e = await toPage({ local }); assert.ok(e.buttons().some((b) => b.startsWith(T.resume))); assert.ok(words(e).includes('II. ASCENDI')); await begin(e, T.resume); const on = () => strip(e).all().filter((x) => x.className === 'on').length, jump = () => { e.key('KeyW'); e.ticks(4); e.keyup('KeyW'); e.ticks(70); };
   assert.ok(said(e).includes('Salta: ') && said(e).includes(LESSONS[1].says), said(e)); assert.equal(on(), 0); const same = strip(e).children[0]; jump(); assert.equal(on(), 1); assert.ok(said(e).includes(LESSONS[1].good[0])); assert.equal(strip(e).children[0], same, 'the button stays under the finger'); jump(); assert.equal(on(), 2); assert.equal(local.get('sb-lessons'), 'walk'); jump(); assert.equal(on(), 3); assert.equal(local.get('sb-lessons'), 'walk jump'); e.ticks(110); assert.ok(said(e).startsWith('III. ')); assert.equal(on(), 0);
