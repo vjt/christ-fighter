@@ -118,7 +118,8 @@ With `#figures=3d`, until everybody has a model. Without the flag nothing of it 
   in: from one tick to the next it goes at most 12 units farther than the drawing or his own hand do. So one that is deep in a belly gets out of it as far as that is worth the way, and
   not always all of it. An arm that points up would pass where the head is: it opens outward from the shoulder, from nothing when the hand is at the foot of the head to all of it when it is
   at the top, by as much as the skin of the head, its hair and the sleeve need to pass beside each other (`head.js` measures them on the mesh once for each model). On the screen the hand stays where
-  the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Who faces left is the same man turned round, not a mirror image.
+  the game has it. An arm that is stretched cannot open: there it goes through the edge of the head. Nor does a raised arm stand before the face: when the hand is up on the arm's own side of the head,
+  the elbow goes round to that side too, as far as the outline of the head asks. So the near arm goes up behind the ear. Who faces left is the same man turned round, not a mirror image.
 - **The guard** (`guardOf` in `puppet.js`, `holds` in his data). These are Babbo's numbers. His shoulders are wider than those of the drawing: with the near fist where the game has it, across the chest, the arm is
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
