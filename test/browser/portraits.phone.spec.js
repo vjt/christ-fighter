@@ -9,15 +9,16 @@ import { boot, sb } from './helpers.js';
 test.skip(!/^portraits/.test(process.env.TEST ?? ''), 'by hand');
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const FACE = 576; // twice what is kept
-// For a face he stands up with his arms at his sides, turned to us by `turn` degrees more than in his guard, and has a light of his own: a white beard is white. `side`: how large the square is
-// against his head; `across`, `top`: where in it his head is, the middle of its box and its top.
-const PLAIN = { side: 1.5, across: 0.5, top: 0.06, turn: 22 }, FRAMES = { babbo: { side: 1.36 }, gesu: { side: 1.6, top: 0.08 }, madonna: { side: 1.36 }, asinello: { side: 1.3, top: 0.04 } };
+// For a face he stands up with his arms at his sides, turned to us by `turn` degrees more than in his guard. The heads of all six are as high and as tall in their squares, so that they sit well in a row:
+// `top`: where the head begins, `tall`: how much of the square it takes, and of the ears of a donkey more. The light is of its own, so that a white beard is white, and the same for all: `BY` says where it
+// comes from, in units from the middle of the head.
+const PLAIN = { tall: 0.72, top: 0.06, turn: 22 }, FRAMES = { asinello: { tall: 0.89, top: 0.04 } }, BY = [[170, -150], [-200, -160]];
 const ARMS = { torso: 90, head: 88, armF_u: -84, armF_l: -80, armB_u: -96, armB_l: -90 }, LIGHT = { lamp: { color: 0xfff0e0 }, night: { sky: 0xb4bdd2, bounce: 0.75 } };
 const DENSE = 2.5; // points a unit of the game, in the picture of the title
 
 test('portraits', async ({ page }) => {
   test.setTimeout(300_000); const { errors } = await boot(page, 'seed=1');
-  const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, ARMS, LIGHT, TITLE }) => {
+  const shots = await sb(page, async ({ FACE, FRAMES, PLAIN, ARMS, LIGHT, BY, TITLE }) => {
     const at = (p) => import(new URL(`src/${p}.js`, document.baseURI).href);
     const [{ createScene, loadModel }, { MODELS, urlOf }, { castOf }, { createMotion }, { createMatch }, { step }, { STAGE }, { getChar }, { createStage }, { createCamera }, { default: stable }] = await Promise.all(
       ['render/figures/solid/scene', 'render/figures/solid/models/index', 'render/figures/cast', 'render/motion', 'sim/match', 'sim/step', 'sim/constants', 'data/roster', 'render/arenas/stage', 'render/camera', 'render/arenas/stable'].map(at));
@@ -52,13 +53,13 @@ test('portraits', async ({ page }) => {
       return box;
     }
     for (const id of Object.keys(MODELS)) {
-      const how = { ...PLAIN, ...FRAMES[id] }, [{ f }] = await stand([id], how.turn), box = headOf(scene.cast[0]), side = how.side * Math.max(box.b - box.t, box.r - box.l), x = (box.l + box.r) / 2; said[id] = { box, side };
-      const frame = { left: x - side * how.across, top: box.t - side * how.top, w: side, h: side, k: FACE / side };
-      scene.light(LIGHT); take(`face-${id}`, frame, [{ x: f.x + 170, y: 110 }, { x: f.x - 200, y: 100 }]);
+      const how = { ...PLAIN, ...FRAMES[id] }; await stand([id], how.turn); const box = headOf(scene.cast[0]), side = (box.b - box.t) / how.tall, x = (box.l + box.r) / 2, y = (box.t + box.b) / 2; said[id] = { box, side };
+      const frame = { left: x - side / 2, top: box.t - side * how.top, w: side, h: side, k: FACE / side };
+      scene.light(LIGHT); take(`face-${id}`, frame, BY.map(([dx, dy]) => ({ x: x + dx, y: y + dy })));
     }
     scene.light(); await stand(['babbo', 'gesu']); take('title', TITLE, lamps);
     return { out, said };
-  }, { FACE, FRAMES, PLAIN, ARMS, LIGHT, TITLE: { ...TITLE, k: DENSE } });
+  }, { FACE, FRAMES, PLAIN, ARMS, LIGHT, BY, TITLE: { ...TITLE, k: DENSE } });
   console.log('PORTRAITS', JSON.stringify(shots.said)); fs.mkdirSync('test-results/screens', { recursive: true });
   for (const [name, url] of Object.entries(shots.out)) fs.writeFileSync(`test-results/screens/portrait-${name}.png`, Buffer.from(url.split(',')[1], 'base64'));
   expect(errors).toEqual([]);
