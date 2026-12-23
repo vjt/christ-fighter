@@ -1,11 +1,11 @@
-import { HOME } from '../late.js';
+import { placeOf } from '../late.js';
 
 // The door of the places, for the game. It is not in the first page: it comes with what comes late (../late.js), holds no match, and the renderer has it in the
 // stead of its stage from then on: it is asked what the stage was asked, and `go` and `count` besides.
 //
 // `stage` is the stage of the first page, which draws one place at a time, and `stable` the place it has drawn until now: the title is there. A match is fought
-// there when it is the home of who is fought, and when his place is not here as it begins: no match waits for a place. Then that place is asked for again with
-// the next match. `ask(name)`: a promise of a file that comes late. The place of a match is asked for when the match is made: its file, then its pictures.
+// there when that is its place (late.js says which), and when its place is not here as it begins: no match waits for a place. Then that place is asked for again
+// with the next match. `ask(name)`: a promise of a file that comes late. The place of a match is asked for when the match is made: its file, then its pictures.
 
 export function createPlaces(stage, stable, ask) {
   let trip = 0, busy = false, next = stable, turns = 0; // the last match that was asked for; whether its place is still on its way; the place, once all of it is here; and how many times that was another than the one that is drawn
@@ -17,9 +17,9 @@ export function createPlaces(stage, stable, ask) {
     if (page.place !== place.id) page.place = place.id; // for who looks at the page from outside: the tests
   }
   return {
-    // The next match is between these two: it is fought at the home of the second, which is asked for.
-    async go(ids) {
-      const mine = ++trip, id = HOME[ids[1]] ?? stable.id; busy = true; next = stable;
+    // The next match is between these two, and in the place `wish` if one was chosen for it: its place is asked for.
+    async go(ids, wish) {
+      const mine = ++trip, id = placeOf(ids, wish); busy = true; next = stable;
       const place = id === stable.id ? stable : await ask(`arenas/${id}`).then((file) => file.default, () => null);
       if (mine !== trip) return;
       let came = !!place;

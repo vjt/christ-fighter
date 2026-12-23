@@ -2,7 +2,8 @@
 
 A fight is in one place at a time. `src/render/arenas/stage.js` draws it from its data, `src/render/arenas/<id>.js`, and names none of
 them. The stable is one of them: it is in the first page, with what draws it, because the title stands in it. The others come late,
-each when a match is made there (`src/render/late.js`: `LATE`, `HOME`, `PICTURES`; `src/render/arenas/door.js`).
+each when a match is made there (`src/render/arenas/door.js`). A match is fought in the place that was chosen for it on the map, or
+else at the home of who is fought (`src/render/late.js`: `placeOf`, `HOME`).
 
 Coordinates are view units with y down. The picture is 960x540 of them at its full size, more at the sides or above and below.
 `FAR` (396) is where the floor begins; the fighters stand at `STAGE.FLOOR_Y`, nearer to us. `BACK` is how much of the camera's way
@@ -60,5 +61,5 @@ Without `sway` and `gutter` a blow does nothing to them. With less motion no lig
 ## One more place
 
 Its data in `src/render/arenas/<id>.js`, its pictures in `assets/arenas/<id>/`, one line in each of `LATE`, `HOME` and `PICTURES`
-(`src/render/late.js`). `test/unit/arenas.test.js` says what every place must be, and holds `HOME` and `PICTURES` to the files and the folders;
+(`src/render/late.js`), where it is on the map (`PLACES`, `src/app/map.js`) and its name (`T.places`, `src/data/strings.js`). `test/unit/arenas.test.js` says what every place must be, and holds `HOME` and `PICTURES` to the files and the folders;
 `test/unit/late.test.js` does that for `LATE`.
