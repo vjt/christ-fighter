@@ -44,7 +44,7 @@ export async function serve(root, { film = 0, secure = true, host = '127.0.0.1',
     }
     if (file === page && named) body = Buffer.from(String(body).replace('</head>', `${modulesOf(root, 'src/main.js').map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}\n</head>`));
     const ext = path.extname(file), head = { 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : 'max-age=2592000' };
-    if (TEXT.has(ext)) { body = zlib.gzipSync(body, { level: 6 }); head['content-encoding'] = 'gzip'; head.vary = 'Accept-Encoding'; } else head['accept-ranges'] = 'bytes';
+    if (TEXT.has(ext) || (process.env.PACKS && ext === '.glb')) { body = zlib.gzipSync(body, { level: 6 }); head['content-encoding'] = 'gzip'; head.vary = 'Accept-Encoding'; } else head['accept-ranges'] = 'bytes';
     const one = { body, head }; if (ext !== '.html') kept.set(file, one); return one; // a page can be published anew while we serve
   }
   function answer(req, res) {

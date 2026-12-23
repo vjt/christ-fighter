@@ -30,8 +30,9 @@ async function person(code, url, who, how) {
   cdp.on('Network.requestWillBeSent', (e) => { clock ??= e.wallTime - e.timestamp; const f = { path: new URL(e.request.url).pathname, name: new URL(e.request.url).pathname.split('/').at(-1), from: wall(e.timestamp), to: null, bytes: 0, how: '' }; asked.set(e.requestId, f); files.push(f); });
   cdp.on('Network.responseReceived', (e) => { const f = asked.get(e.requestId); if (f && e.response.fromDiskCache) f.how = 'from the cache'; });
   cdp.on('Network.requestServedFromCache', (e) => { const f = asked.get(e.requestId); if (f) f.how = 'from the cache'; });
+  cdp.on('Network.dataReceived', (e) => { const f = asked.get(e.requestId); if (f) f.came = (f.came ?? 0) + e.encodedDataLength; }); // of one that is given up too
   cdp.on('Network.loadingFinished', (e) => { const f = asked.get(e.requestId); if (f) { f.to = wall(e.timestamp); f.bytes = e.encodedDataLength; } });
-  cdp.on('Network.loadingFailed', (e) => { const f = asked.get(e.requestId); if (f) { f.to = wall(e.timestamp); f.how = e.canceled ? 'given up' : `lost ${e.errorText}`; } });
+  cdp.on('Network.loadingFailed', (e) => { const f = asked.get(e.requestId); if (f) { f.to = wall(e.timestamp); f.how = e.canceled ? 'given up' : `lost ${e.errorText}`; f.bytes = f.came ?? 0; } });
   const now = () => page.evaluate(() => Math.round(performance.now())), press = async (what, where) => { presses.push([await now(), what]); await page.locator(where).first().click(); };
   const main = '#ui [data-main]', matches = [];
   try {
@@ -56,7 +57,7 @@ async function person(code, url, who, how) {
   const marks = await page.evaluate(() => window.__marks).catch(() => ({})), pressed = presses.find(([, what]) => what === 'the commands')?.[0] ?? null, before = files.filter((f) => at(f.from) < (marks.tick ?? 0));
   const kB = (list) => Math.round(list.reduce((n, f) => n + f.bytes, 0) / 1000), saints = /^(babbo|gesu|giuseppe|asinello|bue|madonna)(-alt|-light)?\.webp$/, one = (f) => [f.name, at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how].join(' ').trim();
   const menu = files.find((f) => f.name === 'menu.m4a' && f.to && !f.how), song = files.find((f) => SONG.test(f.path) && f.name !== 'menu.m4a' && f.to && !f.how);
-  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, menuMusic: menu ? at(menu.to) : null, fightMusic: song ? at(song.to) : null, drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => f.bytes >= 40_000 || saints.test(f.name) || SONG.test(f.path)).map(one), errors })}`);
+  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, menuMusic: menu ? at(menu.to) : null, fightMusic: song ? at(song.to) : null, drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => f.bytes >= 40_000 || saints.test(f.name) || SONG.test(f.path) || f.name === 'fight.js').map(one), voices: kB(before.filter((f) => f.path.includes('/voices/'))), song: kB(before.filter((f) => SONG.test(f.path))), errors })}`);
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();
