@@ -23,12 +23,12 @@ export function createGame(flags = {}) {
   // long as the phone is upright, on any screen.
   const forgetPause = () => { game.reasons.delete('user'); game.reasons.delete('hidden'); };
   let after = null; // the screen that follows the film
-  let rival = null; // of the duel, put aside while the ladder has its own
+  let rival = null; // of the duel, and what he wears, put aside while the ladder has its own
   const go = (screen) => { game.screen = screen; };
   const enter = () => { go('fight'); game.result = null; forgetPause(); };
   const begin = () => { game.bout += 1; go('guide'); game.result = null; forgetPause(); };
   const toSelect = () => {
-    if (game.ladder) { game.config.chars = [game.config.chars[0], rival]; game.ladder = null; game.mode = 'duel'; }
+    if (game.ladder) { for (const [of, his] of Object.entries(rival)) game.config[of] = [game.config[of][0], his]; game.ladder = null; game.mode = 'duel'; }
     go('select'); game.result = null; forgetPause();
   };
   const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.clothes = [game.config.clothes[0], 0]; game.config.place = null; begin(); };
@@ -48,7 +48,7 @@ export function createGame(flags = {}) {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
       level({ level: l }) { if (l in CPU_LEVELS) game.config.cpu = [game.config.cpu[0], l]; },
       next: () => go('opponent'),
-      ladder({ map }) { rival = game.config.chars[1]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
+      ladder({ map }) { rival = { chars: game.config.chars[1], clothes: game.config.clothes[1] }; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
     },
     opponent: {
       pickOpponent({ char }) { if (ROSTER_ORDER.includes(char)) { game.config.chars = [game.config.chars[0], char]; chosen = true; } },
