@@ -28,8 +28,8 @@ const deer = (x) => x.drawn.filter((d) => d.col < 2); // of what a Tormenta draw
 const known = new Map(), sheetOf = (img) => known.get(img) ?? known.set(img, known.size).size - 1; // which sheet a picture is of: a number for each, in the order they are first seen
 // The first one does his super, from the tick the button is pressed to the end of the move. At each tick: `t` from when its box opens, what the canvas was asked,
 // and the pictures put on it: where the middle of each is, ahead of him, how high its foot is over the floor, and which one of its sheet.
-function watch(chars, at = [380, 580], second = 0, bare = false) { // `bare`: he is not among who is drawn
-  const s = place(newFight({ chars }), ...at), supers = createSupers(), motion = createMotion(); s.fighters[second].meter = RULES.METER_MAX;
+function watch(chars, at = [380, 580], second = 0, bare = false, solid = () => false) { // `bare`: he is not among who is drawn; `solid`: the bodies are in 3D
+  const s = place(newFight({ chars }), ...at), supers = createSupers({ solid }), motion = createMotion(); s.fighters[second].meter = RULES.METER_MAX;
   step(s, [0, 0]); // they turn to each other
   const seen = [];
   for (let i = 0; i < 200; i++) {
@@ -54,6 +54,17 @@ test('the paintings are asked for with the fighter whose super is made of them, 
   for (let i = 0; i < 3; i++) { step(s, [0, 0]); supers.draw(p.ctx, VIEW, s, []); createSupers().draw(p.ctx, VIEW, s, []); }
   assert.equal(asked.length, 3, 'not again, nor by another fight');
   for (const f of files()) assert.ok(fs.statSync(f).size < 45_000, `${f}: ${fs.statSync(f).size} bytes`);
+});
+
+test('the coils are of the skin she has: in a match in 3D those of her model are asked for and drawn, else the painted ones, and never both', () => {
+  const s = place(newFight({ chars: ['madonna', 'babbo'] }), 380, 580); let solid = true; const supers = createSupers({ solid: () => solid }), from = asked.length;
+  for (let i = 0; i < 3; i++) supers.draw(paper().ctx, VIEW, s, []);
+  assert.deepEqual(files().slice(from), ['assets/supers/coil-3d.webp', 'assets/supers/deer.webp'], 'the apple and the painted coil are here since the match before');
+  const { size } = fs.statSync('assets/supers/coil-3d.webp'); assert.ok(size < 45_000, `${size} bytes`);
+  const drawn = (way) => { const open = watch(['madonna', 'babbo'], [380, 560], 0, false, () => way).find((x) => x.t === 0); return open.drawn.filter((d) => d.wide === 88); };
+  const [model, paint] = [drawn(true), drawn(false)], places = (all) => all.map(({ x, up, col, row }) => [x, up, col, row]);
+  assert.equal(model.length, 5); assert.deepEqual(places(model), places(paint), 'where the painted ones are'); assert.equal(new Set([...model, ...paint].map((d) => d.sheet)).size, 2); assert.notEqual(model[0].sheet, paint[0].sheet);
+  solid = false; const { length } = asked; supers.draw(paper().ctx, VIEW, s, []); assert.equal(asked.length, length, 'the chip is taken away: the painted one, which is here');
 });
 
 test('a painting that has not come is not drawn, and the rest of the super is', () => {
