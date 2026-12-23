@@ -11,7 +11,7 @@ const [before, after, rounds = '5'] = process.argv.slice(2);
 const { serve } = await import(pathToFileURL(path.resolve(after, 'tools/perf/serve.mjs')).href);
 const PHONE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, FILM = 1410460;
 // [name, Mbit/s down (0: no limit), ms each request waits, times slower the processor]
-const CASES = [['no limit', 0, 0, 1], ['no limit, 4x slower processor', 0, 0, 4], ['4 Mbit', 4, 100, 1], ['1.6 Mbit', 1.6, 150, 1], ['1.6 Mbit, 4x slower processor', 1.6, 150, 4]];
+const CASES = [['no limit, 4x slower processor', 0, 0, 4], ['1.6 Mbit', 1.6, 150, 1], ['1.6 Mbit, 4x slower processor', 1.6, 150, 4]]; // the cases in which the title was later
 
 function marks() {
   const M = {}; window.__marks = M;

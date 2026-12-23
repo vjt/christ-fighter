@@ -20,18 +20,14 @@ jobs:
           mkdir -p /tmp/pw && cd /tmp/pw
           npm install --no-audit --no-fund @playwright/test@1.66.0
           ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
-      # Not to land: when the title is there, in the game of with-lanterns and in this one, on the same machine, one after the other.
+      # Not to land: when the title is there, in the game of with-shoulder and in this one, on the same machine, one after the other.
       - run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git fetch -q --depth=1 origin with-lanterns
+          git fetch -q --depth=1 origin with-shoulder
           git rev-parse FETCH_HEAD HEAD
           mkdir /tmp/before && git archive FETCH_HEAD | tar -x -C /tmp/before
           grep -m1 'model name' /proc/cpuinfo; nproc
-          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/before/node_modules
-          for round in 1 2; do
-            echo "TREE before round $round"; node tools/perf/measure.mjs start /tmp/before
-            echo "TREE after round $round"; node tools/perf/measure.mjs start .
-          done
+          node tools/title-two.mjs /tmp/before . 7
       - if: always()
         run: |
           for f in test-results/screens/*.png; do
