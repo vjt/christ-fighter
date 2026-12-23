@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const [line, ...given] = process.argv.slice(2), { keys, run, ...codes } = Object.fromEntries(given.map((x) => [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)]));
-const READS = 15_000, MATCHES = 1, MUSIC = 90_000, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SONG = /\/assets\/music\//, READS = 15_000, MATCHES = 1, MUSIC = 90_000, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function watch() {
   const seen = [], marks = {}, sheets = []; let last = ''; const mark = (name, is) => { if (is && !(name in marks)) marks[name] = Math.round(performance.now()); };
   const make = document.createElement; document.createElement = function (what, ...rest) { const x = make.call(this, what, ...rest); if (what === 'canvas') sheets.push(x); return x; };
@@ -27,7 +27,7 @@ async function person(code, url, who, how) {
   const page = context.pages()[0] ?? await context.newPage(), files = [], errors = [], presses = []; page.on('pageerror', (e) => errors.push(String(e))); await page.addInitScript(watch);
   const cdp = await context.newCDPSession(page), asked = new Map(); let clock = null, origin = 0; await cdp.send('Network.enable');
   const wall = (s) => (s + clock) * 1000;
-  cdp.on('Network.requestWillBeSent', (e) => { clock ??= e.wallTime - e.timestamp; const f = { name: new URL(e.request.url).pathname.split('/').at(-1), from: wall(e.timestamp), to: null, bytes: 0, how: '' }; asked.set(e.requestId, f); files.push(f); });
+  cdp.on('Network.requestWillBeSent', (e) => { clock ??= e.wallTime - e.timestamp; const f = { path: new URL(e.request.url).pathname, name: new URL(e.request.url).pathname.split('/').at(-1), from: wall(e.timestamp), to: null, bytes: 0, how: '' }; asked.set(e.requestId, f); files.push(f); });
   cdp.on('Network.responseReceived', (e) => { const f = asked.get(e.requestId); if (f && e.response.fromDiskCache) f.how = 'from the cache'; });
   cdp.on('Network.requestServedFromCache', (e) => { const f = asked.get(e.requestId); if (f) f.how = 'from the cache'; });
   cdp.on('Network.loadingFinished', (e) => { const f = asked.get(e.requestId); if (f) { f.to = wall(e.timestamp); f.bytes = e.encodedDataLength; } });
@@ -47,7 +47,7 @@ async function person(code, url, who, how) {
       else if (s.screen === 'rung' && who === 'quick') await press('the road', '#ui > *');
       else if (s.screen === 'guide' && s.main && (who === 'quick' || stood >= READS)) await press('the commands', main);
       else if (s.screen === 'fight' && s.tick > 0) {
-        fought += 1; for (const by = Date.now() + MUSIC; Date.now() < by && !files.some((f) => /\.m4a$/.test(f.name) && f.to); await sleep(200)); break;
+        fought += 1; await page.waitForFunction(() => window.__marks.tick); for (const by = Date.now() + MUSIC; Date.now() < by && !files.some((f) => f.name !== 'menu.m4a' && SONG.test(f.path) && f.to); await sleep(200)); break;
       }
     }
     if (fought < MATCHES) errors.push(`only ${fought} matches`);
@@ -55,8 +55,8 @@ async function person(code, url, who, how) {
   const seen = await page.evaluate(() => window.__seen).catch(() => []), at = (t) => (t === null ? null : Math.round(t - origin));
   const marks = await page.evaluate(() => window.__marks).catch(() => ({})), pressed = presses.find(([, what]) => what === 'the commands')?.[0] ?? null, before = files.filter((f) => at(f.from) < (marks.tick ?? 0));
   const kB = (list) => Math.round(list.reduce((n, f) => n + f.bytes, 0) / 1000), saints = /^(babbo|gesu|giuseppe|asinello|bue|madonna)(-alt|-light)?\.webp$/, one = (f) => [f.name, at(f.from), at(f.to), Math.round(f.bytes / 1000), f.how].join(' ').trim();
-  const music = files.filter((f) => /\.m4a$/.test(f.name));
-  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, music: at(Math.min(...music.filter((f) => f.to).map((f) => f.to))), drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => /\.(webp|glb)$/.test(f.name)).map(one), sounds: music.slice(0, 4).map(one), errors })}`);
+  const menu = files.find((f) => f.name === 'menu.m4a' && f.to && !f.how), song = files.find((f) => SONG.test(f.path) && f.name !== 'menu.m4a' && f.to && !f.how);
+  console.log(`PERF first | ${line} | run ${run} | ${code} | ${who} ${how} ${JSON.stringify({ ...marks, pressed, wait: marks.tick && pressed ? marks.tick - pressed : null, menuMusic: menu ? at(menu.to) : null, fightMusic: song ? at(song.to) : null, drawn: seen.find(([, w]) => w.startsWith('fight begun'))?.[1], kB: kB(before), painted: kB(before.filter((f) => saints.test(f.name))), files: files.filter((f) => f.bytes >= 40_000 || saints.test(f.name) || SONG.test(f.path)).map(one), errors })}`);
   await context.close();
 }
 const order = Object.entries(codes); if (run % 2 === 0) order.reverse();

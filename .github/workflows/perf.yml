@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: git worktree add /tmp/base origin/two-base
+      - run: git worktree add /tmp/base origin/two-base && git worktree add /tmp/hold origin/two-hold
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -64,6 +64,6 @@ jobs:
           PAGES: ${{ inputs.pages }}
           SCRIPT: ${{ inputs.script }}
         run: |
-          node tools/perf/slow-serve.mjs /tmp/base 8441 > /tmp/k1 & node tools/perf/slow-serve.mjs "$PWD" 8442 > /tmp/k2 &
-          for i in $(seq 1 50); do [ -s /tmp/k1 ] && [ -s /tmp/k2 ] && break; sleep 0.2; done
-          sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" tools/perf/line.sh "keys=$(cat /tmp/k1),$(cat /tmp/k2)" "run=${{ matrix.run }}" base=https://10.199.0.1:8441/ mine=https://10.199.0.1:8442/
+          node tools/perf/slow-serve.mjs /tmp/base 8441 > /tmp/k1 & node tools/perf/slow-serve.mjs "$PWD" 8442 > /tmp/k2 & node tools/perf/slow-serve.mjs /tmp/hold 8443 > /tmp/k3 &
+          for i in $(seq 1 50); do [ -s /tmp/k1 ] && [ -s /tmp/k2 ] && [ -s /tmp/k3 ] && break; sleep 0.2; done
+          sudo env "PATH=$PATH" "SCRIPT=$SCRIPT" tools/perf/line.sh "keys=$(cat /tmp/k1),$(cat /tmp/k2),$(cat /tmp/k3)" "run=${{ matrix.run }}" base=https://10.199.0.1:8441/ mine=https://10.199.0.1:8442/ hold=https://10.199.0.1:8443/
