@@ -401,11 +401,11 @@ def main():
             bad.append(str(e))
             continue
         row = f"p({p['hip'][0]}, {p['hip'][1] - 100}, {p['arms']:g}, {p['legs']:g}, {', '.join(f'{x:g}' for x in p['angles'])})"
-        rows.append(f"  {name + ':':<13}" + (f'{{ ...{row}, flip: true }},' if p['flip'] else f'{row},'))
+        rows.append(f"  {name}: " + (f'{{ ...{row}, flip: true }},' if p['flip'] else f'{row},'))
     hers = []
     for name, spec in SERPENT.items():
         try:
-            hers.append(f"  {name + ':':<13}{serpent(name, *spec)},")
+            hers.append(f"  {name}: {serpent(name, *spec)},")
         except ValueError as e:
             bad.append(f'serpent {name}: {e}')
     print('\n'.join(rows + hers))
