@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot, endMatch, press, sb, shot } from './helpers.js';
+import { boot, climb, endMatch, press, sb, shot } from './helpers.js';
 
 const NOTCH = 59, LOW = 21;
 // The box of the counter and whether its white letters are on the canvas there. The place is the one the page draws at.
@@ -56,7 +56,7 @@ test('the counter comes with a link opened on the page that is there, and goes w
 test('Scala Santa on the smallest screen: the two numbers fit on every step', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await boot(page, 'touch,seed=3,fps');
-  await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA', 'BOTTE!');
+  await press(page, 'TOCCA PER INIZIARE'); await climb(page);
   const rungs = await sb(page, () => window.__sb.game.ladder.rungs.length), line = page.locator('p.fps');
   for (let i = 0; i < rungs; i++) {
     await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.fps.now !== null);

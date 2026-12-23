@@ -11,6 +11,7 @@ const SIZE = { width: 844, height: 390 };
 const PAIRS = { painted: 'p1=babbo,p2=gesu,cpu=off,seed=1,touch', solid: 'p1=babbo,p2=babbo,cpu=off,seed=1,touch,figures=3d' };
 const WIDE = { id: 'wide', crop: null, w: 520, h: 240, cols: 3, rows: 6 }, CLOSE = { id: 'close', crop: [212, 50, 420, 300], w: 420, h: 300, cols: 3, rows: 5 };
 const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the words are read
+const LAMP = { id: 'lamp', crop: [180, 20, 240, 200], w: 240, h: 200, cols: 6, rows: 4 }; // the lamp of a place at 400, with the two of them at 420 and 510
 
 // `at`: where the two stand; `keys`: [tick, key, ...] pressed together at that tick; `plan`: [from, to, every]: the ticks that are shown, counted from the first key;
 // `guards`: the other one holds back; `full`: FEDE; `weak`: the other one has a breath of life left; `last`: it is the round that decides; `taps`: the finisher is done,
@@ -18,6 +19,7 @@ const BIG = { id: 'big', crop: null, w: 780, h: 360, cols: 2, rows: 4 }; // the 
 // `who`: the two, when they are not those of PAIRS: painted only, there is no body in 3D for them yet.
 const SUPER = [[1, 31, 6], [34, 112, 2]]; // the name, then what the super is made of
 const FINISHER = { at: [420, 510], weak: true, last: true, keys: [[0, 'KeyK']], strips: [WIDE] }, WHOLE = [[100, 660, 10]], MISSED = [[100, 500, 10]]; // from the last blow to the end of the match and to what is still alive after it, a picture every ten ticks
+const BACK = [[480, 620, 20]], HEAD = { id: 'head', w: 440, h: 330, cols: 3, rows: 3 }; // the end of a finisher, and the head of who stands a third into the picture
 const SCENES = {
   light: { at: [420, 510], keys: [[0, 'KeyJ']], plan: [[3, 20, 1]], strips: [WIDE, CLOSE] },
   strong: { at: [420, 510], keys: [[0, 'KeyK']], plan: [[7, 36, 1]], strips: [WIDE, CLOSE] },
@@ -32,10 +34,16 @@ const SCENES = {
   win: { at: [420, 510], weak: true, last: true, taps: true, keys: [[0, 'KeyK']], plan: [[100, 370, 10], [376, 520, 6], [530, 640, 10]], strips: [WIDE] },
   finisher: { ...FINISHER, taps: true, plan: WHOLE }, 'finisher-miss': { ...FINISHER, taps: 2, plan: MISSED },
   'finisher-asinello': { ...FINISHER, who: ['asinello', 'babbo'], taps: true, plan: WHOLE }, 'finisher-asinello-miss': { ...FINISHER, who: ['asinello', 'babbo'], taps: 2, plan: MISSED },
+  // what he has on his head when he is back, from near, as he looks each way
+  'fez-right': { ...FINISHER, who: ['asinello', 'babbo'], taps: true, plan: BACK, strips: [WIDE, { ...HEAD, crop: [170, 100, 220, 165] }] },
+  'fez-left': { ...FINISHER, who: ['asinello', 'babbo'], at: [510, 420], taps: true, plan: BACK, strips: [WIDE, { ...HEAD, crop: [454, 100, 220, 165] }] },
   'finisher-bue': { ...FINISHER, who: ['bue', 'babbo'], taps: true, plan: WHOLE }, 'finisher-bue-miss': { ...FINISHER, who: ['bue', 'babbo'], taps: 2, plan: MISSED },
   'finisher-madonna': { ...FINISHER, who: ['madonna', 'babbo'], taps: true, plan: WHOLE }, 'finisher-madonna-miss': { ...FINISHER, who: ['madonna', 'babbo'], taps: 2, plan: MISSED },
   'finisher-giuseppe': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: true, plan: WHOLE }, 'finisher-giuseppe-miss': { ...FINISHER, who: ['giuseppe', 'babbo'], taps: 2, plan: MISSED },
   'finisher-gesu': { ...FINISHER, who: ['gesu', 'babbo'], taps: true, plan: WHOLE }, 'finisher-gesu-miss': { ...FINISHER, who: ['gesu', 'babbo'], taps: 2, plan: MISSED },
+  // the lights of each place under a strong blow and under the one that ends a round (lights.js), near its lamp at 400. `place`: where the match must be
+  ...Object.fromEntries(Object.entries({ workshop: 'giuseppe', grotto: 'madonna', pole: 'babbo', golgotha: 'gesu', stable: 'bue' }).flatMap(([place, host]) => [['strong', false], ['ko', true]].map(([blow, weak]) =>
+    [`lights-${place}-${blow}`, { who: ['babbo', host], place, at: [420, 510], weak, keys: [[0, 'KeyK']], plan: [[4, 164, 4]], strips: [WIDE, LAMP] }]))),
 };
 const MOST = 12; // ticks in one step: the loop of the game takes no more than a quarter of a second at a time
 
@@ -84,7 +92,9 @@ for (const [kind, pair] of Object.entries(PAIRS)) for (const [name, scene] of Ob
   test.setTimeout(600_000);
   await page.setViewportSize(SIZE); await page.addInitScript(install);
   const { errors } = await boot(page, flags); await page.waitForFunction(() => window.__sb.artReady); await sb(page, () => window.__sb.look);
-  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!');
+  await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!');
+  if (scene.place) await expect.poll(() => sb(page, () => document.documentElement.dataset.place ?? 'stable'), { timeout: 30_000 }).toBe(scene.place); // it comes while the commands are shown: a match that begins before it is fought in the stable
+  await press(page, 'BOTTE!');
   await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
   if (kind === 'solid') expect(await sb(page, () => window.__sb.solid.on)).toBe(true);
   await sb(page, () => window.__strip.hold());

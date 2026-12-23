@@ -12,7 +12,8 @@ function play(im, s, inputs, other = 0) {
     step(s, Array.isArray(bits) ? bits : [bits, other]);
     for (const e of s.events) im.note(e, s);
     const { dx, dy } = im.shake(s), shown = im.struck(s, s.fighters);
-    return { dx, dy, off: shown.map((f, i) => f.x - s.fighters[i].x), flash: shown.map((f) => im.flash(f)), events: s.events.map((e) => e.type) };
+    const lights = im.blows(s).filter((b) => b.born === s.tick && b.much > 0).map(({ much, way, at }) => [much, way, at]); // what the lights of the place are told of this tick
+    return { dx, dy, off: shown.map((f, i) => f.x - s.fighters[i].x), flash: shown.map((f) => im.flash(f)), events: s.events.map((e) => e.type), lights, x: s.fighters.map((f) => f.x) };
   });
 }
 const press = (bit, n = 40) => [bit, ...Array(n).fill(0)];
@@ -77,6 +78,20 @@ test('the stage is pushed the way the blow went, more for a harder one; a quick 
   assert.deepEqual([top(heavy), top(heavy, 'dy'), top(sup)], [6, 0, 12]);
   assert.ok(from(heavy)[1].dx < 0, 'and it swings back');
   assert.equal(from(play(createImpact(), near(), press(IN.HEAVY).map((b) => [0, b])))[0].dx, -6, 'from the other side');
+});
+test('the lights of the place are told of the blows that push the stage along the floor: how hard of the hardest, which way, and where; one blow is told once', () => {
+  const told = (seen) => from(seen)[0];
+  const heavy = told(play(createImpact(), near(), press(IN.HEAVY))), sup = told(play(createImpact(), full(), press(IN.SUPER, 80))), last = told(play(createImpact(), dying(), press(IN.HEAVY)));
+  assert.deepEqual(heavy.lights, [[6 / 14, 1, heavy.x[1]]]); assert.deepEqual(sup.lights, [[12 / 14, 1, sup.x[1]]]);
+  assert.deepEqual(last.lights, [[1, 1, last.x[1]]], 'the blow that ends the round is the hardest, and it is one blow, not two');
+  assert.deepEqual(told(play(createImpact(), near(), press(IN.HEAVY).map((b) => [0, b]))).lights.map(([, way]) => way), [-1], 'from the other side');
+  assert.ok(play(createImpact(), near(), press(IN.LIGHT)).every((x) => x.lights.length === 0), 'a quick blow tells them nothing');
+  assert.ok(play(createImpact(), near(), press(IN.HEAVY), IN.RIGHT).every((x) => x.lights.length === 0), 'nor one behind a guard');
+  const thrown = play(createImpact(), place(newFight(), 400, 470), press(IN.LIGHT | IN.LOW_LIGHT, 80));
+  assert.ok(from(thrown, 'land')[0].dy > 0 && thrown.every((x) => x.lights.length === 0), 'a body that comes down pushes the stage, and tells the lights nothing');
+  // what is told is the same few, written over; a new match starts clean
+  const im = createImpact(), s = near(); play(im, s, press(IN.HEAVY, 9)); const ring = im.blows(s); assert.ok(ring.some((b) => b.much > 0 && b.born > 0));
+  assert.equal(im.blows(near()), ring); assert.ok(ring.every((b) => b.born < -1e8), 'no blow yet');
 });
 test('whoever steps on the nail shakes the stage too', () => {
   const im = createImpact(), s = place(newFight({ chars: ['giuseppe', 'babbo'] }), 400, 600);

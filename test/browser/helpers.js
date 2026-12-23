@@ -30,6 +30,10 @@ export const sb = (page, fn, arg) => page.evaluate(fn, arg);
 // By the buttons that have these names, one after the other. The last before a fight is that of the commands: they come before every one of them.
 export const press = async (page, ...names) => { for (const name of names) await page.getByRole('button', { name }).click(); };
 
+// The Scala Santa from the page of the saints, over the map of its road, which comes late and goes on by itself after four seconds.
+export const mapHere = (page) => page.waitForFunction(() => window.__sb.map === 'here');
+export const climb = async (page) => { await mapHere(page); await press(page, 'SCALA SANTA', 'AVANTI', 'BOTTE!'); };
+
 // The match ends now, for `winner` (null: a draw): the banner has a tick left.
 export const endMatch = (page, winner) => sb(page, (w) => {
   const s = window.__sb.state;

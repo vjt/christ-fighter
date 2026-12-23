@@ -4,7 +4,7 @@ import { RULES, STAGE } from '../sim/constants.js';
 import { BARS_END } from './hud.js';
 import { brayOf } from './supers.js';
 import { FRAME } from './view.js';
-import { boneOf, copyOf, part, puff, put, risen, sheetOf, smooth, stir, turned, written } from './finisher-kit.js';
+import { boneOf, copyOf, part, puff, risen, sheetOf, smooth, stir, turned, written } from './finisher-kit.js';
 
 // Fuga in Egitto, the finisher of L'Asinello. A kick with both hooves sends who has lost up: he turns over once and comes down across his back like a pack;
 // he brays, and a road sign comes out of
@@ -23,7 +23,14 @@ const SIGN = { ahead: 170, from: 6, rises: 12, sinks: 10, x: -17, up: 197, px: 4
 const TOP = 26, GETS = 8, GONE = 70;    // the run: units a tick, ticks to get as fast, the tick they are far from any screen at
 const DUSTY = 14;                       // ticks a puff of the run hangs for
 const BACK = 78, STROLL = 8, OUT = 70, IN = 0.3; // the tick of the last picture he comes back at; units a tick; units outside the picture he starts from; how far into it he stops, of its width
-const HEAD = { fez: 0.05, back: 9, jaw: 0.35, teeth: 34, chews: 8, bite: 5 }; // on his head: how far past its bone the fez sits, between his ears, and units back, off his eyes; where his mouth is, of the bone and units ahead of it; ticks and units of a chew
+const HEAD = { teeth: 34, chews: 8, bite: 5 }; // of his head: units ahead of the end of its bone that his bray comes from; ticks and units of a chew
+// The fez. The bone of his head ends on his forehead, over his eyes and under his ears, painted and in 3D: there is the opening of the fez, a little past it and
+// pushed back, and it goes with his head. `rim`: the middle of its opening, in its cell.
+const FEZ = { size: 0.6, rim: [62, 91], past: 6, back: 0.2 }; // times as big as it is painted; rig units past the end of the bone; radians
+// The pyramid. He holds it by the near corner of its base (`corner`, in its cell), which is in his mouth: so many rig units from his neck, up the bone of his head
+// and ahead of it. The mouth of the painted head is at 4.5 and 16 there, that of the model at 10 and 25 (measured on the screen): this is between the two.
+// The rest is ahead of his muzzle and hangs, so that his nose is free.
+const PYRAMID = { size: 1.2, corner: [4, 64], up: 7, ahead: 19, hangs: 0.3 }; // radians
 const DROPS = 12;                       // ticks who was on his back takes to get to the floor, when a beat is missed
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -94,9 +101,10 @@ export function createScene() {
       }
       // what he has brought back
       if (head && t >= BACK) {
-        const x = one.f.x, y = one.f.y, dx = head.x2 - head.x1, dy = head.y2 - head.y1;
-        put(ctx, view, sheet, AT.fez, x + side * (head.x2 + HEAD.fez * dx - HEAD.back), y + head.y2 + HEAD.fez * dy - 6, 1);
-        put(ctx, view, sheet, AT.pyramid, x + side * (head.x1 + HEAD.jaw * dx + HEAD.teeth), y + head.y1 + HEAD.jaw * dy - 20 - HEAD.bite * stir(t - RULES.FATALITY_TICKS, HEAD.chews), 1.2);
+        const x = one.f.x, y = one.f.y, dx = head.x2 - head.x1, dy = head.y2 - head.y1, long = Math.hypot(dx, dy), k = one.size, ux = dx / long, uy = dy / long, lean = Math.atan2(dx, dy); // the bone, a unit of it, and how far it leans ahead
+        turned(ctx, view, sheet, AT.fez, x + side * (head.x2 + FEZ.past * k * ux), y + head.y2 + FEZ.past * k * uy, FEZ.size, side * (lean - FEZ.back), 1, side, FEZ.rim);
+        const chew = HEAD.bite * stir(t - RULES.FATALITY_TICKS, HEAD.chews); // his jaw goes down, and what is in it
+        turned(ctx, view, sheet, AT.pyramid, x + side * (head.x1 + k * (PYRAMID.up * ux + PYRAMID.ahead * uy)), y + head.y1 + k * (PYRAMID.up * uy - PYRAMID.ahead * ux) - chew, PYRAMID.size, side * (lean + PYRAMID.hangs), 1, side, PYRAMID.corner);
       }
     },
   };
