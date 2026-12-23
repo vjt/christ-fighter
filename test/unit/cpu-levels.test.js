@@ -192,3 +192,16 @@ test('what is thrown is seen from the wind-up, and it is one throw until it is g
     near(early / 2, blockPct); near(100 - hits / 2, blockPct);
   }
 });
+test('his own answer is for what it gets by: La Madonna slides under a present, not into what flies along the floor, and nobody answers too late', () => {
+  const answered = (chars, bits, apart) => {
+    let n = 0; for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars, cpu: [null, 'inquisitore'], seed }), 400, 400 + apart), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; let did = false, over = false;
+      for (let t = 0; t < 70 && !over; t++) { const his = cpuInput(s, 1); did ||= !!(his & IN.SPECIAL); step(s, [t ? 0 : bits, his]); over = did || s.events.some((e) => e.type === 'hit'); }
+      n += did;
+    }
+    return n;
+  };
+  const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP;
+  assert.ok(answered(['babbo', 'madonna'], PRESENT, 420) >= 24); assert.equal(answered(['bue', 'madonna'], ZOCCOLATA, 300), 0);
+  assert.ok(answered(['bue', 'babbo'], ZOCCOLATA, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
+});

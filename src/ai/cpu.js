@@ -79,7 +79,7 @@ function threatOf(state, f, o, level) {
     const toward = Math.sign(f.x - p.x);
     if (p.owner !== f.idx && Math.abs(p.x - f.x) <= PROJ_RANGE && Math.sign(p.vx) === toward) {
       const { guard, startup, projectile: { life } } = getChar(state.fighters[p.owner].charId).moves[p.move];
-      return { key: `proj@${p.move}`, at: startup + life - p.life, low: guard === 'low', thrown: true, proj: true };
+      return { key: `proj@${p.move}`, at: startup + life - p.life, low: guard === 'low', thrown: true, proj: p };
     }
   }
   if (f.action === 'getup') {
@@ -88,6 +88,12 @@ function threatOf(state, f, o, level) {
     if (isActionable(o) && Object.values(getChar(o.charId).moves).some((m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m.hitbox))) return { key: 'grab', at: 0, jump: true };
   }
   return null;
+}
+
+// Does his own answer get by what flies at him: nothing touches him in it, or he is lower than it flies; and is it in time?
+function getsBy(f, token, p) {
+  const { stats: { w }, commands: { special }, moves } = getChar(f.charId), { startup, projInvuln, gone, hurtbox: b } = moves[special[token]];
+  return (projInvuln || gone || (b && b.y + b.h <= p.y)) && Math.abs(p.x - f.x) - (p.w + w) / 2 > Math.abs(p.vx) * startup;
 }
 
 // For how many ticks more he can do nothing: his move is over, but for the end of it.
@@ -185,7 +191,7 @@ export function cpuInput(state, idx) {
     ai.takes ??= chance(state, level.punishPct);
     if (ai.takes) { ai.until = state.tick; ai.hold = 0; return inReach(dist, o, jab.hitbox) ? IN.LIGHT : forwardBit(f); }
   }
-  if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) { ai.answers = false; ai.blockUntil = 0; return press(state, f, plan.vsProjectile); }
+  if (ai.answers && th?.proj && getsBy(f, plan.vsProjectile, th.proj) && state.tick >= ai.blockFrom && isActionable(f)) { ai.answers = false; ai.blockUntil = 0; return press(state, f, plan.vsProjectile); }
   if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
