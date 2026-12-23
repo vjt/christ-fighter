@@ -90,9 +90,9 @@ export function createSkirt(measured, bones, above = null) {
   const limb = () => ({ base: vector(), line: vector(), face: vector(), side: vector(), toSkin: new Matrix4(), way: vector(), angle: 0 }); // `way`: its `face`, in the place of its bone
   // For each thigh: it is lifted `toward` there, round `axis`, `still`: how far at rest; the belt goes over its hip `across` from its middle, which is at `ahead`
   // for one that goes there. And by flap: `lift`, how far that flap goes up if it gets all of it, `top`, how high it may lie, `out`, how far the belt goes out
-  // there, `gone`, how far that takes its end; and `share`, how much of it the flap gets. `swung`: how the leg has turned from rest, `ways`: which way is out of it for each flap, `free`: how much room there is.
+  // there, `gone`, how far that takes its end; and `share`, how much of it the flap gets. `bears`: the thigh is under the cloth of that flap itself, not only under that of its neighbours. `swung`: how the leg has turned from rest, `ways`: which way is out of it for each flap, `free`: how much room there is.
   const limbs = measured.limbs.map((t) => ({
-    ...t, ...limb(), toward: vector(), axis: vector(), stoodFace: vector(), stoodWay: vector(), still: 0, across: 0, ahead: 0, lift: numbers(), top: numbers(), share: numbers(), slid: vectors(), out: vectors(), gone: vectors(), swung: new Quaternion(), ways: vectors(), free: numbers(),
+    ...t, ...limb(), toward: vector(), axis: vector(), stoodFace: vector(), stoodWay: vector(), still: 0, across: 0, ahead: 0, lift: numbers(), top: numbers(), bears: new Uint8Array(n), share: numbers(), slid: vectors(), out: vectors(), gone: vectors(), swung: new Quaternion(), ways: vectors(), free: numbers(),
   }));
   const trunk = above ? null : { ...measured.trunk, ...limb() }, fromBase = trunk && new Matrix4().makeTranslation(measured.trunk.base.clone().negate()); // it is seen from under it: its face is its front
   const { place, back, turned, centre, spin } = above ? above.belt : { place: new Matrix4(), back: new Matrix4(), turned: new Quaternion(), centre: vector(), spin: new Quaternion() }, unstood = measured.stood.clone().invert();
@@ -178,7 +178,7 @@ export function createSkirt(measured, bones, above = null) {
 
   // One thigh: where it is, what that is for each flap, and how much of it each one gets.
   function lift(t) {
-    const { toward } = t; t.share.fill(0); t.axis.set(0, 0, 0);
+    const { toward } = t; t.share.fill(0); t.bears.fill(0); t.axis.set(0, 0, 0);
     t.base.setFromMatrixPosition(bones[t.id].matrixWorld).applyMatrix4(back); t.line.setFromMatrixPosition(bones[t.knee].matrixWorld).applyMatrix4(back).sub(t.base).normalize();
     t.swung.setFromUnitVectors(t.rest, t.line); t.toSkin.copy(bones[t.id].matrixWorld).invert().multiply(place);
     toward.copy(t.line).setY(0); if (!toward.lengthSq()) return; // straight down
@@ -194,8 +194,8 @@ export function createSkirt(measured, bones, above = null) {
   // One flap, if it got all of the thigh, that is under the belt from `low` to `high` beside `middle`.
   function give(t, c, middle, low, high) {
     // It takes it from where its cloth begins on the side of the middle of the thigh.
-    const f = flaps[c], d = halfTurn(f.place - middle), half = f.wide[d > 0 ? 0 : 1], out = t.out[c];
-    lay(t, middle + between(low, Math.sign(d) * Math.max(0, Math.abs(d) - half), high), f);
+    const f = flaps[c], d = halfTurn(f.place - middle), begins = Math.sign(d) * Math.max(0, Math.abs(d) - f.wide[d > 0 ? 0 : 1]), asked = between(low, begins, high), out = t.out[c];
+    lay(t, middle + asked, f); t.bears[c] = asked === begins ? 1 : 0;
     // As far as the trunk over it lets it: the belt slides along the trunk, not into it, and the flap does not go up into it.
     const steep = t.angle + Math.PI / 2, slope = trunk ? Math.min(steep, roof(laid.hinge, f.reach)) : steep;
     out.copy(t.toward).multiplyScalar(Math.sin(slope)).setY(-Math.cos(slope)).multiplyScalar(laid.out * Math.max(0, Math.cos(steep - slope)));
@@ -246,6 +246,8 @@ export function createSkirt(measured, bones, above = null) {
     for (let j = 0; j < limbs.length; j++) {
       const t = limbs[j], stop = f.under[j]; stop.axis.crossVectors(lies, t.ways[i]); const turns = stop.axis.length();
       stop.free = turns && t.free[i] < Infinity ? Math.atan(Math.max(0, t.free[i])) / turns : Infinity; stop.axis.normalize().applyQuaternion(turned);
+      // But one that is under its cloth stops it where that lies on it: a cloth wider than its line meets the thigh before the line does.
+      const room = t.bears[i] ? Math.max(0, told.dot(t.axis) * by - t.top[i] + tilt(f.falls, t.toward)) : Infinity; if (room < stop.free) { stop.free = room; stop.axis.copy(t.axis).applyQuaternion(turned); }
     }
   }
 

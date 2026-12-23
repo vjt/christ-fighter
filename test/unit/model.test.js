@@ -355,7 +355,7 @@ function overOval(beside, cuts = []) {
   const hips = bone('hips', null, 0, 1, 0), thigh = bone('thigh', hips, beside, -0.1, 0); bone('knee', thigh, 0, -0.45, 0); ids.forEach((id, i) => { const { x, y, z } = home(i); bone(id, hips, x, y, z); }); hips.updateMatrixWorld(true);
   const skirt = createSkirt(measureSkirt({ model: hips, bones, points, body: ['hips'], ids, chain: { from: 'hips', clear: [['thigh', 'knee']], cuts }, rods: ids.map((id, i) => ({ id, axis: hang(i), long: 0.4, reach: 1, follow: 0 })) }), bones);
   return {
-    flaps: skirt.flaps, lift: (degrees) => { thigh.rotation.x = (-degrees * Math.PI) / 180; hips.updateMatrixWorld(true); skirt.tell(-10, 1); hips.updateMatrixWorld(true); },
+    flaps: skirt.flaps, hold: skirt.hold, lift: (degrees) => { thigh.rotation.x = (-degrees * Math.PI) / 180; hips.updateMatrixWorld(true); skirt.tell(-10, 1); hips.updateMatrixWorld(true); },
     // how far in the thigh a place of the cloth of the flap `i` is, in cm: `h` of the way down, on its rod or, `to` one side, on its edge; null: it is behind him, beside the thigh or past the knee
     under: (i, h, to = 0) => {
       const f = skirt.flaps[i], p = thigh.worldToLocal(hang(i).multiplyScalar(h * f.reach).add(aside(i, to)).applyQuaternion(new Quaternion().setFromUnitVectors(f.hang, f.rest)).add(new Vector3().setFromMatrixPosition(bones[f.id].matrixWorld)));
@@ -379,6 +379,18 @@ test('a flap beside a cut lies on the thigh with all its cloth, as far as the cu
     for (const up of [60, 80, 100]) { lift(up); for (const [i, to] of [[0, 1], [1, -1]]) for (const h of [0.5, 1]) { const deep = under(i, h, to); if (deep === null) continue; asked++; if (!(deep < 1)) wrong.push(`thigh ${beside} to the side, lifted ${up}: the edge of ${flaps[i].id}, ${h} of the way down, is ${deep.toFixed(1)} cm in it`); } }
   }
   assert.ok(asked > 15, `${asked} places`); assert.deepEqual(wrong, []);
+});
+
+test('a thigh stops a flap that swings down on it where the cloth of that lies on it, not where its line would be in it', () => {
+  const wrong = [];
+  for (const [beside, i] of [[0, 0], [3, 0], [5, 0], [7, 0], [3, 1], [5, 1]]) {
+    const { flaps, lift, hold } = overOval(beside / 100, [['hem_1', 'hem_2']]);
+    for (const up of [60, 80, 100]) {
+      lift(up); const f = flaps[i], way = f.rest.clone().applyAxisAngle(new Vector3(1, 0, 0), Math.PI / 6); hold(f, way); // 30 degrees down, into the thigh
+      const under = ((Math.atan2(f.rest.z, -f.rest.y) - Math.atan2(way.z, -way.y)) * 180) / Math.PI; if (!(under < 1)) wrong.push(`thigh ${beside} to the side, lifted ${up}: ${f.id} is stopped ${under.toFixed(1)} degrees under where it lies`);
+    }
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test('the check says what is wrong', () => {
