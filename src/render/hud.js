@@ -100,7 +100,7 @@ function drawFinish(ctx, view, state, early, slam) {
     }
   }
   if (fin && (state.phase === 'finish' || state.phase === 'fatality')) {
-    drawCentred(ctx, view, T.fatalities[fin.fatality].beats[fin.results.filter(Boolean).length - 1] || '', BEATS, 28, '#fff3b0');
+    drawCentred(ctx, view, T.fatalities[fin.fatality].beats?.[fin.results.filter(Boolean).length - 1] || '', BEATS, 28, '#fff3b0');
   }
   if (state.phase === 'fatality') drawCentred(ctx, view, T.fatalities[fin.fatality].name, BANNER.y, big, '#ffd54a');
   if (state.phase === 'finishFail') drawCentred(ctx, view, T.finishFail, BANNER.y, big, '#e0503a');

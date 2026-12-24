@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { FONT } from '../../src/data/font.js';
 import { T } from '../../src/data/strings.js';
+import '../../src/render/finishers.js'; // the words of some come with their scene
 import { BANNER } from '../../src/render/hud.js';
 import { boot, sb, shot, touchDriver } from './helpers.js';
 

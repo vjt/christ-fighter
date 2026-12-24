@@ -3,6 +3,7 @@ import { findFatality } from '../sim/finish.js';
 import { createScene as conversione } from './conversione.js';
 import { createScene as fugaEgitto } from './fuga-egitto.js';
 import { createScene as paccoRegalo } from './pacco-regalo.js';
+import { createScene as porta } from './porta.js';
 import { createScene as regolaArte } from './regola-arte.js';
 import { createScene as seminatore } from './seminatore.js';
 import { createScene as ultimaCena } from './ultima-cena.js';
@@ -21,8 +22,9 @@ import { createScene as ultimaCena } from './ultima-cena.js';
 //   tap(state, beat, things)                   if it has one: at a good tap, for what the things of a fight make (fight.js: a little blood)
 // `play`, the clock of a finisher, in ticks: `t[i]` since the good tap of each beat, less than zero if it has not come; `last`: of the last picture, or -1;
 // `missed`: since a beat was missed, or -1. They go on when the match is over: a scene goes on to its end, and stays there.
+// The words of a scene are in the first page, but those of La Porta: they are in the file of the scene, which puts them in T.fatalities when it comes. Until then its beats have none.
 // `stomp(state, amp, ticks, wait)`: what a scene makes come down pushes the stage (impact.js); not for who asked for less motion.
-const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena };
+const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena, porta };
 // A scene that shows a part of a body has two sheets, alike in all but the skin: as the body is painted, and `-3d`, as its model is. Which one is said when the scene is made, `solid`.
 const BODY = new Set(['conversione']);
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);

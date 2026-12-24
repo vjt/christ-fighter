@@ -4,6 +4,7 @@ import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { FATALITIES } from '../../src/data/fatalities.js';
 import { T } from '../../src/data/strings.js';
 import { GRADES } from '../../src/render/comic.js';
+import '../../src/render/finishers.js';
 
 test('credits are the owner\'s seven lines, exactly', () => {
   assert.equal(T.creditsHeader, 'Riconoscimenti');
@@ -26,6 +27,10 @@ test('every finisher has three words and a name', () => {
     assert.equal(beats.length, 3, id); assert.ok(beats.every(Boolean) && name, id);
   }
   assert.deepEqual(Object.keys(T.fatalities).sort(), FATALITIES.map((r) => r.id).sort());
+});
+test('the first page has the words of the finishers of the six, and of that of Germano its name alone, which the card and the page of the end have too', async () => {
+  const first = (await import('../../src/data/strings.js?first')).T.fatalities, whole = ['pacco_regalo', 'in_croce', 'ultima_cena', 'regola_arte', 'fuga_egitto', 'seminatore', 'conversione'];
+  for (const { id } of FATALITIES) if (!whole.includes(id)) assert.deepEqual(Object.keys(first[id]), ['name'], id);
 });
 
 test('the words of the blows are all there: comic.js writes nothing for one that is missing', () => {
