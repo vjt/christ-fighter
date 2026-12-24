@@ -7,6 +7,7 @@ import { tipOfTool } from '../helpers/tool.js';
 import { posesOnSheet, SHEET } from '../../src/render/pose-sheet.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { SERPENT } from '../../src/data/rigs/serpent.js';
+import { OWN } from '../../src/render/own/index.js';
 import { beadsOf, LASHES } from '../../src/render/rosary.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { lay, settle } from '../../src/render/rigs.js';
@@ -91,7 +92,7 @@ test('no knee is in the floor', () => {
 });
 test('the limb that strikes, or its tool, ends where the hitbox ends', () => {
   const R = 12; // the size of a fist or a foot: that much of it can be past the end of the bone, or of the box
-  for (const id of ROSTER_ORDER.filter((id) => rigOf(getChar(id)) === HUMANOID)) {
+  for (const id of [...new Set([...ROSTER_ORDER, ...Object.keys(OWN)])].filter((id) => rigOf(getChar(id)) === HUMANOID)) {
     const c = getChar(id), k = c.stats.h / 200;
     for (const [mid, m] of Object.entries(c.moves)) {
       if (m.kind !== 'normal' && !m.prop || !m.hitbox) continue;

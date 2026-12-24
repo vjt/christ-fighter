@@ -5,8 +5,9 @@ const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([TH
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
   lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], rosary: [], stars: [],
+  'own/poses': [], 'own/germano': ['props', 'tools'], 'own/index': ['own/germano', 'own/poses', 'props'],
   tools: ['props'], 'figures/cutout': ['props'], 'skin-dummy': ['figures/cutout', 'props', 'tools'], 'figures/shadows': ['lighting'], loose: [], 'figures/painted': ['figures/shadows', 'loose', 'skin-dummy'],
-  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'rosary', 'stars'],
+  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'own/index', 'props', 'rosary', 'stars'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
   '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
   '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],

@@ -21,7 +21,7 @@ const BONES = [
 ];
 // the order of the angles in the pose table
 const IDS = ['torso', 'head', 'armF_u', 'armF_l', 'armB_u', 'armB_l', 'legF_u', 'legF_l', 'footF', 'legB_u', 'legB_l', 'footB'];
-const p = (dx, dy, arms, legs, ...a) => ({
+export const poseOf = (dx, dy, arms, legs, ...a) => ({
   root: { dx, dy }, turn: { arms, legs }, angles: Object.fromEntries(IDS.map((id, i) => [id, a[i]])),
 });
 
@@ -31,4 +31,4 @@ const order = {
   cutout: ['armB_u', 'armB_l', 'legB_l', 'footB', 'legB_u', 'legF_l', 'footF', 'legF_u', 'torso', 'head', 'armF_u', 'armF_l'],
 };
 
-export const HUMANOID = { id: 'humanoid', root: { x: 0, y: 100 }, bones: BONES, foot, poses: posesOf(p), step: STEP, order };
+export const HUMANOID = { id: 'humanoid', root: { x: 0, y: 100 }, bones: BONES, foot, poses: posesOf(poseOf), step: STEP, order };

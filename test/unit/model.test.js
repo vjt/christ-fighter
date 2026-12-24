@@ -16,6 +16,7 @@ import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { CROSS } from '../../src/render/props.js';
 import { HELD } from '../../src/render/tools.js';
+import '../../src/render/own/index.js';
 import { tipOfTool } from '../helpers/tool.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
@@ -579,7 +580,7 @@ test('what he may have in a match is made when he comes on the stage: all that t
   }
   assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
 });
-for (const c of Object.values(ROSTER).filter((x) => thingsOf(x).tools.length)) test(`a tool is in the fist of ${c.id}, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
+for (const c of Object.values(ROSTER).filter((x) => READY.includes(x.id) && thingsOf(x).tools.length)) test(`a tool is in the fist of ${c.id}, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
   const size = c.stats.h / 200, puppet = createPuppet(await loadBare(`assets/models/${c.id}.glb`), MODELS[c.id], rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
   puppet.root.scale.setScalar(size / M / puppet.size); stage.add(puppet.root);
   for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves).filter(([, x]) => x.prop)) {
