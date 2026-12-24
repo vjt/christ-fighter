@@ -102,7 +102,9 @@ export function createArt(then = () => {}) {
     count: () => came, ready: () => [...kept.values()].every(whole), // `count`: how many times somebody's were all here
   };
 }
-export function headTop(id) { // rig units from the end of the head's bone to the top of the picture
+export const BARE = 24; // of the mannequin
+export function headTop(id) { // rig units from the end of the head's bone to the top of the picture, or mannequin
+  if (!ATLAS[id]) return BARE;
   const { unit, pieces: { head } } = ATLAS[id];
   return (head.w - head.ax - head.len) / unit;
 }

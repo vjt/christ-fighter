@@ -8,7 +8,7 @@ import { drawHeld } from './props.js';
 import './tools.js';
 import { aboutMiddle, worldToScreen } from './view.js';
 import { drawCutout, GILT } from './figures/cutout.js';
-import { headTop, PALE } from './skin-cutout.js';
+import { BARE, headTop, PALE } from './skin-cutout.js';
 
 const WIDTH = { torso: 44, armF_u: 18, armB_u: 18, armF_l: 15, armB_l: 15, legF_u: 18, legB_u: 18, legF_l: 15, legB_l: 15, footF: 12, footB: 12 };
 
@@ -74,7 +74,7 @@ export function drawFigure(ctx, frame, pose, char, { art = null, sc, up = 0, swi
   const held = move && move.prop ? () => drawHeld(ctx, frame, segs, move, sc) : null;
   if (painted) drawCutout(ctx, frame, segs, char, { art: painted, scale: sc, turn: pose.turn.arms, swing, flash, lamp, set, gold, glow, pale, wood, held, shows: PARTS[part] });
   else drawDummy(ctx, frame, segs, char, { sc, color: flash || (pale ? PALE : gold ? GILT : set ? colorIn(char.id, set) : char.skin.color), held, shows: PARTS[part] });
-  if (halo && part !== 'behind' && part !== 'far') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : 24);
+  if (halo && part !== 'behind' && part !== 'far') drawHalo(ctx, frame, segs.find((s) => s.id === 'head'), sc, painted ? headTop(char.id) : BARE);
 }
 
 // Who has somebody in her coils is drawn in two parts, before him and after him. A bone of the tail with a depth over 0 is
