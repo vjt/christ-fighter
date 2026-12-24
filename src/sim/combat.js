@@ -83,7 +83,7 @@ function collectHits(state) {
     const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
     const owning = getChar(att.charId).moves[p.move], data = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = data.life - p.life > att.actionTick; // older than the move he does now
-    hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', old }, moveId: p.move, ...contact(box, hb) });
+    hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', thrown: kind === 'projectile', old }, moveId: p.move, ...contact(box, hb) });
     return true;
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
@@ -105,10 +105,8 @@ function armorHolds(att, def, data) {
 
 const connect = (att, { old }, moveId, how) => { if (att.moveId === moveId && !old) att.moveConnect = how; };
 
-// The hit costs health, and poisons if it does: who takes it does not flinch.
-function absorb(state, att, def, data, x, y, moveId) {
-  const damage = damageOf(att, data, 0);
-  def.armorUsed += 1;
+// The hit costs health, `damage` of it, and poisons if it does: who takes it does not flinch.
+function absorb(state, att, def, data, damage, x, y, moveId) {
   def.hp -= damage; def.shock += damage;
   gainMeter(att, damage); gainMeter(def, Math.floor(damage * RULES.METER_TAKEN_PCT / 100));
   if (data.status) setStatus(def, data.status);
@@ -122,7 +120,11 @@ function absorb(state, att, def, data, x, y, moveId) {
 // `data` is a move, or the own numbers of a projectile or a hazard: damage, chip, hitstun / knockdown,
 // blockstun, hitstop, push.
 export function applyHit(state, att, def, data, blocked, x, y, moveId) {
-  if (!blocked && armorHolds(att, def, data)) return absorb(state, att, def, data, x, y, moveId);
+  if (!blocked) {
+    const damage = damageOf(att, data, 0), share = data.thrown && !data.super && def.hp > damage && callCarisma(state, def, 'shrugs'); // of what is thrown at him some Carisma lets so much through, per cent
+    if (share) return absorb(state, att, def, data, Math.floor((damage * share) / 100), x, y, moveId);
+    if (armorHolds(att, def, data)) { def.armorUsed += 1; return absorb(state, att, def, data, damage, x, y, moveId); }
+  }
   if (!blocked && def.action === 'attack' && def.armorUsed > 0) state.events.push({ type: 'armorBreak', idx: def.idx });
   const dir = Math.sign(def.x - att.x) || att.facing;
   let damage;

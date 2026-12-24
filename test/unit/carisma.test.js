@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getChar } from '../../src/data/roster.js';
-import { IN } from '../../src/sim/constants.js';
+import { IN, STAGE } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { callCarisma, gaugeOf } from '../../src/sim/carismi/index.js';
@@ -124,6 +124,15 @@ test('it changes what his blows take off, with one rounding, and how fast he wal
     const s = two(120), { walkF, walkB } = getChar('babbo').stats; run(s, 12, IN.LIGHT); assert.equal(HP(s, 1) - s.fighters[1].hp, 37, '30 and a quarter, 37.5');
     const walk = (i, bits) => { const t = two(600), { x } = t.fighters[i]; run(t, 10, i ? 0 : bits, i ? bits : 0); return Math.abs(t.fighters[i].x - x); };
     assert.deepEqual([walk(0, IN.RIGHT), walk(0, IN.LEFT), walk(1, IN.LEFT), walk(1, IN.RIGHT)], [walkF + 2, walkB + 2, walkF, walkB].map((units) => 10 * units));
+  });
+});
+test('of what is thrown at him it may let a part through, and then he does not flinch; not of a blow, not of what he guards, not of what would be his end', () => {
+  withHooks({ shrugs: (state, f) => (f.idx === 1 && f.action === 'idle' ? 40 : undefined) }, () => {
+    const { regalo, L1 } = getChar('babbo').moves, thrown = (set) => { const s = two(400); set?.(s.fighters[1]); run(s, 1, IN.SPECIAL); return [s, runCollect(s, 80).filter((e) => e.type === 'hit')]; };
+    const [s, [e, ...more]] = thrown(); assert.deepEqual([e.damage, e.armored, more.length, s.fighters[1].action, s.fighters[1].armorUsed], [Math.floor((regalo.projectile.damage * 40) / 100), true, 0, 'idle', 0]); assert.equal(HP(s, 1) - s.fighters[1].hp, e.damage);
+    const [t, [last]] = thrown((f) => { f.hp = regalo.projectile.damage; }); assert.deepEqual([last.armored, t.fighters[1].hp], [undefined, 0]);
+    const near = two(120), [blow] = runCollect(near, 12, IN.LIGHT).filter((x) => x.type === 'hit'); assert.deepEqual([blow.damage, blow.armored], [L1.damage, undefined]);
+    const g = place(two(200), STAGE.WALL_R - 200, STAGE.WALL_R); run(g, 1, IN.SPECIAL, IN.RIGHT); assert.deepEqual(runCollect(g, 80, 0, IN.RIGHT).filter((x) => x.type === 'hit').map((x) => [x.blocked, x.damage]), [[true, regalo.projectile.chip]]);
   });
 });
 test('who has nothing that fills shows nothing', () => { const s = newFight(); assert.deepEqual(s.fighters.map((f) => gaugeOf(s, f)), [null, null]); });

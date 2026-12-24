@@ -46,7 +46,7 @@ function dangerOf(o, m, f, level) {
 }
 
 // What the opponent is doing that asks for an answer: a strike (its attack is on, not yet over) or a projectile
-// coming toward us, seen from when he winds up to throw it. Returns { key, at, low, jump, thrown, proj } or null (`jump`: no guard stops it; `proj`: it is in the air). It is the same threat as long as `key` is the same
+// coming toward us, seen from when he winds up to throw it. Returns { key, at, low, jump, thrown, great, proj } or null (`jump`: no guard stops it; `great`: a super; `proj`: it is in the air). It is the same threat as long as `key` is the same
 // and `at`, the tick of the attack, does not go back: in the flash of a super and in a hitstop it stands still.
 // The throw is none: it is on him in five ticks, before anybody could see it and jump, and no guard is good against it. What he can do is to get free (`techPct`).
 // Who gets up on a trap, or in reach of a grab, does not wait for more.
@@ -54,7 +54,7 @@ function threatOf(state, f, o, level) {
   const dist = Math.abs(o.x - f.x);
   if (o.action === 'attack' && !isOpen(o)) {
     const m = getMove(o), { projectile: p } = m;
-    if (p && movePhase(o, m) === 'startup' && dist - p.x <= PROJ_RANGE) return { key: `proj@${o.moveId}`, at: o.actionTick, low: m.guard === 'low', thrown: true };
+    if (p && movePhase(o, m) === 'startup' && dist - p.x <= PROJ_RANGE) return { key: `proj@${o.moveId}`, at: o.actionTick, low: m.guard === 'low', thrown: true, great: m.kind === 'super' };
     const lays = !p && m.hazard; // of a move that throws, it is not at his feet
     if (m.kind !== 'throw' && (m.hitbox || lays) && (lays ? inReach(dist - TRAP_RANGE, f, lays) : dist < dangerOf(o, m, f, level))) {
       return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || lays?.unblockable };
@@ -63,8 +63,8 @@ function threatOf(state, f, o, level) {
   for (const p of state.projectiles) {
     const toward = Math.sign(f.x - p.x);
     if (p.owner !== f.idx && Math.abs(p.x - f.x) <= PROJ_RANGE && Math.sign(p.vx) === toward) {
-      const { guard, startup, projectile: { life } } = getChar(state.fighters[p.owner].charId).moves[p.move];
-      return { key: `proj@${p.move}`, at: startup + life - p.life, low: guard === 'low', thrown: true, proj: p };
+      const { kind, guard, startup, projectile: { life } } = getChar(state.fighters[p.owner].charId).moves[p.move];
+      return { key: `proj@${p.move}`, at: startup + life - p.life, low: guard === 'low', thrown: true, great: kind === 'super', proj: p };
     }
   }
   if (f.action === 'getup') {
@@ -158,7 +158,7 @@ export function cpuInput(state, idx) {
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. What gets by a projectile is
   // pressed once, as soon as he is free to: until then he guards
-  const th = threatOf(state, f, o, level);
+  const coming = threatOf(state, f, o, level), th = coming?.thrown && !coming.great && plan.vsProjectile === 'go' ? null : coming;
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
