@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { OWN } from '../../src/render/own/index.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { bonesOf } from '../../src/render/body.js';
@@ -50,6 +50,15 @@ for (const a of THROW) test(`${a} takes and throws each of the others, on either
     if (rig.id === 'serpent') { assert.equal(o.y, 0); continue; } // she is on him, and he is on his feet
     const tips = move.by ? [bones[one][move.by].x2] : ['armF_l', 'armB_l'].map((id) => bones[one][id].x2), hand = Math.max(...tips);
     assert.ok(o.y > 5, name); assert.ok(hand > apart - wide(b) / 2 - 12 && hand <= apart + 20, `${name}: hands at ${hand}, he is at ${apart}, ${wide(b)} wide`);
+  }
+});
+test('nobody is taken by the face: who is short is lifted to the hands of who is tall, and at least as far as anybody', () => {
+  for (const a of Object.keys(ROSTER)) {
+    const { move, rig } = { move: getChar(a).moves.throw, rig: rigOf(getChar(a)) }; if (WAYS[move.by] || rig.id === 'serpent') continue;
+    for (const b of Object.keys(ROSTER)) {
+      const { seen, bones, one } = film(a, b).filter((x) => x.hold).at(-1), o = seen[1 - one], neck = o.y + (bones[1 - one].head ?? bones[1 - one].torso).y1, ends = (move.by ? [move.by] : ['armF_l', 'armB_l']).map((id) => bones[one][id].y2);
+      assert.ok(o.y > 11 && neck > ends.reduce((x, y) => x + y, 0) / ends.length, `${a} on ${b}: ${ends}, his neck is at ${neck}, he is ${o.y} off the floor`);
+    }
   }
 });
 test('who throws stands on the floor in every tick of it, whoever he is; who leaps at a neck is never under it, and comes back to it', () => {

@@ -9,19 +9,21 @@ import { solve } from './rig.js';
 // While the game stands still for a command grab, the one who is taken is drawn in the hands of the other, off the
 // floor, or in her coils, where he stands (`held`: he is drawn between the parts of her tail). The simulation knows nothing of it: he stays where he was, and flies from there when time goes on.
 const LIFT = 30, SEIZE = 5, SWING = 6; // units; ticks to pull him in, and to bring him down again for the throw
-const HEAVE = 12;                      // units he is off the floor at the end of the hold of a throw
+const HEAVE = 12;                      // units he is off the floor at the end of the hold of a throw, at least
+const SHOULDERS = 0.773;               // of the height of anybody, over his feet: where who throws has him
 const smooth = (t) => t * t * (3 - 2 * t);
+const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
 
-// Where a fighter holds somebody in the pose of a move: how far in front of him, and how high.
-function holdOf(char, move) {
+// Where a fighter holds `f` in the pose of a move: how far in front of him, and how far off the floor. Who is short goes up to the hands, so that they do not have him by the face.
+function holdOf(char, move, f) {
   const rig = rigOf(char), pose = rig.poses[move.pose], k = char.stats.h / 200;
   if (pose.tail) return { x: pose.tail.at[0] * k, up: 0 };
   const hands = solve(rig, pose, k).filter((s) => (move.by ? s.id === move.by : /^arm._l$/.test(s.id)));
-  return { x: hands.reduce((sum, s) => sum + s.x2, 0) / hands.length, up: move.kind === 'throw' ? HEAVE : LIFT };
+  return { x: mean(hands.map((s) => s.x2)), up: Math.max(move.kind === 'throw' ? HEAVE : LIFT, mean(hands.map((s) => s.y2)) - SHOULDERS * getChar(f.charId).stats.h) };
 }
 // Where the taken one of a throw is: at the hands, but no nearer than the two bodies can stand.
 function reach(att, f, move) {
-  const own = getChar(att.charId), hold = holdOf(own, move), x = Math.max(hold.x, (own.stats.w + getChar(f.charId).stats.w) / 2);
+  const own = getChar(att.charId), hold = holdOf(own, move, f), x = Math.max(hold.x, (own.stats.w + getChar(f.charId).stats.w) / 2);
   return { at: Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, att.x + att.facing * x)), up: hold.up };
 }
 
@@ -35,7 +37,6 @@ export const WAYS = {
   legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
 };
 const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
-const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
 // How far he is in it, as lifting() counts it (poses.js), `t` ticks after he has him.
 const shaken = ({ ticks: [up, from], shakes: [often] = [0] }, t) => Math.sin(Math.PI * often * Math.max(0, Math.min(1, (t - up) / (from - up)))); // -1 to 1
 const muchOf = (way, move, t) => { const { ticks: [up, from], off, shakes: [, far] = [0, 0] } = way; return smooth(Math.min(1, t / up)) - far * shaken(way, t) ** 2 + (off - 1) * Math.max(0, (t - from) / (RULES.HOLD_TICKS + move.hitstop - from)) ** 2; };
@@ -87,7 +88,7 @@ export function inHands(state, actors) {
     }
     if (!move || !move.grab || att.moveConnect !== 'hit' || state.hitstop === 0 || f.action !== 'knockdown' || f.actionTick > 0) return f;
     const since = move.hitstop - state.hitstop, much = smooth(Math.min(1, since / SEIZE, state.hitstop / SWING));
-    const hold = holdOf(getChar(att.charId), move), at = Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, att.x + att.facing * hold.x));
+    const hold = holdOf(getChar(att.charId), move, f), at = Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, att.x + att.facing * hold.x));
     return { ...f, action: 'hitstun', actionTick: since, x: f.x + (at - f.x) * much, y: hold.up * much, held: true };
   });
 }
