@@ -1,16 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { FATALITIES } from '../../src/data/fatalities.js';
-import { ROSTER } from '../../src/data/roster.js';
-import { READY } from '../../src/render/figures/solid/models/index.js';
+import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
+import { READY as ALL } from '../../src/render/figures/solid/models/index.js';
 import { T } from '../../src/data/strings.js';
 import { RULES, STAGE } from '../../src/sim/constants.js';
 import { findFatality } from '../../src/sim/finish.js';
 import { go, hold, keys, MOST, withClock } from './clock.shared.js';
 import { boot, endMatch, press, sb, shot } from './helpers.js';
 
-// Each of those who are shown in 3D (READY), on the page: he comes, he stands on the floor, he gives a strong blow and does his super, and when he goes he leaves nothing
+// Each of those who are shown in 3D and can be met (READY), on the page: he comes, he stands on the floor, he gives a strong blow and does his super, and when he goes he leaves nothing
 // behind. Who is new there is tried here by that alone. What a body looks like in every move is for test/unit/model.test.js, and what is round it for solid.phone.spec.js.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
+const READY = ALL.filter((id) => ROSTER_ORDER.includes(id));
 const SIZE = { width: 844, height: 390 }, after = (id) => READY[(READY.indexOf(id) + 1) % READY.length];
 const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
 
