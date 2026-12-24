@@ -78,6 +78,9 @@ export function startMove(state, f, moveId, stance = 'stand') {
   state.events.push({ type: 'swing', idx: f.idx, move: moveId });
 }
 
+// What he has only one of (`only`), as long as it lies there and is not in his hands.
+const isAway = (state, f, id) => !!getChar(f.charId).moves[id]?.only && state.hazards.some((h) => h.owner === f.idx && h.move === id);
+
 // A press that waits begins move `id`, if there is one.
 function begin(state, f, key, id, stance) {
   if (f.buf[key] <= 0 || !id) return false;
@@ -85,11 +88,11 @@ function begin(state, f, key, id, stance) {
   return true;
 }
 
-// The special the pending press selects: a direction with no move falls back to neutral. null if it cannot start now.
+// The special the pending press selects: a direction with no move, or with one that is away, falls back to neutral. null if it cannot start now.
 function specialMoveId(state, f) {
   const sp = getChar(f.charId).commands.special;
   const side = { [f.facing === 1 ? 'r' : 'l']: 'f', [f.facing === 1 ? 'l' : 'r']: 'b' }[f.buf.sdir] || f.buf.sdir;
-  const id = sp[side] || sp.n;
+  const id = !sp[side] || isAway(state, f, sp[side]) ? sp.n : sp[side];
   const m = getChar(f.charId).moves[id];
   if (m.projectile && hasLiveProjectile(state, f.idx)) return null; // one projectile at a time
   return id;

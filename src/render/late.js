@@ -10,7 +10,7 @@ export const LATE = {
   fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'own/index', 'props', 'rosary', 'stars'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
   '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
-  '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
+  '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': [], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': ['../sim/hazards'], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
   // and who keeps what is played, for the board
   '../app/tape': ['../sim/score', '../sim/words'], '../sim/score': [], '../sim/words': [],
   // its look, which is ornament (look.js)

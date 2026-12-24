@@ -55,8 +55,9 @@ function threatOf(state, f, o, level) {
   if (o.action === 'attack' && !isOpen(o)) {
     const m = getMove(o), { projectile: p } = m;
     if (p && movePhase(o, m) === 'startup' && dist - p.x <= PROJ_RANGE) return { key: `proj@${o.moveId}`, at: o.actionTick, low: m.guard === 'low', thrown: true };
-    if (m.kind !== 'throw' && (m.hitbox || m.hazard) && (m.hazard ? inReach(dist - TRAP_RANGE, f, m.hazard) : dist < dangerOf(o, m, f, level))) {
-      return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || m.hazard?.unblockable };
+    const lays = !p && m.hazard; // of a move that throws, it is not at his feet
+    if (m.kind !== 'throw' && (m.hitbox || lays) && (lays ? inReach(dist - TRAP_RANGE, f, lays) : dist < dangerOf(o, m, f, level))) {
+      return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || lays?.unblockable };
     }
   }
   for (const p of state.projectiles) {

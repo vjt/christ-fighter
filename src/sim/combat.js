@@ -82,7 +82,7 @@ function collectHits(state) {
     const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
     const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
-    const owning = getChar(att.charId).moves[p.move], data = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = data.life - p.life !== att.actionTick - owning.startup; // not of the move he does now
+    const owning = getChar(att.charId).moves[p.move], data = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = data.life - p.life > att.actionTick; // older than the move he does now
     hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', old }, moveId: p.move, ...contact(box, hb) });
     return true;
   });

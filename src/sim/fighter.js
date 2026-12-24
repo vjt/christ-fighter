@@ -137,7 +137,7 @@ function act(state, f) {
     if (m.rise) {
       // take off on the first active tick, straight up whatever pushed him; physics lands it and arms `stun` with
       // landRecovery
-      if (f.actionTick === m.startup) { f.vy = m.rise; f.vx = 0; }
+      if (f.actionTick === m.startup) { f.vy = m.rise; f.vx = m.hop ? f.facing * m.hop : 0; } // `hop`: and forward
       else if (f.actionTick > m.startup && f.y === 0 && f.vy === 0) {
         if (f.stun > 0) f.stun -= 1;
         else become(f, 'idle');

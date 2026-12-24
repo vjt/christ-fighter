@@ -21,6 +21,9 @@ export function hurtbox(f, char) {
   return worldBox(f, { x: 0, y: 0, w: s.w, h: f.crouching ? s.crouchH : s.h });
 }
 
+// Of what is thrown and of what lies on the floor: x is the middle of it, y its bottom.
+export const thingBox = (p) => ({ l: p.x - p.w / 2, r: p.x + p.w / 2, b: p.y, t: p.y + p.h });
+
 export function overlap(a, b) {
   return a.l < b.r && b.l < a.r && a.b < b.t && b.b < a.t;
 }
