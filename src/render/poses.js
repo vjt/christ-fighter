@@ -129,7 +129,7 @@ function attackPose(char, f, m, from, stance) {
 const PROPPED = 0.3, KNEEL = 0.6;
 
 // The pose of a fighter on this tick. `tick` is the match tick (for the breathing), `from` the pose the
-// current action started in (the stance if unknown).
+// current action started in (the stance if unknown). `lies`, of a fighter: the pose of who is on the floor, if it is one of his own.
 export function poseFor(f, char, tick, from = null) {
   const { jumpVy, jumpSquat, h } = char.stats, rig = rigOf(char), POSES = rig.poses;
   const air = () => blend(rig, POSES.jumpUp, POSES.jumpDown, easeInOut(clamp01((jumpVy - f.vy) / (2 * jumpVy))));
@@ -147,10 +147,10 @@ export function poseFor(f, char, tick, from = null) {
     case 'hitstun': return POSES.hit;
     case 'blockstun': return f.crouching ? POSES.crouchBlock : POSES.block;
     case 'knockdown': return POSES.fall;
-    case 'down': case 'ko': return POSES.down;
+    case 'down': case 'ko': return POSES[char.lies ?? 'down'];
     case 'getup': {
       const t = clamp01(f.actionTick / RULES.GETUP_TICKS);
-      if (t < PROPPED) return blend(rig, from || POSES.down, POSES.propped, (t / PROPPED) ** 2);
+      if (t < PROPPED) return blend(rig, from || POSES[char.lies ?? 'down'], POSES.propped, (t / PROPPED) ** 2);
       if (t < KNEEL) return blendPlanted(rig, POSES.propped, POSES.getup, (t - PROPPED) / (KNEEL - PROPPED));
       return blendPlanted(rig, POSES.getup, POSES.idle, easeOut((t - KNEEL) / (1 - KNEEL)));
     }

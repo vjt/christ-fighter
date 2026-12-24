@@ -31,7 +31,7 @@ export function createMotion() {
       if (m.y > 0 && f.y === 0) m.landed = state.tick;
       Object.assign(m, { action, moveId: f.moveId, actionTick: f.actionTick, y: f.y });
 
-      const target = win ? rig.poses.win : poseFor(f, char, state.tick, m.from);
+      const target = win ? rig.poses[char.wins ?? 'win'] : poseFor(f, char, state.tick, m.from);
       const mix = f.y === 0 && ON_FEET.has(action) ? blendPlanted : blend;
       const u = (state.tick - m.since) / (SLIDE[action] || 0);
       let pose = m.from && u < 1 ? mix(rig, m.from, target, easeOut(u)) : target;

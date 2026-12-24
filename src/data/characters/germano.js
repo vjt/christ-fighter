@@ -4,6 +4,8 @@ export default {
   stats: { hp: 900, walkF: 7, walkB: 5, jumpVy: 17, jumpVx: 6, gravity: 1,
            jumpSquat: 4, w: 62, h: 215, crouchH: 140 },
   carisma: { id: 'sbrocco', label: 'Sbrocco', params: { full: 300, guarded: 25, ticks: 480, deals: 125, hurry: 2 } },
+  wins: 'told',      // one fist up, one on his hip: the pose of his victory and of his glory
+  lies: 'floored', // the elbow of a wide shoulder is not in the floor
   hold: { pose: 'lapels', lift: 'hoist', then: 'cast', by: 'lapels' }, // by the lapels, and shaken
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },

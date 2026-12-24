@@ -16,7 +16,7 @@ function deepFreeze(o) {
   return o;
 }
 
-const withAll = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c.hold), glory: GLORY } }); // the moves that everybody has
+const withAll = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c.hold), glory: { ...GLORY, pose: c.wins ?? GLORY.pose } } }); // the moves that everybody has
 
 // Every fighter; ROSTER_ORDER is who the player can meet.
 export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna, germano }).map(([id, c]) => [id, withAll(c)])));
