@@ -145,7 +145,7 @@ test('who has only a pad hears it too: its first button is as good as a key, and
   const env = browser(), pad = { axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }, e = await page(env, 'seed=1,cpu=off', { coarse: false, pads: () => [pad] }); e.frame(3); await e.settle(); assert.equal(env.made, 0);
   const tap = (i) => { const n = env.played.length; for (const pressed of [true, false]) { pad.buttons[i] = { pressed, value: +pressed }; e.frame(2); } return env.played.slice(n).map((p) => p.name).filter((x) => !TUNES.includes(x)); };
   tap(0); assert.equal(e.sb.screen, 'select'); assert.equal(env.made, 1); for (let i = 0; i < 3; i++) await e.settle();
-  assert.deepEqual(tap(15), ['menu_move']); assert.deepEqual(tap(1), [], 'there is no way back from here'); e.button('SFIDA').focus(); assert.deepEqual(tap(0), ['menu_pick']); assert.deepEqual(tap(1), ['menu_back']); assert.equal(e.sb.screen, 'select');
+  assert.deepEqual(tap(15), ['menu_move']); assert.deepEqual(tap(1), ['menu_back']); assert.equal(e.sb.screen, 'title'); assert.deepEqual(tap(0), ['menu_pick']); e.button('SFIDA').focus(); assert.deepEqual(tap(0), ['menu_pick']); assert.deepEqual(tap(1), ['menu_back']); assert.equal(e.sb.screen, 'select');
 });
 test('a press on a page is heard by what it did: a move, a choice, back, and a fight that begins, once; nothing in the pause', async () => {
   const env = browser(), e = await page(env, 'seed=1,cpu=off', { coarse: false }); e.frame(3); await e.settle(); e.button(ALL).click(); e.button(SOME).click(); e.button(NONE).click(); for (let i = 0; i < 3; i++) await e.settle();

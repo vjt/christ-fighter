@@ -269,13 +269,13 @@ function moveFocus(d, across) {
   if (to !== at) heard(seen(), 'menu_move');
 }
 
-// Keyboard: Enter and the space bar press the button that has the focus, once each time; arrows move it, Esc / P pause and resume. Where a page asks for any key, one that writes something goes on:
+// Keyboard: Enter and the space bar press the button that has the focus, once each time; arrows move it, Esc / P pause and resume, and go back, once each time too. Where a page asks for any key, one that writes something goes on:
 // not Tab, which moves the focus as the arrows do, nor Shift, nor the volume, nor what is pressed with Ctrl or Cmd.
 window.addEventListener('keydown', (e) => {
   const button = ['Enter', 'NumpadEnter', 'Space'].includes(e.code), writes = e.key?.length === 1 && !(e.ctrlKey || e.metaKey || e.altKey);
   if (holds('keys')) { if (button) e.preventDefault(); return; } // the browser would press the button that comes out
   if (button && document.activeElement?.tagName === 'A') return; // the browser opens it
-  const page = here(), back = e.code === 'Escape' || e.code === 'KeyP';
+  const page = here(), back = !e.repeat && (e.code === 'Escape' || e.code === 'KeyP'); // one page at each press, however long
   if (page.plays) { if (back) goBack(page); return; }
   if (button || (writes && (page.any || page.calls)) || (e.code === 'Escape' && page.any)) {
     e.preventDefault();
@@ -367,7 +367,7 @@ function onFrame() {
   roll();
   if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
-  sound.line(); if (game.page !== 'title') film.leave();
+  sound.line(); if (game.page !== 'title') { film.leave(); poster = false; }
   ending?.frame();
   if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { rateOf } from '../../src/app/line.js';
 import { FILM } from '../../src/data/film.js';
 import { ENDINGS } from '../../src/data/finals.js';
+import { T } from '../../src/data/strings.js';
 import { endingsOf, filmOf } from '../../tools/film.mjs';
 import { boot } from '../helpers/dom.js';
 
@@ -160,6 +161,15 @@ test('turned before the pictures are here: the film has its turn when they are, 
     const held = [], e = await upright('plays', { page: { line: 1e6, image: (src, img) => { held.push(img); return 'later'; } } }); turn(e); e.frame(5); assert.equal(e.sees(), 'title'); if (leaves) start(e);
     for (const img of held) { Object.assign(img, { complete: true, naturalWidth: 1000, naturalHeight: 1000 }); img.onload?.(); img.fire('load'); } e.frame(3); await e.settle(); assert.equal(e.sees(), leaves ? 'select' : 'film');
     if (!leaves) { assert.deepEqual(e.asked, [], 'only the player asks for it'); assert.match(last(e).src, /\/assets\/intro\.mp4$/); }
+  }
+});
+test('who goes on and comes back to the title is not shown it by itself, nor is it asked for again; its button has it', async () => {
+  const back = (e) => { e.frame(2); e.button(T.back).click(); e.frame(3); assert.equal(e.sees(), 'title'); }, e = start(await page('plays'));
+  assert.equal(e.sees(), 'film'); last(e).fire('ended'); back(e); await e.settle(); assert.equal(start(e).sees(), 'select'); assert.equal(e.asked.length, 1);
+  for (const how of [page, upright]) { // he had gone on before the pictures were here, and with them the turn of the film
+    const held = [], g = turn(await how('plays', { page: { line: 1e6, image: (src, img) => { held.push(img); return 'later'; } } })); g.frame(5); assert.equal(start(g).sees(), 'select'); back(g);
+    for (const img of held) { Object.assign(img, { complete: true, naturalWidth: 1000, naturalHeight: 1000 }); img.onload?.(); img.fire('load'); } g.frame(3); await g.settle(); g.frame(3); assert.equal(g.sb.artReady, true);
+    assert.equal(g.sees(), 'title'); assert.deepEqual(g.asked, []); assert.equal(start(g).sees(), 'select'); back(g); g.button('VIDEO').click(); assert.equal(g.sees(), 'film'); assert.match(last(g).src, /\/assets\/intro\.mp4$/);
   }
 });
 test('the sounds leave the line to the film for who opens the page upright, and to nobody else', async () => {

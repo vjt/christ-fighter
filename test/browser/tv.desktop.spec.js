@@ -30,7 +30,7 @@ test('from the title to the fight and back with the pad alone, on a television',
   const to = async (name) => { const b = page.getByRole('button', { name, exact: true }); for (let i = 0; i < 6 && !(await b.evaluate((e) => e === document.activeElement)); i++) await tap(DOWN); await expect(b).toBeFocused(); };
   await page.waitForFunction(() => window.__sb.artReady); await look('title');
   await to('COMANDI'); await tap(A); await expect(page.locator('.guide.pad')).toBeVisible(); await to('REGOLE'); await tap(A); await expect(page.locator('.rules')).toBeVisible(); await look('rules'); await tap(B); await expect(page.locator('.guide.pad')).toBeVisible(); await tap(B); await on('title');
-  await tap(START); await on('select'); await look('select');
+  await tap(START); await on('select'); await tap(B); await on('title'); await tap(START); await on('select'); await look('select');
   await to('MOSSE'); const card = page.getByRole('button', { name: 'MOSSE', exact: true });
   expect(await card.evaluate((b) => { const s = getComputedStyle(b); return [s.outlineStyle, parseFloat(s.outlineWidth) >= 6, s.outlineColor]; }), 'the light is seen').toEqual(['solid', true, YELLOW]);
   expect(await page.locator('[data-main]').evaluate((b) => [getComputedStyle(b).outlineStyle, getComputedStyle(b, '::after').animationName]), 'and nothing else calls').toEqual(['none', 'none']); await shot(page, 'tv-light'); await tap(A); await expect(page.locator('.told')).toBeVisible(); await look('card');

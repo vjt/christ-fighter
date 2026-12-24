@@ -116,11 +116,24 @@ test('a pad that falls asleep in a fight stops it, and one of its buttons goes o
 
 test('the right button of the pad goes back where a page has a back, once however long it is held; in the pause it goes on with the fight, and is no kick there', async () => {
   const pad = newPad(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, pads: () => [pad] }), hold = (i) => { push(pad, i, true); e.frame(30); }, free = (i) => { push(pad, i, false); e.frame(2); }, tap = (i) => { hold(i); free(i); };
-  e.frame(2); tap(0); assert.equal(e.sb.screen, 'select'); tap(1); assert.equal(e.sb.screen, 'select', 'there is no way back, and it is no yes'); tap(0); assert.equal(e.sb.screen, 'opponent');
+  e.frame(2); tap(0); assert.equal(e.sb.screen, 'select'); tap(1); assert.equal(e.sb.screen, 'title'); tap(1); assert.equal(e.sb.screen, 'select', 'on the title it goes on as every button does'); tap(0); assert.equal(e.sb.screen, 'opponent');
   e.button('MOSSE').click(); assert.ok(e.buttons().includes('INDIETRO')); hold(1); assert.ok(!e.buttons().includes('INDIETRO') || e.sb.screen === 'opponent'); assert.equal(e.sb.screen, 'opponent', 'the card only, and not the page under it'); free(1);
   tap(1); assert.equal(e.sb.screen, 'select'); tap(0); tap(0); assert.equal(e.sb.screen, 'guide'); tap(0); e.until(() => e.sb.state.phase === 'fight'); const [f] = e.sb.state.fighters;
   tap(1); assert.equal(e.sb.paused, false); assert.ok(e.sb.state.tick > 0); e.until(() => f.action === 'idle');
   tap(9); assert.equal(e.sb.paused, true); hold(1); assert.equal(e.sb.paused, false); assert.equal(f.action, 'idle', 'the button that closed the pause is no blow'); free(1); hold(1); assert.equal(e.sb.paused, false);
+});
+
+test('from the choice of the saint one goes back to the title, by the button, the keys and the pad; who comes in again finds what he had chosen', async () => {
+  const leaves = { button: (e) => e.button(T.back).click(), Esc: (e) => e.key('Escape'), P: (e) => e.key('KeyP'), pad(e, pad) { push(pad, 1, true); e.frame(30); push(pad, 1, false); e.frame(2); } };
+  for (const [how, leave] of Object.entries(leaves)) {
+    const pad = newPad(), e = await boot({ hash: 'seed=1,clothes=2-1', coarse: false, pads: () => [pad] }); e.frame(2); e.key('Enter'); e.button('GESÙ').click(); e.button('INQUISITORE').click(); const had = structuredClone(e.sb.game.config);
+    leave(e, pad); assert.equal(e.sb.screen, 'title', how); assert.equal(focus(e), T.pressAny, 'at its main button'); for (const name of [T.lessons, T.radio, T.commands]) assert.ok(e.buttons().includes(name), name);
+    e.key('Enter'); assert.equal(e.sb.screen, 'select'); assert.deepEqual(e.sb.game.config, had, how); assert.deepEqual(had.chars, ['gesu', 'babbo']); for (const name of ['GESÙ', 'INQUISITORE']) assert.equal(e.button(name).getAttribute('aria-pressed'), 'true', name);
+  }
+});
+test('Esc and P are one page back at each press, however long they are held', async () => {
+  const e = await boot({ hash: 'seed=1', coarse: false }), hold = (code) => { e.key(code); for (let i = 0; i < 5; i++) e.key(code, true); return e.sb.screen; }; e.frame(2);
+  assert.equal(hold('KeyP'), 'select', 'on the title a letter goes on'); e.button('SFIDA').click(); assert.equal(hold('Escape'), 'select'); assert.equal(hold('Escape'), 'title'); e.key('Enter'); assert.equal(hold('KeyP'), 'title');
 });
 
 test('another window, and back: a page knows that he is there again by the focus, by a finger, by a key and by the pad, a fight waits for RIPRENDI', async () => {

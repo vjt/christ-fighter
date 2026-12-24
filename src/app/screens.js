@@ -99,7 +99,7 @@ export const SCREENS = {
   },
   film: { any: ({ film }) => film.skip(), whole: (app) => shows(app, app.film) },
   select: {
-    renews: true, music: true,
+    renews: true, music: true, back: ({ act }) => act('back'),
     card: ({ config: { chars } }) => [chars[0], 'who'],
     page(s, { game, act, open }) {
       const level = el('div', 'level'), pills = el('div', 'pills');
@@ -111,7 +111,7 @@ export const SCREENS = {
       }
       level.append(el('span', 'label', T.difficulty), pills);
       const main = explained(T.duel, T.duelLine, () => act('next'));
-      s.append(el('h1', 'compact', T.chooseSaint), ...grid(game.config.chars[0], (char) => act('pick', { char }), open), level, row(explained(T.ladder, T.ladderLine, () => act('ladder')), main));
+      s.append(el('h1', 'compact', T.chooseSaint), ...grid(game.config.chars[0], (char) => act('pick', { char }), open), level, row(button(T.back, () => act('back')), explained(T.ladder, T.ladderLine, () => act('ladder')), main));
       return main;
     },
   },

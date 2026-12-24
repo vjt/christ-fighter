@@ -5,7 +5,7 @@ import { HOME } from '../render/late.js';
 // The screen flow of the app as a small state machine: for each screen, what can be asked of it. No DOM, no clock: screens.js
 // says how each of them looks, and the seed of every match comes from outside.
 // The film, once or when asked for: title -> film -> select | title
-// Sfida:       title -> select -> opponent (-> map, to choose where) -> fight -> result -> (rematch -> fight | change -> select)
+// Sfida:       title -> select -> opponent (-> map, to choose where) -> fight -> result -> (rematch -> fight | change -> select); from `select` back to the title, with all that was chosen kept
 // Catechismo:  title -> lessons -> fight, with nobody who ends it but the player (course.js) -> lessons -> title; what was chosen for a duel is put aside meanwhile
 // Scala Santa: select -> rung -> fight -> (won: rung -> fight ... -> ending -> summit | lost: result -> the same fight again)
 // `ending` is the film of who has won it (ending.js): who asks says whether it is to be shown, and without it he is at the top at once. From there he may see it, again or for the first time.
@@ -57,7 +57,7 @@ export function createGame(flags = {}) {
     select: {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
       level({ level: l }) { if (l in CPU_LEVELS) game.config.cpu = [game.config.cpu[0], l]; },
-      next: () => go('opponent'),
+      next: () => go('opponent'), back: () => go('title'),
       ladder({ map }) { rival = { chars: game.config.chars[1], clothes: game.config.clothes[1] }; game.config.clothes = [game.config.clothes[0], 0]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
     },
     opponent: {

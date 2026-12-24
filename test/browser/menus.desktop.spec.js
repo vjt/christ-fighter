@@ -19,6 +19,10 @@ test('Enter, Enter reaches the opponent, Enter again the commands, and once more
   await page.waitForFunction(() => window.__sb.screen === 'opponent');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__sb.screen === 'select');
+  for (const key of ['Escape', 'KeyP']) {
+    await page.keyboard.press(key); await page.waitForFunction(() => window.__sb.screen === 'title');
+    await page.keyboard.press('Enter'); await page.waitForFunction(() => window.__sb.screen === 'select');
+  }
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__sb.screen === 'opponent');
   await page.keyboard.press('Enter');

@@ -15,7 +15,7 @@ export function createFilm({ file, is, key = '', store = null, spare = false, ra
   const url = urlOf(`assets/${file}`);
   const can = document.createElement('video').canPlayType(PLAYS) !== '';
   let here = null, asked = false, seen = false, wanted = false, player = null, on = null; // `on`: { video, over, dumb, still, far } while it is on the screen
-  let coming = null, alone = false, left = false; // the download that is going on; whether it starts by itself, and nobody has asked for it; whether he has gone on, and it is not to be kept
+  let coming = null, alone = false, left = false; // the download that is going on; whether it starts by itself, and nobody has asked for it; whether he has gone on: it is not to be kept, nor asked for again
   try { seen = store?.getItem(key) === 'seen'; } catch { /* not kept: once for each page */ }
 
   // Refused: no sound without a touch, and then it starts without; a phone that spares its battery may refuse that too.
@@ -39,13 +39,13 @@ export function createFilm({ file, is, key = '', store = null, spare = false, ra
     // To be called before load(): it will be shown also to who has seen it.
     wanted() { wanted = true; },
     load() {
-      if (!can || asked || spare || (seen && !wanted)) return;
-      asked = true; left = false;
+      if (!can || asked || left || spare || (seen && !wanted)) return;
+      asked = true;
       coming = bring(url);
       coming.file.then((data) => { if (data && !left) here = URL.createObjectURL(new Blob([data], { type: TYPE })); })
         .catch(() => { /* no film today */ }).finally(() => { coming = null; });
     },
-    // He has gone on, and nothing in the game goes back to where it is shown: the line is for his match, and the memory too, once it is over.
+    // He has gone on: the line is for his match, and the memory too, once it is over. Its turn is gone with that: if he comes back to where it is shown it does not start by itself, and who asks for it has it from its address.
     leave() { left = true; coming?.stop(); if (here && !on) { URL.revokeObjectURL(here); here = null; } },
     // From a touch before the film: the player that will show it may be heard then, though nobody touches it. Safari wants that of each player, Chromium of the page.
     touched() { if (!can || on) return; player ??= document.createElement('video'); player.load(); },

@@ -112,6 +112,18 @@ test('title, select, fight, result, rematch, pause', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+for (const [w, h] of [[568, 320], [844, 390]]) test(`back to the title from the choice of the saint, and out of a fight to CATECHISMO, ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3'), tap = (name) => page.getByRole('button', { name }).tap(), on = (screen) => page.waitForFunction((s) => window.__sb.screen === s, screen);
+  await page.waitForFunction(() => window.__sb.artReady && window.__sb.clothes); await tap('TOCCA PER INIZIARE'); await on('select'); await tap('GESÙ'); await tap('INQUISITORE'); await tap(/^VESTITI/); await tap(/^VESTITI/);
+  const chosen = () => sb(page, () => { const { chars, cpu, clothes } = window.__sb.game.config; return [chars[0], cpu[1], clothes[0]]; }), row = () => page.locator('.row button').evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [b.firstChild.textContent, r.left, (r.top + r.bottom) / 2]; }));
+  const three = await row(); expect(three.map(([name]) => name)).toEqual(['INDIETRO', 'SCALA SANTA', 'SFIDA']); for (const [name, , middle] of three) expect(Math.abs(middle - three[0][2]), `${name}: one line`).toBeLessThan(1);
+  expect(await chosen()).toEqual(['gesu', 'inquisitore', 2]); await noSmallButtons(page); await page.waitForTimeout(300); await shot(page, `back-select-${w}`);
+  await tap('INDIETRO'); await on('title'); await page.waitForTimeout(300); await shot(page, `back-title-${w}`); await tap('TOCCA PER INIZIARE'); await on('select'); expect(await chosen()).toEqual(['gesu', 'inquisitore', 2]);
+  for (const name of ['GESÙ', 'INQUISITORE']) await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  await tap('SFIDA'); await tap('BOTTE!'); await on('guide'); await tap('BOTTE!'); await on('fight'); await page.waitForFunction(() => window.__sb.state.phase === 'fight'); await page.keyboard.press('KeyP'); await tap('ESCI'); await on('select');
+  await tap('INDIETRO'); await on('title'); await tap('CATECHISMO'); await on('lessons'); expect(errors).toEqual([]);
+});
+
 test('Scala Santa: from the first rung to the top, one lost on the way', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   const { errors } = await boot(page, 'touch,seed=3');

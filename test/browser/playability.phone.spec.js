@@ -124,7 +124,7 @@ for (const v of VIEWPORTS) {
     await menuFits(page, v);
     await page.getByRole('button', { name: 'INDIETRO' }).click();
     await mapHere(page); await page.waitForFunction(() => window.__sb.clothes); await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click();
-    for (const [screen, buttons] of [['select', 7], ['opponent', 5]]) {
+    for (const [screen, buttons] of [['select', 8], ['opponent', 5]]) {
       await page.waitForFunction((s) => window.__sb.screen === s, screen);
       for (const saint of await page.locator('.tile').all()) { // the longest line has to fit too
         await saint.click();

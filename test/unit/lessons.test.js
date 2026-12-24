@@ -138,6 +138,12 @@ test('the page comes at the press; one picks who learns and begins, against the 
   e.key('Escape'); assert.ok(e.buttons().includes(WORDS.skip)); e.button(T.quit).click(); assert.equal(e.sb.screen, 'lessons'); e.key('Escape'); assert.equal(e.sb.screen, 'title'); const c = e.sb.game.config; assert.deepEqual([e.sb.game.mode, c.chars, c.cpu], ['duel', ['gesu', 'bue'], [null, 'parroco']]);
   e.key('Enter'); e.button('SFIDA').click(); e.button(T.go).click(); e.button(T.go).click(); assert.equal(strip(e), undefined); assert.equal(e.sb.state.fighters[1].wood, undefined, 'a duel has no dummy');
 });
+test('out of a fight one comes to the page of the lessons too: ESCI, INDIETRO, CATECHISMO; and what the duel had stays', async () => {
+  const e = await boot({ hash: 'seed=1,p1=gesu,p2=bue', coarse: false }); e.key('Enter'); e.button('SFIDA').click(); e.button(T.go).click(); e.button(T.go).click(); e.until(() => e.sb.state.phase === 'fight');
+  e.key('Escape'); e.button(T.quit).click(); assert.equal(e.sb.screen, 'select'); e.button(T.back).click(); assert.equal(e.sb.screen, 'title'); e.button(T.lessons).click(); for (let i = 0; i < 200 && e.sb.screen !== 'lessons'; i++) await e.settle();
+  assert.equal(e.sb.screen, 'lessons'); assert.ok(words(e).includes(WORDS.who)); await begin(e, WORDS.begin); assert.equal(e.sb.state.fighters[1].wood, WORDS.dummy);
+  e.key('Escape'); e.button(T.quit).click(); e.key('Escape'); assert.deepEqual([e.sb.screen, e.sb.game.mode, e.sb.game.config.chars], ['title', 'duel', ['gesu', 'bue']]);
+});
 test('a lesson that waits for a picture: by the button, the keys and the pad one goes back to the page of the lessons, with the one who was chosen, and may begin again', async () => {
   const pad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }, push = (e, i) => { for (const on of [true, false]) { pad.buttons[i] = { pressed: on, value: +on }; e.frame(2); } };
   for (const leave of [(e) => e.button(T.back).click(), (e) => e.key('Escape'), (e) => { e.key('ArrowDown'); e.key('Enter'); }, (e) => push(e, 1), (e) => { push(e, 13); push(e, 0); }]) {

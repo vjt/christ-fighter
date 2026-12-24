@@ -43,6 +43,11 @@ test('back from the opponent keeps both choices', () => {
   assert.deepEqual(g.config.chars, ['babbo', 'gesu']);
   d(g, 'pick', { char: 'gesu' }); assert.deepEqual(g.config.chars, ['gesu', 'gesu'], 'a chosen opponent stays');
 });
+test('back from the choice of the saint is the title, and who comes in again finds all that he had chosen', () => {
+  const g = createGame({ clothes: '2-1' });
+  d(g, 'start'); d(g, 'pick', { char: 'gesu' }); d(g, 'level', { level: 'inquisitore' }); d(g, 'next'); d(g, 'pickOpponent', { char: 'bue' }); d(g, 'back'); const had = structuredClone(g.config);
+  d(g, 'back'); assert.equal(g.screen, 'title'); d(g, 'start'); assert.equal(g.screen, 'select'); assert.deepEqual(g.config, had); assert.deepEqual([had.chars, had.cpu, had.clothes], [['gesu', 'bue'], [null, 'inquisitore'], [2, 1]]);
+});
 test('defaults: Babbo against Parroco', () => {
   const g = createGame({});
   assert.deepEqual(g.config.chars, ['babbo', 'gesu']); assert.deepEqual(g.config.cpu, [null, 'parroco']);
