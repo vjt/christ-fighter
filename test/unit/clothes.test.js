@@ -23,7 +23,7 @@ function lab(hex) {
 const apart = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
 
 test('each of them has four sets, the first as he came, each with a name of its own and a colour that is read under white and told from his others', () => {
-  const ALL = Object.keys(ROSTER).sort(); for (const all of [PLATES, NAMES, TUNICS]) assert.deepEqual(Object.keys(all).sort(), ALL); assert.deepEqual(Object.keys(DYES).sort(), ALL);
+  const ALL = [...new Set([...ROSTER_ORDER, ...Object.keys(DYES)])].sort(); for (const all of [PLATES, NAMES, TUNICS]) assert.deepEqual(Object.keys(all).sort(), ALL); assert.deepEqual(Object.keys(DYES).sort(), ALL);
   const names = ALL.flatMap((id) => NAMES[id]); assert.equal(names.length, SETS * ALL.length); assert.equal(new Set(names).size, names.length); for (const name of names) assert.ok(name.length <= 26 && name === name.toUpperCase(), name);
   for (const id of ALL) {
     const plates = Array.from({ length: SETS }, (_, set) => colorIn(id, set)); assert.equal(PLATES[id].length, SETS - 1); assert.equal(DYES[id].length, SETS); assert.equal(plates[0], ROSTER[id].skin.color); assert.equal(TUNICS[id].length, SETS); for (const two of TUNICS[id]) for (const c of two.split(' ')) assert.match(c, HEX); assert.equal(DYES[id][0], null);

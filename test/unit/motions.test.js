@@ -92,7 +92,7 @@ test('a motion for a projectile, while his own is still flying, is the blow of i
     const did = swings(busy), flies = busy.projectiles.some((p) => p.owner === 0); if (flies) flew.push(id); // a hammer is on the ground before he has done the motion: he throws another
     assert.deepEqual(did, [flies ? getChar(id).commands.stand.light : special.n], id);
   }
-  assert.deepEqual(flew.sort(), ['babbo', 'germano', 'gesu', 'madonna']);
+  assert.deepEqual(flew.sort(), ['babbo', 'germano', 'gesu', 'madonna', 'mario']);
 });
 test('a choice is kept on the device, and lives without one', () => {
   const kept = {}, store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };

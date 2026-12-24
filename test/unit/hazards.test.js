@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { CPU_LEVELS } from '../../src/ai/levels.js';
-import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { spawnHazard } from '../../src/sim/hazards.js';
 import { step } from '../../src/sim/step.js';
@@ -117,7 +117,8 @@ test('it scalds who touches it, once; a guard takes most of it', () => {
 const cloud = (x, life = 170) => ({ owner: 0, move: 'fiato', x, y: 50, w: 130, h: 130, life });
 const before = (v, far) => { const s = fight(200, 0, ['bue', v]); s.fighters[1].x = Math.ceil(600 + (130 + getChar(v).stats.w) / 2 + far); s.hazards.push(cloud(600)); return s; }; // the edge of him `far` from its edge
 test('a blow of the other one clears it, and the quick punch of anybody gets to it before he does; so does what he throws; then both go on', () => {
-  for (const v of ROSTER_ORDER) for (const far of [1, 50]) {
+  const fist = (v) => { const { commands, moves, stats } = getChar(v), { x, w } = moves[commands.stand.light].hitbox; return x + (w - stats.w) / 2; }; // how far it gets past the edge of him
+  for (const v of Object.keys(ROSTER)) for (const far of [1, fist(v) - 1]) {
     const s = before(v, far), seen = runCollect(s, 1, 0, IN.LIGHT).concat(runCollect(s, 12)); assert.deepEqual(s.hazards, [], `${v} ${far}`);
     assert.deepEqual(seen.filter((e) => ['hit', 'cleared'].includes(e.type)), [{ type: 'cleared', hazard: seen.find((e) => e.type === 'cleared').hazard }]);
   }

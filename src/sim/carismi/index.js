@@ -3,8 +3,9 @@ import resurrezione from './resurrezione.js';
 import pacco from './pacco.js';
 import testardo from './testardo.js';
 import sbrocco from './sbrocco.js';
+import panza from './panza.js';
 
-const CARISMI = { resurrezione, pacco, testardo, sbrocco };
+const CARISMI = { resurrezione, pacco, testardo, sbrocco, panza };
 
 // Calls a Carisma hook of the fighter's character; undefined if it has no such hook.
 export function callCarisma(state, f, hook, ...args) {

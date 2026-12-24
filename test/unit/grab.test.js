@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { CPU_LEVELS } from '../../src/ai/levels.js';
-import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { startMove } from '../../src/sim/moves.js';
 import { step } from '../../src/sim/step.js';
@@ -73,8 +73,8 @@ test('armor does not help', () => {
   assert.deepEqual([g.action, g.armorUsed], ['knockdown', 0]);
 });
 test('thrown by the last blow of any move that launches, there is time to get up before the finisher', () => {
-  const presses = { scornata: GRAB, spire: GRAB, aratura: IN.SUPER, doppio: IN.SPECIAL | IN.SW_LEFT, throw: IN.LIGHT | IN.LOW_LIGHT };
-  const thrown = [...new Set([...ROSTER_ORDER, 'bue'])].flatMap((id) => Object.entries(getChar(id).moves).filter(([, m]) => m.launch).map(([move, m]) => [id, move, m.launch]));
+  const presses = { scornata: GRAB, spire: GRAB, aratura: IN.SUPER, doppio: IN.SPECIAL | IN.SW_LEFT, abbraccio: IN.SPECIAL | IN.SW_LEFT, throw: IN.LIGHT | IN.LOW_LIGHT };
+  const thrown = Object.keys(ROSTER).flatMap((id) => Object.entries(getChar(id).moves).filter(([, m]) => m.launch).map(([move, m]) => [id, move, m.launch]));
   for (const [id, move, launch] of thrown) {
     const s = facing([id, 'babbo'], 300, 380), [f, o] = s.fighters;
     o.hp = 1; f.meter = RULES.METER_MAX; if (presses[move]) tap(s, presses[move]); else { assert.ok(Object.values(getChar(id).moves).some((m) => m.chain === move), move); startMove(s, f, move); } // the end of a chain has no button of its own
