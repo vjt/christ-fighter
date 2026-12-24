@@ -113,3 +113,10 @@ test('the stage is still behind a guard and for who asked for less motion; a sha
   const t = near(); play(im, t, press(IN.HEAVY, 9)); assert.notEqual(im.shake(t).dx, 0); assert.equal(im.shake(t), im.shake(t));
   assert.deepEqual(im.shake(near()), { dx: 0, dy: 0 });
 });
+test('what a scene makes come down pushes the stage up and down when it lands, and not before; the lights hear nothing of it; less motion: not at all', () => {
+  for (const calm of [false, true]) {
+    const im = createImpact({ calm: () => calm }), s = near(), seen = []; im.stomp(s, 12, 18, 5);
+    for (let i = 0; i < 30; i++) { const { dx, dy } = im.shake(s); seen.push(dy); assert.ok(!dx); assert.ok(im.blows(s).every((b) => b.much === 0)); step(s, [0, 0]); }
+    assert.deepEqual([seen[4], seen[5], seen[23]], [0, calm ? 0 : 12, 0]); assert.equal(seen.some((dy) => dy < 0), !calm);
+  }
+});

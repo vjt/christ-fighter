@@ -12,7 +12,7 @@ import { createWares } from './wares.js';
 // until it is here. What is given here is what PLAIN has in renderer.js, which does nothing: a thing added here is added there.
 // `solid()`: whether the bodies are in 3D now, for what is made of the skin of one of them.
 export function createLook({ calm, solid = () => false }) {
-  const impact = createImpact({ calm }), director = createDirector({ calm }), supers = createSupers({ solid }), loaves = createLoaves({ calm }), arts = createArts({ calm }), wares = createWares({ calm }), comic = createComic({ calm }), finishers = createFinishers({ calm, solid });
+  const impact = createImpact({ calm }), director = createDirector({ calm }), supers = createSupers({ solid }), loaves = createLoaves({ calm }), arts = createArts({ calm }), wares = createWares({ calm }), comic = createComic({ calm }), finishers = createFinishers({ calm, solid, stomp: impact.stomp });
   return {
     // every event of the fight, in the frame it comes with. `things`: those of the fight (fight.js), for the blood a scene asks for
     note(ev, state, things) { impact.note(ev, state); director.note(ev, state); supers.note(ev, state); loaves.note(ev, state); arts.note(ev, state); wares.note(ev, state); comic.note(ev, state); finishers.note(ev, state, things); },
