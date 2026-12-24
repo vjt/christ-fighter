@@ -152,6 +152,7 @@ html, body {
 .panel h1.compact { font-size: max(1.375rem, 6vmin); line-height: 1.2; }
 .panel h2 { margin: 0; font-size: max(var(--small), 4vmin); }
 .panel .tiles, .panel .row { display: flex; gap: 0.5rem; justify-content: center; align-items: center; }
+.panel .tiles { max-width: var(--broad); } /* the row ends where a page does, not at the edge of the glass or under a notch: the tiles shrink for it */
 .panel .row { gap: 0.5rem 1rem; flex-wrap: wrap; }
 .panel .row[hidden] { display: none; }
 .panel progress { width: min(70vw, 26.25rem); height: 0.875rem; accent-color: #f2e6c0; }

@@ -124,6 +124,18 @@ for (const [w, h] of [[568, 320], [844, 390]]) test(`back to the title from the 
   await tap('INDIETRO'); await on('title'); await tap('CATECHISMO'); await on('lessons'); expect(errors).toEqual([]);
 });
 
+// The row is filled up to eight with copies of the last one, however many can be met.
+test('the choice of the saint: eight of them stand within the page, off the edge and out of the notch, and none is too small for a finger', async ({ page }) => {
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); await page.setViewportSize({ width: 568, height: 320 });
+  const { errors } = await boot(page, 'touch,seed=3'), cdp = await page.context().newCDPSession(page); await page.getByRole('button', { name: 'TOCCA PER INIZIARE' }).click(); await page.locator('.tile').last().waitFor();
+  await page.evaluate(() => { const row = document.querySelector('.tiles'); while (row.children.length < 8) row.append(row.lastElementChild.cloneNode(true)); for (const t of [row.firstElementChild, row.lastElementChild]) t.setAttribute('aria-pressed', 'true'); }); // who is chosen is larger
+  for (const [width, height, notch] of [[568, 320, 0], [667, 331, 0], [844, 390, 47], [932, 430, 59], [1280, 720, 0], [1024, 768, 0]]) {
+    await page.setViewportSize({ width, height }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: notch, right: notch } }); const ends = () => page.evaluate(() => { const [a, ...b] = [...document.querySelectorAll('.tile')].map((t) => t.getBoundingClientRect()); return [a.left, innerWidth - b.at(-1).right]; });
+    await expect.poll(async () => Math.min(...await ends()), `${width}x${height}, notch ${notch}`).toBeGreaterThan(notch + 8); await noSmallButtons(page);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('Scala Santa: from the first rung to the top, one lost on the way', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   const { errors } = await boot(page, 'touch,seed=3');
