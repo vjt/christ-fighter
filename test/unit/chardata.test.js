@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { RIGS } from '../../src/data/rigs/index.js';
 import { T } from '../../src/data/strings.js';
+import '../../src/render/own/index.js'; // the poses that are one fighter's own
 
 // The contract of a character file. ROSTER holds every fighter, also the ones not released yet; what only a
 // released one needs (poses, words) is asked of ROSTER_ORDER.
