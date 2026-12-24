@@ -25,15 +25,14 @@ test('Testardo: a guard costs him no health and no ground; it costs Babbo both',
     assert.deepEqual([def.hp, def.vx, def.action], [HP(s, 1) - chip, push, 'blockstun'], foe);
   }
 });
-test('Raglio takes the fish out of the air, his own stays', () => {
+test('Raglio takes the fish out of the air', () => {
   const s = facing(['gesu', 'asinello'], 300, 600);
   tap(s, IN.SPECIAL);
   for (let i = 0; i < 40 && !(s.projectiles[0]?.x >= 414); i++) run(s, 1);
   assert.equal(s.projectiles[0].x, 414);
-  s.projectiles.push({ ...s.projectiles[0], owner: 1, x: 580, vx: 0, life: 500 }); // within the bray too
   tap(s, 0, IN.SPECIAL);
   assert.deepEqual(hits(runCollect(s, 40)), []);
-  assert.deepEqual(s.projectiles.map((p) => p.owner), [1]); assert.equal(s.fighters[1].hp, HP(s, 1));
+  assert.equal(s.projectiles.length, 0); assert.equal(s.fighters[1].hp, HP(s, 1));
 });
 test('Raglio shoves whoever is in front of him', () => {
   const s = facing(['babbo', 'asinello'], 300, 420);

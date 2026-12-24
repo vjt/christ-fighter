@@ -2,7 +2,7 @@ import { getChar } from '../data/roster.js';
 import { RULES } from './constants.js';
 import { worldBox, hurtbox, overlap } from './boxes.js';
 import { attackOf, getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
-import { projectileBox } from './projectiles.js';
+import { formOf, isHeavy, projectileBox } from './projectiles.js';
 import { hazardBox, hazardOf } from './hazards.js';
 import { dropDoubles, strikeDoubles } from './doubles.js';
 import { dealsOf, endByBlow, setStatus } from './status.js';
@@ -43,12 +43,12 @@ function contact(a, b) {
   };
 }
 
-// The active ticks of an `erase` move take the opponent's projectiles out of the air, before they can hit.
+// The active ticks of an `erase` move take the opponent's projectiles out of the air, before they can hit; not a heavy one.
 function eraseProjectiles(state) {
   for (const f of state.fighters) {
     if (!inActive(f, 'erase')) continue;
     const box = worldBox(f, getMove(f).hitbox);
-    state.projectiles = state.projectiles.filter((p) => p.owner === f.idx || !overlap(box, projectileBox(p)));
+    state.projectiles = state.projectiles.filter((p) => p.owner === f.idx || isHeavy(state, p) || !overlap(box, projectileBox(p)));
   }
 }
 
@@ -82,13 +82,13 @@ function collectHits(state) {
     const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
     const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
-    const owning = getChar(att.charId).moves[p.move], data = owning[kind], old = data.life - p.life !== att.actionTick - owning.startup; // not of the move he does now
-    hits.push({ att, def, data: { ...data, guard: owning.guard, old }, moveId: p.move, ...contact(box, hb) });
+    const owning = getChar(att.charId).moves[p.move], data = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = data.life - p.life !== att.actionTick - owning.startup; // not of the move he does now
+    hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', old }, moveId: p.move, ...contact(box, hb) });
     return true;
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
   if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
-  state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)); });
+  state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)) || isHeavy(state, p); });
   const sprung = touching(state.hazards, 'hazard', hazardBox, (def, h) => def.safe > 0 && hazardOf(state, h).unblockable);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
   for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
@@ -100,7 +100,7 @@ function collectHits(state) {
 function armorHolds(att, def, data) {
   const own = attackOf(def);
   return !!own && !!own.armor && def.armorUsed < own.armor && movePhase(def, own) !== 'recovery'
-    && !data.grab && data.kind !== 'super' && def.hp > damageOf(att, data, 0);
+    && !data.grab && data.kind !== 'super' && !data.super && def.hp > damageOf(att, data, 0);
 }
 
 const connect = (att, { old }, moveId, how) => { if (att.moveId === moveId && !old) att.moveConnect = how; };
