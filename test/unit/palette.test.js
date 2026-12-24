@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
+import { ROSTER } from '../../src/data/roster.js';
 import { castDoubles, castOf } from '../../src/render/figures/cast.js';
 import { createMotion } from '../../src/render/motion.js';
 import '../../src/render/dyes.js';
@@ -8,7 +8,7 @@ import { colorOf, isDouble, pickedOf, PLATES, setOf, setsOf, settle, wear } from
 import { newFight, run } from '../helpers/sim.js';
 
 test('against his double the second fighter wears the next clothes; two different saints come as they are', () => {
-  for (const id of ROSTER_ORDER) {
+  for (const id of Object.keys(ROSTER)) {
     const s = newFight({ chars: [id, id] });
     assert.deepEqual(setsOf(s), [0, 1]); assert.deepEqual([colorOf(s, 0), colorOf(s, 1)], [ROSTER[id].skin.color, PLATES[id][0]]); assert.deepEqual([isDouble(s, 0), isDouble(s, 1)], [false, true]);
   }

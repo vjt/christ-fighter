@@ -22,15 +22,15 @@ function lab(hex) {
 }
 const apart = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
 
-test('each of the six has four sets, the first as he came, each with a name of its own and a colour that is read under white and told from his others', () => {
-  for (const all of [PLATES, NAMES, TUNICS]) assert.deepEqual(Object.keys(all).sort(), [...ROSTER_ORDER].sort()); assert.deepEqual(Object.keys(DYES).sort(), [...ROSTER_ORDER].sort());
-  const names = ROSTER_ORDER.flatMap((id) => NAMES[id]); assert.equal(names.length, SETS * ROSTER_ORDER.length); assert.equal(new Set(names).size, names.length); for (const name of names) assert.ok(name.length <= 26 && name === name.toUpperCase(), name);
-  for (const id of ROSTER_ORDER) {
+test('each of them has four sets, the first as he came, each with a name of its own and a colour that is read under white and told from his others', () => {
+  const ALL = Object.keys(ROSTER).sort(); for (const all of [PLATES, NAMES, TUNICS]) assert.deepEqual(Object.keys(all).sort(), ALL); assert.deepEqual(Object.keys(DYES).sort(), ALL);
+  const names = ALL.flatMap((id) => NAMES[id]); assert.equal(names.length, SETS * ALL.length); assert.equal(new Set(names).size, names.length); for (const name of names) assert.ok(name.length <= 26 && name === name.toUpperCase(), name);
+  for (const id of ALL) {
     const plates = Array.from({ length: SETS }, (_, set) => colorIn(id, set)); assert.equal(PLATES[id].length, SETS - 1); assert.equal(DYES[id].length, SETS); assert.equal(plates[0], ROSTER[id].skin.color); assert.equal(TUNICS[id].length, SETS); for (const two of TUNICS[id]) for (const c of two.split(' ')) assert.match(c, HEX); assert.equal(DYES[id][0], null);
     for (const [set, color] of plates.entries()) { assert.match(color, HEX); if (set) assert.ok(1.05 / (luma(color) + 0.05) >= 3, `white on ${id} ${set}`); }
     for (let a = 0; a < SETS; a++) for (let b = a + 1; b < SETS; b++) assert.ok(apart(plates[a], plates[b]) > 0.08, `${id}: ${a} and ${b}`);
     for (const parts of DYES[id].slice(1)) { assert.ok(parts.length >= 3 && parts.length <= 5); assert.ok(parts.some(Boolean)); for (const c of parts) if (c) assert.match(c, HEX); }
-    assert.equal(MODELS[id].light.length, 3); for (const v of MODELS[id].light) assert.ok(v > 0 && v < 1);
+    if (ROSTER_ORDER.includes(id)) assert.equal(MODELS[id].light.length, 3); for (const v of MODELS[id]?.light ?? []) assert.ok(v > 0 && v < 1);
   }
 });
 test('two of the same in the same set would be one: the second wears the next one, after the last the first, and always the same; nobody else is touched, and what is no set is the first', () => {
@@ -49,15 +49,16 @@ test('the address of the page says what they wear, for who tries it', () => {
 function sizeOf(file) { // of a WebP without loss
   const b = fs.readFileSync(file); assert.equal(b.toString('latin1', 12, 16), 'VP8L', `${file} has loss`); const bits = b.readUInt32LE(21); return { bytes: b.length, w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
 }
+const DRAWN = Object.keys(ATLAS); // who has a painted body has his clothes, whether he can be met yet or not
 test('where the parts of the clothes are, on the models and on the painted pieces: exact, small, and as large as what they are of', () => {
   let all = 0;
-  for (const id of ROSTER_ORDER) {
+  for (const id of DRAWN) {
     const model = sizeOf(`assets/clothes/${id}.webp`), painted = sizeOf(`assets/clothes/${id}-painted.webp`), { w, h } = ATLAS[id];
     assert.deepEqual([model.w, model.h], [512, 512]); assert.deepEqual([painted.w, painted.h], [w, 2 * h]); assert.ok(Math.max(model.bytes, painted.bytes) <= 32 * 1024, id); all += model.bytes + painted.bytes;
   }
   assert.ok(all <= 200 * 1024, `${all} bytes`);
-  for (const id of ROSTER_ORDER) for (let set = 1; set < SETS; set++) { const { size } = fs.statSync(`assets/clothes/${id}-face-${set}.webp`); assert.ok(size > 5000 && size < 24 * 1024, `his portrait in it, which face.js asks for: ${id} ${set}, ${size}`); }
-  assert.equal(fs.readdirSync('assets/clothes').length, ROSTER_ORDER.length * (2 + SETS - 1), 'and no other');
+  for (const id of DRAWN) for (let set = 1; set < SETS; set++) { const { size } = fs.statSync(`assets/clothes/${id}-face-${set}.webp`); assert.ok(size > 5000 && size < 24 * 1024, `his portrait in it, which face.js asks for: ${id} ${set}, ${size}`); }
+  assert.equal(fs.readdirSync('assets/clothes').length, DRAWN.length * (2 + SETS - 1), 'and no other');
 });
 
 const grey = (v) => [v, v, v, 255], done = (steps) => { let stops = 0; while (!steps.next().done) stops += 1; return stops; };

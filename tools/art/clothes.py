@@ -14,15 +14,16 @@ from PIL import Image, ImageFilter
 ROOT, SIDE, KEPT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')), 1024, 512
 NUMBER = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 MOST, MANY = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello']
+IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano']
 
 class Model:
-    """The mesh of a glb as it stands, and its pictures."""
+    """The mesh of a glb as it stands, all its parts, and its pictures."""
     def __init__(self, path):
         with open(path, 'rb') as f: whole = f.read()
         n = struct.unpack('<I', whole[12:16])[0]; j = self.json = json.loads(whole[20:20 + n]); self.bin = whole[28 + n:]
-        mesh = j['meshes'][0]['primitives'][0]; at = {k: self.read(i) for k, i in mesh['attributes'].items()}; paint = j['materials'][0]['pbrMetallicRoughness']
-        self.tri = self.read(mesh['indices']).reshape(-1, 3).astype(int); self.uv = at['TEXCOORD_0'].astype(np.float32); self.joints = at['JOINTS_0'].astype(int); self.weights = at['WEIGHTS_0'].astype(np.float32)
+        parts, tri, n = [m['primitives'][0] for m in j['meshes']], [], 0; paint = j['materials'][0]['pbrMetallicRoughness'] # one material for all
+        for m in parts: tri.append(self.read(m['indices']).reshape(-1, 3).astype(int) + n); n += j['accessors'][m['attributes']['POSITION']]['count']
+        at = {k: np.concatenate([self.read(m['attributes'][k]) for m in parts]) for k in parts[0]['attributes']}; self.tri = np.concatenate(tri); self.uv = at['TEXCOORD_0'].astype(np.float32); self.joints = at['JOINTS_0'].astype(int); self.weights = at['WEIGHTS_0'].astype(np.float32)
         moved = paint['baseColorTexture'].get('extensions', {}).get('KHR_texture_transform')
         if moved: self.uv = self.uv * np.array(moved.get('scale', [1, 1])) + np.array(moved.get('offset', [0, 0]))
         skin = next(j['skins'][x['skin']] for x in j['nodes'] if 'mesh' in x); self.bones = [j['nodes'][k]['name'] for k in skin['joints']]
@@ -82,6 +83,13 @@ soft = lambda field, edge: np.clip(field / edge + 0.5, 0, 1) # 1 where it is abo
 def arm(p): # metres along an arm from the shoulder, in the pose of the files: it goes out and down
     return (np.abs(p.x) - 0.2) * 0.74 + (1.6 - p.y) * 0.68
 
+def inside(x, y, *corners):
+    """Whether a point is in a polygon."""
+    out = np.zeros(x.shape, bool)
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]):
+        if y0 != y1: out ^= ((y0 > y) != (y1 > y)) & (x < x0 + (x1 - x0) * (y - y0) / (y1 - y0))
+    return out
+
 def babbo(p):
     head = p.piece == p.piece[p.of('beard')][0]; cloth, hem = p.dyed > 0.5, 1.86 + 0.2 * p.z # of the hat: over the brows, and lower on the nape
     red = (p.r > 0.3) & (p.g < 0.45 * p.r) # what the red of his cloth has left on the edge of the fur
@@ -112,6 +120,13 @@ def asinello(p):
     along = np.where(p.of('armF', 'armB', 'handF', 'handB'), arm(p), np.where(p.of('head', 'earF', 'earB'), 0.8 * p.y - 0.6 * p.z, np.where(p.of('torso', 'hips'), p.y + 0.45 * np.abs(p.x), p.y)))
     zebra = np.sin((along + 0.022 * noise(p.x, p.y, p.z, 3, 0.3)) * 2 * np.pi / 0.105) + 0.3 * noise(p.x, p.y, p.z, 8, 0.35)
     return shorts, vest, np.where(clothes, soft(np.sin(p.y * 2 * np.pi / 0.13), 0.3), soft(zebra, 0.4) * (p.dyed > 0.02))
+
+def germano(p):
+    trousers = (p.piece == p.piece[p.of('footF')][0]) & (p.y > 0.115) # over the shoes
+    lapels = inside(np.abs(p.x), p.y, (0.075, 1.76), (0.13, 1.66), (0.155, 1.625), (0.133, 1.615), (0.165, 1.6), (0.12, 1.49), (0.062, 1.34), (0.045, 1.34), (0.06, 1.48), (0.07, 1.6)) & (p.z > -0.02) | (p.y > 1.655) & (np.abs(p.x) < 0.1) & (p.z <= -0.02)
+    shirt = (p.piece == p.piece[p.of('torso')][0]) & (p.dyed < 0.5) & (p.b > p.r) & (p.y > 0.9); tie = p.piece == p.piece[p.of('tie')][0]
+    whole = np.asarray(Image.fromarray((p.dyed * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) > 200 # where the jacket ends the lapels have a rim of it, or the tie's colour would be seen there
+    return trousers, shirt | tie, lapels & whole | tie # the tie goes by how light the shirt is
 
 def parts(p, i):
     out = np.stack([np.asarray(x, np.float32) * p.on for x in globals()[i](p)], -1); known = p.on.copy()

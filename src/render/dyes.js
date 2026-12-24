@@ -6,6 +6,7 @@ import { PLATES } from './palette.js';
 Object.assign(PLATES, {
   babbo: ['#2a7a38', '#d8588f', '#4a4d58'], gesu: ['#57506b', '#8f1f43', '#c8590f'], giuseppe: ['#3566b0', '#d9601a', '#8c1f2c'],
   asinello: ['#555b68', '#47803a', '#a37800'], bue: ['#45424c', '#d0478c', '#b3242a'], madonna: ['#57526a', '#2f8a34', '#c9609a'],
+  germano: ['#3f74ad', '#8a6a1c', '#a81c2c'],
 });
 // The colours of the cloth of each set, one for each part of his clothes: as light or as dark as the cloth is in that point; null: as it came. The first set is none, he is as he came.
 // The first part is where the red of the picture of the roughness of his model is. Of assets/clothes/<id>.webp (tools/art/clothes.py) the red is the second, the green the third, and the blue
@@ -23,4 +24,6 @@ export const DYES = {
     ['#ece8e0', null, null, '#26242a'], [null, '#c02a78', '#f59ac4'], ['#2b2a30', '#b3242a', '#ece6d8']],
   asinello: [null, // hide, shorts, waistcoat and belt; stripes on the hide, and on the clothes
     ['#e6e2da', '#e2e4e6', '#e2e4e6', null, '#33363d'], ['#ebe8e0', '#5a8a3c', '#5a8a3c', '#232226'], [null, '#e2a90c', '#f2bd16']],
+  germano: [null, // jacket, trousers, shirt; the lapels of the jacket, and the tie
+    ['#8db4de', '#8db4de', '#f2ebdc', '#26345c', '#dc4a86'], ['#3f6b4c', '#b59a68', '#eadcb6', null, '#eaaa24'], ['#22222a', '#22222a', '#ececec', '#0e0e12', '#cc2230']],
 };
