@@ -40,10 +40,10 @@ async function clear(page, w, h, touch) {
     for (const z of zones) expect(one.x < z.r && z.x < one.r && one.y < z.b && z.y < one.b, `${JSON.stringify(one)} lies on ${JSON.stringify(z)}`).toBe(false);
   }
 }
-// Every line that the priest may say, to every fighter: each on one line. Those that are not are told.
+// Every line that the priest may say, to every fighter: each on one line. Those that are not are told. What was done in place of a move is never that move (course.js).
 async function lines(page, touch) {
   const hands = createHands(touch ? 'touch' : 'keys'), all = new Map();
-  for (const l of [...LESSONS, WORDS.free]) for (const char of ROSTER_ORDER) { const { special, super: big } = getChar(char).commands; for (const [ask, move] of l.id === 'super' ? [['super', big]] : Object.entries(special)) for (const did of Object.values(special)) for (const text of [l.how, l.says, l.good ?? [], l.bad ?? []].flat()) { const parts = partsOf(text, commandsOf(hands, 1, { ask, move, did })); all.set(JSON.stringify(parts), parts); } }
+  for (const l of [...LESSONS, WORDS.free]) for (const char of ROSTER_ORDER) { const { special, super: big } = getChar(char).commands; for (const [ask, move] of l.id === 'super' ? [['super', big]] : Object.entries(special)) for (const did of Object.values(special)) if (did !== move) for (const text of [l.how, l.says, l.good ?? [], l.bad ?? []].flat()) { const parts = partsOf(text, commandsOf(hands, 1, { ask, move, did })); all.set(JSON.stringify(parts), parts); } }
   expect(await page.locator('.lesson .lines').evaluate((box, all) => all.filter((parts) => {
     const p = document.createElement('p'); p.append(...parts.map((x) => { const e = document.createElement(x.cap ? 'kbd' : 'span'); e.textContent = x.cap ?? x; return e; })); box.append(p); const high = p.offsetHeight; p.remove(); return high > 2 * parseFloat(getComputedStyle(box).fontSize);
   }).map((parts) => parts.map((x) => x.cap ?? x).join('')), [...all.values()])).toEqual([]);
