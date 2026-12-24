@@ -41,6 +41,7 @@ const COVERS = {
   asinello: { crouch: [45], blockstun: [50], H: [40, 1], cH: [20, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [65, 5], glory: [75, 10] },
   giuseppe: { H: [85, 5], blockstun: [25], cU: [15, 10], bottega: [85, 5], glory: [90, 5] },
   madonna: { crouch: [10], H: [70, 5], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10], coda: [10, 1] },
+  germano: { H: [45, 1], urlo: [20, 5], cravattata: [35, 10], pugnoTavolo: [80, 10] },
 };
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
 const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
@@ -423,6 +424,12 @@ for (const file of FILES) {
       if (!(all / looks < most)) wrong.push(`${id}: ${(all / looks).toFixed(2)} cm`);
     }
     assert.deepEqual(wrong, []);
+  });
+
+  // Who has a pose of his own on the floor has it for this.
+  if (c.lies) test(`${file}: when he lies, his elbows and his fists are over the floor`, async () => {
+    const a = await actor(file);
+    for (const facing of [1, -1]) { const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 }); next(40); for (const id of ['armF_l', 'armB_l', 'handF', 'handB']) assert.ok(a.at(id).y * M > 5, `${id}, facing ${facing}: ${a.at(id).y * M}`); }
   });
 
   // The flaps that hang before him, up to 60 degrees to each side: how far their cloth is from his skin when he lies on his back. It comes down on his legs, it does not stand over them as it hung.
