@@ -61,3 +61,7 @@ test('released fighters have their poses and their words', () => {
     assert.ok(T.moves[c.commands.super], `${id}: ${c.commands.super}`);
   }
 });
+
+test('two who touch stand on whole numbers, and a crouched head is where the tallest COLPO still gets to it', () => {
+  for (const [id, { stats: { w, h, crouchH } }] of Object.entries(ROSTER)) { assert.equal(w % 2, 0, `${id}: ${w}`); assert.ok(crouchH > 110 && crouchH < h, `${id}: ${crouchH}`); }
+});

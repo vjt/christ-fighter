@@ -32,8 +32,8 @@ const CUES = {
   fatality: one('fatality'),
   breaker: one('breaker'),
   roundEnd: () => [], // `ko` says it, or the clock
-  // No sound of their own yet: something leaves his hands, the armor gives way, one is taken, he gets free, he is dizzy (createEar), his Trasfigurazione is done, he comes up from a chimney, there are three of him, there is one less, a cloud is gone
-  launch: () => [], armorBreak: () => [], held: () => [], letGo: () => [], dizzy: () => [], charged: () => [], comeUp: () => [], doubles: () => [], undouble: () => [], cleared: () => [],
+  // No sound of their own yet: something leaves his hands, the armor gives way, one is taken, he gets free, he is dizzy (createEar), his Trasfigurazione is done, he comes up from a chimney, there are three of him, there is one less, a cloud is gone, his Carisma is full
+  launch: () => [], armorBreak: () => [], held: () => [], letGo: () => [], dizzy: () => [], charged: () => [], comeUp: () => [], doubles: () => [], undouble: () => [], cleared: () => [], carisma: () => [],
 };
 // The sounds of the pages: the light goes to another button or another fighter, something is chosen, back, a fight begins.
 export const PRESSES = ['menu_move', 'menu_pick', 'menu_back', 'menu_fight'];

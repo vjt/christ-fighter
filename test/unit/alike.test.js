@@ -19,7 +19,7 @@ function hands(dice) {
 }
 const lcg = (seed) => () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x80000000;
 // All that can be seen of a fighter and of what he has thrown, as it is or in the mirror.
-const seen = (s, i, m) => { const { idx, x, vx, facing, jumpDir, held, buf, ai, ...rest } = s.fighters[i], side = (v) => (m ? -v + 0 : v), at = (v) => (m ? STAGE.W - v : v); return JSON.stringify([rest, at(x), side(vx), side(facing), [...s.projectiles, ...s.hazards].filter((p) => p.owner === i).map((p) => [at(p.x), p.y, p.life]), s.doubles.filter((d) => d.owner === i).map((d) => [side(d.dx), d.life])]); };
+const seen = (s, i, m) => { const { idx, x, vx, facing, jumpDir, held, buf, ai, ...rest } = s.fighters[i], side = (v) => (m ? -v + 0 : v), at = (v) => (m ? STAGE.W - v : v); return JSON.stringify([rest, at(x), side(vx), side(facing), [...s.projectiles, ...s.hazards].filter((p) => p.owner === i).map((p) => [at(p.x), p.y, p.life, p.form]), s.doubles.filter((d) => d.owner === i).map((d) => [side(d.dx), d.life])]); };
 
 for (const m of [false, true]) test(`every fighter against every other, twice, with the two changed over${m ? ' and the stage in a mirror' : ''}: the same match, tick by tick`, () => {
   const dice = lcg(12345); let ticks = 0, held = 0, supers = 0;
