@@ -12,6 +12,9 @@ export function callCarisma(state, f, hook, ...args) {
   return fn ? fn(state, f, ...args) : undefined;
 }
 
+// What of his Carisma fills up, for who shows it, or null: { full, now }, and `lit` while it is on.
+export const gaugeOf = (state, f) => callCarisma(state, f, 'gauge') ?? null;
+
 // `init` takes only the fighter, it runs before there is a state.
 export function initCarisma(f) {
   const c = CARISMI[getChar(f.charId).carisma.id];

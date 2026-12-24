@@ -12,10 +12,10 @@ import { callCarisma } from './carismi/index.js';
 
 const gainMeter = (f, n) => { f.meter = Math.min(RULES.METER_MAX, f.meter + n); };
 
-// What a blow takes off, wherever it is asked for: less the more hits the combo already has, more or less with what he who strikes carries. One rounding, at the end.
+// What a blow takes off, wherever it is asked for: less the more hits the combo already has, more or less with what he who strikes carries and with his Carisma. One rounding, at the end.
 export function damageOf(att, { damage }, hitsBefore) {
   const { SCALING } = RULES;
-  return Math.floor((damage * SCALING[Math.min(hitsBefore, SCALING.length - 1)] * dealsOf(att)) / 10000);
+  return Math.floor((damage * SCALING[Math.min(hitsBefore, SCALING.length - 1)] * dealsOf(att) * (callCarisma(null, att, 'deals') ?? 100)) / 1000000);
 }
 
 // mid is blocked standing or crouching, high only standing, low only crouching.
@@ -190,4 +190,6 @@ export function resolveCombat(state) {
   }
   if (!state.fighters.some((f) => attackOf(f)?.kind === 'super')) state.freeze = 0; // the super of this very tick has ended, and its flash with it
   if (state.events.some((e) => e.type === 'hit' && !e.blocked)) state.fighters.forEach(endByBlow); // of one, on the other: it is both of them
+  // Whom a blow has struck is told to his Carisma when every blow of this tick is dealt, that of a throw too, so that it does not matter who is player 1. What armor has taken is none.
+  for (const { type, defender, damage, blocked, armored } of [...state.events]) if (type === 'hit' && !armored) callCarisma(state, state.fighters[defender], 'onStruck', damage, blocked);
 }

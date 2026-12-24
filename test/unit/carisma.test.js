@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getChar } from '../../src/data/roster.js';
 import { IN } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
-import { callCarisma } from '../../src/sim/carismi/index.js';
+import { callCarisma, gaugeOf } from '../../src/sim/carismi/index.js';
+import pacco from '../../src/sim/carismi/pacco.js';
 import { newFight, run, tap, place, HP, runCollect } from '../helpers/sim.js';
 
 const lethal = () => { const s = place(newFight(), 400, 500); s.fighters[1].hp = 20; return s; };
@@ -95,3 +97,33 @@ test('a round that ends while he rises: the next one starts clean, the resurrect
   f1.hp = 0; run(s, 1);
   assert.equal(s.phase, 'ko');
 });
+
+// What a Carisma may be told, and what it may change: tried on that of Babbo Natale, who has none of these.
+const withHooks = (hooks, f) => { Object.assign(pacco, hooks); try { return f(); } finally { for (const k of Object.keys(hooks)) delete pacco[k]; } };
+const two = (x, chars = ['babbo', 'babbo']) => run(place(newFight({ chars }), 500, 500 + x), 1);
+test('it is told of each blow that its fighter takes, guarded or not, of a throw too, when all of the tick are dealt; not of what armor takes', () => {
+  const said = [];
+  withHooks({ onStruck: (state, f, damage, blocked) => said.push([f.idx, damage, blocked, ...state.fighters.map((o) => HP(state, o.idx) - o.hp)]) }, () => {
+    let s = two(120); run(s, 12, IN.LIGHT); assert.deepEqual(said.splice(0), [[1, 30, false, 0, 30]]);
+    s = two(120); run(s, 12, IN.LIGHT, IN.LIGHT); assert.deepEqual(said.splice(0).sort(), [[0, 30, false, 30, 30], [1, 30, false, 30, 30]]);
+    s = two(120); run(s, 1, IN.HEAVY, IN.RIGHT); run(s, 14, 0, IN.RIGHT); assert.deepEqual(said.splice(0), [[1, 0, true, 0, 0]]);
+    s = two(120); run(s, 1, IN.LIGHT | IN.LOW_LIGHT); run(s, 40); assert.equal(said.length, 1); const [[idx, damage, blocked]] = said.splice(0); assert.ok(idx === 1 && damage > 50 && !blocked);
+    s = two(110, ['giuseppe', 'babbo']); run(s, 1, 0, IN.LIGHT); run(s, 12); assert.deepEqual(said, [], 'nor of what he gives');
+    s = two(110, ['babbo', 'giuseppe']); run(s, 1, 0, IN.SPECIAL); run(s, 2); run(s, 1, IN.LIGHT); assert.ok(runCollect(s, 6).some((e) => e.armored)); assert.deepEqual(said, []);
+  });
+});
+test('two who strike each other on the same tick strike as they were before it, whoever is player 1', () => {
+  withHooks({ onStruck: (state, f) => { f.carisma.angry = true; }, deals: (state, f) => (f.carisma.angry ? 150 : 100) }, () => {
+    const s = two(120); run(s, 12, IN.LIGHT, IN.LIGHT); assert.deepEqual(s.fighters.map((f) => HP(s, f.idx) - f.hp), [30, 30]); assert.ok(s.fighters.every((f) => f.carisma.angry));
+    while (!s.fighters.every((f) => f.action === 'idle')) run(s, 1);
+    place(s, 500, 620); run(s, 12, IN.LIGHT); assert.equal(HP(s, 1) - s.fighters[1].hp, 30 + 45);
+  });
+});
+test('it changes what his blows take off, with one rounding, and how fast he walks, both ways', () => {
+  withHooks({ deals: (state, f) => (f.idx === 0 ? 125 : 100), hurry: (state, f) => (f.idx === 0 ? 2 : 0) }, () => {
+    const s = two(120), { walkF, walkB } = getChar('babbo').stats; run(s, 12, IN.LIGHT); assert.equal(HP(s, 1) - s.fighters[1].hp, 37, '30 and a quarter, 37.5');
+    const walk = (i, bits) => { const t = two(600), { x } = t.fighters[i]; run(t, 10, i ? 0 : bits, i ? bits : 0); return Math.abs(t.fighters[i].x - x); };
+    assert.deepEqual([walk(0, IN.RIGHT), walk(0, IN.LEFT), walk(1, IN.LEFT), walk(1, IN.RIGHT)], [walkF + 2, walkB + 2, walkF, walkB].map((units) => 10 * units));
+  });
+});
+test('who has nothing that fills shows nothing', () => { const s = newFight(); assert.deepEqual(s.fighters.map((f) => gaugeOf(s, f)), [null, null]); });
