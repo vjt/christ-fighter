@@ -30,10 +30,11 @@ function reach(att, f, move) {
 // The throws that are not done with two hands on his shoulders, by the `by` of the throw. `by`: the bones that have him, at their ends; `at`: where they have him, in heights of his from the middle of
 // him, up and behind; `turn`: radians he is turned by, his head to where he looks, once he is lifted and when he is let go; `ticks`: when he is lifted, and when the throw begins; `off`: how far who throws
 // is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws. `shakes`: how many times he is let down before the throw, by how much of the way up, and how many
-// radians he swings, back the first time and forward the next.
+// radians he swings, back the first time and forward the next. `whirls`: the ticks in which the two turn once round each other; at the blow, HOLD_TICKS, they have hardly begun, and the star is before who throws.
 export const WAYS = {
   sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1.6], ticks: [10, 13], off: 1.35 },           // by the feet: on the back, as the sack is carried, and over the head
   lapels: { by: /^arm._l$/, at: [0.2, -0.13], turn: [-0.14, -0.55], ticks: [5, 16], off: 1.4, shakes: [2, 0.85, 0.55] }, // by the chest, off the floor, and shaken
+  hug: { by: /^arm._l$/, at: [0.02, 0.02], turn: [-0.1, 0.35], ticks: [4, 17], off: 1.4, whirls: [8, 20] }, // round his waist, for who throws is the shortest, and they go round
   legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
 };
 const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
@@ -57,8 +58,9 @@ function leap(att, f, move, way) {
 function carried(att, f, move, way, t, one) {
   const much = muchOf(way, move, t), up = smooth(Math.min(1, t / way.ticks[0])), off = Math.max(0, much - 1) / (way.off - 1), { x, y: high } = leap(att, f, move, way);
   const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off - (way.shakes?.[2] ?? 0) * shaken(way, t), has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn), y = Math.max(high * (1 - off), at.y - has.y); // the feet of the other one are not under the floor
-  if (one === att) return { x: inside(att.x + att.facing * x), y, lifted: much, astride: !!way.leaps };
-  return { x: f.x + (inside(att.x + att.facing * (x + has.x - at.x)) - f.x) * up, y: (y + has.y - at.y) * Math.sin((Math.PI * up) / 2), turn }; // up before over: there is a head on the way
+  const [starts, ends] = way.whirls ?? [Infinity, Infinity], round = t > starts ? 2 * Math.PI * smooth(Math.min(1, (t - starts) / (ends - starts))) : 0, along = Math.cos(round), looks = along < 0 ? { facing: -one.facing } : {}; // seen from the side, he goes past him before him and comes back behind him
+  if (one === att) return { x: inside(att.x + att.facing * x), y, lifted: much, astride: !!way.leaps, ...looks };
+  return { x: f.x + (inside(att.x + att.facing * (x + (has.x - at.x) * along)) - f.x) * up, y: (y + has.y - at.y) * Math.sin((Math.PI * up) / 2), turn, ...looks, ...(way.whirls && { front: Math.sin(round) > 0, beside: (has.x - at.x) * Math.sin(round) }) }; // up before over: there is a head on the way
 }
 
 // `f`, as he is drawn in such a throw, his own (`throws`) or that of the other one.

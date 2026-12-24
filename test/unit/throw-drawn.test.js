@@ -38,10 +38,10 @@ for (const a of THROW) test(`${a} takes and throws each of the others, on either
     if (free) { const { real, seen } = shots.at(-1); assert.deepEqual(seen.map((f) => [f.x, f.y]), real.map((f) => [f.x, f.y]), name); continue; }
     const { seen, bones, one } = held.at(-1), f = seen[one], o = seen[1 - one], apart = (o.x - f.x) * f.facing, near = (wide(a) + wide(b)) / 2;
     assert.equal(f.action, 'attack');
-    if (way) { // the ends of what holds him are at one point of him all the time that he is held, whichever way he is turned
+    if (way) { // the ends of what holds him are at one point of him all the time that he is held, whichever way he is turned, and as they go round (`beside`: how much of it is towards us)
       for (const { seen, bones, letGo } of shots.filter((x) => x.seen[1 - one].held).slice(way.ticks[0])) {
         const [f, o] = [seen[one], seen[1 - one]], ends = Object.values(bones[one]).filter((x) => way.by.test(x.id)), mean = (k) => ends.reduce((sum, x) => sum + x[k], 0) / ends.length, { h } = getChar(b).stats, [up, behind] = way.at.map((v) => v * h), t = o.turn;
-        const x = f.x + f.facing * mean('x2') - o.x, y = f.y + mean('y2') - o.y - h / 2; assert.ok(o.held && !letGo && ends.length === 2, name);
+        const far = o.x - f.x, x = f.facing * mean('x2') - (o.beside ? Math.sign(far) * Math.hypot(far, o.beside) : far), y = f.y + mean('y2') - o.y - h / 2; assert.ok(o.held && !letGo && ends.length === 2, name);
         const off = Math.hypot(f.facing * x - (behind * Math.cos(t) - up * Math.sin(t)), y - (up * Math.cos(t) + behind * Math.sin(t))); assert.ok(off < 1, `${name}: ${off.toFixed(1)} from where he is held`);
       }
       continue;

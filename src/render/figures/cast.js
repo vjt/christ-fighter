@@ -25,6 +25,7 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 // `actors`: the fighters, where they are drawn. A scene may say more of one of them, on the copy that it gives:
 //   hidden   he is not drawn: the scene draws him, or what is there in his place
 //   front    he is drawn over the other one, whoever strikes
+//   beside   units nearer to us than the other one
 //   turn     he is turned over, in radians, about the middle of his body (half his height over his feet): more than zero, his head goes to where he faces
 //   pressed  [wide, tall]: he is as flat as paper, and so many times as wide and as tall as he is, over his feet
 //   y        less than zero: he is under the floor (below)
@@ -37,7 +38,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       cut: f.y < 0 || (BURIES.has(state.finish?.fatality) && f.idx !== state.finish.winner),
       bones: bonesOf(char, pose, size, Math.max(0, f.y)), wins: wins(f),
       spins: !!move?.via && !!rigOf(char).poses[move.pose].flip, // it is a blow with a turn of his whole body: he is seen to turn round
-      beside: move?.beside ? move.beside * within(f, move) : 0, // units nearer to us than the other one: he steps to his side, and a leg goes past him
+      beside: f.beside ?? (move?.beside ? move.beside * within(f, move) : 0), // units nearer to us than the other one: he steps to his side, and a leg goes past him
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back
       set: setOf(state, f.idx),                          // what he wears (palette.js)
       wood: !!f.wood,                                    // carved: the dummy of the lessons (app/course.js)
