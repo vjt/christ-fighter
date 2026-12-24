@@ -57,6 +57,7 @@ export const T = {
     raglio: 'RAGLIO', rotolata: 'ROTOLATA', impennata: 'IMPENNATA', doppio: 'DOPPIO CALCIO', ihoh: 'IH-OH!',
     fiato: 'FIATO', incornata: 'INCORNATA', zoccolata: 'ZOCCOLATA', scornata: 'SCORNATA', aratura: 'ARATURA',
     sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'CODATA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
+    urlo: 'URLO', ombrellata: 'OMBRELLATA', cravattata: 'CRAVATTATA', pugnoTavolo: 'PUGNO SUL TAVOLO', sbroccoTotale: 'SBROCCO TOTALE',
     throw: 'PRESA', glory: 'TRASFIGURAZIONE',
   },
   poisoned: 'VELENO',
@@ -74,6 +75,7 @@ export const T = {
     asinello: ['IH-OH!', 'ZOCCOLATA!', 'SOMARO!'],
     bue: ['DONG!', 'INCORNATO!', 'MUUU!'],
     madonna: ['SGRANATO!', 'ORA PRO NOBIS!', 'S-S-S-SANTA!'],
+    germano: ['OSTIA!', 'DAI, VA LÀ!', 'BASTA!'],
   },
   lands: ['PATAPUM!', 'TONF!', 'SBAM!'], // a body that comes down
   pause: 'PAUSA',
@@ -126,6 +128,11 @@ export const T = {
       name: 'LA MADONNA SERPENTE', nick: 'L’Immacolata', carisma: 'Veleno', line: 'morso, sputo e spire avvelenano per cinque secondi',
       story: 'Doveva schiacciare la testa al serpente, poi si sono messi d’accordo. Appare a chi vuole lei, piange a comando e lascia sempre il conto. Se ti sorride, è tardi.',
       facts: 'Apparizioni: su appuntamento · Punto debole: la coda',
+    },
+    germano: {
+      name: 'GERMANO', nick: 'Il Distinto', carisma: 'Sbrocco', line: 'le botte lo caricano: poi, per otto secondi, mena di più',
+      story: 'Giacca, cravatta e un foglio da leggere. Ogni volta che parte, un mona sbatte la porta e chiude urlando. Gli tocca rifar tutto da capo, ostia. Stavolta si è alzato.',
+      facts: 'Pressione: 220 · Punto debole: la porta',
     },
   },
   levels: { chierichetto: 'CHIERICHETTO', parroco: 'PARROCO', inquisitore: 'INQUISITORE' },
