@@ -19,6 +19,7 @@ import {
 // boxes of the game are.
 const M = 100;          // units of the game in a metre
 const ASTRIDE = 34;     // units each leg goes to its side, of who has a neck between them
+const PAPER = 0.05;     // how deep who is pressed flat is, of himself
 const FAR = 9, EYE = HIGH / M; // where the camera is: metres from the plane (at the full size; as they get smaller it goes away), and from the floor
 const LAMP_Z = 1.1;     // the lantern hangs nearer to us than they are: 35 degrees or so from the side
 const LANTERN = 0xd0b8aa, NIGHT = 0x9ba6c1;
@@ -244,10 +245,11 @@ export function createScene(canvas) {
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, half = char.stats.h / 2 / M;
-      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; puppet.root.scale.setScalar(size / M / puppet.size);
+      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = (char.stats.h / 2 / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
+      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; scale.setScalar(size / M / puppet.size);
       puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
       for (let n = 0; n < ticks; n++) springs.tick();
+      if (pressed) { scale.set(scale.x * pressed[0], scale.y * pressed[1], scale.z * PAPER); puppet.root.updateMatrixWorld(true); } // after the springs, which hang from him as he is
       cast[i].dress(one, segs, way);
     },
     // The doubles of those on the stage (castDoubles), after they have taken their poses.

@@ -19,4 +19,6 @@ export function rounded(ctx, x, y, w, h, r) {
 }
 
 // What is drawn after this is turned about a point, clockwise where y goes down.
+// He is pressed flat (figures/cast.js): so many times as wide and as tall, over a point, which stays.
+export const pressedAt = (ctx, x, y, [wide, tall]) => { ctx.translate(x, y); ctx.scale(wide, tall); ctx.translate(-x, -y); };
 export function aboutMiddle(ctx, x, y, angle) { ctx.translate(x, y); ctx.rotate(angle); ctx.translate(-x, -y); }

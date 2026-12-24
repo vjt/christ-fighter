@@ -26,6 +26,7 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 //   hidden   he is not drawn: the scene draws him, or what is there in his place
 //   front    he is drawn over the other one, whoever strikes
 //   turn     he is turned over, in radians, about the middle of his body (half his height over his feet): more than zero, his head goes to where he faces
+//   pressed  [wide, tall]: he is as flat as paper, and so many times as wide and as tall as he is, over his feet
 //   y        less than zero: he is under the floor (below)
 // `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {

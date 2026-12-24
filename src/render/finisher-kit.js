@@ -21,7 +21,7 @@ export function stir(e, lasts) {
   return 0;
 }
 // The two that are drawn, as a scene wants them: its own copies, the same two objects at every frame. `i`: his place among them.
-export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; mine.front = false; mine.turn = 0; return mine; }
+export function copyOf(copies, i, f) { const mine = (copies[i] ??= {}); Object.assign(mine, f); mine.hidden = false; mine.front = false; mine.turn = 0; mine.pressed = null; return mine; }
 
 // How high over his feet the neck of somebody is, as he stands when he is finished. Each has his own: they are not equally tall, and one has a tail.
 const necks = new Map();
