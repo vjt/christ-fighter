@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { T } from '../../src/data/strings.js';
 import { boot, climb, endMatch, mapHere, press, sb, shot } from './helpers.js';
 import { again, inFight, where } from './places.shared.js';
 
@@ -17,7 +18,7 @@ async function clear(page, w, h) {
   // the roads, a point every half unit
   const road = await page.evaluate(() => { const svg = document.querySelector('.chart svg'), r = svg.getBoundingClientRect(), k = r.width / 200, all = []; for (const p of svg.querySelectorAll('.ahead, .walked')) for (let i = 0, n = p.getTotalLength(); i <= n; i += 0.5) { const { x, y } = p.getPointAtLength(i); all.push([r.left + x * k, r.top + y * k]); } return all; });
   expect(road.length).toBeGreaterThan(50); for (const b of one) expect(road.find(([x, y]) => x > b.l && x < b.r && y > b.t0 && y < b.b), `the road goes through ${b.t}`).toBeUndefined();
-  expect(all.stop.length).toBe(5); return all;
+  expect(all.stop.length).toBe(Object.keys(T.places).length); return all;
 }
 const painted = (page) => expect(page.locator('.chart.painted')).toBeVisible();
 

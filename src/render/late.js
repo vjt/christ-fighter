@@ -22,7 +22,7 @@ export const LATE = {
   dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
-  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha'].map((id) => [`arenas/${id}`, ['arenas/boards']])),
+  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha', 'square'].map((id) => [`arenas/${id}`, ['arenas/boards']])),
   // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
   [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
   ...Object.fromEntries(Object.entries({
@@ -39,13 +39,14 @@ export const LATE = {
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
-export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
+export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto', germano: 'square' };
 // Where these two fight: in the place that was `chosen` for their match, if one was (app/map.js), or else at the home of the second.
 export const placeOf = (ids, chosen = null) => chosen ?? HOME[ids[1]] ?? 'stable';
+const OPEN = ['sky', 'mid', 'floor', 'wall', 'front']; // the places under the open sky
 // The pictures of each place (assets/arenas/<place>/), as its file names them: here too, so that they are asked for beside the code of the place, not after it.
 export const PICTURES = {
   workshop: ['out', 'yard', 'floor', 'wall', 'front', 'lantern'], grotto: ['deep', 'mid', 'floor', 'wall', 'front'],
-  pole: ['sky', 'mid', 'floor', 'wall', 'front'], golgotha: ['sky', 'mid', 'floor', 'wall', 'front'],
+  pole: OPEN, golgotha: OPEN, square: [...OPEN, 'wash', 'stall'],
 };
 
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again

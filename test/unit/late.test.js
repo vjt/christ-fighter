@@ -34,7 +34,7 @@ test('the doors of the renderer, its own and those of main.js, are lines of the 
   const doors = new Map(lines.map(([, name, holds]) => [name, holds === 'true'])), early = lines.filter(([, , , soon]) => soon).map(([, name]) => name);
   assert.ok(doors.size >= 5); for (const name of ['fight', '../sim/step', '../ai/cpu']) assert.equal(doors.get(name), true, name); assert.equal(doors.get('look'), false); assert.equal(doors.get('arenas/door'), false);
   assert.deepEqual(early, ['arenas/door']); assert.match(renderer, /if \(DOORS\[name\]\.holds \|\| DOORS\[name\]\.early \|\| at\[name\]\) ask\(name, true\);/);
-  const homes = [...new Set(Object.values(HOME))].filter((id) => id !== 'stable').map((id) => `arenas/${id}`); assert.equal(homes.length, 4);
+  const homes = [...new Set(Object.values(HOME))].filter((id) => id !== 'stable').map((id) => `arenas/${id}`); assert.equal(homes.length, 5);
   for (const name of doors.keys()) assert.ok(name in LATE, name);
   // main.js asks for its own pages by their name in `pages`; nobody but the table asks for a file with an import() of his own, but for the poses, which a flag asks for
   const said = [main, fs.readFileSync('src/audio/player.js', 'utf8')].flatMap((s) => [...s.matchAll(/\bask\('([^']+)'\)/g)].map(([, name]) => name)), made = [...main.match(/MAKES = \{\n([\s\S]*?)\n\};/)[1].matchAll(/^ {2}(\w+): /gm)].map(([, name]) => `../app/${name}`);

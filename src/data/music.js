@@ -10,3 +10,4 @@ export const MUSIC = {
   grotto: { file: 'grotta', loop: [0.1, 120], gain: 0.5 },
   golgotha: { file: 'golgota', loop: [0.285, 120.285], gain: 0.5 },
 };
+MUSIC.square = MUSIC.stable;

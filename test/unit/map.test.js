@@ -34,7 +34,7 @@ test('a road is the same the other way round, and two roads of one saint do not 
 });
 test('LUOGO opens the map on the home of who is fought; a touch on another place goes on from there at once', async () => {
   const e = await toFoe(); assert.deepEqual(e.buttons().slice(-3), [T.back, T.place, T.go]); e.button(T.place).click(); assert.equal(e.sb.screen, 'map'); assert.ok(text(e).includes(T.where));
-  const home = HOME[e.sb.game.config.chars[1]]; assert.deepEqual(chosen(e), [T.places[home]]); for (const p of Object.keys(PLACES)) assert.equal(faces(e, p), p === home ? 'o' : '', p); assert.equal(stops(e).length, 5);
+  const home = HOME[e.sb.game.config.chars[1]]; assert.deepEqual(chosen(e), [T.places[home]]); for (const p of Object.keys(PLACES)) assert.equal(faces(e, p), p === home ? 'o' : '', p); assert.equal(stops(e).length, Object.keys(PLACES).length);
   e.button(T.places.grotto).click(); assert.deepEqual([e.sb.screen, e.sb.game.config.place], ['guide', 'grotto']);
 });
 test('with the arrows and with a pad one only chooses there; up and down go to the buttons, Enter goes on, Esc goes back', async () => {
@@ -64,5 +64,5 @@ test('on a phone that is upright the road waits until it is turned', async () =>
 });
 test('as long as the map is not here no page speaks of it, and the ladder goes on to the commands; a picture that does not come leaves the names and the roads', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }); e.key('Enter'); assert.notEqual(e.sb.map, 'here'); e.button('SFIDA').click(); assert.ok(!e.buttons().includes(T.place)); e.key('Escape'); e.button('SCALA SANTA').click(); assert.equal(e.sb.screen, 'guide');
-  const bare = await toFoe({ image: (url) => (url.includes('map.webp') ? 'never' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, 5); assert.ok(bare.ui.all().every((x) => x.className !== 'chart painted')); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
+  const bare = await toFoe({ image: (url) => (url.includes('map.webp') ? 'never' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, Object.keys(PLACES).length); assert.ok(bare.ui.all().every((x) => x.className !== 'chart painted')); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
 });

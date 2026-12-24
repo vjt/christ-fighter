@@ -9,7 +9,7 @@ import { button, el, face } from './elements.js';
 // a file that fails for one that it needs is not asked for again by WebKit (../render/late.js).
 
 // Where things are on the picture, in hundredths of its height, and its width is 200 of them. The middle of each drawing, in a box 34 wide and 23 high; in this order one goes round the map.
-export const PLACES = { golgotha: [40, 29], pole: [100, 30], workshop: [160, 32], stable: [108, 64], grotto: [40, 67] };
+export const PLACES = { golgotha: [40, 29], pole: [100, 30], workshop: [160, 32], square: [160, 64], stable: [108, 64], grotto: [40, 67] };
 // The roads, from the edge of one drawing to that of another: where each begins, where it bends to, where it ends. The other way round it is the same road.
 // They begin and end where the ink does, which is less wide than the box, and none goes over a drawing or through a name, also on the smallest phone, where the names
 // are the largest (test/browser/map.phone.spec.js, which looks at the picture).
@@ -17,6 +17,7 @@ const ROADS = {
   'stable golgotha': [92.7, 62.4, 74, 57, 57.7, 36.6], 'golgotha pole': [53, 29.6, 68, 20, 86.4, 27], 'pole workshop': [116.4, 29.6, 133, 23, 148, 33.2], 'workshop stable': [146, 37.8, 136.6, 42.8, 120.6, 63],
   'stable grotto': [92.8, 67.4, 72, 73, 51.6, 66], 'stable pole': [96.6, 57.6, 69, 49, 81.4, 33.4], 'golgotha workshop': [54.6, 31.6, 100, 71, 150, 32], 'workshop grotto': [146.4, 37.4, 98, 66, 49.8, 63],
   'stable chest': [92, 70.4, 81, 74, 77, 83], 'grotto chest': [53.4, 71.4, 60, 71.6, 62.8, 77],
+  'workshop square': [174.6, 38.4, 189, 45, 171, 59.2], 'stable square': [123.8, 69.2, 132, 72.6, 141.8, 64.8], 'square grotto': [141.8, 55.2, 100, 40, 47.6, 58.2], 'square chest': [148, 70.4, 112, 100, 78, 87],
 };
 const STEP = 4.4, DRAWN = 1200; // from a dash to the next; and how long the last road takes to be drawn, in milliseconds
 
