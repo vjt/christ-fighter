@@ -180,13 +180,13 @@ test('the difficulty is chosen as the saints are: one comes in on the chosen one
   const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), level = () => e.sb.game.config.cpu[1], push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
   e.frame(2); e.key('Enter'); while (focus(e) !== 'MOSSE') e.key('ArrowUp'); assert.equal(level(), 'parroco');
   push1(13); assert.deepEqual([focus(e), level()], ['PARROCO', 'parroco'], 'on the chosen one, not on the first of the row'); push1(15); assert.deepEqual([focus(e), level()], ['INQUISITORE', 'inquisitore']); e.key('ArrowLeft'); e.key('ArrowLeft'); assert.deepEqual([focus(e), level()], ['CHIERICHETTO', 'chierichetto']);
-  push1(13); assert.deepEqual([focus(e), level()], ['SCALA SANTA', 'chierichetto']); push1(12); assert.deepEqual([focus(e), level()], ['CHIERICHETTO', 'chierichetto']); push1(12); assert.equal(focus(e), 'MOSSE');
+  push1(13); assert.deepEqual([focus(e), level()], ['INDIETRO', 'chierichetto']); push1(12); assert.deepEqual([focus(e), level()], ['CHIERICHETTO', 'chierichetto']); push1(12); assert.equal(focus(e), 'MOSSE');
 });
 
 test('the pad chooses too: one step each time it is pushed', async () => {
   const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] });
   e.frame(2); e.key('Enter'); e.frame(2); assert.equal(focus(e), 'SFIDA');
-  push(pad, 14, true); e.frame(5); assert.equal(focus(e), 'SCALA SANTA'); push(pad, 14, false); e.frame();
+  for (const name of ['SCALA SANTA', 'INDIETRO']) { push(pad, 14, true); e.frame(5); assert.equal(focus(e), name); push(pad, 14, false); e.frame(); }
   pad.axes[0] = -1; e.frame(5); assert.equal(focus(e), 'PARROCO'); pad.axes[0] = 1; e.frame(5); assert.equal(focus(e), 'INQUISITORE');
   pad.axes[0] = 0; e.frame();
   push(pad, 0, true); e.frame(2);

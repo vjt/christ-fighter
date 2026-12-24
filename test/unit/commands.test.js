@@ -158,7 +158,7 @@ test('MOSSE: the card of who is chosen, of his opponent, and one\'s own from the
 });
 test('where nobody has chosen how hard it is, the arrows go through that row too, and choose there', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }), lit = () => e.doc.activeElement.textContent; e.key('Enter');
-  e.key('ArrowUp'); e.key('ArrowUp'); assert.equal(lit(), T.levels.inquisitore); assert.equal(e.sb.game.config.cpu[1], null, 'to pass by is not to choose'); e.key('ArrowLeft'); assert.notEqual(e.sb.game.config.cpu[1], null); assert.equal(lit(), T.levels[e.sb.game.config.cpu[1]]);
+  for (let i = 0; i < 3; i++) e.key('ArrowUp'); assert.equal(lit(), T.levels.inquisitore); assert.equal(e.sb.game.config.cpu[1], null, 'to pass by is not to choose'); e.key('ArrowLeft'); assert.notEqual(e.sb.game.config.cpu[1], null); assert.equal(lit(), T.levels[e.sb.game.config.cpu[1]]);
 });
 test('the motions with the arrows can be switched off on the card, and stay off; on the glass there are none', async () => {
   const local = new Map(), e = await boot({ hash: 'seed=1,cpu=off', coarse: false, local }), [on, off] = [T.yes, T.no].map((w) => `${T.arrows}: ${w}`), shown = () => how(e).filter((h) => /giù, avanti, pugno/.test(h)).length;
