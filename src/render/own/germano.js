@@ -127,8 +127,8 @@ function drawBroken(ctx, view, { x, dir }, t) {
 }
 
 // --- The tie -------------------------------------------------------------------------------------------------------------------------------------
-const TIE = { long: 68, parts: 12, back: -190, straight: 25, over: 78, falls: 14, late: 2.4 }; // units; degrees: where it comes from, at the blow, and how far it goes on; ticks; how late its end is on its beginning
-const turned = (t, { startup, active }) => (t < startup ? TIE.back + (TIE.straight - TIE.back) * Math.max(0, t / startup) ** 2 : t < startup + active ? TIE.straight : TIE.straight + (TIE.over - TIE.straight) * Math.sin(Math.min(1, (t - startup - active) / TIE.falls) * Math.PI) - 130 * Math.min(1, (t - startup - active) / TIE.falls) ** 2);
+const TIE = { long: 68, parts: 12, back: -190, straight: 25, over: 78, late: 2.4 }; // units; degrees: where it comes from, at the blow, and how far it goes on; ticks: how late its end is on its beginning
+const turned = (t, { startup, active, takes: { back: falls } }) => (t < startup ? TIE.back + (TIE.straight - TIE.back) * Math.max(0, t / startup) ** 2 : t < startup + active ? TIE.straight : TIE.straight + (TIE.over - TIE.straight) * Math.sin(Math.min(1, (t - startup - active) / falls) * Math.PI) - 130 * Math.min(1, (t - startup - active) / falls) ** 2);
 // Its points, from the hand, ahead and up.
 export function tieOf(t, move) {
   const out = [{ x: 0, y: 0 }], still = t >= move.startup && t < move.startup + move.active;
@@ -140,11 +140,9 @@ function ribbon(ctx, pts, k, more) { // wider to its end, which is a point
   for (let i = 0; i <= n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = (-(b.y - a.y) / d) * wide(i), ny = ((b.x - a.x) / d) * wide(i); sides[0].push([pts[i].x + nx, pts[i].y + ny]); sides[1].unshift([pts[i].x - nx, pts[i].y - ny]); }
   ctx.beginPath(); for (const [x, y] of sides.flat()) ctx.lineTo(x * k, -y * k); ctx.closePath();
 }
-// The tie is in his hand now, and not round his neck: who paints his body asks here.
-export const tieInHand = (f) => { const m = f.action === 'attack' && f.moveId === 'cravattata' ? getMove(f) : null; return !!m && f.actionTick < m.startup + m.active + TIE.falls; };
-function drawTie(ctx, view, { f, body, bones }, m) {
+function drawTie(ctx, view, { f, body, bones, bare, set }, m) {
   const hand = bones.find((b) => b.id === 'armF_l'), t = f.actionTick, since = t - m.startup, pts = tieOf(t, m), k = view.scale, at = worldToScreen(view, f.x + body.facing * hand.x2, f.y + hand.y2);
-  if (!tieInHand(f)) return; const [cloth, stripes] = getChar('germano').skin.tie;
+  if (bare !== m.takes.what) return; const [cloth, stripes] = getChar('germano').skin.ties[set];
   ctx.save(); ctx.translate(at.sx, at.sy); ctx.scale(f.facing, 1); ctx.lineJoin = 'round';
   ribbon(ctx, pts, k, 1.5); ctx.fillStyle = '#1c120a'; ctx.fill(); ribbon(ctx, pts, k, 0); ctx.fillStyle = cloth; ctx.fill();
   ctx.save(); ctx.clip(); ctx.strokeStyle = stripes; ctx.lineWidth = 1.7 * k; for (let i = 3; i < TIE.parts; i += 2) { const p = pts[i], q = pts[i + 1]; ctx.beginPath(); ctx.moveTo((p.x - 8) * k, -(p.y + 8) * k); ctx.lineTo((q.x + 4) * k, -(q.y - 10) * k); ctx.stroke(); } ctx.restore(); // its stripes

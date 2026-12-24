@@ -85,12 +85,13 @@ export default {
     cravattata: { kind: 'special', startup: 6, active: 6, recovery: 22, damage: 95, chip: 10,
                   knockdown: true, blockstun: 16, hitstop: 10, push: 8, guard: 'mid', invuln: [1, 6],
                   hitbox: { x: 56, y: 110, w: 90, h: 130 },
-                  cancel: ['super'], pose: 'tieCrack', via: 'collar' },
+                  cancel: ['super'], pose: 'tieCrack', via: 'collar', takes: { what: 'tie', back: 14 } }, // off his neck, until so many ticks after the blow
     pugnoTavolo: { kind: 'special', startup: 17, recovery: 24, guard: 'low',
                    projectile: { x: 70, y: 0, w: 60, h: 26, vx: 8, life: 32, damage: 65, chip: 7,
                                  knockdown: true, blockstun: 16, hitstop: 10, push: 8 },
                    cancel: ['super'], pose: 'table', via: 'fistUp' },
   },
-  skin: { type: 'dummy', color: '#4a5a3a', accent: '#c9a24a', fx: '#ff5a2a', hat: 'none', bulk: 1, body: 'cloth', tie: ['#983a2b', '#d8a893'] },
+  skin: { type: 'dummy', color: '#4a5a3a', accent: '#c9a24a', fx: '#ff5a2a', hat: 'none', bulk: 1, body: 'cloth',
+          ties: [['#983a2b', '#d8a893'], ['#c2407a', '#ecaac8'], ['#cf931f', '#f3d794'], ['#b01e2b', '#e59a9f']] },
   rig: 'humanoid',
 };

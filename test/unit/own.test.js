@@ -4,13 +4,12 @@ import { getChar } from '../../src/data/roster.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createHands } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
-import { tieInHand, tieOf } from '../../src/render/own/germano.js';
+import { tieOf } from '../../src/render/own/germano.js';
 import { createOwn, OWN } from '../../src/render/own/index.js';
 import { colorOf } from '../../src/render/palette.js';
 import { drawHazard, drawProjectile, GRIP, LIES, LOOK, TOOLS } from '../../src/render/props.js';
 import { HELD } from '../../src/render/tools.js';
 import { movePhase } from '../../src/sim/moves.js';
-import { bonesOf } from '../../src/render/body.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, place } from '../helpers/sim.js';
 
@@ -66,8 +65,9 @@ test('his tie cracks inside the box, at its front, for as long as it strikes', (
   let seen = 0;
   for (let i = 0; i < 30; i++) {
     step(s, [0, 0]); if (f.action !== 'attack' || movePhase(f, m) !== 'active') { motion.pose(s, f, c); continue; }
-    const hand = bonesOf(c, motion.pose(s, f, c), c.stats.h / 200, 0).find((b) => b.id === 'armF_l'), tip = tieOf(f.actionTick, m).at(-1), at = [hand.x2 + tip.x, hand.y2 + tip.y];
-    assert.ok(tieInHand(f) && Math.abs(x + w / 2 - at[0]) <= 12 && at[1] >= y && at[1] <= y + h, `tick ${f.actionTick}: ${at}`); seen += 1;
+    const [{ bare, bones }] = castOf(s, [f], [motion.pose(s, f, c)]), hand = bones.find((b) => b.id === 'armF_l'), tip = tieOf(f.actionTick, m).at(-1), at = [hand.x2 + tip.x, hand.y2 + tip.y];
+    assert.ok(bare === 'tie' && Math.abs(x + w / 2 - at[0]) <= 12 && at[1] >= y && at[1] <= y + h, `tick ${f.actionTick}: ${at}`); seen += 1;
   }
   assert.equal(seen, m.active);
+  while (f.action === 'attack') { const t = f.actionTick; assert.equal(castOf(s, [f], [motion.pose(s, f, c)])[0].bare, t < m.startup + m.active + m.takes.back ? 'tie' : null, `tick ${t}`); step(s, [0, 0]); } // and then it is round his neck again
 });
