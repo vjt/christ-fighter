@@ -328,7 +328,7 @@ test('the files: every piece and every voice is there, as long as it is said to 
   }
   assert.deepEqual(list('assets/voices/prete'), Object.keys(HERALD).map((n) => `${n}.m4a`).sort()); for (const [name, frames] of Object.entries(HERALD)) { const f = fs.readFileSync(`assets/voices/prete/${name}.m4a`); assert.ok(name in PRIEST, name); assert.equal(framesOf(f), frames, name); bytes.prete = (bytes.prete ?? 0) + f.length; }
   assert.ok((bytes.prete ?? 0) <= 420e3, `${bytes.prete} bytes of the announcer`); delete bytes.prete;
-  const two = Object.values(bytes).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); assert.ok(two <= MOST, `${two} bytes for the two with most to say`);
+  const two = Object.values(bytes).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); assert.ok(two <= MOST.made, `${two} bytes for the two with most to say`);
 });
 test('who leaves the page of how it went does not hear the end of what was said of it: the winner and the announcer stop, and the effects are no longer low', async () => {
   const env = browser(), { sound, s } = await fight(env, { herald: PRIEST }), [, , effects] = env.out; env.now = 10; const n = env.played.length; sound.hear({ ...more(s, { type: 'matchEnd' }), phase: 'matchEnd', result: { winner: 0 } }); sound.scene('quiet');

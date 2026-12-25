@@ -11,7 +11,8 @@ import { CALLS, linesOf } from '../src/audio/shouts.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../src/data/roster.js';
 import { framesOf } from './sounds.mjs';
 
-export const MOST = 420e3; // bytes: of the voices of two who fight
+// Bytes: of the voices of two who fight. `made`: those of the repository. `real`: when the site has voices of its own, which say whole sentences; no match waits for them.
+export const MOST = { made: 420e3, real: 600e3 };
 const GROUPS = { attackLight: 'atk_light', attackHeavy: 'atk_heavy', painLight: 'hurt_light', painHeavy: 'hurt_heavy', ko: 'ko', super: 'super', strong: 'taunt', hurt: 'ouch', win: 'win' };
 const EVERYBODY = Object.keys(ROSTER); // also who cannot be met yet
 const SLOTS = { n: 'neutral', f: 'forward', u: 'up', b: 'back' };
@@ -43,7 +44,7 @@ export function lay(from, into, tell = () => {}) {
     return [...used].reduce((n, f) => n + all.get(f).length, 0) + stay.reduce((n, f) => n + made.get(f).length, 0);
   });
   const strangers = fs.readdirSync(from, { withFileTypes: true }).filter((d) => d.isDirectory() && !ROSTER_ORDER.includes(d.name)).length; if (strangers) tell(`left out: ${strangers} who cannot be met in the game`); // how many, not who
-  const two = weighs.sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); if (two > MOST) throw new Error(`${two} bytes for the two with most to say, more than ${MOST}`);
+  const two = weighs.sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); if (two > MOST.real) throw new Error(`${two} bytes for the two with most to say, more than ${MOST.real}`);
   if (!write.length) return [];
   const table = Buffer.from(JSON.stringify(real)); write.unshift([`${folderOf(table)}/voices.json`, table]);
   for (const [at, data] of write) { const f = path.join(into, at); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); }
