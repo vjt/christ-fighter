@@ -49,10 +49,13 @@ for (const chars of PAIRS) {
       for (let i = 0; i < 8 * string.length + 24; i++) ev.push(...runCollect(s, 1, i % 8 === 0 && i < 8 * string.length ? IN.LIGHT : 0));
       assert.ok(string.length >= 2);
       assert.deepEqual(hits(ev).map((e) => [e.move, e.combo]), string, why);
-      s = start();
-      const special = getChar(chars[0]).commands.special.f;
-      const two = [...runCollect(s, 1, IN.LIGHT), ...runCollect(s, 5), ...runCollect(s, 1, IN.SPECIAL | (side > 0 ? IN.RIGHT : IN.LEFT)), ...runCollect(s, 30)];
-      assert.deepEqual(hits(two).map((e) => [e.move, e.combo]), [['L1', 1], [special, 2]], why);
+      // the specials that the computer ends a string with, and the one ahead, but for what is thrown over the head of who stands near
+      const { commands: { special }, ai } = getChar(chars[0]), ways = { n: 0, f: side > 0 ? IN.RIGHT : IN.LEFT, u: IN.UP, b: side > 0 ? IN.LEFT : IN.RIGHT };
+      for (const way of new Set([...(moves[special.f].projectile?.vy ? [] : 'f'), ...(ai.route ?? []).filter((x) => x in ways)])) {
+        s = start();
+        const two = [...runCollect(s, 1, IN.LIGHT), ...runCollect(s, 5), ...runCollect(s, 1, IN.SPECIAL | ways[way]), ...runCollect(s, 30)];
+        assert.deepEqual(hits(two).map((e) => [e.move, e.combo]), [['L1', 1], [special[way], 2]], `${why}, ${way}`);
+      }
     });
   });
 }

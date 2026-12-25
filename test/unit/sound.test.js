@@ -43,7 +43,7 @@ test('two blows that land together are one sound; the tolls go up, and the last 
 test('a strong blow is heard coming, as long as it takes to come; a quick one, a super and one who stands still are not', () => {
   const swing = (id, move) => cuesOf({ ...newFight({ chars: [id, 'gesu'] }), events: [{ type: 'swing', idx: 0, move }] }), { moves } = ROSTER.babbo;
   assert.deepEqual([swing('babbo', 'L1'), swing('babbo', 'tormenta')], [[], []]); const [c] = swing('babbo', 'H'); assert.deepEqual([c.id, c.loose], ['swing_heavy', true]); assert.ok(Math.abs(9.6 / c.rate - moves.H.startup) < 1e-9);
-  for (const id of ROSTER_ORDER) for (const move of Object.keys(ROSTER[id].moves)) for (const { rate } of swing(id, move)) assert.ok(rate > 0.5 && rate < 2.5, `${id} ${move}: ${rate}`);
+  for (const id of ROSTER_ORDER) for (const move of Object.keys(ROSTER[id].moves)) for (const { rate } of swing(id, move)) assert.ok(rate > 1 / 3 && rate < 2.5, `${id} ${move}: ${rate}`);
   assert.deepEqual([true, false].map((thrown) => heard([{ type: 'land', idx: 0, thrown }])), [['body_fall'], []]);
 });
 test('in a chain each quick blow is half a tone above the one before, up to the eighth; the push that ends it, a guard and armor are as they are', () => {

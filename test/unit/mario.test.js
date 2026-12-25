@@ -24,7 +24,7 @@ test('not crouched, not in the air, not while he does something; a guard is a gu
 });
 test('he has one washing machine, and it is in the way of the other one, not in his', () => {
   const s = near(['mario', 'babbo'], 700), [m] = s.fighters; run(s, 1, IN.SPECIAL | IN.SW_RIGHT); while (!s.hazards.length) run(s, 1); const [w] = s.hazards; assert.ok(w.x > 700 && w.x < 1100, `${w.x}`);
-  while (m.action !== 'idle') run(s, 1); run(s, 1, IN.SPECIAL | IN.SW_RIGHT); assert.equal(m.moveId, 'ciabatta'); while (s.projectiles.length || m.action !== 'idle') run(s, 1); place(s, w.x - 60, 1300); assert.ok(!runCollect(s, 20).some((e) => e.type === 'hit')); s.fighters[1].x = w.x + 40; const ev = runCollect(s, 2).filter((e) => e.type === 'hit'); assert.deepEqual(ev.map((e) => [e.attacker, e.move]), [[0, 'lavatrice']]);
+  while (m.action !== 'idle') run(s, 1); place(s, w.x - 60, 1300); assert.ok(!runCollect(s, 20).some((e) => e.type === 'hit')); run(s, 1, IN.SPECIAL | IN.SW_RIGHT); assert.equal(m.moveId, 'ciabatta'); s.fighters[1].x = w.x + 40; const ev = runCollect(s, 2).filter((e) => e.type === 'hit'); assert.deepEqual(ev.map((e) => [e.attacker, e.move]), [[0, 'lavatrice']]);
 });
 test('the computer that plays him walks on through what is thrown at him', () => {
   let on = 0; for (let seed = 1; seed <= 10; seed++) { const s = place(newFight({ chars: ['babbo', 'mario'], cpu: [null, 'inquisitore'], seed }), 400, 800); step(s, [IN.SPECIAL, cpuInput(s, 1)]); let back = 0; for (let t = 0; t < 40; t++) { step(s, [0, cpuInput(s, 1)]); back += s.fighters[1].action === 'walkB' || s.fighters[1].action === 'blockstun'; } on += back === 0; }
