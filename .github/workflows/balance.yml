@@ -1,10 +1,12 @@
 # By hand: the computer against itself, more matches than the unit test has (tools/balance.mjs). 200 seeds are 400 matches a pair.
 #   gh workflow run balance.yml -f args='200'        or  -f args='200 --why babbo gesu'
+#   gh workflow run balance.yml -f tool=points -f args='40'   what a climb and a duel are worth (tools/points.mjs)
 name: balance
 on:
   workflow_dispatch:
     inputs:
-      args: { description: what tools/balance.mjs takes, required: true, default: '200' }
+      tool: { description: 'which one: balance or points', type: choice, options: [balance, points], default: balance }
+      args: { description: what it takes, required: true, default: '200' }
 
 jobs:
   balance:
@@ -15,5 +17,6 @@ jobs:
         with:
           node-version: 24
       - env:
+          TOOL: ${{ inputs.tool }}
           ARGS: ${{ inputs.args }}
-        run: node tools/balance.mjs $ARGS
+        run: node "tools/$TOOL.mjs" $ARGS
