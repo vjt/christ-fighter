@@ -31,7 +31,7 @@ const STYLE = `
 .board .ways > :last-child { margin-top: auto; }
 .board .ways > :first-child { margin-top: auto; }
 .board .ways .levels { display: flex; flex-direction: column; gap: 0.375rem; margin: 0.5rem 0; }
-.panel.board .rivals button { flex: 0 1 auto; width: min(3.5rem, (100vh - 1rem) / 7 - 0.5rem); min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 0.625rem; font-size: 1rem; }
+.panel.board .rivals button { flex: 0 1 auto; width: min(3.5rem, (100vh - 1rem) / ${ROSTER_ORDER.length + 1} - 0.5rem); min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 0.625rem; font-size: 1rem; }
 .panel.board .rivals button:first-child { width: 100%; aspect-ratio: auto; min-height: 2.75rem; padding: 0 0.25rem; font-size: 1.125rem; }
 .board .rivals canvas { display: block; width: 100%; height: 100%; }
 .board .rivals [aria-pressed="false"] canvas { filter: brightness(0.5) saturate(0.6); }
