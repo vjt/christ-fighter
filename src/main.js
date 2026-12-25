@@ -20,6 +20,7 @@ import { createHands } from './input/hands.js';
 import { attachTouch } from './input/touch.js';
 import { computeLayout, coveredBy } from './input/touch-layout.js';
 import { createShell } from './app/shell.js';
+import { createCount } from './app/count.js';
 import { createFresh } from './app/fresh.js';
 import { createFilm } from './app/film.js';
 import { FILM } from './data/film.js';
@@ -138,6 +139,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // The canonical address, and no other, has the servers that take what players write, and the board.
 const writes = document.querySelector('link[rel="canonical"]')?.href === location.href.split(/[?#]/)[0];
+const count = createCount({ on: writes && version !== 'dev' && !flags.poses });
 // All that goes with it: WORDS.what (feedback.js) says so to who writes.
 function about() {
   const screen = game.page, f = fps.fight, size = `${window.innerWidth}x${window.innerHeight}`;
@@ -320,7 +322,7 @@ function onTick() {
   const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
   do {
     step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : game.mode === 'lessons' ? pages.lessons.play() : 0]);
-    tape.hear(human, state); sound.hear(state); happened.push(...state.events);
+    tape.hear(human, state); count.match(state, game.ladder); sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
   // on the glass there is one way to a special, the swipe: who has found it is not shown it any more
   if (hinted() && happened.some((e) => e.type === 'swing' && !cpu[e.idx] && getChar(state.fighters[e.idx].charId).moves[e.move].kind === 'special')) options.toggle('swiped');
@@ -396,7 +398,7 @@ renderer.choose(state); // the pictures of the title are asked for before its fi
 // A page that begins with a fight: the first tick waits for what no match begins without (renderer.js). It is here in a moment; if it does not come, the page that waits says so.
 if (game.screen === 'fight') await renderer.things(flags.poses ? null : game.config.chars, game.config.clothes);
 loopCtl = startLoop({ onTick, onFrame, acc }); halt();
-syncUi();
+syncUi(); count.opened();
 lookForNew();
 
 window.__sb = {

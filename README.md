@@ -13,6 +13,9 @@ node --test "test/unit/*.test.js"   # unit tests, Node 24
 tools/test-browser.sh          # browser tests (Playwright, docker only)
 ```
 
+What is kept: how many matches are played, not who plays them (`src/app/count.js`); on the board of the
+scores, the name that a player writes for it, his points and with whom he made them (`server/scores.mjs`).
+
 ## On Batocera
 
 For a PC with [Batocera](https://batocera.org) 44 (x86_64): download `Christ-Fighter.squashfs` from
