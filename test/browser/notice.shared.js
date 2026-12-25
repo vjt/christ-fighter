@@ -17,7 +17,8 @@ export function noticeTests({ name, sizes, touch }) {
       for (const [w, h] of sizes) {
         const size = `${w}x${h}`; await page.setViewportSize({ width: w, height: h }); await page.goto('./', { waitUntil: 'commit' });
         await expect(page.getByRole('alertdialog', { name: WORDS[0] })).toBeVisible(); await expect(page.locator('#notice h1')).toHaveText(WORDS[0]); await expect(page.locator('#notice p')).toHaveText(WORDS[1]);
-        await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(200);
+        await page.evaluate(() => Promise.all(['600', '900'].map((w) => document.fonts.load(`${w} 16px Game`)))); // not `ready`: in WebKit that waits for the whole page, and main.js never comes
+        await page.waitForTimeout(200);
         const seen = await page.evaluate(() => {
           const words = [...document.querySelectorAll('#notice h1, #notice span, #notice button')].map((e) => {
             const r = document.createRange(); r.selectNodeContents(e); const all = [...r.getClientRects()], b = e.getBoundingClientRect(), own = e.tagName === 'BUTTON' ? [b] : all;

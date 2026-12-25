@@ -79,8 +79,9 @@ html, body {
 #notice { --gap: max(1rem, 4vh); z-index: 200; background: #0b1026; }
 [data-notice="yes"] #notice { display: none; }
 :root:not([data-notice="yes"]) #notice ~ * { visibility: hidden; }
-#notice h1 { font-size: min(14vw, 19vh); line-height: 1; }
-#notice p { max-width: var(--broad); font-size: max(var(--small), min(6vw, 5.5vh)); opacity: 1; }
+#notice h1 { font-size: min(14vw, 19vh); line-height: 1.1; } /* or the accent of the second line is on the Q of the first */
+#notice :is(p, .row) { max-width: var(--broad); }
+#notice p { font-size: max(var(--small), min(6vw, 5.5vh)); opacity: 1; }
 #notice span { display: block; text-wrap: balance; }
 #safe-probe {
   position: fixed;
