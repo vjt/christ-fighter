@@ -33,6 +33,7 @@ that which stands at `FAR` goes.
 | `through` | `[from, to]`: it is seen through an opening of the plane at `BACK`, so no more of it is made than the camera can ever show there |
 | `sealed` | and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows now |
 | `sways` | `[much, slowly]`: its parts hang from its top edge in a light wind, and each leans to one side and to the other by so much of its height, one after the other. With less motion they hang straight. Such a plane has no `alive` |
+| `swings` | `[x, much]`: it is a leaf that stands ajar, with its hinges at `x`. A blow that shakes the stage opens it and shuts it, as it swings the lamps that hang (`sway`): for each radian of theirs it is `much` of its width narrower or wider. So a place whose lamps stand has none |
 | `front` | it is before the bodies, not behind them |
 | `alive(ctx, t, glow, gust)` | what moves on it, drawn over it every frame, with it: a few calls. `glow` is the picture of the light of a lamp, for a small flame; `gust(x)`: how much of its strength a flame at x has now, 1 if no blow shook the stage |
 

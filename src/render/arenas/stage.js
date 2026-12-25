@@ -63,6 +63,8 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       ctx.save();
       if (p.far === null) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
       else ctx.translate(at * p.far, 0);
+      const out = p.swings ? angle(p.swings[0]) * p.swings[1] : 0; // a leaf goes with the lamps: as much narrower or wider as it is more or less open
+      if (out) ctx.transform(1 - out, 0, 0, 1, p.swings[0] * out, 0);
       let lean = 0;
       for (const { cv, x, y, w, h } of p.bits) {
         if (p.sways && t) { const to = p.sways[0] * Math.sin((t + x) / p.sways[1]), by = to - lean; ctx.transform(1, 0, by, 1, -by * p.box[1], 0); lean = to; } // each part leans from the top of the plane, by so much more than the one before
