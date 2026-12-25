@@ -13,11 +13,11 @@ export function noticeTests({ name, sizes, touch }) {
     test.use({ storageState: fresh });
 
     test('before any of the game, on every screen: all of it is seen, nothing else is, and its two buttons are large enough', async ({ page }) => {
-      await ownLetters(page); await page.route('**/src/main.js', () => { /* it never comes */ });
+      let held, come; await ownLetters(page); await page.route('**/src/main.js', async (r) => { await held; await r.fulfill({ contentType: 'text/javascript', body: '' }); }); // on its way until all is measured; and then there is nothing in it
       for (const [w, h] of sizes) {
-        const size = `${w}x${h}`; await page.setViewportSize({ width: w, height: h }); await page.goto('./', { waitUntil: 'commit' });
+        const size = `${w}x${h}`; held = new Promise((r) => { come = r; }); await page.setViewportSize({ width: w, height: h }); await page.goto('./', { waitUntil: 'commit' });
         await expect(page.getByRole('alertdialog', { name: WORDS[0] })).toBeVisible(); await expect(page.locator('#notice h1')).toHaveText(WORDS[0]); await expect(page.locator('#notice p')).toHaveText(WORDS[1]);
-        await page.evaluate(() => Promise.all(['600', '900'].map((w) => document.fonts.load(`${w} 16px Game`)))); // not `ready`: in WebKit that waits for the whole page, and main.js never comes
+        await page.evaluate(() => Promise.all(['600', '900'].map((w) => document.fonts.load(`${w} 16px Game`)))); // not `ready`: in WebKit that waits for the whole page, and main.js is on its way
         await page.waitForTimeout(200);
         const seen = await page.evaluate(() => {
           const words = [...document.querySelectorAll('#notice h1, #notice span, #notice button')].map((e) => {
@@ -27,7 +27,8 @@ export function noticeTests({ name, sizes, touch }) {
           const under = [0.02, 0.5, 0.98].flatMap((x) => [0.02, 0.5, 0.98].map((y) => document.elementFromPoint(x * innerWidth, y * innerHeight))).filter((e) => !e?.closest('#notice')).length;
           return { words, under, hidden: ['#rotate', '#ui', '#game'].map((s) => getComputedStyle(document.querySelector(s)).visibility), scrolls: document.querySelector('#notice').scrollHeight > innerHeight };
         });
-        console.log('NOTICE', name, size, JSON.stringify(seen)); await shot(page, `notice-${size}`);
+        await expect.poll(() => sb(page, () => performance.getEntriesByName('first-contentful-paint').length), `${size}: it is painted while the game is on its way`).toBe(1);
+        console.log('NOTICE', name, size, JSON.stringify(seen)); come(); await shot(page, `notice-${size}`); // a picture waits for `ready`
         for (const b of seen.words) { expect(b.left, `${size} ${b.what}`).toBeGreaterThanOrEqual(8); expect(b.right, `${size} ${b.what}`).toBeLessThanOrEqual(w - 8); expect(b.top, `${size} ${b.what}`).toBeGreaterThanOrEqual(8); expect(b.bottom, `${size} ${b.what}`).toBeLessThanOrEqual(h - 8); }
         expect(seen.words[0].lines, `${size}: the title is on two lines`).toBe(2); for (const b of seen.words.slice(-2)) expect(b.high, b.what).toBeGreaterThanOrEqual(44);
         expect([seen.under, seen.scrolls, ...seen.hidden], size).toEqual([0, false, 'hidden', 'hidden', 'hidden']);
