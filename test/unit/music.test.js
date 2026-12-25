@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import { createOptions } from '../../src/app/options.js';
 import { createSound, DUCK } from '../../src/audio/player.js';
 import { createEye, lineOf, PIECES } from '../../src/audio/herald.js';
-import { SPEAKS, voicesOf, WORTH } from '../../src/audio/shouts.js';
+import { CALLS, SPEAKS, voicesOf, WORTH } from '../../src/audio/shouts.js';
 import '../../src/audio/speech.js'; // the player asks for it: here it is read already
 import { MUSIC } from '../../src/data/music.js';
 import { RADIO } from '../../src/data/radio.js';
-import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { SOUNDS } from '../../src/data/sounds.js';
 import { T } from '../../src/data/strings.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
@@ -26,7 +26,7 @@ import { page as windowOf } from '../helpers/net.js';
 // The music and the voices, with files that do not exist; those that do have a test of their own at the end.
 const PIECE = { file: 'tune', loop: [0.4, 5.2], gain: 0.355 }, SECOND = 48000 / 1024;
 const voice = (id) => Object.fromEntries(['attackLight', 'attackHeavy', 'painLight', 'painHeavy', 'ko', 'super', 'strong', 'hurt', 'win'].map((k) => [k, { [`${id}_${k}_1`]: 94, [`${id}_${k}_2`]: 94 }]).concat([['moves', Object.fromEntries(Object.entries(getChar(id).moves).filter(([, m]) => m.kind === 'special').map(([m]) => [m, { [`${id}_${m}`]: 94 }]))]]));
-const CAST = Object.fromEntries(ROSTER_ORDER.map((id) => [id, voice(id)])), PRIEST = Object.fromEntries([...PIECES, ...ROSTER_ORDER.map((id) => `name_${id}`)].map((n) => [`prete_${n}`, 47])); // a second each
+const CAST = Object.fromEntries(ROSTER_ORDER.map((id) => [id, voice(id)])), PRIEST = Object.fromEntries([...PIECES, ...Object.keys(ROSTER).map((id) => `name_${id}`)].map((n) => [`prete_${n}`, 47])); // a second each
 const FRAMES = { ...Object.fromEntries(Object.values(SOUNDS).flatMap(Object.entries)), tune: Math.round(5.4 * SECOND), ...PRIEST };
 for (const c of Object.values(CAST)) for (const g of [...Object.entries(c).filter(([k]) => k !== 'moves').map(([, v]) => v), ...Object.values(c.moves)]) Object.assign(FRAMES, g);
 
@@ -284,11 +284,11 @@ test('the files: every piece and every voice is there, as long as it is said to 
   for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
   for (const { piece: { file, gain } } of RADIO) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(gain > 0 && gain <= 1, file); }
   const { menu, ...places } = MUSIC; assert.deepEqual(Object.keys(places).sort(), [...new Set(Object.values(HOME))].sort()); assert.equal(new Set(Object.values(MUSIC).map((p) => p.file)).size, 6);
-  assert.deepEqual(Object.keys(VOICES), ROSTER_ORDER); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody is silent');
+  assert.deepEqual(Object.keys(VOICES), Object.keys(ROSTER)); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody is silent');
   const bytes = {};
   for (const [id, { moves = {}, ...rest }] of Object.entries(VOICES)) {
-    assert.deepEqual([Object.keys(rest).sort(), Object.keys(moves).sort()], [Object.keys(WORTH).filter((k) => k !== 'moves').sort(), Object.values(getChar(id).commands.special).sort()], `${id}, all he says`);
-    assert.ok(Object.keys(rest).every((k) => k in WORTH) && Object.keys(moves).every((m) => getChar(id).moves[m]?.kind === 'special'), id); const all = [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries);
+    assert.deepEqual([Object.keys(rest).sort(), Object.keys(moves).sort()], [Object.keys(WORTH).filter((k) => k !== 'moves').sort(), [...Object.values(getChar(id).commands.special), ...(CALLS[getChar(id).carisma.id] ?? [])].sort()], `${id}, all he says`);
+    assert.ok(Object.keys(rest).every((k) => k in WORTH) && Object.values(getChar(id).commands.special).every((m) => getChar(id).moves[m]?.kind === 'special'), id); const all = [...Object.values(rest), ...Object.values(moves)].flatMap(Object.entries);
     assert.deepEqual(list(`assets/voices/${id}`), [...new Set(all.map(([n]) => `${n}.m4a`))].sort()); bytes[id] = list(`assets/voices/${id}`).reduce((n, f) => n + size(`assets/voices/${id}/${f}`), 0);
     for (const [name, frames] of all) assert.equal(framesOf(fs.readFileSync(`assets/voices/${id}/${name}.m4a`)), frames, name);
   }
