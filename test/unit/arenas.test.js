@@ -19,7 +19,7 @@ const SCREENS_A_FRAME = 4;   // with the two of them near each other
 const NEAR = [[715, 885], [50, 190], [1410, 1550]];   // in the middle and at both ends
 // each: wide, high, pixels to a point, and the phone whose thumbs are on it (or none)
 const SCREENS = [...VIEWPORTS.flatMap((v) => [[v.w, v.h, 2, v], [v.w, v.h, 1, null]]), [1920, 1080, 1, null], [1920, 1080, 2, null], [2560, 1080, 1, null]];
-const places = Object.fromEntries(await Promise.all([...new Set(['stable', ...Object.values(HOME)])].map(async (id) => [id, (await import(`../../src/render/arenas/${id}.js`)).default])));
+const places = Object.fromEntries(await Promise.all(['stable', ...Object.keys(PICTURES)].map(async (id) => [id, (await import(`../../src/render/arenas/${id}.js`)).default])));
 // The stable as it was before a plane could be kept in parts: the memory no place may pass.
 const WHOLE = { ...places.stable, planes: places.stable.planes.map(({ parts, ...p }) => p) };
 
@@ -160,7 +160,7 @@ test('everybody has a home, and it is a place', () => {
 
 // The renderer asks for the pictures of a place before the file of the place is here to name them (src/render/renderer.js).
 test('the pictures of each place away from the stable are in the table of the first page as its file names them: all, no other, and each is a file', () => {
-  const away = Object.keys(places).filter((id) => id !== 'stable'); assert.deepEqual(Object.keys(PICTURES).sort(), away.sort());
+  const away = Object.keys(PICTURES); assert.deepEqual(away.toSorted(), fs.readdirSync('assets/arenas').sort());
   for (const id of away) {
     assert.deepEqual([...PICTURES[id]].sort(), [...new Set(picturesOf(places[id]))].sort(), id);
     assert.deepEqual(fs.readdirSync(`assets/arenas/${id}`).sort(), PICTURES[id].map((name) => `${name}.webp`).sort(), `the folder of ${id}`);

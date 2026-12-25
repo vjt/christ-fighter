@@ -17,7 +17,7 @@ import { IN, RULES } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { bannerText } from '../../src/render/hud.js';
-import { HOME } from '../../src/render/late.js';
+import { PICTURES } from '../../src/render/late.js';
 import { framesOf } from '../../tools/sounds.mjs';
 import { browser as fake, fileOf, settle } from '../helpers/audio.js';
 import { boot } from '../helpers/dom.js';
@@ -283,7 +283,7 @@ test('the files: every piece and every voice is there, as long as it is said to 
   assert.deepEqual(list('assets/music'), RADIO.map(({ piece }) => `${piece.file}.m4a`).sort()); assert.deepEqual(list('assets/voices'), [...Object.keys(VOICES), ...(Object.keys(HERALD).length ? ['prete'] : [])].sort());
   for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
   for (const { piece: { file, gain } } of RADIO) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(gain > 0 && gain <= 1, file); }
-  const { menu, ...places } = MUSIC; assert.deepEqual(Object.keys(places).sort(), [...new Set(Object.values(HOME))].sort()); assert.equal(new Set(Object.values(MUSIC).map((p) => p.file)).size, 6);
+  const { menu, ...places } = MUSIC; assert.deepEqual(Object.keys(places).sort(), ['stable', ...Object.keys(PICTURES)].sort()); assert.equal(new Set(Object.values(MUSIC).map((p) => p.file)).size, 6);
   assert.deepEqual(Object.keys(VOICES), Object.keys(ROSTER)); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody is silent');
   const bytes = {};
   for (const [id, { moves = {}, ...rest }] of Object.entries(VOICES)) {
