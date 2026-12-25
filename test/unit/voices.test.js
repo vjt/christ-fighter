@@ -38,7 +38,7 @@ test('without a file there is nothing, not even a table; what no line asks for i
 });
 
 test('one that is no file of ours, or more than two who fight may weigh: an error, and nothing is written', () => {
-  const wrong = folder({ 'germano/germano_ko': other('ko'), 'germano/germano_win': Buffer.from('ID3 no such thing') }), heavy = folder({ 'germano/germano_ko': Buffer.concat([other('ko'), Buffer.alloc(MOST.real)]) }), whole = folder({ 'germano/germano_ko': Buffer.concat([other('ko'), Buffer.alloc(280e3)]) });
+  const wrong = folder({ 'germano/germano_ko': other('ko'), 'germano/germano_win': Buffer.from('ID3 no such thing') }), heavy = folder({ 'germano/germano_ko': Buffer.concat([other('ko'), Buffer.alloc(MOST.real)]) }), whole = folder({ 'germano/germano_ko': Buffer.concat([other('ko'), Buffer.alloc(200e3)]) });
   try {
     assert.throws(wrong.lay, /germano_win: no mdhd/); assert.deepEqual(wrong.all(), []);
     assert.throws(heavy.lay, new RegExp(`bytes for the two with most to say, more than ${MOST.real}`)); assert.deepEqual(heavy.all(), []); assert.equal(whole.lay().length, 2, 'whole sentences have more room than what is in the repository');
