@@ -1,10 +1,13 @@
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { expect } from '@playwright/test';
 import { boot, endMatch, mapHere, press, sb, shot } from './helpers.js';
 import { MUSIC } from '../../src/data/music.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
 import { HOME } from '../../src/render/late.js';
 import { framesOf } from '../../tools/sounds.mjs';
+import { lay } from '../../tools/voices.mjs';
 
 // The music and the voices in a real browser. In most of these the voices are effects of the game under other names, and with them goes a short tune of ours (loop.mjs).
 const here = (f) => new URL(f, import.meta.url).pathname, LOOP = [0.4, 5.2];
@@ -104,6 +107,20 @@ export async function theVoices(page, name) {
   await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
   await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.keyboard.press('KeyL'); await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
+}
+
+// The voices that only the site has, laid as a deploy does, and named by the page: three lines of Germano, in the voice of Babbo. One does not come: of that line the made one is here, of the other two only these.
+export async function theSite(page) {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'site-')), him = path.join(at, 'from/germano'), made = Object.values(VOICES.germano).flatMap((x) => Object.entries(x).flatMap(([f, n]) => (typeof n === 'number' ? [f] : Object.keys(n)))); fs.mkdirSync(him, { recursive: true });
+  for (const n of ['ko', 'super', 'win']) fs.cpSync(here(`../../assets/voices/babbo/babbo_${n}.m4a`), path.join(him, `germano_${n}.m4a`));
+  try {
+    const [table, ...files] = lay(path.join(at, 'from'), path.join(at, 'm')), asked = []; expect(files.length).toBe(3);
+    await page.route((u) => u.pathname === '/', async (r) => { const got = await r.fetch(), html = await got.text(); await r.fulfill({ response: got, body: html.replace(/<meta name="sb-build".*\n/, (m) => `${m}<meta name="sb-voices" content="m/${table}">\n`) }); });
+    await page.route((u) => u.pathname.startsWith('/m/'), (r) => { const f = new URL(r.request().url()).pathname.slice(3); asked.push(f); return f.endsWith('germano_win.m4a') ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: f.endsWith('.json') ? 'application/json' : 'audio/mp4', body: fs.readFileSync(path.join(at, 'm', f)) }); });
+    await boot(page, 'seed=1,cpu=off,p1=germano,p2=babbo'); for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); await expect(page.locator('.guide')).toBeVisible();
+    const his = [...made.filter((f) => !['germano_ko', 'germano_super'].includes(f)), ...files.filter((f) => !f.endsWith('win.m4a')).map((f) => f.replace('.m4a', ''))].sort();
+    await expect.poll(() => sb(page, () => window.__sb.sound.voices.filter((v) => v.startsWith('germano ')).map((v) => v.split(' ')[1]).sort())).toEqual(his); expect([asked[0], [...asked].sort()]).toEqual([table, [table, ...files].sort()]);
+  } finally { fs.rmSync(at, { recursive: true }); }
 }
 
 // The net is away for a moment while the voices are asked for: `file` does not come once. At the beginning of the fight it is asked for again.

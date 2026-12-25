@@ -3,7 +3,7 @@ import { boot } from './helpers.js';
 import { MUSIC } from '../../src/data/music.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
 import { DUCK } from '../../src/audio/player.js';
-import { PARTS, theFight, theFiles, theJoint, theNet, theReading, theVoices } from './music.shared.js';
+import { PARTS, theFight, theFiles, theJoint, theNet, theReading, theSite, theVoices } from './music.shared.js';
 import { out } from './sound.shared.js';
 
 test('the end of a piece of music is joined to its beginning', async ({ page }) => { await theJoint(page, 'chromium'); });
@@ -11,6 +11,7 @@ for (const [place, piece] of Object.entries(MUSIC)) test(`the piece of the ${pla
 test('the page goes on while a piece is read', async ({ page }) => { await theReading(page, 'chromium', Object.values(MUSIC)); });
 test('a fight with music and voices: asked for when it runs, still in the pause, gone with who goes away; SUONO with three words fits the smallest phone', async ({ page }) => { await theFight(page, 'chromium', { tap: 'tap' }); });
 test('the voices of the game: every file is read, and they are here before the fight', async ({ page }) => { await theVoices(page, 'chromium'); });
+test('the voices that only the site has are the ones that come; of a line that does not come, the made one', async ({ page }) => { await theSite(page); });
 test('the files of the music stay: that of the place comes on the page before the fight, and the net is asked for none of them twice', async ({ page }) => { await theFiles(page); });
 for (const file of PARTS) test(`${file} does not come once, and the voices come at the fight`, async ({ page }) => { await theNet(page, file); });
 // -4.1 dB: the peak of the loudest piece, the one of the grotto.
