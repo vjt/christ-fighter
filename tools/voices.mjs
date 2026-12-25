@@ -12,7 +12,7 @@ import { getChar, ROSTER, ROSTER_ORDER } from '../src/data/roster.js';
 import { framesOf } from './sounds.mjs';
 
 // Bytes: of the voices of two who fight. `made`: those of the repository. `real`: when the site has voices of its own, which say whole sentences; no match waits for them.
-export const MOST = { made: 420e3, real: 600e3 };
+export const MOST = { made: 420e3, real: 640e3 };
 const GROUPS = { attackLight: 'atk_light', attackHeavy: 'atk_heavy', painLight: 'hurt_light', painHeavy: 'hurt_heavy', ko: 'ko', super: 'super', strong: 'taunt', hurt: 'ouch', win: 'win' };
 const EVERYBODY = Object.keys(ROSTER); // also who cannot be met yet
 const SLOTS = { n: 'neutral', f: 'forward', u: 'up', b: 'back' };
