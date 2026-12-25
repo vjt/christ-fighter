@@ -287,7 +287,8 @@ test('the voices that only the site has are heard in the place of the made ones,
   assert.deepEqual(blows(sound, s, env), ['01/true_ah', '02/true_oh', '03/true_fall']); assert.equal(tunes(env).length, 1, 'and the music after them');
   const n = env.asked.length, m = asked.length; sound.scene('menu'); sound.scene('fight'); sound.hear(first()); await calm(); assert.deepEqual([env.asked.slice(n), asked.slice(m)], [[], []], 'nothing comes twice');
 });
-test('of a line whose voices did not come, or cannot be read, the made ones are heard: never silence; one that is there is enough; and what is stuck holds back no other line', async () => {
+test('of a line whose voices did not come, or cannot be read, the made ones are heard: never silence; one that is there is enough; and what is stuck holds back no other line', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); // what the net broke would be asked for again for ever
   const heard = async (how, table) => { const env = browser(), asked = site(env, how, table), { sound, s } = await fight(env, { real: TABLE }); await calm(); return [blows(sound, s, env), asked.length]; };
   assert.deepEqual(await heard({ true_ah: 'missing' }), [['02/true_oh', '03/true_fall'], 4]);
   for (const no of ['missing', 'unread', 'broken']) assert.deepEqual((await heard({ true_ah: no, true_oh: no }))[0], ['03/true_fall', ...MADE('painHeavy')], no);
