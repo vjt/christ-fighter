@@ -1,5 +1,6 @@
 import { RULES } from '../sim/constants.js';
 import { findFatality } from '../sim/finish.js';
+import { createScene as centrifuga } from './centrifuga.js';
 import { createScene as conversione } from './conversione.js';
 import { createScene as fugaEgitto } from './fuga-egitto.js';
 import { createScene as paccoRegalo } from './pacco-regalo.js';
@@ -19,12 +20,12 @@ import { createScene as ultimaCena } from './ultima-cena.js';
 //   cast(state, actors, play)                  the two as it wants them drawn: its own copies. `hidden`: not drawn; a `y` under zero: cut at the floor (figures/cast.js)
 //   behind(ctx, view, state, play)             under the bodies, `view`: of the stage
 //   over(ctx, view, state, cast, play, screen) before the bodies; `cast`: as figures/cast.js made them, `screen`: the view of the screen
-//   tap(state, beat, things)                   if it has one: at a good tap, for what the things of a fight make (fight.js: a little blood)
+//   tap(state, beat, things, play)             if it has one: at a good tap, for what the things of a fight make (fight.js: a little blood)
 // `play`, the clock of a finisher, in ticks: `t[i]` since the good tap of each beat, less than zero if it has not come; `last`: of the last picture, or -1;
 // `missed`: since a beat was missed, or -1. They go on when the match is over: a scene goes on to its end, and stays there.
-// The words of a scene are in the first page, but those of La Porta: they are in the file of the scene, which puts them in T.fatalities when it comes. Until then its beats have none.
+// The words of a scene are in the first page, but those of La Porta and of La Centrifuga: they are in the file of the scene, which puts them in T.fatalities when it comes. Until then its beats have none.
 // `stomp(state, amp, ticks, wait)`: what a scene makes come down pushes the stage (impact.js); not for who asked for less motion.
-const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena, porta };
+const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena, porta, centrifuga };
 // A scene that shows a part of a body has two sheets, alike in all but the skin: as the body is painted, and `-3d`, as its model is. Which one is said when the scene is made, `solid`.
 const BODY = new Set(['conversione']);
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
@@ -51,7 +52,7 @@ export function createFinishers({ calm = () => false, solid = () => false, stomp
   return {
     note(e, state, things) {
       if (e.type !== 'finishBeat' || !e.ok || !sceneOf(state)) return;
-      taps[e.beat] = state.tick; if (scene.tap) scene.tap(state, e.beat, things);
+      taps[e.beat] = state.tick; if (scene.tap) scene.tap(state, e.beat, things, play);
     },
     cast(state, actors) { return sceneOf(state) ? scene.cast(state, actors, play) : actors; },
     behind(ctx, view, state) { if (sceneOf(state)) scene.behind(ctx, view, state, play); else if (state.tick > 0) for (const made of Object.values(scenes[way])) made.wear?.(state); },

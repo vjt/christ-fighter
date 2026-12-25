@@ -36,7 +36,7 @@ export const T = {
     fuga_egitto: { beats: ['CALCIONE!', 'RAGLIO!', 'SI PARTE!'], name: 'FUGA IN EGITTO!', sign: 'EGITTO' },
     seminatore: { beats: ['IN ARIA!', 'IL SOLCO!', 'PIANTATO!'], name: 'CHI SEMINA RACCOGLIE!', bell: 'DONG!' },
     conversione: { beats: ['LE SPIRE!', 'LA MELA!', 'IL MORSO!'], name: 'CONVERTITO!' },
-    porta: { name: 'E CHIUDE URLANDO!' },
+    porta: { name: 'E CHIUDE URLANDO!' }, centrifuga: { name: 'LAVATO E STIRATO!' },
   },
   finishWait: 'ASPETTA!',
   finishFail: 'PECCATO!',

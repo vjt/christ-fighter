@@ -3,6 +3,7 @@ import { STAGE } from '../sim/constants.js';
 import { loadPicture } from './picture.js';
 import { poseFor } from './poses.js';
 import { solve } from './rig.js';
+import { lay } from './rigs.js';
 import { dustOf } from './supers.js';
 import { fontOf, widthOf } from './words.js';
 
@@ -28,6 +29,17 @@ const necks = new Map();
 export function neckOf(char) {
   if (!necks.has(char.id)) necks.set(char.id, solve(rigOf(char), poseFor({ action: 'finished', y: 0, vy: 0, crouching: false }, char, 0), char.stats.h / 200).find((bone) => bone.id === 'head').y1);
   return necks.get(char.id);
+}
+
+// The circle that somebody fits in, in the pose of an action: its middle, from the middle of his feet, and how far it goes from there. `hangs`: he is off the floor, and a tail is as long as it is.
+const circles = new Map(), FLESH = 12, HIGH = 1000;
+export function circleOf(char, action, hangs) {
+  const key = `${char.id} ${action} ${hangs}`;
+  if (!circles.has(key)) {
+    const rig = rigOf(char), pose = lay(rig, poseFor({ action, y: 0, vy: 0, crouching: action === 'crouch' }, char, 0), { floor: hangs ? -HIGH : 0 }), at = solve(rig, pose, char.stats.h / 200).flatMap((b) => [[b.x1, b.y1], [b.x2, b.y2]]), middle = (i) => (Math.min(...at.map((p) => p[i])) + Math.max(...at.map((p) => p[i]))) / 2, x = middle(0), y = middle(1);
+    circles.set(key, { x, y, r: Math.max(...at.map((p) => Math.hypot(p[0] - x, p[1] - y))) + FLESH });
+  }
+  return circles.get(key);
 }
 
 // One bone of who is drawn, by its name (figures/cast.js: `bones`): from the middle of his feet, x the way he looks.

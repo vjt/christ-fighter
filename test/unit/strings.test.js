@@ -28,7 +28,7 @@ test('every finisher has three words and a name', () => {
   }
   assert.deepEqual(Object.keys(T.fatalities).sort(), FATALITIES.map((r) => r.id).sort());
 });
-test('the first page has the words of the finishers of the six, and of that of Germano its name alone, which the card and the page of the end have too', async () => {
+test('the first page has the words of the finishers of the six, and of those of Germano and Mario their names alone, which the card and the page of the end have too', async () => {
   const first = (await import('../../src/data/strings.js?first')).T.fatalities, whole = ['pacco_regalo', 'in_croce', 'ultima_cena', 'regola_arte', 'fuga_egitto', 'seminatore', 'conversione'];
   for (const { id } of FATALITIES) if (!whole.includes(id)) assert.deepEqual(Object.keys(first[id]), ['name'], id);
 });

@@ -29,6 +29,9 @@ globalThis.Image = Picture;
 globalThis.document = { createElement: () => ({ getContext: () => paper().ctx }) };
 
 const VIEW = computeView(568, 320), EDGE = [-VIEW.offX / VIEW.scale, (568 - VIEW.offX) / VIEW.scale]; // a telephone, and what it shows of the stage
+// Where the ends of his bones are as he is drawn, turned about the middle of his body, in units of the stage; and how far the farthest of them is from a point.
+const endsOf = ({ f, size, bones }) => bones.flatMap((b) => [[b.x1, b.y1], [b.x2, b.y2]]).map(([x, y]) => { const a = f.turn || 0, up = y - 100 * size; return [f.x + f.facing * (x * Math.cos(a) + up * Math.sin(a)), f.y + 100 * size + up * Math.cos(a) - x * Math.sin(a)]; });
+const reach = ({ at }, x, y) => Math.max(...at.map((p) => Math.hypot(p[0] - x, p[1] - y)));
 // One frame of a finisher through the door: who is drawn and how, the pictures of the sheet of its scene that are put before the bodies (by where each begins in the sheet), those it has
 // from the paintings of the supers (`lent`), what is written; and of what is put under the bodies: the pictures of the sheet (`under`) and how many lights (`lit`).
 function frame(door, motion, s) {
@@ -39,7 +42,7 @@ function frame(door, motion, s) {
   const drawn = front.all('drawImage'), mine = ([img]) => img instanceof Picture && img.file.startsWith('assets/finishers/'), lent = ([img]) => img instanceof Picture && !mine([img]);
   const sheet = drawn.filter(mine).map(([, sx, , sw, sh, dx, dy, dw, dh]) => ({ sx, sw, sh, dx, dy, dw, dh }));
   const top = (c) => c.f.y + Math.max(...c.bones.map((b) => Math.max(b.y1, b.y2))); // the highest point of his bones over the floor
-  return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits, front, turn, pressed, carisma }, i) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits, front: !!front, turn: turn || 0, pressed: pressed ? [...pressed] : null, red: carisma?.on > 0, top: top(cast[i]), neck: cast[i].bones.find((b) => b.id === 'head').y1, head: cast[i].bones.find((b) => b.id === 'head') })),
+  return { phase: s.phase, p: s.phaseTicks, same: actors === s.fighters, who: actors.map(({ idx, x, y, facing, action, moveId, actionTick, hidden, waits, front, turn, scale, pressed, carisma }, i) => ({ idx, x, y, facing, action, moveId, actionTick, hidden: !!hidden, waits: !!waits, front: !!front, turn: turn || 0, scale: scale ?? 1, at: endsOf(cast[i]), pressed: pressed ? [...pressed] : null, red: carisma?.on > 0, top: top(cast[i]), neck: cast[i].bones.find((b) => b.id === 'head').y1, head: cast[i].bones.find((b) => b.id === 'head') })),
     sheet, under: back.all('drawImage').filter(mine).map(([, sx]) => sx), lit: back.all('drawImage').filter(([img]) => !(img instanceof Picture)).length, lent: drawn.filter(lent).map(([img, sx, , , , dx, dy, dw, dh]) => ({ file: img.file, sx, dx, dy, dw, dh })), other: drawn.filter(([img]) => !(img instanceof Picture)).length, texts: front.all('fillText').map(([text]) => text), asked: back.said.length + front.said.length, said: front.said, back: back.said };
 }
 // The last blow of a match and its finisher, a frame a tick. `hits`: the beats that are tapped, the others pass; `skips`: he sees nothing of the last picture, only what is left of it;
@@ -82,7 +85,7 @@ test('the pictures of the scenes of the two of a match are asked for at its firs
   assert.deepEqual(asked(), ['assets/finishers/pacco-regalo.webp', 'assets/finishers/fuga-egitto.webp'], 'through urlOf');
   door.behind(ctx(), VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked().length, 2, 'another match of the same two');
   door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.deepEqual(asked().slice(2), ['assets/finishers/ultima-cena.webp'], 'what Gesù does to him; In Croce is not one of these');
-  for (const first of ['bue', 'madonna', 'giuseppe', 'gesu', 'germano']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
+  for (const first of ['bue', 'madonna', 'giuseppe', 'gesu', 'germano', 'mario']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
   createFinishers({ solid: () => true }).behind(ctx(), VIEW, newFight({ chars: ['madonna', 'babbo'] })); // and her own in 3D
   for (const file of asked()) { const { size } = fs.statSync(file); assert.ok(size > 5000 && size < 60000, `${file}: ${size} bytes`); }
   assert.deepEqual(fs.readdirSync('assets/finishers').map((name) => `assets/finishers/${name}`).filter((file) => !asked().includes(file)), [], 'and no sheet is there for nobody');
@@ -400,6 +403,54 @@ test('L\'Ultima Cena: who skips the last picture finds the same end; a beat that
   }
   const calm = await play(['gesu', 'babbo'], { calm: true }), words = calm.from('fatality', 0).filter((f) => f.texts.includes(T.fatalities.ultima_cena.bite)).map((f) => f.said.filter(([k]) => k === 'translate').at(-1).join());
   assert.ok(words.length === 32 && words.every((place) => place === words[0]) && calm.from('fatality', 0).filter((f) => f.p < 48).every((f) => f.who[1].turn === 0), 'the word is said where it was, and he does not nod');
+});
+
+// Where a thing of the sheet is, among `calls`: the point it is put at, in units of the stage, how wide it is there, how it is turned, and how much of it is seen.
+function putAt(calls, sx, sy = null) {
+  const all = []; calls.forEach(([k, img, x, y, , , , , dw], i) => {
+    if (k !== 'drawImage' || !(img instanceof Picture) || x !== sx || (sy !== null && y !== sy)) return;
+    const last = (name) => calls.slice(0, i).findLast(([n]) => n === name), [, tx, ty] = last('translate'); all.push({ x: (tx - VIEW.offX) / VIEW.scale, up: STAGE.FLOOR_Y - (ty - VIEW.offY) / VIEW.scale, wide: dw / VIEW.scale, turn: last('rotate')?.[1] ?? 0, flat: last('scale')?.[1] ?? 1 });
+  });
+  return all;
+}
+const TUB = 0, GLASS = 242, SUDS = [430, 158], PINK = [580, 158], LABEL = [430, 0], SOCK = 676, PEG = 364, SOAP = [242, 188];
+test('La Centrifuga: he throws the machine behind who has lost, puts him in by the window and shuts it; all the soap; it spins and he gets small; he is hung out by two pegs, and the label says by hand only', async () => {
+  const { at, seen, s, bled, stomps, last } = await play(['mario', 'babbo'], { more: 130 }), tapped = RULES.FINISH_BEATS, [w, l] = s.fighters, side = Math.sign(l.x - w.x), about = (a, b, off = 0.5) => assert.ok(Math.abs(a - b) <= off, `${a}, not ${b}`);
+  const pose = (f) => [f.who[0].action, f.who[0].moveId, f.who[0].actionTick], first = (n) => at('finish', tapped[0] + n), second = (n) => at('finish', tapped[1] + n), third = (n) => at('fatality', n), loser = (f) => f.who[1], glass = { x: l.x, up: 78 };
+  assert.ok(at('finish', 45).who[0].x === l.x - side * 150 && at('finish', 45).who[0].waits && at('finish', tapped[0] - 1).asked === 0, 'he comes, and nothing is there yet');
+  // DENTRO!
+  assert.deepEqual(pose(first(3)), ['attack', 'lavatrice', 21]); const flies = [6, 10, 14, 20].map((n) => putAt(first(n).back, TUB)[0]); assert.ok(flies.every((m, i) => !i || m.wide > flies[i - 1].wide)); assert.deepEqual([flies[3].x, Math.round(flies[3].up), Math.round(flies[3].wide)], [l.x, 0, 160], 'behind him, and larger as it comes');
+  assert.deepEqual(pose(first(27)), ['attack', 'abbraccio', 3]); assert.deepEqual([29, 40, 48].map((n) => loser(first(n)).scale < 1), [false, true, true]); assert.ok(loser(first(29)).x === l.x && loser(first(29)).y === 0);
+  assert.deepEqual([[51, 'back'], [60, 'said']].map(([n, where]) => putAt(first(n)[where], GLASS, 0).length), [1, 1], 'the door is open behind him, and shut before him'); assert.deepEqual(pose(first(57)), ['attack', 'L2', 9]);
+  assert.deepEqual(bled.map(({ at: t, x, dir }) => [t, x, dir]), [[s.tick - 130 - RULES.FATALITY_TICKS - (tapped[2] - tapped[0]) + 57, l.x - side * 60, -side]], 'on a foot');
+  // SAPONE!
+  const box = [9, 20, 29].map((n) => putAt(second(n).said, ...SOAP)[0]); assert.ok(Math.abs(box[0].turn) < 0.1 && Math.abs(box[1].turn) > 2 && box[1].up > 178, 'the box is turned over the drawer'); const lies = putAt(second(60).said, ...SOAP)[0]; about(lies.x, l.x + side * 118); assert.ok(lies.up < 20, 'and thrown away');
+  const soap = (f, cell) => putAt([...f.back, ...f.said], ...cell).filter(({ up }) => up > 25 && up < 130); assert.ok(!soap(second(14), SUDS).length && soap(second(50), SUDS).length === 3 && !soap(second(50), PINK).length); assert.ok(soap(third(40), PINK).length === 3 && !soap(third(40), SUDS).length, 'pink, when it has turned');
+  // CENTRIFUGA!
+  const inside = [...seen.filter((f) => f.phase === 'finish' && f.p >= tapped[0] + 50), ...seen.filter((f) => f.phase === 'fatality' && f.p < 60)]; assert.ok(inside.every((f) => reach(loser(f), glass.x, glass.up) < 58 && !loser(f).hidden), 'he is behind the glass, all of him');
+  const turns = [10, 30, 50].map((n) => loser(third(n)).turn); assert.ok(turns[1] - turns[0] > 5 && turns[2] > turns[1]); assert.ok(loser(third(12)).scale > loser(third(30)).scale); assert.equal(loser(third(56)).scale, 0.35);
+  assert.deepEqual(pose(third(30)), ['attack', 'abbraccio', 7]); const jumps = [...Array(50).keys()].map((n) => third(n + 5)); assert.ok(Math.max(...jumps.map((f) => putAt(f.back, TUB)[0].up)) > 8 && Math.max(...jumps.map((f) => f.who[0].y)) > 5, 'it jumps, and he with it');
+  // LAVATO E STIRATO!
+  const neck = (f) => loser(f).y + loser(f).neck; for (const n of [79, 100, 140]) { about(loser(third(n)).x, l.x); about(neck(third(n)), 262, 10); assert.equal(loser(third(n)).scale, 0.35); }
+  assert.deepEqual([79, 81, 86, 91, 98].map((n) => putAt(third(n).said, PEG).length), [0, 1, 2, 3, 5]); assert.deepEqual([[89, 96], [92, 97]].map(([a, b]) => [putAt(third(a).said, SOCK, 0).length, putAt(third(b).said, ...LABEL).length]), [[0, 0], [1, 1]]);
+  assert.ok(['SOLO', 'A MANO'].every((word) => third(98).texts.includes(word)) && !third(96).texts.length); assert.deepEqual([103, 104].map((n) => third(n).who[0].action), ['attack', 'dizzy'].map((x, i) => (i ? x : third(103).who[0].action))); assert.ok(last.who[0].waits && last.texts.filter((x) => x === 'Z').length === 3, 'he sleeps, and does not stand as who has won');
+  for (const [p, kicks] of [[20, false], [45, true], [60, false], [95, true], [107, true], [125, false]]) assert.equal(loser(at('matchEnd', p)).action === 'attack', kicks, `the little one kicks: ${p}`);
+  assert.deepEqual(stomps, []); assert.ok(Math.max(...seen.map((f) => f.asked)) < 230, `${Math.max(...seen.map((f) => f.asked))} calls`);
+  assert.ok(seen.every((f) => [...f.said, ...f.back].flat().every((x) => typeof x !== 'number' || Number.isFinite(x)))); assert.ok(seen.every((f) => { const n = (name) => [...f.said, ...f.back].filter(([k]) => k === name).length; return n('save') === n('restore'); }), 'and gives the canvas back as it was'); assert.ok(seen.every((f) => f.who.every(({ x, y, turn, scale }) => [x, y, turn, scale].every(Number.isFinite))));
+});
+test('La Centrifuga: who skips the last picture finds the same end; who is quick with the next tap waits for what is being done; a beat that is missed leaves the stage clean; less motion, nothing turns or shakes; every one of them goes in, and all is seen at the end of the stage', async () => {
+  const tapped = RULES.FINISH_BEATS, whole = await play(['mario', 'babbo']), skipped = await play(['mario', 'babbo'], { skips: true }), ends = ({ last }) => [last.sheet, last.under, last.texts, last.who]; assert.deepEqual(ends(skipped), ends(whole));
+  const quick = await play(['mario', 'babbo'], { late: [38, -38, -38] }), tap = tapped[1] - 38; assert.ok(putAt(quick.at('finish', tap + 30).said, ...SOAP).length === 0 && !quick.at('finish', tap + 10).who[1].turn && putAt(quick.at('finish', tap + 60).said, ...SOAP).length === 1); assert.deepEqual(ends(quick).slice(0, 3), ends(whole).slice(0, 3));
+  for (const late of [[0, 0, 0], [38, 38, -38], [38, -38, -38], [-38, 38, -38]]) { const xs = (await play(['mario', 'babbo'], { late })).seen.map((f) => f.who[0].x), steps = xs.slice(1).map((x, i) => Math.abs(x - xs[i])); assert.ok(Math.max(...steps) < 20, `he goes, he does not leap: ${Math.max(...steps)}`); }
+  for (const hits of [1, 2]) {
+    const { at, from, last, s } = await play(['mario', 'babbo'], { hits }), f = at('finishFail', 6), me = f.who[1]; assert.ok(putAt(f.back, TUB)[0].up > 60 && !me.hidden && me.scale === 1 && me.turn === 0 && me.x === s.fighters[1].x, 'the machine flies off, and he is there as he was');
+    assert.ok(from('finishFail', 16).every((g) => g.asked === 0)); assert.deepEqual([last.who[1].x, last.who[1].action, last.who[0].action, last.who[0].waits], [s.fighters[1].x, s.fighters[1].action, s.fighters[0].action, false]);
+  }
+  const calm = await play(['mario', 'babbo'], { calm: true, more: 130 }); assert.ok(calm.from('finish', tapped[0]).every((f) => f.who[1].turn === 0)); const tub = calm.from('fatality', 0).map((f) => putAt(f.back, TUB)[0]); assert.ok(tub.every(({ x, up }) => x === tub[0].x && Math.abs(up) < 1e-9));
+  for (const id of ['gesu', 'bue', 'madonna', 'asinello', 'giuseppe', 'mario']) { const { at, s } = await play(['mario', id]); for (const f of [at('finish', tapped[0] + 58), at('fatality', 30)]) assert.ok(reach(f.who[1], s.fighters[1].x, 78) < 58, `${id}: ${reach(f.who[1], s.fighters[1].x, 78)}`); }
+  for (const [chars, from, second] of [[['mario', 'babbo'], [1420, 1540], false], [['babbo', 'mario'], [60, 180], true]]) {
+    const { last, at } = await play(chars, { from, second }), i = second ? 1 : 0, spot = second ? 195 : STAGE.W - 195, label = putAt(last.said, ...LABEL)[0]; assert.ok(Math.abs(at('finish', 60).who[i].x - spot) === 150 && Math.abs(last.who[1 - i].x - spot) < 0.01); assert.ok(label.x - label.wide / 2 > 0 && label.x + label.wide / 2 < STAGE.W);
+  }
 });
 
 // La Porta, in a frame: the leaf, before the bodies or behind them: whether it is its front that is seen, how wide it is, from where to where (units from the middle of the stage view), and what is written on it, with how each line is turned and flipped.

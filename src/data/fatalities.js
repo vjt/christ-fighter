@@ -9,4 +9,5 @@ export const FATALITIES = [
   { id: 'seminatore', performer: 'bue', victim: '*', input: 'taps', loserAction: 'finished', buries: true },
   { id: 'conversione', performer: 'madonna', victim: '*', input: 'taps', loserAction: 'finished' },
   { id: 'porta', performer: 'germano', victim: '*', input: 'taps', loserAction: 'finished' },
+  { id: 'centrifuga', performer: 'mario', victim: '*', input: 'taps', loserAction: 'finished' },
 ];
