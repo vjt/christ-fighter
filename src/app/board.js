@@ -17,11 +17,11 @@ export const WORDS = {
   ladder: 'SCALA SANTA', duel: 'SFIDE', all: 'TUTTI', with: 'con', beaten: 'Chi ha battuto',
   saints: { babbo: 'Babbo Natale', gesu: 'Gesù', giuseppe: 'San Giuseppe', asinello: 'L’Asinello', bue: 'Il Bue', madonna: 'La Madonna' },
   coming: 'Arriva…', lost: 'Il tabellone non arriva.', again: 'RIPROVA', nobody: 'Ancora nessuno. Il primo posto è libero.', out: 'Fuori dai primi cento.', best: 'Il tuo meglio resta quello di prima.',
-  name: 'Il tuo nome', read: 'Il nome lo leggono tutti. Di te non resta altro.', send: 'INVIA', sending: 'PARTE…', random: 'A CASO',
+  name: 'Il tuo nome', read: 'Il nome lo leggono tutti. Con i punti non salviamo altro di te.', send: 'INVIA', sending: 'PARTE…', random: 'A CASO',
   waits: 'Non c’è rete: parte da solo appena torna, se non chiudi la pagina.', refused: 'Il tabellone non ci crede.', badName: 'Questo nome non va: cambialo.', old: 'È uscita una versione nuova: questa partita non conta più.',
   some: ['Pastore', 'Pecorella', 'Zampognaro', 'Lavandaia', 'Centurione', 'Locandiere', 'Pescatore', 'Cammelliere', 'Fariseo', 'Arrotino', 'Re Magio', 'Lazzaro'],
 };
-// Eleven lines are as high as the smallest phone: ten, and his own if he is farther down. Who was beaten: a strip of faces that scrolls, as large as a finger however many they are.
+// Eleven lines are as high as the smallest phone: ten, and his own if he is farther down. Who was beaten: a strip of faces that scrolls, as large as a finger however many they are; round them there is room for the line of what has the focus.
 const STYLE = `
 .panel.board { padding: 0.5rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px)); --row: min(2.75rem, (100vh - 1rem) / 11); }
 .board .frame { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 1rem; box-sizing: border-box; width: min(100%, 60rem); height: calc(11 * var(--row)); }
@@ -31,7 +31,7 @@ const STYLE = `
 .board .ways > :last-child { margin-top: auto; }
 .board .ways > :first-child { margin-top: auto; }
 .board .ways .levels { display: flex; flex-direction: column; gap: 0.375rem; margin: 0.5rem 0; }
-.board .faces { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; overflow-y: auto; scroll-padding: 2rem; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; }
+.board .faces { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; margin-top: -0.5rem; padding: 0.5rem; overflow-y: auto; scroll-padding: 2rem; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; }
 .panel.board .faces button { flex: none; box-sizing: border-box; width: clamp(2.75rem, 7vh, 3.5rem); min-width: 0; height: clamp(2.75rem, 7vh, 3.5rem); min-height: 0; padding: 0; overflow: hidden; border-radius: 0.625rem; }
 .panel.board .rivals > button { flex: none; width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.25rem; border-radius: 0.625rem; font-size: 1.125rem; }
 .board .rivals canvas { display: block; width: 100%; height: 100%; }

@@ -4,11 +4,11 @@ import { button, el } from './elements.js';
 // What a player writes to us, and the page where he writes it. It is not in the first page: main.js asks for it at the press that opens it.
 export const LIMITS = { least: 3, text: 500, nick: 24 };
 const WAIT = 10_000; // ms: after that it has not gone
-// The words of the page, which come with it. `what`: all that goes with what he writes (`about` in main.js).
+// The words of the page, which come with it. `what`: all that is kept of what he sends (`about` in main.js, server/feedback.py).
 export const WORDS = {
   text: 'Cosa fa schifo? Cosa manca?',
   nick: 'Nick, se vuoi',
-  what: 'Arrivano il testo, il nick, i dati della partita e la misura dello schermo. Nient’altro.',
+  what: 'Salviamo il testo, il nick, l’ora, i dati della partita e la misura dello schermo.',
   send: 'INVIA',
   sending: 'PARTE…',
   sent: 'Arrivato. Dio te ne renda merito.',

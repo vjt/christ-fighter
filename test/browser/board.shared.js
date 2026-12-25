@@ -44,18 +44,20 @@ export async function theFaces(page, n, size, touch = '') {
   await change('data/roster', /export const ROSTER_ORDER = \[[^\]]*\]/, `export const ROSTER_ORDER = ${JSON.stringify(many)}`); await change('render/face', 'export function paintFace(cv, id) {', "export function paintFace(cv, id) { id = id.replace('-copy', '');");
   await fakeScores(page); await page.setViewportSize(size); const { errors } = await boot(page, `${touch}seed=1`); await page.waitForFunction(() => window.__sb.artReady); const tag = `board-${size.width}-of-${n}`;
   const faces = page.locator('.board .faces button'), last = faces.last(), top = () => page.locator('.board .faces').evaluate((f) => f.scrollTop);
-  const inSight = () => page.evaluate(() => { const f = document.querySelector('.board .faces'), on = f.querySelector('[aria-pressed="true"]'), a = f.getBoundingClientRect(), b = on?.getBoundingClientRect(); return !!on && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5; });
+  // By how much who is chosen is out of sight, up or down; and where the faces stand. The page is made again at a press, and they stand where they have to from the next frame on.
+  const out = () => page.evaluate(() => { const f = document.querySelector('.board .faces'), on = f.querySelector('[aria-pressed="true"]'), a = f.getBoundingClientRect(), b = on?.getBoundingClientRect(); return { over: on ? Math.max(a.top - b.top, b.bottom - a.bottom) : null, scroll: [f.scrollTop, f.scrollHeight, f.clientHeight] }; });
+  const inSight = async (when) => { await expect.poll(async () => (await out()).over, `${tag}, ${when}`).toBeLessThanOrEqual(0); console.log('FACES', tag, when, JSON.stringify(await out())); };
   await button(page, 'TABELLONE').click(); await button(page, 'SFIDE').click(); await expect(faces).toHaveCount(n); await readable(page, tag);
   const seen = await page.evaluate(() => { const box = (e) => { const { left, top, right, bottom, width, height } = e.getBoundingClientRect(); return { left, top, right, bottom, width, height }; }; return { strip: box(document.querySelector('.board .faces')), list: box(document.querySelector('.board .list')), faces: [...document.querySelectorAll('.board .faces button')].map(box), page: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight] }; });
   console.log('FACES', tag, JSON.stringify({ strip: seen.strip, one: seen.faces[0] })); expect(seen.page).toEqual([size.width, size.height]); expect(seen.strip.left).toBeGreaterThanOrEqual(seen.list.right); expect(seen.strip.bottom).toBeLessThanOrEqual(size.height); expect(seen.strip.right).toBeLessThanOrEqual(size.width);
   for (const [i, f] of seen.faces.entries()) { expect(f.width).toBeGreaterThanOrEqual(44); expect(f.height).toBeGreaterThanOrEqual(44); if (i) expect(f.top).toBeGreaterThanOrEqual(seen.faces[i - 1].bottom); }
-  await button(page, 'TUTTI').focus(); for (let i = 0; i < n; i++) await page.keyboard.press('ArrowDown'); await expect(last).toHaveAttribute('aria-pressed', 'true'); await expect.poll(inSight).toBe(true); await readable(page, `${tag}-last`);
-  const stood = await top(); await button(page, 'CHIERICHETTO').click(); await expect(button(page, 'CHIERICHETTO')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(top).toBe(stood); expect(await inSight()).toBe(true); // the page is another one, the faces have not moved
+  await button(page, 'TUTTI').focus(); for (let i = 0; i < n; i++) await page.keyboard.press('ArrowDown'); await expect(last).toHaveAttribute('aria-pressed', 'true'); await readable(page, `${tag}-last`); await inSight('by keys');
+  const stood = await top(); await button(page, 'CHIERICHETTO').click(); await expect(button(page, 'CHIERICHETTO')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(top).toBe(stood); await inSight('another page'); // the page is another one, the faces have not moved
   await button(page, 'TUTTI').click(); await expect(button(page, 'TUTTI')).toHaveAttribute('aria-pressed', 'true');
   if (touch && seen.faces.at(-1).bottom > seen.strip.bottom) { // and by finger, from the first one
     await page.locator('.board .faces').evaluate((f) => { f.scrollTop = 0; }); const x = (seen.strip.left + seen.strip.right) / 2;
     for (let i = 0; i < 8 && !(await last.evaluate((b) => b.getBoundingClientRect().bottom <= document.querySelector('.board .faces').getBoundingClientRect().bottom + 0.5)); i++) await touchDriver(page).swipe(x, seen.strip.bottom - 20, x, seen.strip.top + 20);
-    await expect(button(page, 'TUTTI')).toHaveAttribute('aria-pressed', 'true'); await last.tap(); await expect(last).toHaveAttribute('aria-pressed', 'true'); expect(await inSight()).toBe(true);
+    await expect(button(page, 'TUTTI')).toHaveAttribute('aria-pressed', 'true'); await last.tap(); await expect(last).toHaveAttribute('aria-pressed', 'true'); await inSight('by finger');
   }
   expect(errors).toEqual([]);
 }
