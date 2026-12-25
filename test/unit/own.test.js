@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { HUMANOID } from '../../src/data/rigs/humanoid.js';
 import { getChar } from '../../src/data/roster.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createHands } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
 import { tieOf } from '../../src/render/own/germano.js';
 import { createOwn, OWN } from '../../src/render/own/index.js';
+import { carried } from '../../src/render/own/mario.js';
 import { colorOf } from '../../src/render/palette.js';
-import { drawHazard, drawProjectile, GRIP, LIES, LOOK, TOOLS } from '../../src/render/props.js';
+import { drawHazard, drawProjectile, GRIP, held, LIES, LOOK, picture, tool, TOOLS } from '../../src/render/props.js';
 import { HELD } from '../../src/render/tools.js';
+import { worldToScreen } from '../../src/render/view.js';
 import { movePhase } from '../../src/sim/moves.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, place } from '../helpers/sim.js';
@@ -70,4 +73,76 @@ test('his tie cracks inside the box, at its front, for as long as it strikes', (
   }
   assert.equal(seen, m.active);
   while (f.action === 'attack') { const t = f.actionTick; assert.equal(castOf(s, [f], [motion.pose(s, f, c)])[0].bare, t < m.startup + m.active + m.takes.back ? 'tie' : null, `tick ${t}`); step(s, [0, 0]); } // and then it is round his neck again
+});
+// What `own` draws in each tick of a move, and where the match is.
+function played({ chars = ['mario', 'babbo'], at, one = 0, move, ticks, does = { by: one, move } }) {
+  const s = place(newFight({ chars }), ...at), own = createOwn(), motion = createMotion(), hands = createHands(), out = []; own.draw(paper().ctx, VIEW, s, []); Object.assign(s.fighters[does.by], { action: 'attack', moveId: does.move, actionTick: 0, moveConnect: null });
+  for (let i = 0; i < ticks; i++) {
+    step(s, [0, 0]); const actors = hands(s, s.fighters), poses = actors.map((x) => motion.pose(s, x, getChar(x.charId))), cast = castOf(s, actors, poses), p = paper(); for (const e of s.events) own.note(e, s); own.draw(p.ctx, VIEW, s, cast);
+    out.push({ calls: p.said.length, ovals: p.said.filter(([k]) => k === 'ellipse'), torso: cast[one].bones.find((b) => b.id === 'torso'), arms: poses[one].angles.armF_u, hip: poses[one].root.dy, y: s.fighters[one].y, flies: s.projectiles.length, lies: s.hazards.length, events: s.events.map((e) => ({ ...e })) });
+  }
+  return out;
+}
+test('a washing machine that has struck nobody breaks when its time is over, and not when it lands', () => {
+  const seen = played({ at: [200, 900], move: 'lavatrice', ticks: 260 }), lands = seen.findIndex((x) => x.lies), over = seen.findIndex((x, i) => i > lands && !x.lies);
+  assert.ok(lands > 0 && over > lands); for (let i = lands; i < over; i++) if (seen[i].flies === 0) assert.ok(i < lands + 60 || seen[i].calls === 0, `something is left of it at ${i}`);
+  assert.ok(seen[over].calls > 0, 'in pieces'); assert.equal(seen[over + 60].calls, 0, 'and they go');
+});
+const CLOG = 34; // how long it is on his foot, in the 3D figure
+test('his clog is as long in the air as the one on his foot, and shows its side, its sole and its strap by turns', () => {
+  const { projectile } = getChar('mario').moves.ciabatta, names = new Map([[tool('clog'), 'side'], ...['under', 'above'].map((name) => [picture(`clog ${name}`, () => assert.fail(name)), name])]), seen = [], own = createOwn(); own.draw(paper().ctx, VIEW, place(newFight({ chars: ['mario', 'babbo'] }), 300, 700), []);
+  for (let age = 0; age < 40; age++) for (const vx of [projectile.vx, -projectile.vx]) {
+    const p = paper(); LOOK.ciabatta(p.ctx, { ...VIEW, scale: 1 }, { ...projectile, vx, x: 500, y: 110, move: 'ciabatta', owner: 0, life: projectile.life - age }, '#ff0000'); const shown = p.said.filter(([k]) => k === 'drawImage'), [, img, , , wide] = shown[0], [, k] = p.said.find(([x]) => x === 'scale');
+    assert.equal(shown.length, 1); assert.ok(names.has(img)); assert.ok(Math.abs(wide * Math.abs(k) - CLOG) < 5, `${names.get(img)}: ${wide * k}`); if (vx > 0 && seen.at(-1) !== names.get(img)) seen.push(names.get(img)); // a little room round it in the picture
+  }
+  assert.deepEqual(seen.slice(0, 4), ['side', 'under', 'side', 'above']);
+});
+test('the clog in his hand is the one of his foot: his hand is at that foot when it takes it, and the foot is bare until it is back', () => {
+  for (const [move, m] of Object.entries(getChar('mario').moves).filter(([, x]) => x.takes)) {
+    const s = place(newFight({ chars: ['mario', 'babbo'] }), 200, 900), [f] = s.fighters, motion = createMotion(), seen = []; for (let i = 0; i < 4; i++) { step(s, [0, 0]); motion.pose(s, f, getChar('mario')); }
+    Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null });
+    for (let i = 0; i < 200 && (f.action === 'attack' || s.projectiles.length); i++) { step(s, [0, 0]); const [{ bones, bare, tool }] = castOf(s, [f], [motion.pose(s, f, getChar('mario'))]), at = (id) => bones.find((b) => b.id === id); seen.push({ bare, tool, hand: at('armF_l'), foot: at('footF'), flies: s.projectiles.length }); }
+    const first = seen.findIndex((x) => x.tool), last = seen.findLastIndex((x) => x.tool || x.flies), { hand, foot } = seen[first]; assert.equal(first + 1, m.takes.from, move);
+    assert.ok(Math.hypot(hand.x2 - foot.x1, hand.y2 - foot.y1) < CLOG, `${move}: his hand is ${Math.hypot(hand.x2 - foot.x1, hand.y2 - foot.y1).toFixed(0)} from his foot`);
+    seen.forEach((x, i) => { assert.equal(x.bare, i >= first && i <= last ? 'clogF' : null, `${move} ${i}`); assert.ok(!x.tool || (x.tool.prop === 'clog' && !x.flies), `${move} ${i}: one clog`); });
+  }
+});
+test('he takes it beside him and lifts it behind his back: until his fist is over his shoulder that and the clog are behind his hips, and they do not come down to them again', () => {
+  for (const [move, m] of Object.entries(getChar('mario').moves).filter(([, x]) => x.takes)) {
+    const s = place(newFight({ chars: ['mario', 'babbo'] }), 200, 900), [f] = s.fighters, motion = createMotion(); let up = 0; for (let i = 0; i < 4; i++) { step(s, [0, 0]); motion.pose(s, f, getChar('mario')); }
+    Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null });
+    while (step(s, [0, 0]), f.action === 'attack') {
+      const [{ bones, tool: its }] = castOf(s, [f], [motion.pose(s, f, getChar('mario'))]); if (!its) continue;
+      const { arm, a } = held(bones, its.pose), hips = bones.find((b) => b.id === 'torso'), points = [[arm.x2, arm.y2], [arm.x2 + CLOG * Math.cos(a), arm.y2 + CLOG * Math.sin(a)]]; if (arm.y2 > hips.y2) up++;
+      for (const [x, y] of points) assert.ok(up ? y > hips.y1 : x < hips.x1, `${move} ${f.actionTick}: ${(x - hips.x1).toFixed(0)} before his hips, ${(y - hips.y1).toFixed(0)} over them`);
+    }
+    assert.ok(up > 0, move);
+  }
+});
+test('of the three of his super each is thrown as the first one was: his arms go up again before it leaves him', () => {
+  const { startup, projectile: { shots } } = getChar('mario').moves.adessoBasta, seen = played({ at: [200, 900], move: 'adessoBasta', ticks: 180 }), born = seen.flatMap((x, i) => (x.flies > (seen[i - 1]?.flies ?? 0) ? [i] : []));
+  assert.equal(born.length, shots.length); assert.deepEqual(born.map((i) => i - born[0]), shots.map(({ at }) => at)); assert.ok(startup > 0);
+  for (const i of born.slice(1)) assert.ok(Math.max(...seen.slice(i - 14, i - 3).map((x) => x.arms)) > seen[i].arms + 40, `at ${i}: ${seen.slice(i - 14, i + 1).map((x) => x.arms.toFixed(0))}`);
+});
+test('the washing machine goes up behind him and over his head, and never stands before his face', () => {
+  for (const move of ['lavatrice', 'adessoBasta']) {
+    const s = place(newFight({ chars: ['mario', 'babbo'] }), 200, 900), [f] = s.fighters, motion = createMotion(), c = getChar('mario'), m = c.moves[move], { w, h } = m.projectile, ways = []; for (let i = 0; i < 4; i++) { step(s, [0, 0]); motion.pose(s, f, c); }
+    Object.assign(f, { action: 'attack', moveId: move, actionTick: 0 });
+    for (let it; step(s, [0, 0]), (it = carried(castOf(s, [f], [motion.pose(s, f, c)])[0].bones, m, f.actionTick)); ) {
+      const { x1, y1, x2, y2 } = castOf(s, [f], [motion.pose(s, f, c)])[0].bones.find((b) => b.id === 'head'), dx = (x1 + x2) / 2 - it.x, dy = (y1 + y2) / 2 - it.y - h / 2, [cos, sin] = [Math.cos(it.lean), Math.sin(it.lean)]; // from its middle to the middle of his head
+      const off = [Math.abs(dx * cos + dy * sin) - w / 2, Math.abs(dy * cos - dx * sin) - h / 2]; ways.push(it.y); assert.ok(Math.max(...off) > (y2 - y1) / 4, `${move} ${f.actionTick}: ${off.map((x) => x.toFixed(0))} from his head`);
+    }
+    assert.ok(Math.max(...ways) > c.stats.h - 10 && ways[0] === 0, `${move}: ${Math.max(...ways)}`);
+  }
+});
+test('what is thrown at him sinks in his belly; a blow does not, nor what strikes him while he is busy', () => {
+  const seen = played({ chars: ['germano', 'mario'], at: [400, 640], one: 1, ticks: 90, does: { by: 0, move: 'urlo' } }), hit = seen.findIndex((x) => x.events.some((e) => e.type === 'hit'));
+  assert.ok(seen[hit].events.find((e) => e.type === 'hit').armored && seen[hit].calls > 0 && seen[hit + 30].calls > 0); assert.equal(seen.at(-1).calls, 0);
+  const rings = seen.flatMap(({ ovals, torso }) => ovals.map((oval) => ({ oval, torso }))); assert.ok(rings.length > 20); // on the belly: over his hips, and the widest is under his shoulders
+  for (const { oval: [, , y, , high], torso } of rings) { const at = (v) => worldToScreen(VIEW, 0, v).sy; assert.ok(y - high > at(torso.y2) && y > at(torso.y2) && y < at(torso.y1), `${y}, ${high}: ${at(torso.y2)} to ${at(torso.y1)}`); }
+  const p = { x: 0, y: 0, vx: 4 }; assert.ok(OWN.mario.takes({ armored: true, defender: 1 }, p, '#ff0000')); assert.equal(OWN.mario.takes({ armored: false, defender: 1 }, p, '#ff0000'), null); assert.equal(OWN.mario.takes({ armored: true, defender: 1 }, undefined, '#ff0000'), null);
+});
+test('he comes down on his seat, and gets up from there', () => {
+  const { landRecovery } = getChar('mario').moves.sederata, { sat, idle } = HUMANOID.poses, seen = played({ at: [200, 900], move: 'sederata', ticks: 70 }), down = seen.findIndex((x, i) => i > 12 && x.y === 0);
+  assert.ok(Math.abs(seen[down].arms - sat.angles.armF_u) < 1 && Math.abs(seen[down].hip - sat.root.dy) < 1, `${JSON.stringify(seen[down])}`); assert.ok(Math.abs(seen[down + landRecovery + 6].hip - idle.root.dy) < 6);
 });

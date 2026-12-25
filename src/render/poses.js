@@ -87,27 +87,33 @@ function running(rig, f, pose, scale, much) {
 
 // A move from the pose it starts in: wind-up, the key pose on the first active tick (that is where the
 // hitbox is), a little past it, and back to the stance. The harder the move hits, the wider the swing. A move that
-// `turns` rolls that many times in its active ticks, one that `runs` runs. `via`: the pose the start-up goes through, in
-// place of a wind-up; `then`: the one that follows if the move hits.
+// `turns` rolls that many times in its active ticks, one that `runs` runs. `via`: the pose the start-up goes through, or
+// several, in place of a wind-up, and `around`: the `arm` that goes on his outer side, not across him, by the whole `turns` that its angles take when it leaves each of them; `then`: the one that follows if the move hits. Of a move that `rise`s, `falls`: the pose he comes down in, `sits`: that on the floor.
 const VIA = 0.65, THROW = 8, RAISE = 24; // a share of the start-up; ticks
 // Of who throws with more than his hands (grab.js): `much` 0, the pose of the throw, 1, the one that he lifts him in (`lift`), 2, the last one (`then`).
 export function lifting(rig, m, much) {
   const at = [m.pose, m.lift, m.then].map((name) => rig.poses[name]); return much < 1 ? blendPlanted(rig, at[0], at[1], much) : blendPlanted(rig, at[1], at[2], much - 1);
 }
+// The same pose, from where that arm goes round behind him: a turn more in its angles, or less.
+const outward = (pose, arm, turns) => ({ ...pose, angles: { ...pose.angles, [`${arm}_u`]: pose.angles[`${arm}_u`] + 360 * turns, [`${arm}_l`]: pose.angles[`${arm}_l`] + 360 * turns } });
 function attackPose(char, f, m, from, stance) {
   const rig = rigOf(char), POSES = rig.poses, pose = POSES[m.pose];
   const force = strikeOf(m).hitstop ?? 0, active = m.active || 0;
   const mix = f.y === 0 ? blendPlanted : blend;
   if (f.lifted !== undefined) return lifting(rig, m, f.lifted);
   if (m.still) return mix(rig, from, blendPlanted(rig, pose, POSES.breath, 0.08 * (1 - Math.cos(f.actionTick / 11))), easeInOut(clamp01(f.actionTick / RAISE))); // he gets into it, and stays there breathing
+  const through = (t, was) => {
+    const ways = [was, ...[m.via].flat().map((name) => POSES[name])], n = ways.length - 1, u = (t / VIA) * n, i = Math.min(n, Math.floor(u)), turns = m.around?.turns[i - 1], left = turns ? outward(ways[i], m.around.arm, turns) : ways[i];
+    return i < n ? mix(rig, left, ways[i + 1], easeOut(u - i)) : mix(rig, left, pose, ((t - VIA) / (1 - VIA)) ** 2);
+  };
   if (movePhase(f, m) === 'startup') {
     const t = f.actionTick / m.startup;
-    if (m.via && !pose.flip) return t < VIA ? mix(rig, from, POSES[m.via], easeOut(t / VIA)) : mix(rig, POSES[m.via], pose, ((t - VIA) / (1 - VIA)) ** 2);
+    if (m.via && !pose.flip) return through(t, from);
     return mix(rig, from, pose, pose.flip ? t : windUp(t, m.lift ? 0 : force / 3.5), m.via); // to turn his back is a wind-up already
   }
   if (m.rise) { // in the air until it lands, then `stun` counts the landing recovery down
-    if (f.y > 0 || f.vy > 0) return blend(rig, pose, POSES.jumpDown, easeInOut(clamp01(-f.vy / m.rise)));
-    return blendPlanted(rig, POSES.crouch, POSES.idle, easeInOut(clamp01(1 - f.stun / m.landRecovery)));
+    if (f.y > 0 || f.vy > 0) return blend(rig, pose, POSES[m.falls ?? 'jumpDown'], easeInOut(clamp01(-f.vy / m.rise)));
+    return blendPlanted(rig, POSES[m.sits ?? char.ducks ?? 'crouch'], POSES.idle, easeInOut(clamp01(1 - f.stun / m.landRecovery)));
   }
   const since = f.actionTick - m.startup;
   if (m.then && f.moveConnect === 'hit') {
@@ -118,10 +124,13 @@ function attackPose(char, f, m, from, stance) {
     if (m.turns) return rolled(char, pose, (m.turns * since) / active);
     if (m.runs) return running(rig, f, pose, char.stats.h / 200, Math.min(1, since / 3, (active - since) / 3));
   }
+  const { shots } = m.projectile ?? {}, next = shots?.findIndex(({ at }) => since < at); // he throws several: each as he threw the first one
+  if (next > 0) return through((since - shots[next - 1].at) / (shots[next].at - shots[next - 1].at), pose);
   const past = force / (pose.flip ? 200 : 100); // with his back turned he comes from the crouch, twice as fast
   if (since < active) return mix(rig, from, pose, 1 + past * Math.sin((Math.PI * since) / active), m.via);
   if (!m.recovery) return pose;
-  return mix(rig, pose, stance, easeInOut(clamp01((since - active) / m.recovery)), m.via);
+  const last = shots ? shots.at(-1).at : active;
+  return mix(rig, pose, stance, easeInOut(clamp01((since - last) / (active + m.recovery - last))), m.via);
 }
 
 // The getting up goes through two poses, at these shares of its time: on one hand, then on one knee. Straight from the back to the
@@ -129,23 +138,24 @@ function attackPose(char, f, m, from, stance) {
 const PROPPED = 0.3, KNEEL = 0.6;
 
 // The pose of a fighter on this tick. `tick` is the match tick (for the breathing), `from` the pose the
-// current action started in (the stance if unknown). `lies`, of a fighter: the pose of who is on the floor, if it is one of his own.
+// current action started in (the stance if unknown). Of a fighter, if they are poses of his own: `ducks`, he is crouched,
+// `cowers`, he is hit there and guards, `lies`, he is on the floor.
 export function poseFor(f, char, tick, from = null) {
-  const { jumpVy, jumpSquat, h } = char.stats, rig = rigOf(char), POSES = rig.poses;
+  const { jumpVy, jumpSquat, h } = char.stats, rig = rigOf(char), POSES = rig.poses, ducked = POSES[char.ducks ?? 'crouch'];
   const air = () => blend(rig, POSES.jumpUp, POSES.jumpDown, easeInOut(clamp01((jumpVy - f.vy) / (2 * jumpVy))));
-  const stance = f.action === 'jump' || f.y > 0 ? air() : f.crouching ? POSES.crouch : POSES.idle;
+  const stance = f.action === 'jump' || f.y > 0 ? air() : f.crouching ? ducked : POSES.idle;
   switch (f.action) {
     case 'idle': return blendPlanted(rig, POSES.idle, POSES.breath, (1 - Math.cos(tick / 11)) / 2);
     case 'walkF': case 'walkB': return walkPose(rig, f, h / 200);
-    case 'crouch': return POSES.crouch;
-    case 'jumpsquat': return blendPlanted(rig, from || POSES.idle, POSES.crouch, easeOut(clamp01(f.actionTick / Math.max(1, jumpSquat))));
+    case 'crouch': return ducked;
+    case 'jumpsquat': return blendPlanted(rig, from || POSES.idle, ducked, easeOut(clamp01(f.actionTick / Math.max(1, jumpSquat))));
     case 'jump': return stance;
     case 'attack': {
       const m = getMove(f);
       return m ? attackPose(char, f, m, from || stance, stance) : stance;
     }
     case 'hitstun': return POSES.hit;
-    case 'blockstun': return f.crouching ? POSES.crouchBlock : POSES.block;
+    case 'blockstun': return f.crouching ? POSES[char.cowers ?? 'crouchBlock'] : POSES.block;
     case 'knockdown': return POSES.fall;
     case 'down': case 'ko': return POSES[char.lies ?? 'down'];
     case 'getup': {

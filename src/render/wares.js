@@ -1,7 +1,7 @@
 import { getMove } from '../sim/moves.js';
 import { createCut } from './cut.js';
-import { held, putTuft, tuft } from './props.js';
-import { noise, sheetOf } from './supers.js';
+import { held, putTuft, SPLINTERS, splinters, tuft } from './props.js';
+import { sheetOf } from './supers.js';
 import { worldToScreen } from './view.js';
 
 // What comes off the things that are held, in a strong blow: a present out of the sack, one at a blow and never the same twice; the half of a plank that goes its way when it breaks, its splinters, and
@@ -9,7 +9,7 @@ import { worldToScreen } from './view.js';
 const W = 48, H = 40, BIG = 1.25, CELLS = { gifts: 3, half: 3 }; // units of a picture; how much larger than that it is seen; how many presents, and where the half of the plank is
 const FLIES = { sack: { vx: 4.4, vy: 6, turn: 0.21, lasts: 74 }, plank: { vx: 5, vy: 8, turn: 0.37, lasts: 58 } }, FALL = 0.75, HOP = 0.35, FADES = 14; // units and radians a tick; of the first fall, how high it hops; ticks
 const FAR = { sack: 50, plank: 54 }; // units from the hand it comes off at
-const CHIPS = 9, FLIGHT = 24, BLOWS = { from: 6, to: 21 }, PUFFS = 6, LIPS = 30; // splinters, and the ticks they fly; ticks after the blow he blows in; puffs; units from the hand to the end of what he holds
+const BLOWS = { from: 6, to: 21 }, PUFFS = 6, LIPS = 30; // ticks after the blow he blows in; puffs; units from the hand to the end of what he holds
 const disc = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); }, shape = (g, ...at) => { g.beginPath(); for (let i = 0; i < at.length; i += 2) g.lineTo(at[i], at[i + 1]); g.closePath(); g.fill(); };
 // A little train, a panettone, coal, and the half of a plank. y up.
 function paint(g, col) {
@@ -66,20 +66,13 @@ export function createWares({ calm = () => false } = {}) {
         }
         ctx.restore();
       }
-      things = things.filter((p) => now - p.born < p.lasts); chips = chips.filter((p) => now - p.born < FLIGHT);
+      things = things.filter((p) => now - p.born < p.lasts); chips = chips.filter((p) => now - p.born < SPLINTERS);
       if (things.length) sheet ??= sheetOf(W, H, CELLS.half + 1, 1, paint);
       for (const p of things) {
         const t = now - p.born, at = flown(p, t), { sx, sy } = worldToScreen(view, at.x, at.y + (p.cell === CELLS.half ? 4 : (BIG * H) / 2)), { img, px } = sheet, c = BIG * k * Math.cos(at.turn), s = BIG * k * Math.sin(at.turn);
         ctx.save(); if (p.lasts - t < FADES) ctx.globalAlpha = (p.lasts - t) / FADES; ctx.transform(p.dir * c, p.dir * s, -s, c, sx, sy); ctx.drawImage(img, p.cell * W * px, 0, W * px, H * px, -W / 2, -H / 2, W, H); ctx.restore();
       }
-      for (const { x, y, dir, born } of chips) {
-        const t = now - born + 1; ctx.save(); ctx.fillStyle = '#efc88a'; ctx.globalAlpha = Math.min(1, (FLIGHT - t + 1) / 8);
-        for (let i = 0; i < CHIPS; i++) {
-          const { sx, sy } = worldToScreen(view, x + dir * (9 * noise(i + 5) - 2.5) * t, Math.max(2, y + (1 + 6 * noise(i)) * t - 0.3 * t * t)), a = 6 * noise(i + 9) + 0.4 * t, l = (5 + 6 * noise(i + 3)) * k;
-          ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.fillRect(-l, -1.3 * k, 2 * l, 2.6 * k); ctx.restore();
-        }
-        ctx.restore();
-      }
+      for (const p of chips) splinters(ctx, view, p, now - p.born + 1);
     },
     get count() { return things.length; },
   };

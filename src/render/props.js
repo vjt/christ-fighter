@@ -202,6 +202,17 @@ export function putTuft(ctx, img, { sx, sy }, r, turn) {
   ctx.save(); ctx.translate(sx, sy); ctx.rotate(turn); ctx.drawImage(img, -r, -r, 2 * r, 2 * r); ctx.restore();
 }
 
+// The splinters of wood that has struck, `t` ticks after the blow, 1 the first: they fly for SPLINTERS.
+export const SPLINTERS = 24; const CHIPS = 9, chance = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+export function splinters(ctx, view, { x, y, dir, color = '#efc88a' }, t) {
+  const k = view.scale; ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = Math.min(1, (SPLINTERS - t + 1) / 8);
+  for (let i = 0; i < CHIPS; i++) {
+    const { sx, sy } = worldToScreen(view, x + dir * (9 * chance(i + 5) - 2.5) * t, Math.max(2, y + (1 + 6 * chance(i)) * t - 0.3 * t * t)), l = (5 + 6 * chance(i + 3)) * k;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(6 * chance(i + 9) + 0.4 * t); ctx.fillRect(-l, -1.3 * k, 2 * l, 2.6 * k); ctx.restore();
+  }
+  ctx.restore();
+}
+
 // The wave of a hoof: the floor breaks, clods of earth stand up and lie down again, crumbs jump, dust behind.
 const CLOD = 120; // the side of the picture of a clod, in pixels
 const EARTH = [[0, '#8a6540'], [0.3, '#62432a'], [0.7, '#3b2617'], [1, '#22150c']];

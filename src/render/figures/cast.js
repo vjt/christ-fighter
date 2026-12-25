@@ -20,6 +20,17 @@ const BURIES = new Set(FATALITIES.filter((row) => row.buries).map(({ id }) => id
 const SOOT = '#120d0b', BLACK = 20; // the colour of who goes down a chimney and comes up another, and for how many ticks after
 // How much he is in a blow: from 0 to 1 as it starts, 1 while it is out, and back.
 const within = ({ actionTick: t }, { startup, active, recovery }) => { const u = Math.max(0, Math.min(1, t / startup, 1 - (t - startup - active) / recovery)); return u * u * (3 - 2 * u); };
+// What he has taken off him for a blow, or null: it is not on his body from the tick `from` of the move until so many ticks after the blow, nor for as long as it flies.
+const takenOff = ({ actionTick: t }, { startup, active = 0, takes: { from = 0, back } }) => t >= from && t < startup + active + back;
+function offOf(state, f, char, move) {
+  if (move?.takes && takenOff(f, move)) return move.takes.what;
+  return state.projectiles.filter((p) => p.owner === f.idx).map((p) => char.moves[p.move]?.takes?.what).find(Boolean) ?? null;
+}
+// What a move has in his near hand, and the pose that says how he holds it, or null. What he takes off him is there while it is off him, until he throws it.
+function heldIn(f, move) {
+  const { prop, snaps, pose, takes, projectile, startup } = move; if (!prop || (takes && (!takenOff(f, move) || (projectile && f.actionTick >= startup)))) return null;
+  return { prop: (f.moveConnect === 'hit' && snaps) || prop, pose };
+}
 const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.actionTick <= move.gone[1] + BLACK;
 
 // `actors`: the fighters, where they are drawn. A scene may say more of one of them, on the copy that it gives:
@@ -45,8 +56,8 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it
       halo: !!(skin.halo || (skin.hat === 'halo' && (f.carisma?.used === false || doublesOf(state, f.idx).length))), // she always has it; for him it is the Resurrezione still to be spent, and among his doubles it says who is true
-      bare: move?.takes && f.actionTick < move.startup + move.active + move.takes.back ? move.takes.what : null, // what he has taken off him for this blow: it is not on his body
-      tool: move ? (move.prop ? { prop: (f.moveConnect === 'hit' && move.snaps) || move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
+      bare: offOf(state, f, char, move),
+      tool: move ? heldIn(f, move) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
     };
   });
 }

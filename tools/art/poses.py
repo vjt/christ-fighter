@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes src/data/rigs/poses.js: the shape of the skeleton and its key poses, authored as points and
 solved into bone angles; src/data/rigs/serpent-poses.js, the same for the serpent; and
-src/render/own/poses.js, those that only Germano has.
+src/render/own/poses.js, those that only one of them has.
 
 usage: tools/art/poses.py
 
@@ -182,6 +182,39 @@ OWN = {
     'told':        ((-2, 96), 88, 94, (12, 108), (34, 214),   (-24, 0), (22, 0)),
     'floored':     ((-20, 24), 180, 180, (-34, 40), (-40, 40),   (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
     'push':        ((20, 82), 60, 70, (100, 146), (22, 104), (-42, 0, -45), (52, 0)),
+    # Mario. `plucks`, `slings`: he leans to his near side, takes the clog off the foot that he lifts behind him, and throws it; `grasps`, `heaves`, `hurls`: a washing machine, behind him, over his head and away; `squats`, `leapUp`, `sitDown`, `sat`: up, and down on his
+    # seat; `wide`, `squeeze`, `bump`: his arms are open, they shut, and his belly does the rest. His kick, with the sole (`knees`, `sole`), and how he puts it out like a cigarette (`stubs`); his
+    # throw, a hug that turns (`embrace`, `waltz`, `letgo`); the end of his combo, the clog on the head (`plucks`, `raised`, `swat`, `pressed`). His belly has to go somewhere: he crouches with his back straight and
+    # his knees apart (`squatted`, `squatGuard`, `dabs`), strikes up and kicks low from there (`scoops`; `coils`, `sweep`), treads on who is under him (`stamps`), and lies higher over the floor, on arms that are not in it and with his legs in the air (`flopped`)
+    'slings':      ((16, 84), 62, 70, (88, 126), (-10, 108), (-40, 0, -40), (46, 0)),
+    'grasps':      ((-6, 80), 104, 100, (-62, 92), (-44, 96), (-36, 0), (26, 0)),
+    'heaves':      ((-4, 90), 102, 96, (-74, 196), (-6, 216), (-38, 0), (30, 0)),
+    'hurls':       ((4, 88), 86, 88, (-62, 150), (86, 144), (-40, 0, -24), (42, 0)),
+    'squats':      ((-12, 52), 62, 72, (-34, 84), (-22, 72), (-28, 0), (24, 0)),
+    'leapUp':      ((0, 104), 82, 92, (-40, 212), (44, 204), (-14, 16), (18, 42)),
+    'sitDown':     ((-6, 30), 98, 90, (-52, 116), (30, 128), (74, 22, 30), (66, 36, 30)),
+    'sat':         ((-8, 16), 100, 90, (-52, 18), (56, 54), (78, 0), (72, 0)),
+    'dabs':        ((-10, 48), 50, 62, (104, 68), (62, 104), (-26, 0), (46, 0)),
+    'sweep':       ((24, 42), 114, 100, (-42, 50), (40, 116), (117, 18, 50), (22, 0)),
+    'coils':       ((-4, 48), 86, 90, (-46, 60), (44, 110), (34, 20), (18, 0)),
+    'scoops':      ((6, 62), 72, 86, (81, 162), (30, 100), (-30, 0), (34, 0)),
+    'stamps':      ((0, 100), 78, 82, (-14, 104), (50, 170), (74, 38), (6, 44)),
+    'squatted':    ((-14, 46), 74, 74, (56, 100), (72, 108), (-12, 0), (48, 0)),
+    'squatGuard':  ((-14, 46), 74, 74, (54, 128), (60, 136), (-12, 0), (48, 0)),
+    'flopped':     ((-20, 34), 180, 196, (-50, 62), (-40, 40), (30, 70), (14, 88), {'arms': 0.5, 'legs': 0.25}),
+    'wide':        ((-4, 92), 94, 96, (-66, 146), (52, 178), (-36, 0), (28, 0)),
+    'squeeze':     ((20, 86), 70, 72, (88, 144), (91, 152), (-32, 0, -40), (50, 0), {'arms': 0}),
+    'bump':        ((26, 86), 106, 100, (-46, 128), (60, 178), (-26, 0, -38), (50, 0)),
+    'knees':       ((-4, 93), 88, 80, (-34, 118), (46, 142), (42, 74, 20), (-2, 0)),
+    'sole':        ((36, 88), 114, 98, (-36, 102), (58, 168), (134, 92, 88), (6, 0)),
+    'stubs':       ((4, 89), 84, 66, (-8, 104), (30, 104), (48, 0, -24), (-14, 0)),
+    'embrace':     ((12, 88), 72, 72, (86, 142), (90, 150), (-34, 0, -35), (44, 0), {'arms': 0}),
+    'waltz':       ((2, 92), 88, 84, (62, 156), (64, 164), (-22, 0, -30), (26, 0), {'arms': 0}),
+    'letgo':       ((16, 84), 62, 68, (84, 178), (100, 128), (-42, 0, -40), (46, 0)),
+    'plucks':      ((2, 80), 118, 106, (-62, 104), (34, 150), (-74, 92), (18, 0)),
+    'raised':      ((-8, 90), 98, 90, (-20, 206), (42, 142), (-42, 0), (24, 0)),
+    'swat':        ((17, 85), 58, 60, (106, 142), (-14, 108), (-42, 0, -35), (48, 0)),
+    'pressed':     ((18, 80), 54, 50, (110, 126), (-2, 102), (-42, 0, -40), (51, 0), {'arms': -0.5}),
 }
 
 # The tail: bones of the same length, and how thick it is at the hip and at the end of each, as in her picture.
