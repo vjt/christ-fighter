@@ -39,7 +39,7 @@ export function createMotion() {
         const v = (state.tick - m.landed) / LAND_TICKS;
         if (v < 1) pose = blendPlanted(rig, pose, rig.poses[char.ducks ?? 'crouch'], LAND_DEPTH * (1 - v) * (1 - v));
       }
-      m.last = lay(rig, pose, { floor: -Math.max(0, f.y) / (char.stats.h / 200) });
+      m.last = lay(rig, pose, { floor: -Math.max(0, f.y) / ((char.stats.h / 200) * (f.scale ?? 1)) });
       return m.last;
     },
   };

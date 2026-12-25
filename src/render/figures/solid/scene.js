@@ -245,7 +245,7 @@ export function createScene(canvas) {
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = (char.stats.h / 2 / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
+      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = ((100 * size) / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
       puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; scale.setScalar(size / M / puppet.size);
       puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
       for (let n = 0; n < ticks; n++) springs.tick();

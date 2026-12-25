@@ -67,6 +67,13 @@ test('who is turned over by a scene goes round the middle of his body, his shado
     const lying = footprint(over[0]), standing = footprint(shown(s, [f])[0]), head = Math.max(...over[0].bones.map((b) => b.y2)); assert.ok(lying.r - lying.l > 1.5 * (standing.r - standing.l)); assert.ok(Math.abs((f.facing > 0 ? lying.r - f.x : f.x - lying.l) - (head - half)) < 1, 'the head is that way');
   }
 });
+test('who is made smaller by a scene is it over his feet, in every bone; he is turned over about the middle of what is left of him, and his shadow goes with him', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), [f] = s.fighters, third = 1 / 3, [whole] = shown(s), [small] = shown(s, [{ ...f, scale: third }]);
+  assert.equal(small.size, whole.size * third); small.bones.forEach((b, i) => { for (const k of ['x1', 'y1', 'x2', 'y2']) assert.ok(Math.abs(b[k] - whole.bones[i][k] * third) < 1e-9, `${b.id}.${k}`); });
+  const wide = (one) => { const { l, r } = footprint(one); return r - l; }; assert.ok(Math.abs(wide(small) - wide(whole) * third) < 1e-9);
+  const { ctx, calls } = paper(), painted = createPainted(), over = shown(s, [{ ...f, scale: third, y: 50, turn: 1 }]), half = 50 + (getChar('babbo').stats.h / 2) * third; painted.floor(ctx, view, over, LAMPS); painted.draw(ctx, view, over, LAMPS, s);
+  const [shade, , mid] = calls.filter(([k]) => k === 'translate').map(([, ...at]) => at); assert.ok(Math.abs(shade[1] - half) < 1e-9); assert.ok(Math.abs(mid[1] - (view.offY + (STAGE.FLOOR_Y - half) * view.scale)) < 1e-9);
+});
 test('who is pressed flat by a scene is so many times as wide and as tall, over his feet, and so is his shadow; turned over, he goes round the middle of what is left', () => {
   const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), pressed = [1.2, 0.5];
   for (const f of s.fighters) {

@@ -85,7 +85,7 @@ const farLeg = ({ id }) => /^(leg|foot)B/.test(id), PARTS = { whole: () => true,
 export function drawFighter(ctx, view, { f, char: c, pose, size, set, gold, glow, pale, wood, flash, halo, tool, bare }, opts = {}) {
   const m = f.action === 'attack' ? getMove(f) : null;
   const frame = { k: view.scale, facing: f.facing, P: (lx, ly) => worldToScreen(view, f.x + f.facing * lx, f.y + ly) };
-  const { turn = 0, pressed = null } = f, moved = f.y < 0 || turn !== 0 || !!pressed, mid = worldToScreen(view, f.x, f.y + (c.stats.h / 2) * (pressed?.[1] ?? 1)); let { lamp } = opts;
+  const { turn = 0, pressed = null } = f, moved = f.y < 0 || turn !== 0 || !!pressed, mid = worldToScreen(view, f.x, f.y + 100 * size * (pressed?.[1] ?? 1)); let { lamp } = opts;
   if (moved) ctx.save();
   if (f.y < 0) { ctx.beginPath(); ctx.rect(0, 0, ctx.canvas.width, worldToScreen(view, f.x, 0).sy); ctx.clip(); } // down to the floor
   if (turn) { // the paper is turned, and the lantern the other way: the light is on the side where it was

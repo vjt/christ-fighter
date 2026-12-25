@@ -38,12 +38,14 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 //   front    he is drawn over the other one, whoever strikes
 //   beside   units nearer to us than the other one
 //   turn     he is turned over, in radians, about the middle of his body (half his height over his feet): more than zero, his head goes to where he faces
+//   scale    how large he is of himself, over his feet: 1 when it is not said
 //   pressed  [wide, tall]: he is as flat as paper, and so many times as wide and as tall as he is, over his feet
+//   plain    he only takes the pose of his move: what is seen with it in a fight (own/) is not there
 //   y        less than zero: he is under the floor (below)
 // `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {
   return actors.map((f, i) => {
-    const char = getChar(f.charId), { skin, stats } = char, pose = poses[i], size = stats.h / 200, move = f.action === 'attack' ? getMove(f) : null;
+    const char = getChar(f.charId), { skin, stats } = char, pose = poses[i], size = (stats.h / 200) * (f.scale ?? 1), move = f.action === 'attack' ? getMove(f) : null;
     return {
       f, char, pose, size, gone: isGone(f) || !!f.hidden, // he is not to be seen, nor his shadow
       cut: f.y < 0 || (BURIES.has(state.finish?.fatality) && f.idx !== state.finish.winner),
