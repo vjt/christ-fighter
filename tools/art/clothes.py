@@ -14,14 +14,14 @@ from PIL import Image, ImageFilter
 ROOT, SIDE, KEPT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')), 1024, 512
 NUMBER = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 MOST, MANY = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano']
+IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano', 'mario']
 
 class Model:
     """The mesh of a glb as it stands, all its parts, and its pictures."""
     def __init__(self, path):
         with open(path, 'rb') as f: whole = f.read()
         n = struct.unpack('<I', whole[12:16])[0]; j = self.json = json.loads(whole[20:20 + n]); self.bin = whole[28 + n:]
-        parts, tri, n = [m['primitives'][0] for m in j['meshes']], [], 0; paint = j['materials'][0]['pbrMetallicRoughness'] # one material for all
+        parts, tri, n = [x for m in j['meshes'] for x in m['primitives']], [], 0; paint = j['materials'][0]['pbrMetallicRoughness'] # one material for all
         for m in parts: tri.append(self.read(m['indices']).reshape(-1, 3).astype(int) + n); n += j['accessors'][m['attributes']['POSITION']]['count']
         at = {k: np.concatenate([self.read(m['attributes'][k]) for m in parts]) for k in parts[0]['attributes']}; self.tri = np.concatenate(tri); self.uv = at['TEXCOORD_0'].astype(np.float32); self.joints = at['JOINTS_0'].astype(int); self.weights = at['WEIGHTS_0'].astype(np.float32)
         moved = paint['baseColorTexture'].get('extensions', {}).get('KHR_texture_transform')
@@ -127,6 +127,11 @@ def germano(p):
     shirt = (p.piece == p.piece[p.of('torso')][0]) & (p.dyed < 0.5) & (p.b > p.r) & (p.y > 0.9); tie = p.piece == p.piece[p.of('tie')][0]
     whole = np.asarray(Image.fromarray((p.dyed * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) > 200 # where the jacket ends the lapels have a rim of it, or the tie's colour would be seen there
     return trousers, shirt | tie, lapels & whole | tie # the tie goes by how light the shirt is
+
+def mario(p):
+    trousers = p.piece_at((0.3, 0.6, 0)) & (p.s < 0.3); tie = p.piece == p.piece[p.of('tie')][0] # and not his ankles
+    shirt = (p.piece == p.piece[p.of('torso')][0]) & (p.dyed < 0.5) & (p.s < 0.3) & (p.v > 0.5) & ~p.of('head')
+    return trousers | tie, shirt, tie # the tie goes by how light the trousers are, and is as dark as they are
 
 def parts(p, i):
     out = np.stack([np.asarray(x, np.float32) * p.on for x in globals()[i](p)], -1); known = p.on.copy()

@@ -11,6 +11,7 @@ export const WORD = 'VESTITI', NAMES = {
   giuseppe: ['DA BOTTEGA', 'IN CASSA INTEGRAZIONE', 'A NORMA DI LEGGE', 'CAMERIERE ALL’ULTIMA CENA'], madonna: ['DELLA PARROCCHIA', 'LUTTO STRETTO', 'FRUTTO PROIBITO', 'BOMBONIERA'],
   bue: ['DA TIRO', 'PARZIALMENTE SCREMATO', 'SAGGIO DI DANZA', 'SCAPPATO DA PAMPLONA'], asinello: ['DA SOMA', 'EVASO DALL’ASINARA', 'ZEBRA, LO GIURO', 'TAXI PER L’EGITTO'],
   germano: ['IN ONDA', 'COMUNIONE DEL NIPOTE', 'INVIATO SUL CAMPO', 'LUTTO PER LA PORTA'],
+  mario: ['CENA IN PACE', 'PIGIAMA DI FLANELLA', 'TUTA DELLA DOMENICA', 'ASSEMBLEA DI CONDOMINIO'],
 };
 // A tunic for each set, in the colours of the cloth as it is seen on him: its body and its hem. The colour of his plate is darker, where white is read on it (render/dyes.js).
 export const TUNICS = {
@@ -18,6 +19,7 @@ export const TUNICS = {
   giuseppe: ['#8a5a2b #d9c9a3', '#3566b0 #7d8088', '#d6e21a #f0701a', '#efeae0 #8c1f2c'], madonna: ['#3d5fa8 #e9d9a0', '#25232a #8d8893', '#3f9a3c #a81f28', '#e98fb6 #fbe6ee'],
   bue: ['#8a4a2c #c9a878', '#ece8e0 #26242a', '#f59ac4 #c02a78', '#2b2a30 #b3242a'], asinello: ['#8c8c94 #d9b98a', '#e2e4e6 #33363d', '#5a8a3c #ebe8e0', '#e2a90c #8c8c94'],
   germano: ['#919090 #983a2b', '#8db4de #26345c', '#3f6b4c #e0a11e', '#22222a #c01f2c'],
+  mario: ['#c98a36 #3c3d40', '#9db8dc #f2ead6', '#b3242a #f0efe8', '#3f6b6b #7a6248'],
 };
 const SHAPE = 'M35 5 42 13 50 16 58 13 65 5 98 27 86 52 75 45 83 97H17L25 45 14 52 2 27Z', HEM = 'M20 72H80L83 97H17Z';
 const tunic = ([body, hem], cls) => `<i class="${cls}"><svg viewBox="-3 0 106 102" aria-hidden="true"><path fill="${body}" d="${SHAPE}"/><path fill="${hem}" d="${HEM}"/><path class="line" d="${SHAPE}"/></svg></i>`;

@@ -23,6 +23,7 @@ packages, only node. Without the character it goes by how the name of the file b
 - The other parts of his clothes are in a picture of their own, `assets/clothes/<id>.webp`, which only who wears another set asks for: `tools/art/clothes.py <id>` makes it, by rules that are
   written there for each of them. The colours of each set are in `src/render/dyes.js`. The page dyes in the material (`skinOf` in `scene.js`): the colour of a part, as light or as dark as the cloth is in that
   point against `light` of his data (`models/<id>.js`), how light that part usually is, which the tool prints. Four sets cost one picture of 9 to 30 KB, and no other picture of him.
+  That picture lies on the points of the model's own: a new file of the model wants a new one, or the colours are on the wrong pieces, and no unit test sees it. His faces in the menus are made again too (`tools/art/portraits.py`).
 - Compression: `KHR_mesh_quantization` is fine. Draco, meshopt and KTX2 are not: each needs a decoder on the phone.
 - No animations, no morph targets, no cameras, no lights.
 
