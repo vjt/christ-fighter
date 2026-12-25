@@ -2,4 +2,4 @@
 // here it is the stand-in. No sentence that goes out may be longer than its own, which CI looks at on the smallest phone. It is not in the first page: ending.js asks for it.
 // Who has no film of his own yet has the sentence alone, `{ says }`: then nothing is asked for, and he is at the top at once.
 const FILM = { bytes: 94514, seconds: 9.417, says: 'Queste sono parole di prova, tante quante ne ha la frase più lunga: si vedrà se stanno tutte nella pagina.' };
-export const ENDINGS = { babbo: FILM, gesu: FILM, giuseppe: FILM, asinello: FILM, bue: FILM, madonna: FILM };
+export const ENDINGS = { babbo: FILM, gesu: FILM, giuseppe: FILM, asinello: FILM, bue: FILM, madonna: FILM, germano: FILM };
