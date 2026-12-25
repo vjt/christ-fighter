@@ -71,5 +71,5 @@ the two ways; "before" is the computer that guarded late, did not see a long blo
 
 No other input gets beyond 14. The rule: none beyond 50, and it is a mean of seven: some of them lose nearly every match to one thing thrown again and again, and the others
 none. Gesù, San Giuseppe and Germano have no move of their own against what flies high: on INQUISITORE they walk at who throws it, and guard when it gets to them (`closesPct` in
-`src/ai/levels.js`). It is enough for Gesù. San Giuseppe and Germano are slower: San Giuseppe still loses nearly every match to presents, to the shout and to the breath of Il Bue,
-Germano to presents, and L'Asinello loses every one to the breath of Il Bue.
+`src/ai/levels.js`). Gesù, who walks 11 a tick, loses to none of these more than 35 times. San Giuseppe and Germano walk 7: both still lose nearly every match to presents, and San
+Giuseppe to the shout, too. The breath of Il Bue is a cloud that stays where it is, and this is not for it: L'Asinello loses every match to it, and San Giuseppe nearly every one.
