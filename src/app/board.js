@@ -2,7 +2,7 @@ import { CPU_LEVELS } from '../ai/levels.js';
 import { ROSTER_ORDER } from '../data/roster.js';
 import { T } from '../data/strings.js';
 import { figures } from '../render/hud.js';
-import { button, el, face } from './elements.js';
+import { button, el, face, fadesOf } from './elements.js';
 import { createTries } from './tries.js';
 
 // The board of everybody, and the page where who has just played writes his name for it. It is not in the first page: main.js asks for it at the press that opens it, or when a match is about to begin.
@@ -21,18 +21,19 @@ export const WORDS = {
   waits: 'Non c’è rete: parte da solo appena torna, se non chiudi la pagina.', refused: 'Il tabellone non ci crede.', badName: 'Questo nome non va: cambialo.', old: 'È uscita una versione nuova: questa partita non conta più.',
   some: ['Pastore', 'Pecorella', 'Zampognaro', 'Lavandaia', 'Centurione', 'Locandiere', 'Pescatore', 'Cammelliere', 'Fariseo', 'Arrotino', 'Re Magio', 'Lazzaro'],
 };
-// Eleven lines are as high as the smallest phone: ten, and his own if he is farther down.
+// Eleven lines are as high as the smallest phone: ten, and his own if he is farther down. Who was beaten: a strip of faces that scrolls, as large as a finger however many they are.
 const STYLE = `
 .panel.board { padding: 0.5rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px)); --row: min(2.75rem, (100vh - 1rem) / 11); }
 .board .frame { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 1rem; box-sizing: border-box; width: min(100%, 60rem); height: calc(11 * var(--row)); }
 .board .ways, .board .rivals { display: flex; flex-direction: column; justify-content: center; gap: 0.375rem; }
-.board .rivals { align-items: center; }
+.board .rivals { align-items: center; min-height: 0; }
 .board .ways button { padding: 0 0.75rem; }
 .board .ways > :last-child { margin-top: auto; }
 .board .ways > :first-child { margin-top: auto; }
 .board .ways .levels { display: flex; flex-direction: column; gap: 0.375rem; margin: 0.5rem 0; }
-.panel.board .rivals button { flex: 0 1 auto; width: min(3.5rem, (100vh - 1rem) / ${ROSTER_ORDER.length + 1} - 0.5rem); min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 0.625rem; font-size: 1rem; }
-.panel.board .rivals button:first-child { width: 100%; aspect-ratio: auto; min-height: 2.75rem; padding: 0 0.25rem; font-size: 1.125rem; }
+.board .faces { display: flex; flex-direction: column; gap: 0.375rem; min-height: 0; overflow-y: auto; scroll-padding: 2rem; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; }
+.panel.board .faces button { flex: none; box-sizing: border-box; width: clamp(2.75rem, 7vh, 3.5rem); min-width: 0; height: clamp(2.75rem, 7vh, 3.5rem); min-height: 0; padding: 0; overflow: hidden; border-radius: 0.625rem; }
+.panel.board .rivals > button { flex: none; width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.25rem; border-radius: 0.625rem; font-size: 1.125rem; }
 .board .rivals canvas { display: block; width: 100%; height: 100%; }
 .board .rivals [aria-pressed="false"] canvas { filter: brightness(0.5) saturate(0.6); }
 .board .list { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; touch-action: pan-y; }
@@ -72,6 +73,7 @@ const same = (a, b) => a.mode === b.mode && a.level === b.level && (a.mode === '
 // `changed()`: the page of the board is to be made again, if it is open. `store`: what lasts on the device, or null. `ask`: fetch.
 export function createBoard({ store, build, changed = () => {}, ask = (...a) => fetch(...a) }) {
   let all = null, at = '', since = -Infinity, busy = false, mine = null, tell = () => {}; const queue = [], view = { mode: 'ladder', level: null, rival: null };
+  let strip = null; const stood = { top: 0, rival: null }; // the faces of who was beaten, while they are on the page; and how far they were scrolled, with whom chosen: the page is made again at every press
   let name = ''; try { name = fit(store?.getItem(KEY) ?? ''); } catch { /* the browser keeps nothing */ }
   const request = async (more) => {
     const stop = new AbortController(), late = setTimeout(() => stop.abort(), WAIT);
@@ -129,15 +131,21 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
       run.asked = true; return run.points > (all?.ladder?.[run.level]?.from ?? 0);
     },
     page(s, { open, game }) {
-      view.level ??= game.config.cpu[1] in CPU_LEVELS ? game.config.cpu[1] : 'parroco'; look(); s.className += ' board';
+      strip = null; view.level ??= game.config.cpu[1] in CPU_LEVELS ? game.config.cpu[1] : 'parroco'; look(); s.className += ' board';
       const frame = el('div', 'frame'), ways = el('div', 'ways'), levels = el('div', 'levels'), back = button(T.back, () => open(null)); back.dataset.back = '1';
       ways.append(...['ladder', 'duel'].map((mode) => chosen(button(WORDS[mode], choose({ mode })), 'mode', view.mode === mode)), levels, back);
       levels.append(...Object.keys(CPU_LEVELS).map((level) => chosen(button(T.levels[level], choose({ level })), 'level', view.level === level)));
       frame.append(ways, list()); s.append(el('style', '', STYLE), frame); s.setAttribute('aria-label', T.board);
       if (view.mode !== 'duel') return;
-      const rivals = el('div', 'rivals'); rivals.append(chosen(button(WORDS.all, choose({ rival: null })), 'rival', !view.rival));
-      for (const id of ROSTER_ORDER) { const b = chosen(button('', choose({ rival: id })), 'rival', view.rival === id); b.setAttribute('aria-label', `${WORDS.beaten} ${saintOf(id)}`); b.append(face(id)); rivals.append(b); }
+      const rivals = el('div', 'rivals'), faces = el('div', 'faces'), one = (b, rival) => { b.dataset.column = '1'; return chosen(b, 'rival', view.rival === rival); }; rivals.append(one(button(WORDS.all, choose({ rival: null })), null), faces); strip = { faces, on: null, faded: '', fresh: true };
+      for (const id of ROSTER_ORDER) { const b = one(button('', choose({ rival: id })), id); b.setAttribute('aria-label', `${WORDS.beaten} ${saintOf(id)}`); b.append(face(id)); faces.append(b); if (view.rival === id) strip.on = b; }
       frame.append(rivals);
+    },
+    // The faces stand where they stood; who is chosen comes in sight when it is somebody else.
+    frame() {
+      if (!strip) return;
+      const { faces, on } = strip; if (strip.fresh) { strip.fresh = false; faces.scrollTop = stood.top; if (view.rival !== stood.rival) { stood.rival = view.rival; on?.scrollIntoView({ block: 'nearest' }); } }
+      stood.top = faces.scrollTop; const fades = fadesOf(faces); if (fades !== strip.faded) faces.style.maskImage = strip.faded = fades;
     },
     // For the climb or the duel that has just ended, `done`. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
     sign(s, { open, done, fine }) {

@@ -39,6 +39,13 @@ test('the board is on the title, only at the address of the game; both its pages
   e.button(`${WORDS.beaten} L’Asinello`).click(); assert.deepEqual(rows(e), ['1 | Pina | L’Asinello, con Babbo Natale | 300.000']); e.button(`${WORDS.beaten} Gesù`).click(); assert.ok(says(e).includes(WORDS.nobody)); e.button(WORDS.all).click(); assert.equal(rows(e).length, 3);
   assert.equal(e.box.asked, 1, 'to look around asks for nothing'); e.button(T.back).click(); assert.ok(e.buttons().includes(T.pressAny));
 });
+test('the faces of who was beaten stand in a column that scrolls: up and down choose one of them, left goes out; who is chosen comes in sight, and nothing moves for what else is pressed', async () => {
+  const e = await at({ board: board({ ladder: { parroco: { lines: ten, from: 0 } } }) }), faces = () => e.ui.querySelector('.faces'), of = (id) => `${WORDS.beaten} ${WORDS.saints[id]}`, focused = () => e.doc.activeElement.getAttribute('aria-label') ?? e.doc.activeElement.textContent;
+  e.button(T.board).click(); await there(e, () => rows(e).length); e.button(WORDS.duel).click(); e.frame(2); assert.equal(e.inSight, undefined);
+  e.button(WORDS.all).focus(); e.key('ArrowDown'); e.key('ArrowDown'); e.frame(2); assert.equal(focused(), of('gesu')); assert.equal(pressed(e, of('gesu')), 'true'); assert.equal(e.inSight, e.button(of('gesu')));
+  faces().scrollTop = 120; e.frame(2); e.inSight = null; e.button(T.levels.inquisitore).click(); assert.notEqual(faces().scrollTop, 120, 'another page'); e.frame(2); assert.equal(faces().scrollTop, 120); assert.equal(e.inSight, null);
+  e.button(of('gesu')).focus(); e.key('ArrowLeft'); assert.equal(focused(), T.back); assert.equal(pressed(e, of('gesu')), 'true');
+});
 test('a line of somebody that this page does not know yet breaks nothing', async () => {
   const e = await at({ board: board({ ladder: { parroco: { lines: [['Gino', 'melchiorre', 5]], from: 0 } }, duel: { parroco: { melchiorre: { lines: [['Pina', 'bue', 7]], from: 0 } } } }) });
   e.button(T.board).click(); await there(e, () => rows(e).length); assert.deepEqual(rows(e), ['1 | Gino | melchiorre | 5']); e.button(WORDS.duel).click(); assert.deepEqual(rows(e), ['1 | Pina | melchiorre, con Il Bue | 7']);

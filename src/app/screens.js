@@ -208,7 +208,7 @@ export const SHEETS = {
   },
   radio: { back: close, page: (s, app) => app.pages.radio.page(s, app), frame: (app) => app.pages.radio.frame() },
   feedback: { back: close, page: (s, app) => app.pages.feedback.page(s, app) },
-  board: { back: close, page(s, app) { app.pages.board.page(s, app); } },
+  board: { back: close, page(s, app) { app.pages.board.page(s, app); }, frame: (app) => app.pages.board.frame() },
   name: { back: close, page: (s, app) => app.pages.board.sign(s, app) },
 };
 // What is on the page now.

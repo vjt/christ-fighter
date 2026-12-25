@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { boot, endMatch, mapHere, press, sb, shot } from './helpers.js';
+import { boot, endMatch, mapHere, press, sb, shot, touchDriver } from './helpers.js';
 import { go, hold, withClock } from './clock.shared.js';
 import { readable } from './commands.shared.js';
 import { cpuInput } from '../../src/ai/cpu.js';
@@ -34,6 +34,28 @@ export async function thePages(page, sizes, touch = '') {
     await button(page, 'SFIDE').click(); await expect(page.locator('.board li')).toHaveCount(10); await readable(page, `${tag}-duels`); await button(page, 'Chi ha battuto L’Asinello').click(); await readable(page, `${tag}-duels-asinello`);
     await button(page, 'INQUISITORE').click(); await expect(page.getByText('Ancora nessuno. Il primo posto è libero.')).toBeVisible(); await readable(page, `${tag}-nobody`);
     await button(page, 'PARROCO').click(); await button(page, 'TUTTI').click(); await button(page, 'SCALA SANTA').click(); await button(page, 'INDIETRO').click(); await expect(button(page, 'TOCCA PER INIZIARE').or(button(page, 'PREMI UN TASTO'))).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+}
+// As many saints as there may be one day, `n`: those that there are, and copies of them, made here alone. Their faces are as large as a finger, none is lost, and the last one is found by finger and by keys.
+export async function theFaces(page, n, size, touch = '') {
+  const change = async (file, was, now) => page.route(`**/src/${file}.js`, async (route) => { const r = await route.fetch(), text = await r.text(); expect(text).toMatch(was); await route.fulfill({ response: r, body: text.replace(was, now) }); });
+  const many = [...ROSTER_ORDER, ...ROSTER_ORDER.map((id) => `${id}-copy`)].slice(0, n); expect(many.length).toBe(n);
+  await change('data/roster', /export const ROSTER_ORDER = \[[^\]]*\]/, `export const ROSTER_ORDER = ${JSON.stringify(many)}`); await change('render/face', 'export function paintFace(cv, id) {', "export function paintFace(cv, id) { id = id.replace('-copy', '');");
+  await fakeScores(page); await page.setViewportSize(size); const { errors } = await boot(page, `${touch}seed=1`); await page.waitForFunction(() => window.__sb.artReady); const tag = `board-${size.width}-of-${n}`;
+  const faces = page.locator('.board .faces button'), last = faces.last(), top = () => page.locator('.board .faces').evaluate((f) => f.scrollTop);
+  const inSight = () => page.evaluate(() => { const f = document.querySelector('.board .faces'), on = f.querySelector('[aria-pressed="true"]'), a = f.getBoundingClientRect(), b = on?.getBoundingClientRect(); return !!on && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5; });
+  await button(page, 'TABELLONE').click(); await button(page, 'SFIDE').click(); await expect(faces).toHaveCount(n); await readable(page, tag);
+  const seen = await page.evaluate(() => { const box = (e) => { const { left, top, right, bottom, width, height } = e.getBoundingClientRect(); return { left, top, right, bottom, width, height }; }; return { strip: box(document.querySelector('.board .faces')), list: box(document.querySelector('.board .list')), faces: [...document.querySelectorAll('.board .faces button')].map(box), page: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight] }; });
+  console.log('FACES', tag, JSON.stringify({ strip: seen.strip, one: seen.faces[0] })); expect(seen.page).toEqual([size.width, size.height]); expect(seen.strip.left).toBeGreaterThanOrEqual(seen.list.right); expect(seen.strip.bottom).toBeLessThanOrEqual(size.height); expect(seen.strip.right).toBeLessThanOrEqual(size.width);
+  for (const [i, f] of seen.faces.entries()) { expect(f.width).toBeGreaterThanOrEqual(44); expect(f.height).toBeGreaterThanOrEqual(44); if (i) expect(f.top).toBeGreaterThanOrEqual(seen.faces[i - 1].bottom); }
+  await button(page, 'TUTTI').focus(); for (let i = 0; i < n; i++) await page.keyboard.press('ArrowDown'); await expect(last).toHaveAttribute('aria-pressed', 'true'); await expect.poll(inSight).toBe(true); await readable(page, `${tag}-last`);
+  const stood = await top(); await button(page, 'CHIERICHETTO').click(); await expect(button(page, 'CHIERICHETTO')).toHaveAttribute('aria-pressed', 'true'); await expect.poll(top).toBe(stood); expect(await inSight()).toBe(true); // the page is another one, the faces have not moved
+  await button(page, 'TUTTI').click(); await expect(button(page, 'TUTTI')).toHaveAttribute('aria-pressed', 'true');
+  if (touch && seen.faces.at(-1).bottom > seen.strip.bottom) { // and by finger, from the first one
+    await page.locator('.board .faces').evaluate((f) => { f.scrollTop = 0; }); const x = (seen.strip.left + seen.strip.right) / 2;
+    for (let i = 0; i < 8 && !(await last.evaluate((b) => b.getBoundingClientRect().bottom <= document.querySelector('.board .faces').getBoundingClientRect().bottom + 0.5)); i++) await touchDriver(page).swipe(x, seen.strip.bottom - 20, x, seen.strip.top + 20);
+    await expect(button(page, 'TUTTI')).toHaveAttribute('aria-pressed', 'true'); await last.tap(); await expect(last).toHaveAttribute('aria-pressed', 'true'); expect(await inSight()).toBe(true);
   }
   expect(errors).toEqual([]);
 }
