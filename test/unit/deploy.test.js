@@ -121,13 +121,17 @@ test('the page names every module it will ask for, after what the first picture 
   } finally { fs.rmSync(dest, { recursive: true }); }
 });
 
-test('the public address must give the build that went out, in a page that browsers ask for again', () => {
-  const step = part('PAGE=$(', '# 4. '), check = (page, answers = true, picture = 'content-type: image/jpeg') => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *share.jpg) printf %s "$PICTURE";; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', env: { ...process.env, BUILD: 'new', SB_PUBLIC_URL: 'https://x', ANSWER: page, PICTURE: picture } });
-  const page = (build, cache) => `HTTP/2 200 \r\ncontent-type: text/html\r\n${cache}\r\n\r\n<meta name="sb-build" content="${build}">`;
-  check(page('new', 'cache-control: no-cache')); check(page('new', 'Cache-Control: private, no-store'));
+test('the public address must give the build that went out, in a page that browsers ask for again; the old one, whose page only sends there, is neither looked at nor told', () => {
+  const text = fs.readFileSync('tools/deploy.sh', 'utf8'), step = `${part('# 3. ', '# 4. ')}\n${text.slice(text.indexOf('echo "DEPLOYED'))}`;
+  const moved = 'HTTP/2 301 \r\ncontent-type: text/html\r\nlocation: https://x/\r\n\r\n<h1>301 Moved Permanently</h1>', files = { PICTURE: 'content-type: image/jpeg', SCRIPT: 'content-type: application/javascript' };
+  const check = (page, { answers = true, trial = '', ...other } = {}) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *//old/*) printf %s "$MOVED";; *share.jpg) printf %s "$PICTURE";; */b/new/src/main.js) printf %s "$SCRIPT";; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, BUILD: 'new', URL: 'https://old/slug', SB_PUBLIC_URL: 'https://x', SB_PURGE: 'true', TRIAL: trial, MOVED: moved, ANSWER: page, ...files, ...other } });
+  const page = (build, cache) => `HTTP/2 200 \r\ncontent-type: text/html\r\n${cache}\r\n\r\n<meta name="sb-build" content="${build}">`, good = page('new', 'cache-control: no-cache');
+  assert.equal(check(good), 'DEPLOYED new https://x/\n'); assert.equal(check(page('new', 'Cache-Control: private, no-store')), 'DEPLOYED new https://x/\n');
+  assert.equal(check(good, { trial: '1' }), 'DEPLOYED new https://x/\nTRIAL https://x/b/new/trial/ and there plain.html, named.html\n');
   assert.throws(() => check(page('old', 'cache-control: no-cache')), /does not serve build new/);
   assert.throws(() => check(page('new', 'cache-control: max-age=600')), /may be kept/); assert.throws(() => check(page('new', 'x: y')), /may be kept/);
-  assert.throws(() => check('', false), /does not answer/); assert.throws(() => check(page('new', 'cache-control: no-cache'), true, 'content-type: text/html'), /picture of the previews/);
+  assert.throws(() => check('', { answers: false }), /does not answer/); assert.throws(() => check(good, { PICTURE: 'content-type: text/html' }), /picture of the previews/);
+  assert.throws(() => check(good, { SCRIPT: 'content-type: text/plain' }), /main\.js is not served as JavaScript/);
 });
 
 test('without .deploy.env nothing is done, and it says where to take it', () => {
