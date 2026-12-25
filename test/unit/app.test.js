@@ -57,7 +57,7 @@ test('painted, what their clothes are made with never comes: the page that waits
 test('who goes back from the wait for their clothes: the picture of the parts is given up like the others, and the next match asks for it at an address of its own', async () => {
   const parts = /clothes.*painted/; let never = true; const e = await boot({ hash: 'seed=1,p1=babbo,p2=babbo,clothes=2-3', coarse: false, image: (file) => (never && parts.test(file) ? 'never' : 'load') }), asked = () => e.images.filter((i) => parts.test(i.src)), toFight = () => { for (const b of ['SFIDA', 'BOTTE!', 'BOTTE!']) e.button(b).click(); };
   e.key('Enter'); toFight(); assert.equal(e.sb.screen, 'loading'); e.button(T.back).click(); e.frame(3); assert.equal(e.sb.screen, 'select'); assert.deepEqual(asked().map((i) => i.emptied), [true]);
-  never = false; toFight(); for (let i = 0; i < 50; i++) await e.settle(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 2);
+  never = false; toFight(); await e.dressed(); e.until(() => e.sb.state.phase === 'fight'); assert.equal(new Set(asked().map((i) => i.src)).size, 2);
 });
 test('a thumb left on the stick through the result screen walks in the rematch', async () => {
   const e = await inFight(',touch'), { center: c, radius: R } = e.sb.layout.stick;
