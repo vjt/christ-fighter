@@ -86,7 +86,7 @@ test('there is no net: it stays, the page says so, no new build takes it, and it
 });
 test('what the server does not want is said, and not sent again; another name may be', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  for (const [status, words] of [[422, WORDS.refused], [410, WORDS.old], [400, WORDS.refused]]) { const e = await at({ status }); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); type(e, 'Gino'); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(words), `${status}`); t.mock.timers.tick(100_000); await calm(e); assert.equal(e.box.sent.length, 1, `${status}`); }
+  for (const [status, words] of [[422, WORDS.refused], [410, WORDS.old], [400, WORDS.refused], [404, WORDS.lost], [405, WORDS.lost], [501, WORDS.lost]]) { const e = await at({ status }); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); type(e, 'Gino'); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(words), `${status}`); t.mock.timers.tick(100_000); await calm(e); assert.equal(e.box.sent.length, 1, `${status}`); }
   const e = await at({ status: 403 }); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); type(e, 'Gino'); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(WORDS.badName)); e.box.status = 200; type(e, 'Pina'); e.button(WORDS.send).click(); await calm(e); assert.deepEqual(e.box.sent.map((s) => s.name), ['Gino', 'Pina']);
 });
 test('who has only a pad in his hands finds a name; and a name is cut to sixteen letters while it is written', async () => {

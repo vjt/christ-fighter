@@ -11,7 +11,7 @@ import { createTries } from './tries.js';
 //   POST /scores   { build, name, mode, saint, level, from or rival, matches }   200 { name, place, points, board }: his name as it is written there, and the best of that name, which may be an older one; `place`: null if it is not among the hundred; and all of the board as it is now
 export const NAME = 16; // letters, as they are seen
 const LINES = 10, KEY = 'sb-name', WAIT = 20_000, FRESH = 10_000; // ms: after so long it has not gone; and for so long what came is good
-const GONE = { 400: 'refused', 403: 'name', 410: 'old', 413: 'refused', 422: 'refused' }; // these do not go better a second time
+const GONE = { 400: 'refused', 403: 'name', 404: 'none', 405: 'none', 410: 'old', 413: 'refused', 422: 'refused', 501: 'none' }; // these do not go better a second time; `none`: a server that has no board, as out of a release (tools/release/)
 // The words of the two pages, which come with them.
 export const WORDS = {
   ladder: 'SCALA SANTA', duel: 'SFIDE', all: 'TUTTI', with: 'con', beaten: 'Chi ha battuto',
@@ -160,7 +160,7 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
       tell = (run, how) => {
         if (run !== done || !s.isConnected) return;
         if (how === 'sent') { open('board'); return; }
-        said.textContent = { waits: WORDS.waits, name: WORDS.badName, old: WORDS.old, refused: WORDS.refused }[how]; go.textContent = WORDS.send; go.disabled = how !== 'name'; if (go.disabled) back.focus(); else field.focus();
+        said.textContent = { waits: WORDS.waits, name: WORDS.badName, old: WORDS.old, refused: WORDS.refused, none: WORDS.lost }[how]; go.textContent = WORDS.send; go.disabled = how !== 'name'; if (go.disabled) back.focus(); else field.focus();
       };
       // what is typed is no command; a key that comes up is let through, it may have gone down in the fight
       field.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) go.click(); });
