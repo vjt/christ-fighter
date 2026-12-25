@@ -42,7 +42,7 @@ export const LATE = {
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable. A place where nobody lives is not on the map (app/map.js), and no match is made there.
-export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto', germano: 'square' };
+export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto', germano: 'newsroom' };
 // Where these two fight: in the place that was `chosen` for their match, if one was (app/map.js), or else at the home of the second.
 export const placeOf = (ids, chosen = null) => chosen ?? HOME[ids[1]] ?? 'stable';
 const OPEN = ['sky', 'mid', 'floor', 'wall', 'front']; // the places under the open sky

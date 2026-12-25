@@ -9,15 +9,14 @@ import { button, el, face } from './elements.js';
 // a file that fails for one that it needs is not asked for again by WebKit (../render/late.js).
 
 // Where things are on the picture, in hundredths of its height, and its width is 200 of them. The middle of each drawing, in a box 34 wide and 23 high; in this order one goes round the map.
-export const PLACES = { golgotha: [40, 29], pole: [100, 30], workshop: [160, 32], square: [160, 64], stable: [108, 64], grotto: [40, 67] };
+export const PLACES = { newsroom: [26.5, 31], golgotha: [77, 33.5], pole: [123, 33.5], workshop: [174, 33], stable: [108, 73], grotto: [40, 67] };
 // The roads, from the edge of one drawing to that of another: where each begins, where it bends to, where it ends. The other way round it is the same road.
 // They begin and end where the ink does, which is less wide than the box, and none goes over a drawing or through a name, also on the smallest phone, where the names
 // are the largest (test/browser/map.phone.spec.js, which looks at the picture).
 const ROADS = {
-  'stable golgotha': [92.7, 62.4, 74, 57, 57.7, 36.6], 'golgotha pole': [53, 29.6, 68, 20, 86.4, 27], 'pole workshop': [116.4, 29.6, 133, 23, 148, 33.2], 'workshop stable': [146, 37.8, 136.6, 42.8, 120.6, 63],
-  'stable grotto': [92.8, 67.4, 72, 73, 51.6, 66], 'stable pole': [96.6, 57.6, 69, 49, 81.4, 33.4], 'golgotha workshop': [54.6, 31.6, 100, 71, 150, 32], 'workshop grotto': [146.4, 37.4, 98, 66, 49.8, 63],
-  'stable chest': [92, 70.4, 81, 74, 77, 83], 'grotto chest': [53.4, 71.4, 60, 71.6, 62.8, 77],
-  'workshop square': [174.6, 38.4, 189, 45, 171, 59.2], 'stable square': [123.8, 69.2, 132, 72.6, 141.8, 64.8], 'square grotto': [141.8, 55.2, 100, 40, 47.6, 58.2], 'square chest': [148, 70.4, 112, 100, 78, 87],
+  'stable golgotha': [101.2, 65.9, 100, 35.6, 91.8, 36.3], 'golgotha pole': [95.1, 37.8, 100.6, 35.8, 106.8, 29.8], 'pole workshop': [142.2, 37.4, 152.8, 38.3, 161.4, 35.5], 'workshop stable': [159.7, 38.7, 164.1, 22.8, 124.1, 79.9],
+  'stable grotto': [91.9, 74.7, 74.8, 69, 53.2, 70.7], 'stable pole': [110.4, 63.3, 91, 47.3, 104, 38.1], 'golgotha workshop': [87.9, 26.2, 125, 14.4, 166.3, 28.2], 'workshop grotto': [165.4, 25.7, 150.5, 66.5, 53.3, 70.6],
+  'grotto newsroom': [48, 59.6, 58.6, 35.3, 40.7, 36.5], 'stable newsroom': [92.9, 71.6, 88.5, 89.6, 36.7, 25], 'grotto chest': [55.2, 74.1, 58.2, 73.4, 62.8, 77], 'newsroom chest': [38.2, 33.5, 49.3, 27.4, 69.6, 76.6],
 };
 const STEP = 4.4, DRAWN = 1200; // from a dash to the next; and how long the last road takes to be drawn, in milliseconds
 
@@ -74,7 +73,7 @@ const STYLE = `
 #ui:is([data-way="pad"], [data-way="keys"]) .stop:focus::before { inset: 0; transform: none; }
 #ui:is([data-way="pad"], [data-way="keys"]) .stop:focus { box-shadow: 0 0 0 max(0.625rem, 1.5vmin) #1c0f08; }
 .panel.map h1 { position: absolute; left: 50%; top: 3.75%; transform: translateX(-50%); color: var(--ink); line-height: 1; white-space: nowrap; }
-/* The two lines stand close: on the smallest phone they end just above the crosses and the lamp. */
+/* The two lines stand close: on the smallest phone they end just above the ring round the crosses, or the lamp. */
 .panel.map h1 small { display: block; font-size: max(var(--small), 3.4vmin); font-weight: 700; line-height: 1; }
 .map .feet { position: absolute; left: calc(1rem + env(safe-area-inset-left, 0px)); right: calc(1rem + env(safe-area-inset-right, 0px)); bottom: max(0.875rem, env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; pointer-events: none; }
 .map .feet button { pointer-events: auto; }
