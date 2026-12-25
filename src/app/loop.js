@@ -34,7 +34,7 @@ export function startLoop({ onTick, onFrame, acc }) {
     last = now;
     if (!paused) {
       const n = acc.advance(dt);
-      for (let i = 0; i < n; i++) onTick();
+      for (let i = 0; i < n && !paused; i++) onTick(); // a tick that stops the game is the last one, also in a frame as long as many: the page that it has opened is not opened again
     }
     onFrame();
   }

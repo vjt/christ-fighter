@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAccumulator } from '../../src/app/loop.js';
+import { createAccumulator, startLoop } from '../../src/app/loop.js';
 
 test('basic steps', () => {
   assert.equal(createAccumulator().advance(17), 1);
@@ -27,4 +27,11 @@ test('reset drops the remainder', () => {
   const a = createAccumulator();
   a.advance(10); a.reset();
   assert.equal(a.advance(10), 0);
+});
+test('a tick that stops the game is the last of its frame, however long that is, and the rest of it is not played later', (t) => {
+  const frames = [], had = globalThis.requestAnimationFrame; t.after(() => { globalThis.requestAnimationFrame = had; }); globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+  let now = 0, ticks = 0, drawn = 0; const frame = (ms) => { now += ms; frames.shift()(now); };
+  const loop = startLoop({ acc: createAccumulator(), onTick() { ticks += 1; if (ticks === 2) loop.setPaused(true); }, onFrame() { drawn += 1; } });
+  frame(0); frame(100); assert.deepEqual([ticks, drawn], [2, 2]);
+  frame(100); loop.setPaused(false); frame(100); assert.deepEqual([ticks, drawn], [2, 4]); frame(90); assert.equal(ticks, 7);
 });
