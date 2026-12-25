@@ -59,7 +59,7 @@ test('all the saints, one against the other, on every level: the fewer the round
   for (const level of Object.keys(CPU_LEVELS)) for (const me of ROSTER_ORDER) for (const him of [...ladderOf(me), me]) for (const seed of [1, 2, 3]) {
     let score = null, last = 0; const see = (s) => { score ??= createScore(s); score.see(s); const { points } = score; if (points !== last) { assert.ok(points > last); assert.ok(s.events.some((e) => ['roundEnd', 'matchEnd'].includes(e.type))); last = points; } };
     const { state } = playMatch({ chars: [me, him], level, as: ['chierichetto', 'parroco', 'inquisitore'][seed % 3], seed, see }), end = state.result.winner === 0 ? state.round : 'lost', at = (seen[level] ??= {}); n += 1;
-    assert.equal(last % 50, 0); assert.ok(last > 0 || state.result.winner !== 0); const [low, high] = at[end] ?? [Infinity, 0]; at[end] = [Math.min(low, last), Math.max(high, last)];
+    assert.equal(last % 100, 0); assert.ok(last > 0 || state.result.winner !== 0); const [low, high] = at[end] ?? [Infinity, 0]; at[end] = [Math.min(low, last), Math.max(high, last)];
   }
   for (const [level, at] of Object.entries(seen)) {
     t.diagnostic(`${level}: ${Object.entries(at).map(([end, [low, high]]) => `${end} ${low}-${high}`).join(', ')}`);

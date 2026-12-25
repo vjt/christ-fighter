@@ -3,16 +3,16 @@ import { RULES } from './constants.js';
 
 // What a match against the computer is worth to who plays it, who is always the first of the two. It is read from outside, after every step, from the state and its events: the match knows nothing of it.
 // Nothing is earned by making it last. What was taken from him is counted, not what he has at the end: who rises again has lost all of it once already, and who would be healed too. The seconds only go down.
-// And a round that was not needed is worth more than all that one round more could bring, to who wins them all without a scratch: so any match in two rounds is worth more than any in three
+// And a round that was not needed is worth more than all that one round more could bring, to who wins without a scratch: so any match in two rounds is worth more than any in three, and so on to five
 // (test/unit/score.test.js). Who changes a number here keeps that true. How long the ladder is counts for nothing: a match is worth the same on any rung.
 export const POINTS = {
   round: 10_000,     // a round won
   life: 100,         // in it, for each hundredth of his health that nobody took
   second: 100,       // for each second left
   untouched: 5_000,  // if nothing at all was taken from him
-  blows: 50,         // a round not won: for each hundredth of the health of the other that he took
+  blows: 100,        // a round not won: for each hundredth of the health of the other that he took
   finisher: 10_000,  // a match won: the finisher,
-  spared: 60_000,    // and for each round that was not needed, of the most that there can be
+  spared: 90_000,    // and for each round that was not needed, of the most that there can be
 };
 export const TIMES = { chierichetto: 1, parroco: 2, inquisitore: 3 };
 
