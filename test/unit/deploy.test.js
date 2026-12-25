@@ -154,7 +154,8 @@ test('without all the films of the end nothing goes out; with them the build kno
 
 test('if the board has not got the rules of the build, the page does not go out; if it does not answer, it does', () => {
   const at = fs.mkdtempSync(path.join(os.tmpdir(), 'board-')), text = fs.readFileSync('tools/deploy.sh', 'utf8'), step = text.slice(text.indexOf('KNOWN=$('), text.indexOf('cp manifest.webmanifest'));
-  const ask = (code) => { fs.writeFileSync(path.join(at, 'index.html.tmp'), 'new'); fs.writeFileSync(path.join(at, 'index.html'), 'old'); const { status, stderr } = spawnSync('bash', ['-euo', 'pipefail', '-c', `curl() { [ "\${*: -1}" = https://x/scores/new ] && printf %s ${code}; [ ${code} != 000 ]; }\n${step}`], { encoding: 'utf8', env: { ...process.env, DEST: at, BUILD: 'new', SB_PUBLIC_URL: 'https://x' } }); return [status, stderr, fs.readFileSync(path.join(at, 'index.html'), 'utf8')]; };
+  // --norc: without SHLVL, and with a socket to read from as Node gives it, bash takes itself for a remote shell and reads its bashrc, which may have something to say
+  const ask = (code) => { fs.writeFileSync(path.join(at, 'index.html.tmp'), 'new'); fs.writeFileSync(path.join(at, 'index.html'), 'old'); const { status, stderr } = spawnSync('bash', ['--norc', '-euo', 'pipefail', '-c', `curl() { [ "\${*: -1}" = https://x/scores/new ] && printf %s ${code}; [ ${code} != 000 ]; }\n${step}`], { encoding: 'utf8', env: { ...process.env, DEST: at, BUILD: 'new', SB_PUBLIC_URL: 'https://x' } }); return [status, stderr, fs.readFileSync(path.join(at, 'index.html'), 'utf8')]; };
   try {
     assert.deepEqual(ask('204'), [0, '', 'new']); assert.deepEqual(ask('410'), [1, 'the board has not got build new: the page is not out\n', 'old']); for (const no of ['404', '502', '000']) assert.deepEqual(ask(no), [0, `WARNING: the board does not answer (${no})\n`, 'new']);
   } finally { fs.rmSync(at, { recursive: true }); }
