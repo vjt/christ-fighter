@@ -42,7 +42,7 @@ export function lay(from, into, tell = () => {}) {
     if (unused.length) tell(`asked for by nobody, and left out: ${unused.join(', ')}`);
     return [...used].reduce((n, f) => n + all.get(f).length, 0) + stay.reduce((n, f) => n + made.get(f).length, 0);
   });
-  const strangers = fs.readdirSync(from, { withFileTypes: true }).filter((d) => d.isDirectory() && !ROSTER_ORDER.includes(d.name)).length; if (strangers) tell(`left out: ${strangers} who cannot be met in the game`); // not by name: it may be news
+  const strangers = fs.readdirSync(from, { withFileTypes: true }).filter((d) => d.isDirectory() && !ROSTER_ORDER.includes(d.name)).length; if (strangers) tell(`left out: ${strangers} who cannot be met in the game`); // how many, not who
   const two = weighs.sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); if (two > MOST) throw new Error(`${two} bytes for the two with most to say, more than ${MOST}`);
   if (!write.length) return [];
   const table = Buffer.from(JSON.stringify(real)); write.unshift([`${folderOf(table)}/voices.json`, table]);
