@@ -9,14 +9,15 @@ import { button, el, face } from './elements.js';
 // a file that fails for one that it needs is not asked for again by WebKit (../render/late.js).
 
 // Where things are on the picture, in hundredths of its height, and its width is 200 of them. The middle of each drawing, in a box 34 wide and 23 high; in this order one goes round the map.
-export const PLACES = { newsroom: [26.5, 31], golgotha: [77, 33.5], pole: [123, 33.5], workshop: [174, 33], stable: [108, 73], grotto: [40, 67] };
+export const PLACES = { newsroom: [26.5, 31], golgotha: [80, 33.5], pole: [126, 33.5], workshop: [174, 33], school: [160, 64.5], stable: [108, 75], grotto: [40, 67] };
 // The roads, from the edge of one drawing to that of another: where each begins, where it bends to, where it ends. The other way round it is the same road.
 // They begin and end where the ink does, which is less wide than the box, and none goes over a drawing or through a name, also on the smallest phone, where the names
 // are the largest (test/browser/map.phone.spec.js, which looks at the picture).
 const ROADS = {
-  'stable golgotha': [101.2, 65.9, 100, 35.6, 91.8, 36.3], 'golgotha pole': [95.1, 37.8, 100.6, 35.8, 106.8, 29.8], 'pole workshop': [142.2, 37.4, 152.8, 38.3, 161.4, 35.5], 'workshop stable': [159.7, 38.7, 164.1, 22.8, 124.1, 79.9],
-  'stable grotto': [91.9, 74.7, 74.8, 69, 53.2, 70.7], 'stable pole': [110.4, 63.3, 91, 47.3, 104, 38.1], 'golgotha workshop': [87.9, 26.2, 125, 14.4, 166.3, 28.2], 'workshop grotto': [165.4, 25.7, 150.5, 66.5, 53.3, 70.6],
-  'grotto newsroom': [48, 59.6, 58.6, 35.3, 40.7, 36.5], 'stable newsroom': [92.9, 71.6, 88.5, 89.6, 36.7, 25], 'grotto chest': [55.2, 74.1, 58.2, 73.4, 62.8, 77], 'newsroom chest': [38.2, 33.5, 49.3, 27.4, 69.6, 76.6],
+  'stable golgotha': [102.3, 67.8, 103.4, 43.5, 99.1, 40.3], 'golgotha pole': [95.5, 37.3, 103.2, 38.9, 107, 37.9], 'pole workshop': [142.1, 31.5, 156.6, 24.3, 169, 23.6], 'workshop school': [158.3, 40, 148.2, 37, 153.3, 56],
+  'stable school': [123.7, 65.6, 131.3, 70.2, 143.8, 71.7], 'stable grotto': [91.8, 75.2, 70.2, 68.6, 53.2, 70.5], 'grotto newsroom': [47.7, 58.9, 58.9, 36.7, 41.2, 35.7], 'newsroom chest': [33, 23.3, 49.4, 14.7, 69.6, 76.6],
+  'workshop stable': [165.4, 24.3, 121.1, 91, 120.6, 73.3], 'stable pole': [110.5, 65, 95.1, 43.4, 107.2, 39.3], 'golgotha workshop': [91.1, 26.5, 128.9, 14.2, 166.8, 28.6], 'pole school': [145.1, 39.9, 150.7, 40.5, 153.8, 55],
+  'grotto school': [54.9, 74.2, 124.1, 49.2, 144.1, 70.9], 'stable newsroom': [91.9, 74.2, 91.2, 86.4, 36.4, 24.9], 'grotto chest': [55.2, 74.1, 58.2, 73.4, 62.8, 77],
 };
 const STEP = 4.4, DRAWN = 1200; // from a dash to the next; and how long the last road takes to be drawn, in milliseconds
 
