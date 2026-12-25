@@ -1,0 +1,55 @@
+name: release
+# A version of the game, `v<year>.<month>.<day>-<number>`: the game for a web server of one's own, and the port for Batocera. The tag is pushed when that commit is on the site, and what is
+# written in it is what is new, for who plays. The release `batocera`, whose address is around since before there were versions, gets the same file.
+on:
+  push:
+    tags: ['v*']
+permissions: {}
+
+jobs:
+  files: # what others wrote runs here, where nothing can be written: the packages of Debian that go in the port
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The tag has the name of a version, and words in it; its commit is on main
+        run: |
+          [[ "$TAG" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          git fetch -q --force origin "refs/tags/$TAG:refs/tags/$TAG" # checkout puts the commit in the place of the tag
+          [ "$(git cat-file -t "$TAG")" = tag ]
+          mkdir out
+          { git for-each-ref --format='%(contents)' "refs/tags/$TAG"; cat tools/release/how.md; } > out/notes.md
+          cp tools/batocera/RELEASE.md out/batocera.md
+      - run: tools/release/pack.sh web "$TAG" && cd web && zip -qr ../out/christ-fighter-web.zip christ-fighter
+      - run: tools/batocera/build.sh out/Christ-Fighter.squashfs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: files
+          path: out
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: files
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --latest --title "Christ Fighter ${TAG#v}" --notes-file notes.md christ-fighter-web.zip Christ-Fighter.squashfs
+          gh release edit batocera --notes-file batocera.md
+          gh release upload batocera Christ-Fighter.squashfs --clobber

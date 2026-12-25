@@ -30,7 +30,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
+  local = new Map(), film = '', canonical = null, release = null, audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], coming: new Set(), videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -80,7 +80,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.notice = make('section'); env.notice.append(...['ACCETTO', 'NO GRAZIE'].map((textContent) => Object.assign(make('button'), { textContent }))); env.notice.children[0].dataset.main = '1';
   const ids = { game: env.game, ui: env.ui, rotate: env.rotate, notice: env.notice, 'safe-probe': probe };
   doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null; doc.fonts = { load: fonts };
-  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); if (!asked) doc.documentElement.dataset.notice = 'yes'; doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
+  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('sb-release') && release ? { content: release } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); if (!asked) doc.documentElement.dataset.notice = 'yes'; doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
   win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : q.includes('fullscreen') ? env.full : false; } });
   Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });
   win.visualViewport = new Target();

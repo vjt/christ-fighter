@@ -37,14 +37,14 @@ const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: (lost) => act('filmEnd', { lost }) });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
-const letter = ({ writes, want }) => (writes ? button(T.feedback, () => want('feedback')) : '');
+const letter = ({ mail, want }) => (mail ? button(T.feedback, () => want('feedback')) : '');
 // What has just been played, if it may go on the board and has not gone yet (tape.js).
 const toBoard = ({ writes, want, done }) => (writes && done && !done.sent ? button(T.toBoard, () => want('board', 'name')) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
 // 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
 const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');
 // The line with the last two, where there is one of them.
-const extras = (app) => { const r = row(detail(app), letter(app)); r.hidden = !app.renderer.able && !app.writes; return r; };
+const extras = (app) => { const r = row(detail(app), letter(app)); r.hidden = !app.renderer.able && !app.mail; return r; };
 // The commands (guide.js): a tap anywhere is the same as the button, but on the one of the rules. Before a fight every button of a pad goes on: there it would not be reached.
 function commands(s, { hands, layout, open, game }, label, onward) {
   const out = button(label, () => { /* the page hears it */ }), rules = hands.way === 'pad' && game.page === 'guide' ? null : button(T.rules, (e) => { e.stopPropagation(); open('rules'); });

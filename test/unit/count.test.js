@@ -15,7 +15,7 @@ test('a page that has started is counted once, and each match when it begins: wh
   for (const [, more] of e.asked) assert.deepEqual(more, { method: 'GET', cache: 'no-store', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' });
 });
 test('what is not published is not counted; nor two people, the computer alone, or a lesson', async () => {
-  for (const opts of [{ build: undefined }, { build: 'dev' }, { canonical: 'http://y/' }]) { const e = await played(opts), { T } = await import('../../src/data/strings.js'); await fight(e, T.pressAny, T.duel, T.go, T.go); assert.deepEqual(e.urls(), []); }
+  for (const opts of [{ build: undefined }, { build: 'dev' }, { canonical: 'http://y/' }, { release: 'v1' }]) { const e = await played(opts), { T } = await import('../../src/data/strings.js'); await fight(e, T.pressAny, T.duel, T.go, T.go); assert.deepEqual(e.urls(), []); }
   const asked = [], c = createCount({ on: true, ask: async (url) => { asked.push(url); } }), one = (cpu, tick = 1) => ({ tick, config: { chars: ['bue', 'gesu'], cpu } }); for (const cpu of [[null, null], ['parroco', null], ['parroco', 'parroco']]) c.match(one(cpu)); c.match(one([null, 'parroco'], 2)); await null; await null; assert.deepEqual(asked, []);
   c.match(one([null, 'inquisitore']), {}); await null; await null; assert.deepEqual(asked, ['/conta/scala/inquisitore/bue-gesu']);
 });

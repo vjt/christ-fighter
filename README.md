@@ -26,6 +26,11 @@ directory of the share, and update the game lists. The game is in Ports, for pad
 page above, so it needs the internet and is always the latest one. What is in the file:
 [tools/batocera/](tools/batocera/build.sh).
 
+## On your own server
+
+`christ-fighter-web.zip`, in [the latest release](https://github.com/vjt/christ-fighter/releases/latest), is the game as
+files that any web server can give out, with no build. How: [tools/release/INSTALL.md](tools/release/INSTALL.md), which is in it too.
+
 ## More
 
 The fighters in 3D, a trial: [docs/model.md](docs/model.md).

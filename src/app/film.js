@@ -8,12 +8,12 @@ import { T } from '../data/strings.js';
 const TYPE = 'video/mp4', PLAYS = `${TYPE}; codecs="avc1.64001E, mp4a.40.2"`;
 const fetched = (url) => { const c = new AbortController(); return { file: fetch(url, { signal: c.signal }).then((r) => (r.ok ? r.arrayBuffer() : null)), stop: () => c.abort() }; };
 
-// `file`: in assets/. `is`: { bytes, seconds }. `key`: under which name the device remembers that it was seen; `store`: what lasts on the device, or null. `spare`: who holds the device wants no
+// `file`: in assets/. `is`: { bytes, seconds }, or null: there is none (tools/release/pack.sh). `key`: under which name the device remembers that it was seen; `store`: what lasts on the device, or null. `spare`: who holds the device wants no
 // bytes that he did not ask for. `rate`: how fast the line is, bytes a second (line.js). `bring(url)`: { file, stop }, a promise of what is in it, or of null, and what gives it up.
 // `dress(section, video, hint)`: puts on the screen what is shown over the film.
 export function createFilm({ file, is, key = '', store = null, spare = false, rate = () => 0, bring = fetched, dress = () => {} }) {
   const url = urlOf(`assets/${file}`);
-  const can = document.createElement('video').canPlayType(PLAYS) !== '';
+  const can = is !== null && document.createElement('video').canPlayType(PLAYS) !== '';
   let here = null, asked = false, seen = false, wanted = false, player = null, on = null; // `on`: { video, over, dumb, still, far } while it is on the screen
   let coming = null, alone = false, left = false; // the download that is going on; whether it starts by itself, and nobody has asked for it; whether he has gone on: it is not to be kept, nor asked for again
   try { seen = store?.getItem(key) === 'seen'; } catch { /* not kept: once for each page */ }
@@ -30,7 +30,7 @@ export function createFilm({ file, is, key = '', store = null, spare = false, ra
   return {
     can,
     // What it weighs, for who has to ask for it: null if nothing has to come any more.
-    get weight() { return spare && here === null ? is.bytes : null; },
+    get weight() { return can && spare && here === null ? is.bytes : null; },
     get due() { return !seen && here !== null; },
     // Whether it takes the line: it is coming, or shown while it comes.
     get busy() { return coming !== null || !!on?.far; },

@@ -20,6 +20,7 @@ async function at(status, hash = 'seed=1,cpu=off') {
 
 test('FEEDBACK is on the title, the pause and the result, only at the address of the game', async () => {
   for (const canonical of [null, 'http://y/']) assert.ok(!(await boot({ canonical })).buttons().includes('FEEDBACK'));
+  const theirs = (await boot({ canonical: 'http://x/', release: 'v1' })).buttons(); assert.ok(!theirs.includes('FEEDBACK'), 'nobody reads it on the server of somebody else'); assert.ok(theirs.includes('TABELLONE'), 'he may have a board');
   const { e } = await at(204); assert.ok(e.buttons().includes('FEEDBACK'));
   e.button('PREMI UN TASTO').click(); assert.ok(!e.buttons().includes('FEEDBACK'), 'not on the choice');
   await e.map(); e.button('SCALA SANTA').click(); e.button('AVANTI').click(); e.button('BOTTE!').click(); e.frame(2); assert.deepEqual(e.buttons(), [], 'not in the fight');

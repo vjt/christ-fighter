@@ -120,7 +120,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => (asks() ? {} : pageOf(game, sheet)), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, lookForNew, writes, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, lookForNew, writes, mail, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -140,7 +140,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // The canonical address, and no other, has the servers that take what players write, and the board.
 const writes = document.querySelector('link[rel="canonical"]')?.href === location.href.split(/[?#]/)[0];
-const count = createCount({ on: writes && version !== 'dev' && !flags.poses });
+// Out of a release (tools/release/pack.sh), on the server of somebody else, there may be a board; nobody reads letters there, and nobody counts the matches.
+const mail = writes && !document.querySelector('meta[name="sb-release"]');
+const count = createCount({ on: mail && version !== 'dev' && !flags.poses });
 // All that goes with it: WORDS.what (feedback.js) says so to who writes.
 function about() {
   const screen = game.page, f = fps.fight, size = `${window.innerWidth}x${window.innerHeight}`;
