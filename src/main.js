@@ -112,13 +112,13 @@ let loopCtl = null;
 let uiKey = null, shown = null; // the page that is there, or null: it has to be made again; and which one was made last
 let moving = false, pointed = false; // the last click on a page: it comes from a move of the focus, or from a pointer
 let wasRunning = false;
-let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card', 'radio' or 'feedback'
+let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card', 'radio', 'feedback', 'board' or 'name'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, lookForNew, writes, want, pages, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, lookForNew, writes, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -129,14 +129,14 @@ const fresh = createFresh({
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
 function renew(may = SCREENS[game.page].renews) {
-  if (!may || !fresh.next || pages.feedback?.text) return; // what somebody is writing is not thrown away
+  if (!may || !fresh.next || pages.feedback?.text || pages.board?.waits) return; // what somebody is writing is not thrown away, nor what has not reached the board yet
   if (fresh.asked()) location.reload();
 }
 // `may()`: whether it may be loaded from here, when it is known that there is one.
 const lookForNew = (may) => fresh.check().then(() => renew(may?.()));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lookForNew(); });
 
-// The canonical address, and no other, has the server that takes what players write.
+// The canonical address, and no other, has the servers that take what players write, and the board.
 const writes = document.querySelector('link[rel="canonical"]')?.href === location.href.split(/[?#]/)[0];
 // All that goes with it: WORDS.what (feedback.js) says so to who writes.
 function about() {
@@ -149,11 +149,13 @@ const { ask } = createLate(), pages = {}, MAKES = {
   feedback: (file) => file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }),
   lessons: (file) => file.createLessons({ store: kept, hands: () => hands, glass: () => showTouch && layout, act }),
   radio: (file) => file.createRadio(sound),
+  board: (file) => file.createBoard({ store: kept, build: version, changed: () => { if (sheet === 'board') anew(); } }),
 };
-function want(name) {
-  const at = uiKey, show = () => (name in SCREENS ? act(name) : open(name)); // a screen of the game (game.js), or a sheet over the one that is there
+const bring = (name) => ask(`../app/${name}`).then((file) => (pages[name] ??= MAKES[name](file)));
+function want(name, page = name) { // `page`: the one of its pages that is to be opened
+  const at = uiKey, show = () => (page in SCREENS ? act(page) : open(page)); // a screen of the game (game.js), or a sheet over the one that is there
   if (pages[name]) show();
-  else ask(`../app/${name}`).then((file) => { pages[name] ??= MAKES[name](file); if (uiKey === at) show(); }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
+  else bring(name).then(() => { if (uiKey === at) show(); }, () => { if (uiKey === at) { note = T.notComing; anew(); } });
 }
 
 const rate = () => rateOf(performance.getEntriesByType('resource')), film = createFilm({ file: 'intro.mp4', is: FILM, key: 'sb-film', store: kept, spare, rate });
@@ -207,10 +209,12 @@ function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
   game.dispatch({ type, map: !!map, ...extra }); wardrobe?.dress(); if (mapAt) askMap(true); askEnding();
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
-  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); } // a thumb still on the stick goes on; a press is dropped by syncUi
+  if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); // a thumb still on the stick goes on; a press is dropped by syncUi
+    if (writes && game.config.cpu[1]) bring('board').then((board) => board.look(), () => { /* who presses its button asks for it again */ }); }
   halt();
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next, null, game.config.clothes);
   sheet = null; if (extra.lost && game.screen === 'summit') note = T.notComing;
+  if (game.screen !== from && ['result', 'summit'].includes(game.screen) && pages.board?.asks(tape.done)) sheet = 'name'; // the climb is over: his name, as in an arcade
   anew(); // the screen may have changed, or only a selection
   if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
   if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything

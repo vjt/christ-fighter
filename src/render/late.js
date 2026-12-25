@@ -35,6 +35,7 @@ export const LATE = {
   // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
   '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/finals': [],
   '../app/lessons': ['../app/course', '../data/lessons'], '../app/course': ['../data/lessons', '../sim/fighter'], '../data/lessons': [],
+  '../app/board': [],
   '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
   '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': ['../ai/cpu'], '../audio/shouts': [], '../data/voices': [],
 };

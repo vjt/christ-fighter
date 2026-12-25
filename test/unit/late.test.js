@@ -38,7 +38,7 @@ test('the doors of the renderer, its own and those of main.js, are lines of the 
   for (const name of doors.keys()) assert.ok(name in LATE, name);
   // main.js asks for its own pages by their name in `pages`; nobody but the table asks for a file with an import() of his own, but for the poses, which a flag asks for
   const said = [main, fs.readFileSync('src/audio/player.js', 'utf8')].flatMap((s) => [...s.matchAll(/\bask\('([^']+)'\)/g)].map(([, name]) => name)), made = [...main.match(/MAKES = \{\n([\s\S]*?)\n\};/)[1].matchAll(/^ {2}(\w+): /gm)].map(([, name]) => `../app/${name}`);
-  assert.deepEqual(said.sort(), ['../app/ending', '../app/map', '../app/wardrobe', '../audio/speech']); assert.deepEqual(made, ['../app/feedback', '../app/lessons', '../app/radio']);
+  assert.deepEqual(said.sort(), ['../app/ending', '../app/map', '../app/wardrobe', '../audio/speech']); assert.deepEqual(made, ['../app/feedback', '../app/lessons', '../app/radio', '../app/board']);
   assert.deepEqual([...new Set([...doors.keys(), ...homes, 'figures/solid', 'dyed', ...said, ...made].flatMap((name) => [...behind(name)]))].sort(), Object.keys(LATE).sort());
 });
 

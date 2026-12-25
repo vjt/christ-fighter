@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WORDS } from '../../src/app/board.js';
+import { ladderOf } from '../../src/data/roster.js';
+import { T } from '../../src/data/strings.js';
+import { boot } from '../helpers/dom.js';
+
+const NONE = { lines: [], from: 0 }, LEVELS = ['chierichetto', 'parroco', 'inquisitore'], of = (make) => Object.fromEntries(LEVELS.map((l) => [l, make(l)]));
+const board = ({ ladder = {}, duel = {} } = {}) => ({ ladder: of((l) => ladder[l] ?? NONE), duel: of((l) => duel[l] ?? {}) });
+const ten = Array.from({ length: 10 }, (_, i) => [`Santo ${i + 1}`, 'gesu', 100_000 - 100 * i]);
+// The game at its own address, before a server that has `box.board` and answers what is sent with `box.status` and `box.says`; null: there is no net.
+async function at(box = {}, opts = {}) {
+  Object.assign(box, { status: 200, board: board(), sent: [], asked: 0, ...box });
+  const e = await boot({ hash: 'seed=7,cpu=parroco,p1=babbo,p2=bue', coarse: false, build: 'abc', canonical: 'http://x/', ...opts, fetch: async (url, how) => {
+    if (url !== '/scores') return { ok: true, text: async () => box.page ?? '' };
+    if (box.status === null) throw new TypeError('no network');
+    if (how.method !== 'POST') { box.asked += 1; return { status: 200, json: async () => box.board }; }
+    const said = JSON.parse(how.body); box.sent.push(said); return { status: box.status, json: async () => ({ name: said.name, place: 1, points: 0, board: box.board, ...box.says }) };
+  } }); return Object.assign(e, { box });
+}
+const calm = async (e, n = 12) => { for (let i = 0; i < n; i++) await e.settle(); };
+const there = async (e, what) => { for (let i = 0; !what(); i++) { assert.ok(i < 500, `it does not come: ${e.buttons()}`); await e.settle(); } };
+const page = (e) => e.ui.children[0], field = (e) => e.ui.querySelector('input'), says = (e) => page(e).all().map((x) => x.textContent), type = (e, text) => { field(e).value = text; field(e).fire('input'); };
+const rows = (e) => e.ui.querySelectorAll('li').map((li) => li.children.map((c) => (c.className === 'whom' ? c.getAttribute('aria-label') : c.textContent)).join(' | ')), lit = (e) => e.ui.querySelectorAll('.mine').map((li) => li.children[0].textContent);
+const pressed = (e, label) => e.button(label).getAttribute('aria-pressed');
+// The round that goes on is the last of the match, and he wins it, or loses it after a few blows.
+const ends = (e, winner) => { const s = e.sb.state, [me, him] = s.fighters; him.carisma.used = true; s.wins = winner === 0 ? [1, 0] : [0, 1]; him.hp -= 300; e.ticks(1); (winner === 0 ? him : me).hp = 0; e.until(() => e.sb.screen !== 'fight'); };
+const toDuel = async (e) => { for (const b of [T.pressAny, T.duel, T.go, T.go]) e.button(b).click(); e.until(() => e.sb.state.phase === 'fight'); await calm(e); };
+const toLadder = async (e) => { e.button(T.pressAny).click(); await e.map(); e.button(T.ladder).click(); };
+const rung = async (e) => { e.button(T.next).click(); e.button(T.go).click(); e.until(() => e.sb.state.phase === 'fight'); await calm(e); };
+
+test('the board is on the title, only at the address of the game; both its pages, a ranking for each difficulty, and who has beaten one of them', async () => {
+  for (const canonical of [null, 'http://y/']) assert.ok(!(await boot({ canonical })).buttons().includes(T.board));
+  const e = await at({ board: board({ ladder: { parroco: { lines: ten, from: 0 }, inquisitore: { lines: [['<img src=x onerror=1>', 'bue', 4_600_000]], from: 0 } }, duel: { parroco: { asinello: { lines: [['Pina', 'babbo', 300_000]], from: 0 }, bue: { lines: [['Gino', 'babbo', 310_000], ['Pina', 'bue', 290_000]], from: 0 } } } }) });
+  assert.equal(e.box.asked, 0, 'nobody has asked for it'); e.button(T.board).click(); await there(e, () => rows(e).length); assert.equal(e.box.asked, 1);
+  assert.equal(rows(e).length, 10); assert.equal(rows(e)[0], '1 | Santo 1 | Gesù | 100.000'); assert.equal(pressed(e, WORDS.ladder), 'true'); assert.equal(pressed(e, T.levels.parroco), 'true'); assert.deepEqual(lit(e), []);
+  e.button(T.levels.inquisitore).click(); assert.deepEqual(rows(e), ['1 | <img src=x onerror=1> | Il Bue | 4.600.000'], 'as text'); e.button(T.levels.chierichetto).click(); assert.ok(says(e).includes(WORDS.nobody));
+  e.button(T.levels.parroco).click(); e.button(WORDS.duel).click(); assert.deepEqual(rows(e), ['1 | Gino | Il Bue, con Babbo Natale | 310.000', '2 | Pina | L’Asinello, con Babbo Natale | 300.000', '3 | Pina | Il Bue, con Il Bue | 290.000']);
+  e.button(`${WORDS.beaten} L’Asinello`).click(); assert.deepEqual(rows(e), ['1 | Pina | L’Asinello, con Babbo Natale | 300.000']); e.button(`${WORDS.beaten} Gesù`).click(); assert.ok(says(e).includes(WORDS.nobody)); e.button(WORDS.all).click(); assert.equal(rows(e).length, 3);
+  assert.equal(e.box.asked, 1, 'to look around asks for nothing'); e.button(T.back).click(); assert.ok(e.buttons().includes(T.pressAny));
+});
+test('a line of somebody that this page does not know yet breaks nothing', async () => {
+  const e = await at({ board: board({ ladder: { parroco: { lines: [['Gino', 'melchiorre', 5]], from: 0 } }, duel: { parroco: { melchiorre: { lines: [['Pina', 'bue', 7]], from: 0 } } } }) });
+  e.button(T.board).click(); await there(e, () => rows(e).length); assert.deepEqual(rows(e), ['1 | Gino | melchiorre | 5']); e.button(WORDS.duel).click(); assert.deepEqual(rows(e), ['1 | Pina | melchiorre, con Il Bue | 7']);
+});
+test('a duel that is won shows its points and may go on the board: his name, and what he has pressed; then his line is lit', async () => {
+  const e = await at(); await toDuel(e); assert.equal(e.box.asked, 1, 'the board comes before the end of the match'); ends(e, 0); assert.equal(e.sb.screen, 'result');
+  const points = e.sb.done.points, line = `${String(points).replace(/\B(?=(\d{3})+$)/g, '.')} ${T.points}`; assert.ok(points > 300_000); assert.ok(says(e).includes(line)); assert.ok(e.buttons().includes(T.rematch), 'nobody is asked for a name unasked');
+  e.button(T.toBoard).click(); assert.ok(field(e)); assert.ok(says(e).includes(line)); assert.ok(says(e).includes(WORDS.read)); assert.equal(e.doc.activeElement, field(e));
+  e.button(WORDS.send).click(); await calm(e); assert.deepEqual(e.box.sent, [], 'without a name nothing goes');
+  e.box.says = { place: 2, points }; e.box.board = board({ duel: { parroco: { bue: { lines: [['Pina', 'gesu', points + 100], ['Gino', 'babbo', points]], from: 0 }, gesu: { lines: [['Gino', 'babbo', 5]], from: 0 } } } });
+  type(e, '  Gino '); e.button(WORDS.send).click(); e.button(WORDS.sending).click(); await there(e, () => rows(e).length); assert.equal(e.box.sent.length, 1, 'two presses, one line');
+  const [{ matches, ...sent }] = e.box.sent; assert.deepEqual(sent, { build: 'abc', name: 'Gino', mode: 'duel', saint: 'babbo', level: 'parroco', rival: 'bue' }); assert.equal(matches.length, 1); assert.equal(matches[0][0], e.sb.state.config.seed); assert.match(matches[0][1], /^0\*/);
+  assert.equal(pressed(e, `${WORDS.beaten} Il Bue`), 'true'); assert.deepEqual(lit(e), ['2']); e.button(WORDS.all).click(); assert.deepEqual([rows(e).length, lit(e)], [3, ['2']]);
+  e.button(T.back).click(); assert.ok(e.buttons().includes(T.rematch)); assert.ok(!e.buttons().includes(T.toBoard), 'once');
+  e.button(T.rematch).click(); e.button(T.go).click(); e.until(() => e.sb.state.phase === 'fight'); ends(e, 0); e.button(T.toBoard).click(); assert.equal(field(e).value, 'Gino', 'the name is there already'); assert.equal(e.doc.activeElement.textContent, WORDS.send, 'one press');
+});
+test('a duel that is lost, or against nobody, has nothing to put there', async () => {
+  const e = await at(); await toDuel(e); ends(e, 1); assert.equal(e.sb.screen, 'result'); assert.ok(!e.buttons().includes(T.toBoard)); assert.ok(!says(e).some((t) => t?.includes(T.points)));
+  const off = await at({}, { hash: 'seed=7,cpu=off,p1=babbo,p2=bue' }); await toDuel(off); ends(off, 0); assert.ok(!off.buttons().includes(T.toBoard)); assert.equal(off.box.asked, 0);
+});
+test('the climb is over: he is asked for his name by itself, once; who does not want goes on from there, and begins again with nothing', async () => {
+  const e = await at(); await toLadder(e); await rung(e); ends(e, 0); assert.equal(e.sb.screen, 'rung'); await rung(e); ends(e, 1); assert.equal(e.sb.screen, 'result'); assert.ok(field(e)); const { points, matches } = e.sb.done; assert.equal(matches.length, 2);
+  e.button(T.back).click(); assert.ok(e.buttons().includes(T.retry)); assert.ok(e.buttons().includes(T.toBoard)); e.button(T.toBoard).click(); e.box.says = { place: 37, points }; e.box.board = board({ ladder: { parroco: { lines: ten, from: 0 } } });
+  type(e, 'Gino'); field(e).fire('keydown', { key: 'Enter' }); await there(e, () => rows(e).length); assert.equal(rows(e).length, 11); assert.deepEqual(lit(e), ['37'], 'under the ten'); assert.equal(e.box.sent[0].from, 0); assert.equal(e.box.sent[0].matches.length, 2);
+  e.button(T.back).click(); e.button(T.retry).click(); e.button(T.go).click(); e.until(() => e.sb.state.phase === 'fight'); ends(e, 1); assert.ok(field(e)); assert.ok(e.sb.done.points < points); e.button(WORDS.send).click(); await calm(e); assert.equal(e.box.sent[1].from, 1); assert.equal(e.box.sent[1].matches.length, 1);
+});
+test('at the top he is asked too, when the film is over or there is none; who is not worth a place among the hundred is not asked', async () => {
+  const e = await at(); await toLadder(e); for (let i = 0; i < ladderOf('babbo').length; i++) { await rung(e); ends(e, 0); } if (e.sb.screen === 'ending') e.key('Escape'); assert.equal(e.sb.screen, 'summit'); assert.ok(field(e)); e.button(T.back).click(); assert.ok(e.buttons().includes(T.toBoard));
+  const full = await at({ board: board({ ladder: { parroco: { lines: ten, from: 50_000_000 } } }) }); await toLadder(full); await rung(full); ends(full, 1); assert.equal(full.sb.screen, 'result'); assert.ok(!field(full)); assert.ok(full.buttons().includes(T.retry));
+});
+test('there is no net: it stays, the page says so, no new build takes it, and it goes when the net is back', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const e = await at(); await toDuel(e); ends(e, 0); e.box.status = null; e.button(T.toBoard).click(); type(e, 'Gino'); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(WORDS.waits)); assert.deepEqual(e.box.sent, []);
+  e.button(T.back).click(); t.mock.timers.tick(1000); await calm(e); assert.deepEqual(e.box.sent, []);
+  e.box.page = '<meta name="sb-build" content="bbb">'; e.doc.fire('visibilitychange'); await calm(e); e.button(T.changeSaint).click(); assert.equal(e.sb.screen, 'select'); assert.equal(e.reloads, 0, 'it would be lost');
+  e.box.status = 200; t.mock.timers.tick(2000); await calm(e); assert.equal(e.box.sent.length, 1); assert.equal(e.sb.screen, 'select', 'who has gone on is left alone'); t.mock.timers.tick(100_000); await calm(e); assert.equal(e.box.sent.length, 1, 'once'); e.button(T.back).click(); assert.equal(e.reloads, 1);
+  for (const status of [429, 503, 502]) { const w = await at({ status }); await toDuel(w); ends(w, 0); w.button(T.toBoard).click(); type(w, 'Gino'); w.button(WORDS.send).click(); await calm(w); assert.ok(says(w).includes(WORDS.waits), `${status}`); w.box.status = 200; t.mock.timers.tick(1000); await calm(w); assert.equal(w.box.sent.length, 2, `${status}`); }
+});
+test('what the server does not want is said, and not sent again; another name may be', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const [status, words] of [[422, WORDS.refused], [410, WORDS.old], [400, WORDS.refused]]) { const e = await at({ status }); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); type(e, 'Gino'); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(words), `${status}`); t.mock.timers.tick(100_000); await calm(e); assert.equal(e.box.sent.length, 1, `${status}`); }
+  const e = await at({ status: 403 }); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); type(e, 'Gino'); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(WORDS.badName)); e.box.status = 200; type(e, 'Pina'); e.button(WORDS.send).click(); await calm(e); assert.deepEqual(e.box.sent.map((s) => s.name), ['Gino', 'Pina']);
+});
+test('who has only a pad in his hands finds a name; and a name is cut to sixteen letters while it is written', async () => {
+  const e = await at(); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); e.button(WORDS.random).click(); assert.match(field(e).value, /^\D+ \d{1,2}$/); for (const one of WORDS.some) assert.ok(`${one} 99`.length <= 16, one);
+  type(e, 'x'.repeat(30)); assert.equal(field(e).value, 'x'.repeat(16)); type(e, '👨‍👩‍👧'.repeat(20)); assert.equal([...new Intl.Segmenter().segment(field(e).value)].length, 16);
+});
