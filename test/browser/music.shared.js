@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { boot, endMatch, mapHere, press, sb, shot } from './helpers.js';
+import { PIECES } from '../../src/audio/herald.js';
 import { MUSIC } from '../../src/data/music.js';
 import { HERALD, VOICES } from '../../src/data/voices.js';
 import { HOME } from '../../src/render/late.js';
@@ -105,7 +106,7 @@ export async function theVoices(page, name) {
   const bad = Object.entries(all).filter(([, x]) => typeof x === 'string'); console.log('VOICES', name, Object.keys(all).length, 'files, not read:', bad.length);
   expect(bad).toEqual([]); for (const [f, [has, frames]] of Object.entries(all)) expect((has > frames - 2 - MS && has <= frames - 1 + MS) || Math.round(has) === frames, `${f}: ${has} of ${frames}`).toBe(true); // who obeys the file leaves out the frame of silence before the sound, and what fills the last one; who does not gives all of them
   await key(); await key(); await key(); await expect(page.locator('.guide')).toBeVisible();
-  await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + Object.keys(HERALD).length); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
+  await expect.poll(() => sb(page, () => window.__sb.sound.voices.length)).toBe(many(ids[0]) + many(ids[1]) + PIECES.length + 2); await key(); await page.waitForFunction(() => window.__sb.state.phase === 'fight');
   await page.keyboard.press('KeyL'); await expect.poll(() => sb(page, () => window.__sb.sound.said.length)).toBeGreaterThan(0); expect(errors).toEqual([]);
 }
 
@@ -118,7 +119,7 @@ export async function theSite(page) {
     await page.route((u) => u.pathname === '/', async (r) => { const got = await r.fetch(), html = await got.text(); await r.fulfill({ response: got, body: html.replace(/<meta name="sb-build".*\n/, (m) => `${m}<meta name="sb-voices" content="m/${table}">\n`) }); });
     await page.route((u) => u.pathname.startsWith('/m/'), (r) => { const f = new URL(r.request().url()).pathname.slice(3); asked.push(f); return f.endsWith('germano_win.m4a') ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: f.endsWith('.json') ? 'application/json' : 'audio/mp4', body: fs.readFileSync(path.join(at, 'm', f)) }); });
     await boot(page, 'seed=1,cpu=off,p1=germano,p2=babbo'); for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); await expect(page.locator('.guide')).toBeVisible();
-    const his = [...made.filter((f) => !['germano_ko', 'germano_super'].includes(f)), ...files.filter((f) => !f.endsWith('win.m4a')).map((f) => f.replace('.m4a', ''))].sort();
+    const his = ['prete_name_germano', ...made.filter((f) => !['germano_ko', 'germano_super'].includes(f)), ...files.filter((f) => !f.endsWith('win.m4a')).map((f) => f.replace('.m4a', ''))].sort();
     await expect.poll(() => sb(page, () => window.__sb.sound.voices.filter((v) => v.startsWith('germano ')).map((v) => v.split(' ')[1]).sort())).toEqual(his); expect([asked[0], [...asked].sort()]).toEqual([table, [table, ...files].sort()]);
   } finally { fs.rmSync(at, { recursive: true }); }
 }
