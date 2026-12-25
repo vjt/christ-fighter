@@ -43,6 +43,7 @@ const server = http.createServer((req, res) => {
     return send404(res);
   }
   if (rel === '/scores') { res.writeHead(req.method === 'GET' ? 200 : 503, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); res.end(req.method === 'GET' ? NOBODY : ''); return; }
+  if (rel.startsWith('/conta/')) { res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end(); return; } // what counts the matches (src/app/count.js) has nothing behind it
   let file = path.resolve(root, '.' + rel);
   if (file !== root && !file.startsWith(root + path.sep)) return send404(res);
   fs.stat(file, (err, st) => {

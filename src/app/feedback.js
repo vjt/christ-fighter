@@ -8,7 +8,7 @@ const WAIT = 10_000; // ms: after that it has not gone
 export const WORDS = {
   text: 'Cosa fa schifo? Cosa manca?',
   nick: 'Nick, se vuoi',
-  what: 'Salviamo il testo, il nick, l’ora, i dati della partita e la misura dello schermo.',
+  what: 'Salviamo testo, nick, ora, dati della partita e misura dello schermo.',
   send: 'INVIA',
   sending: 'PARTE…',
   sent: 'Arrivato. Dio te ne renda merito.',
