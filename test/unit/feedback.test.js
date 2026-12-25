@@ -12,7 +12,7 @@ const says = (e) => page(e).all().map((x) => x.textContent), type = (field, text
 async function at(status, hash = 'seed=1,cpu=off') {
   const got = [], server = { status };
   const e = await boot({ hash, coarse: false, build: 'abc', canonical: 'http://x/', fetch: async (url, how) => {
-    if (!how?.method) return { ok: true, text: async () => '' };
+    if (how?.method !== 'POST') return { ok: true, text: async () => '' };
     got.push([url, how]); if (server.status === null) throw new TypeError('no network'); return { status: server.status };
   } });
   return { e, got, server };
