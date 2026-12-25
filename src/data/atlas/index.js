@@ -5,6 +5,7 @@ import asinello from './asinello.js';
 import bue from './bue.js';
 import madonna from './madonna.js';
 import germano from './germano.js';
+import mario from './mario.js';
 
 // The painted pieces of each fighter, cut by tools/art/cut.py. A fighter without them is a mannequin.
-export const ATLAS = { babbo, gesu, giuseppe, asinello, bue, madonna, germano };
+export const ATLAS = { babbo, gesu, giuseppe, asinello, bue, madonna, germano, mario };

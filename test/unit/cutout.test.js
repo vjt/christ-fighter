@@ -70,7 +70,7 @@ for (const [id, at] of Object.entries(ATLAS)) {
     assert.ok(ROSTER[id]);
     assert.ok(at.unit > 0 && at.depth > 0 && at.depth <= 1);
     assert.deepEqual(Object.keys(at.pieces).sort(), rigOf(ROSTER[id]).bones.map((b) => b.id).sort());
-    for (const q of Object.values(at.loose)) assert.ok(at.pieces[q.on] && q.limit > 0 && q.period > 0 && q.damping > 0);
+    for (const q of Object.values(at.loose)) assert.ok(at.pieces[q.on] && q.limit >= 0 && q.period > 0 && q.damping > 0); // a limit of 0: it comes off, and does not swing
     for (const [bone, q] of Object.entries({ ...at.pieces, ...at.loose })) {
       assert.ok(q.x >= 0 && q.y >= 0 && q.x + q.w <= at.w && q.y + q.h <= at.h, `${bone} outside`);
       assert.ok(q.len > 0 && q.ax >= 0 && q.ax + q.len <= q.w && q.ay >= 0 && q.ay <= q.h, `${bone} joints outside`);

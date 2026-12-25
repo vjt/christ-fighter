@@ -19,7 +19,8 @@ The json:
           radius kept around each, an optional outline used in place of the band between the joints, and
           [{ from: [x, y, w, h], to: [x, y, w?, h?] }] copied in the picture before this piece is cut, to paint what
           another part hides (the jacket over the legs, the beard over the jacket); with `flip` upside down, so that
-          the copy goes on from what is under it without a seam
+          the copy goes on from what is under it without a seam. Or { mend: [x, y, w, h] }: that box is painted over from its
+          two sides, each row evenly from one to the other (a shirt under a tie)
   soft    in a bone, optional: how wide the edge of the cut fades, in picture pixels (1): bare skin over bare skin.
           The outline must then stay that far out of the figure where the figure ends
   fat     optional { <piece>: [[along, back, front], ...] }: how much wider than in the picture a piece is, on the two
@@ -158,6 +159,13 @@ def lights(alpha, figure, axis, rim):
     return out
 
 
+def mended(im, x, y, w, h, side=8):
+    """Paints a box over from its two sides: every row goes evenly from the colour that is left of the box to the one that is right of it."""
+    px = np.asarray(im).astype(np.float32)
+    ends = [np.stack([np.convolve(np.pad(px[y:y + h, at:at + side, c].mean(1), side, 'edge'), np.ones(2 * side + 1) / (2 * side + 1), 'valid') for c in range(4)], -1) for at in (x - side, x + w)]
+    t = ((np.arange(w) + 0.5) / w)[None, :, None]
+    im.paste(Image.fromarray((ends[0][:, None] * (1 - t) + ends[1][:, None] * t).round().astype(np.uint8), 'RGBA'), (x, y))
+
 def width(fat, along):
     """How wide a piece is made `along` its bone, against the picture, behind the bone and in front: see `fat` above."""
     at, *sides = (np.array(v, float) for v in zip(*fat))
@@ -246,6 +254,9 @@ def main():
         scale = spec['unit'] / spec['px'] * b.get('size', 1)  # atlas pixels per picture pixel
         whole = fig.copy() if 'patches' in b else fig
         for p in b.get('patches', []):
+            if 'mend' in p:
+                mended(whole, *p['mend'])
+                continue
             x, y, w, h = p['from']
             tx, ty, *size = p['to']
             copy = fig.crop((x, y, x + w, y + h)).resize(size or (w, h), Image.BICUBIC)
