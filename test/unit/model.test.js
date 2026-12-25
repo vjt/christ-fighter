@@ -468,6 +468,9 @@ for (const file of FILES) {
   });
 
   // by 10 degrees more than the back turns on the hips at most (`waist`, models/): that much the feet may ask of them
+  test(`${file}: whatever hangs keeps some of its speed from one tick to the next, or it would turn round at every one`, async () => {
+    for (const { rods } of (await actor(file)).measured.chains) for (const { id, damping, period } of rods) { const keeps = 1 - (4 * Math.PI * damping) / period; assert.ok(keeps > 0, `${id} keeps ${keeps}`); } // 1 - 2 damping w, as springs.js takes it away
+  });
   test(`${file}: the back is not wrung: the hips follow the shoulders in the widest blows`, async () => {
     const a = await actor(file), { bones } = a.puppet; a.puppet.root.updateMatrixWorld(true);
     const front = Object.fromEntries(['hips', 'torso'].map((id) => [id, new Vector3(0, 0, 1).applyQuaternion(bones[id].getWorldQuaternion(new Quaternion()).invert())]));
