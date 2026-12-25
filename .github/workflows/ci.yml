@@ -72,9 +72,9 @@ jobs:
       HOME: /tmp
     steps:
       - uses: actions/checkout@v4
-      - name: nginx, and the test runner (outside the repo)
+      - name: The two servers, and the test runner (outside the repo)
         run: |
-          apt-get update -qq && apt-get install -y -qq nginx-light
+          apt-get update -qq && apt-get install -y -qq nginx-light python3
           mkdir -p /tmp/pw && cd /tmp/pw
           npm install --no-audit --no-fund @playwright/test@1.66.0
           ln -s /tmp/pw/node_modules "$GITHUB_WORKSPACE/node_modules"
