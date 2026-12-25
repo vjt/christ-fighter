@@ -23,8 +23,9 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
   for _ in $(seq 60); do "$@" 2>/dev/null && return 0; sleep 2; done
   echo "not synchronised after 120 s: $what" >&2; return 1
 }
-leave() { # $@ = files under m/. Those that are not here any more leave the server too, and then the cache, by both names of the site
-  local f left=(); for f; do [ -e "$DEST/m/$f" ] || left+=("$f"); done; [ ${#left[@]} -gt 0 ] || return 0
+leave() { # $1 = stored.js or voices: what may name a file, beside stored.js; the rest = files under m/. Those that no build names there leave this folder, the server, and then the cache, by both names of the site
+  local by=$1 f left=(); shift # file by file: what has the same bytes by another name is in the same folder
+  for f; do grep -rqsF --include=stored.js --include="$by" "$f" "$DEST/b" || { rm -f "$DEST/m/$f"; rmdir "$DEST/m/${f%/*}" 2>/dev/null || true; left+=("$f"); }; done; [ ${#left[@]} -gt 0 ] || return 0
   wait_for "what is no more beside the builds" $SB_REMOTE "cd '$RDEST/m' && ! ls ${left[*]} 2>/dev/null | grep -q ."
   for f in "${left[@]}"; do printf '%s\n' "$URL/m/$f" "$SB_PUBLIC_URL/m/$f"; done | xargs -n 30 $SB_PURGE > /dev/null # no more than 30 at a time are taken
 }
@@ -38,8 +39,7 @@ made() {
   $SB_PURGE "$URL/" "$URL/index.html" > /dev/null
   page=$(curl -fsS "$SB_PUBLIC_URL/"); ! grep -q 'name="sb-voices"' <<< "$page" || { echo "the page that is served still names them" >&2; exit 1; }
   mapfile -t all < <(cat "$DEST"/b/*/voices 2>/dev/null | LC_ALL=C sort -u)
-  for f in "${all[@]}"; do grep -qsF "${f%/*}/" "$DEST"/b/*/src/data/stored.js || rm -rf "${DEST:?}/m/${f%/*}"; done # one that is among the made ones too stays
-  leave "${all[@]}"
+  leave stored.js "${all[@]}" # one that is among the made ones too stays
   for f in "${all[@]}"; do [ -e "$DEST/m/$f" ] || ! curl -fsSI "$SB_PUBLIC_URL/m/$f" > /dev/null 2>&1 || { echo "still served: m/$f" >&2; exit 1; }; done
   rm -f "$DEST"/b/*/voices; echo "THE MADE VOICES ARE HEARD: ${#all[@]} files are out no more"
 }
@@ -157,6 +157,6 @@ done
 for D in "$DEST"/m/*/; do # and the models that no build names any more
   grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js "$DEST"/b/*/voices || rm -rf "$D"
 done
-leave "${WERE[@]}" # a voice that was thrown away is not to be found any more
+leave voices "${WERE[@]}" # a voice that was thrown away is not to be found any more
 echo "DEPLOYED $BUILD $SB_PUBLIC_URL/"
 [ -z "$TRIAL" ] || echo "TRIAL $SB_PUBLIC_URL/b/$BUILD/trial/ and there plain.html, named.html"
