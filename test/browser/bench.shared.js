@@ -9,7 +9,7 @@ const UPRIGHT = { width: 390, height: 844 }, SIDEWAYS = { width: 844, height: 39
 // `upright`: the phone is held as one reads it, and turned only when the page asks for it.
 async function run(page, upright = false) {
   if (upright) await page.setViewportSize(UPRIGHT);
-  await page.goto('./trial/bench.html#seconds=1'); await page.evaluate(() => localStorage.setItem('sb-of-his', 'yes'));
+  await page.goto('./trial/bench.html#seconds=1'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('sb-of-his', 'yes'); }); // nor has he said yes to the notice
   await page.getByRole('button', { name: 'INIZIA' }).click();
   if (upright) {
     await expect(page.locator('#bench .now')).toContainText('Gira il telefono di lato: riparte da solo.', { timeout: 60_000 }); await expect(page.locator('#bench .now')).toContainText('Non gira? Togli il blocco della rotazione.');
