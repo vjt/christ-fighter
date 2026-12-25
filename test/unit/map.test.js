@@ -46,7 +46,7 @@ test('with the arrows and with a pad one only chooses there; up and down go to t
 });
 test('the road of the Scala Santa: before the first match nobody is beaten; then the red cross is on who is, and not on the stable, where another one waits', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }); await e.map(); e.key('Enter'); e.button('SCALA SANTA').click(); const { rungs } = e.sb.game.ladder, { name, nick } = T.chars[rungs[0]];
-  assert.deepEqual(rungs, LADDER_ORDER.filter((id) => id !== 'babbo')); assert.equal(e.sb.screen, 'rung'); assert.deepEqual(e.buttons(), [T.next]); assert.ok(text(e).includes(`${T.rung} 1 / 6`) && text(e).includes(`${name} «${nick}»`));
+  assert.deepEqual(rungs, LADDER_ORDER.filter((id) => id !== 'babbo')); assert.equal(e.sb.screen, 'rung'); assert.deepEqual(e.buttons(), [T.next]); assert.ok(text(e).includes(`${T.rung} 1 / 7`) && text(e).includes(`${name} «${nick}»`));
   assert.equal(faces(e, 'pole'), '', 'who climbs is not on it'); assert.equal(faces(e, 'stable'), 'oo'); assert.ok(!pathsOf(e).includes('walked')); assert.ok(of(e, HOME[rungs[0]]).className.includes('next'));
   e.button(T.next).click(); e.button(T.go).click(); beats(e); assert.equal(e.sb.screen, 'rung'); assert.equal(faces(e, HOME[rungs[0]]), rungs.filter((id) => HOME[id] === HOME[rungs[0]]).map((id) => (id === rungs[0] ? 'x' : 'o')).join('')); assert.ok(pathsOf(e).includes('walked now'));
   assert.equal(stops(e).filter((s) => s.className.includes('next')).length, 1); assert.ok(of(e, HOME[rungs[1]]).className.includes('next'));
