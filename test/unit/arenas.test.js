@@ -251,6 +251,18 @@ test('what sways hangs from the top edge of its plane, each part by itself and n
     plane.parts.forEach((_, i) => { const mine = seen.map((all) => all[i]); assert.ok(Math.max(...mine) > much / 2 && Math.min(...mine) < -much / 2, `${id}: to one side and to the other`); });
   }
 });
+test('a leaf that stands ajar goes with the lamps that hang: a blow opens it and shuts it, never as far as its frame on either side; with less motion it stands, and all that lives in its place', async () => {
+  const p = places.newsroom, { swings: [x, much], box: [free, , hinge] } = p.planes.find(({ id }) => id === 'door'), [from, to] = p.planes.find(({ through }) => through).through;
+  assert.ok(hinge === x && x === to && free > from, 'its hinges are on the frame, and it is not shut');
+  const [one, still] = [false, true].map((calm) => onPaper(p, PHONE, { calm, blows: () => [BLOW] })); await settle(); one.fit(); still.fit(); const seen = [];
+  for (let tick = 99; tick < 300; tick++) {
+    one.frame(...MIDDLE, tick); const out = swingOf(sinceOf(tick, BLOW, x), BLOW, p.lamp.sway) * much, is = one.log.filter(([what, a, b, c, d]) => what === 'transform' && a !== 1 && b === 0 && c === 0 && d === 1);
+    assert.equal(is.length, out ? 1 : 0, `tick ${tick}`); if (!out) continue;
+    const [[, a, , , , e]] = is; same(a * x + e, x, `tick ${tick}: its hinges stay`); same(a, 1 - out, `tick ${tick}: how wide it is`); seen.push(a * free + e);
+  }
+  assert.ok(Math.min(...seen) > from + 2 && Math.min(...seen) < free - 5 && Math.max(...seen) > free + 5 && Math.max(...seen) < to - 20, `its free edge goes from ${Math.min(...seen)} to ${Math.max(...seen)}`);
+  const at = (tick) => { still.frame(...MIDDLE, tick); return structuredClone(still.log.map((e) => e.map((v) => (typeof v === 'object' ? null : v)))); }; assert.deepEqual(at(110), at(400));
+});
 test('with less motion no light answers a blow; a place whose lamps stand has flames that gutter and nothing that swings', async () => {
   const still = [undefined, () => [BLOW]].map((blows) => onPaper(places.workshop, PHONE, { blows, calm: true })); await settle(); still.forEach((x) => x.fit());
   for (const tick of [100, 110, 126, 160]) assert.deepEqual(lit(still[1], tick), lit(still[0], tick), `tick ${tick}`);
