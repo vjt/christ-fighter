@@ -30,11 +30,12 @@ test('what does not play out is refused', () => {
   const one = first((seed) => fought({ saint: 'bue', rival: 'gesu', seed }), won); refused({ ...one.duel, matches: [...one.duel.matches, ...one.duel.matches] }, /too many/); refused({ ...one.duel, rival: 'madonna' }, /no end|after its end|not over|not won|no such rung/);
 });
 test('whatever comes in instead of a match, it is refused and never breaks', () => {
+  const rungs = ladderOf(run.saint).length;
   for (const saint of ['pippo', '__proto__', 'constructor', null, 7, ['bue']]) refused({ ...run, saint }, /no such saint/);
   for (const level of ['facile', '__proto__', 'constructor', 'toString', null, undefined, ['parroco']]) refused({ ...run, level }, /no such level/);
-  for (const mode of ['lessons', undefined, null, {}]) refused({ ...run, mode }, /neither/); for (const from of [-1, 5, 1.5, '0', NaN, null, 1e9]) refused({ ...run, from }, /no such rung/);
+  for (const mode of ['lessons', undefined, null, {}]) refused({ ...run, mode }, /neither/); for (const from of [-1, rungs, 1.5, '0', NaN, null, 1e9]) refused({ ...run, from }, /no such rung/);
   for (const rival of ['pippo', undefined, null, '__proto__']) refused({ ...run, mode: 'duel', rival }, /nobody/);
-  for (const matches of [undefined, null, [], {}, 'x', 7, Array(6).fill(run.matches[0])]) refused({ ...run, matches }, /too many matches, or none/);
+  for (const matches of [undefined, null, [], {}, 'x', 7, Array(rungs + 1).fill(run.matches[0])]) refused({ ...run, matches }, /too many matches, or none/);
   for (const match of [null, [], [1], ['1', '0'], [1, 0], [1, null], [-1, '0'], [1.5, '0'], [2 ** 31, '0'], [NaN, '0'], [1, ''], [1, ['0']], '10', { 0: 1, 1: '0' }]) refused({ ...run, matches: [match] }, /not a match/);
   refused({ ...run, matches: [[1, '0*zzzz']] }, /not a match/); refused({ ...run, matches: [[1, '0*50']] }, /no end/);
 });
