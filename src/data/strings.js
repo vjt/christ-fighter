@@ -59,6 +59,7 @@ export const T = {
     fiato: 'FIATO', incornata: 'INCORNATA', zoccolata: 'ZOCCOLATA', scornata: 'SCORNATA', aratura: 'ARATURA',
     sputo: 'SPUTO', strisciata: 'STRISCIATA', coda: 'CODATA', spire: 'SPIRE', peccato: 'PECCATO ORIGINALE',
     urlo: 'URLO', ombrellata: 'OMBRELLATA', cravattata: 'CRAVATTATA', pugnoTavolo: 'PUGNO SUL TAVOLO', sbroccoTotale: 'SBROCCO TOTALE',
+    ciabatta: 'CIABATTA', lavatrice: 'LAVATRICE', sederata: 'SEDERATA', abbraccio: 'ABBRACCIO', adessoBasta: 'ADESSO BASTA!',
     throw: 'PRESA', glory: 'TRASFIGURAZIONE',
   },
   poisoned: 'VELENO',
@@ -77,6 +78,7 @@ export const T = {
     bue: ['DONG!', 'INCORNATO!', 'MUUU!'],
     madonna: ['SGRANATO!', 'ORA PRO NOBIS!', 'S-S-S-SANTA!'],
     germano: ['OSTIA!', 'DAI, VA LÀ!', 'BASTA!'],
+    mario: ['CIAFF!', 'BUONANOTTE!', 'A NANNA!'],
   },
   lands: ['PATAPUM!', 'TONF!', 'SBAM!'], // a body that comes down
   pause: 'PAUSA',
@@ -134,6 +136,11 @@ export const T = {
       name: 'GERMANO', nick: 'Il Distinto', carisma: 'Sbrocco', line: 'le botte lo caricano: poi, per otto secondi, mena di più',
       story: 'Giacca, cravatta e un foglio da leggere. Ogni volta che parte, un mona sbatte la porta e chiude urlando. Gli tocca rifar tutto da capo, ostia. Stavolta si è alzato.',
       facts: 'Pressione: 220 · Punto debole: la porta',
+    },
+    mario: {
+      name: 'MARIO', nick: 'Il Buono', carisma: 'Panza', line: 'quello che gli tiri affonda nella pancia: metà danno e non si ferma',
+      story: 'Fa il bidello ed è buono come il pane. Ma il telefono squilla dalla mattina alla sera, sempre per quella lavatrice. Stavolta è uscito. E la lavatrice ve la porta lui.',
+      facts: 'Già pagato: 480 mila lire · Punto debole: il telefono',
     },
   },
   levels: { chierichetto: 'CHIERICHETTO', parroco: 'PARROCO', inquisitore: 'INQUISITORE' },
