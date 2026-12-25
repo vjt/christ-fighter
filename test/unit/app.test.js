@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { IN } from '../../src/sim/constants.js';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
 import { SCREENS } from '../../src/app/screens.js';
 import { boot } from '../helpers/dom.js';
@@ -174,6 +175,26 @@ test('in the row of the faces who has the focus is chosen, with the keys and wit
   e.key('ArrowRight'); assert.deepEqual([who(), chosen()], ['GESÙ', 'gesu']); push1(15); assert.deepEqual([who(), chosen()], ['SAN GIUSEPPE', 'giuseppe']); push1(14); assert.deepEqual([who(), chosen()], ['GESÙ', 'gesu']);
   push1(13); assert.deepEqual([focus(e), chosen()], ['MOSSE', 'gesu']); push1(12); assert.equal(who(), 'GESÙ'); e.key('ArrowUp'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu']);
   e.key('ArrowDown'); assert.equal(who(), 'GESÙ'); e.key('Enter'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu'], 'and he goes on');
+});
+
+// So many saints are on the page, those who can be met over and over.
+async function crowded(n, does) { const all = [...ROSTER_ORDER], put = (list) => ROSTER_ORDER.splice(0, Infinity, ...list); put(Array.from({ length: n }, (_, i) => all[i % all.length])); try { await does(); } finally { put(all); } }
+test('up to eight saints stand in one row, more in two, and the odd one is in the upper', async () => {
+  const cut = {}; for (const n of [6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) await crowded(n, async () => { const e = await boot({ hash: 'seed=1' }); e.frame(2); e.key('Enter'); cut[n] = e.ui.querySelectorAll('.tiles').map((r) => r.children.length); assert.equal(e.ui.querySelectorAll('.rows').length, n > 8 ? 1 : 0); });
+  assert.deepEqual(cut, { 6: [6], 7: [7], 8: [8], 9: [5, 4], 10: [5, 5], 11: [6, 5], 12: [6, 6], 13: [7, 6], 14: [7, 7], 15: [8, 7] });
+});
+test('with two rows of saints up and down go to the nearest of the other row, then out of them; left and right go through all of them; on every page where one is chosen, with the keys and with the pad', async () => {
+  for (const [name, on] of [['select', []], ['opponent', ['SFIDA']], ['lessons', []]]) for (const how of ['keys', 'pad']) await crowded(11, async () => {
+    const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
+    e.frame(2); if (name === 'lessons') { e.button('CATECHISMO').click(); for (let i = 0; e.sb.screen !== 'lessons' && i < 200; i++) { e.frame(); await e.settle(); } } else e.key('Enter'); for (const b of on) e.button(b).click(); assert.equal(e.sb.screen, name);
+    const go = (way) => (how === 'keys' ? e.key(`Arrow${way}`) : push1({ Up: 12, Down: 13, Left: 14, Right: 15 }[way])), tiles = () => e.ui.querySelectorAll('.tile'), at = () => tiles().indexOf(e.doc.activeElement), walk = (...ways) => ways.map((w) => { go(w); return at(); });
+    const chosen = () => e.sb.game.config.chars[name === 'opponent' ? 1 : 0], from = (i) => { tiles()[i].focus(); };
+    from(2); assert.deepEqual(walk('Down', 'Up'), [8, 2], `${name}, ${how}: the one under him, and back`); from(2); go('Down'); assert.equal(chosen(), ROSTER_ORDER[8], 'who has the focus is chosen');
+    from(5); assert.deepEqual(walk('Down', 'Up'), [10, 4], 'under the last of the longer row there is the last of the other'); from(0); assert.deepEqual(walk('Down', 'Up'), [6, 0]);
+    from(4); assert.deepEqual(walk('Right', 'Right', 'Right', 'Left', 'Left'), [5, 6, 7, 6, 5], 'in their order, from one row to the other'); from(9); assert.deepEqual(walk('Right', 'Right'), [10, -1]);
+    from(8); assert.deepEqual(walk('Down'), [-1], 'out of them'); from(3); assert.deepEqual(walk('Up'), [-1]);
+    from(8); tiles()[2].disabled = true; go('Up'); assert.ok([1, 3].includes(at()), 'over who cannot be pressed');
+  });
 });
 
 test('the difficulty is chosen as the saints are: one comes in on the chosen one, and moving chooses', async () => {

@@ -1,5 +1,5 @@
-import { expect } from '@playwright/test';
-import { boot, endMatch, sb, shot } from './helpers.js';
+import { expect, test } from '@playwright/test';
+import { boot, crowd, endMatch, press, sb, shot } from './helpers.js';
 
 // One button of a screen goes on: full, red, larger than all the others, which are outlines (but for the faces, and what is chosen).
 export async function oneMain(page, name) {
@@ -50,4 +50,28 @@ export async function gallery(page, start, tag) {
   await page.waitForFunction(() => window.__sb.state.phase === 'fight' && !window.__sb.paused);
   await page.keyboard.press('KeyP'); await page.waitForFunction(() => window.__sb.paused); await at('pause'); await press('RIPRENDI');
   await endMatch(page, 0); await screen('result'); await at('result');
+}
+
+// More than eight saints: on every page where one is chosen they stand in two rows, the upper one with the odd one, all of one size, large enough for a finger and in the middle; what says how hard the computer is stands beside
+// its buttons, and all of it is on the screen, `inset` from its sides. `sizes`: [width, height, notch]; `notched(px)`: gives the page that notch. `looks()`: what else to look at on every page.
+export async function twoRows(page, n, hash, sizes, { notched = async () => {}, looks = async () => {}, tag } = {}) {
+  test.setTimeout(150_000); await page.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); await crowd(page, n); await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] }); const { errors } = await boot(page, hash); await page.waitForFunction(() => window.__sb.artReady && window.__sb.clothes);
+  const on = (screen) => page.waitForFunction((s) => window.__sb.screen === s, screen), upper = Math.ceil(n / 2), tile = page.locator('.tile');
+  const at = async (name) => {
+    for (const which of [0, n - 1]) for (const [width, height, notch = 0] of sizes) { // who is chosen is larger
+      await notched(notch); await page.setViewportSize({ width, height }); await tile.nth(which).click(); await expect(tile.nth(which)).toHaveAttribute('aria-pressed', 'true'); await page.waitForTimeout(200); // he grows
+      const said = `${name}, ${n} of them at ${width}x${height}`, { rows, level, all } = await page.evaluate(() => {
+        const box = (e) => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom, wide: e.offsetWidth, high: e.offsetHeight, says: e.textContent }; };
+        return { rows: [...document.querySelectorAll('.tiles')].map((r) => [...r.children].map(box)), level: [...document.querySelectorAll('.level > *')].map(box), all: [...document.querySelectorAll('#ui .panel *')].map(box).filter((b) => b.wide) };
+      });
+      expect(rows.map((r) => r.length), said).toEqual([upper, n - upper]); const { wide, high } = rows[0][0]; for (const t of rows.flat()) expect([t.wide, t.high], said).toEqual([wide, high]);
+      for (const r of rows) expect(Math.abs(r[0].left + r.at(-1).right - width), `${said}: in the middle`).toBeLessThan(0.1 * wide); // who is chosen is larger, to one side
+      expect(rows[0][1].bottom, said).toBeLessThanOrEqual(rows[1][1].top); for (const b of all) expect(b.left >= notch && b.top >= 0 && b.right <= width - notch && b.bottom <= height, `${said}: ${JSON.stringify(b)}`).toBe(true);
+      expect(level.length, said).toBe(name === 'select' ? 2 : 0); if (level.length) { const [label, pills] = level; expect(label.right, said).toBeLessThan(pills.left); expect(Math.abs(label.top + label.bottom - pills.top - pills.bottom), said).toBeLessThan(2); }
+      expect(await over(page), `${said}: nothing to scroll`).toBe(0); const { y, height: tall } = await page.locator('[data-main]').boundingBox(); expect(y + tall, `${said}: air under the main button`).toBeLessThanOrEqual(height - 14); await looks();
+      if (tag && !which) await shot(page, `rows-${tag}-${n}-${name}-${width}x${height}`);
+    }
+  };
+  const start = page.locator('[data-main]'); await start.click(); await on('select'); await at('select'); await press(page, 'SFIDA'); await on('opponent'); await at('opponent');
+  await press(page, 'INDIETRO'); await on('select'); await press(page, 'INDIETRO'); await on('title'); await press(page, 'CATECHISMO'); await on('lessons'); await at('lessons'); expect(errors).toEqual([]);
 }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { boot, climb, endMatch, press, sb, shot, toTop, touchDriver } from './helpers.js';
-import { gallery, theLowScreen } from './menus.shared.js';
+import { gallery, theLowScreen, twoRows } from './menus.shared.js';
 
 const visibleButtons = (page) => page.evaluate(() => [...document.querySelectorAll('#ui :is(button, a)')]
   .map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, main: !!b.dataset.main, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(b).fontSize) }; })
@@ -134,6 +134,11 @@ test('the choice of the saint: eight of them stand within the page, off the edge
     await expect.poll(async () => Math.min(...await ends()), `${width}x${height}, notch ${notch}`).toBeGreaterThan(notch + 8); await noSmallButtons(page);
   }
   expect(errors).toEqual([]);
+});
+
+for (const n of [9, 15]) test(`the choice of the saint: ${n} of them stand in two rows, on every page and phone`, async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page), notched = (px) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: px, right: px } });
+  await twoRows(page, n, 'touch,seed=3', [[568, 320], [667, 331], [844, 343, 47], [844, 390], [932, 430, 59]], { notched, looks: () => noSmallButtons(page), tag: 'phone' });
 });
 
 test('Scala Santa: from the first rung to the top, one lost on the way', async ({ page }) => {

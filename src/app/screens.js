@@ -20,15 +20,17 @@ function plate(id, open) {
   return p;
 }
 
-// One tile per saint with his face, and under them who the chosen one is.
+// One tile per saint with his face, and under them who the chosen one is. More than ONE_ROW of them stand in two rows, and an odd one is in the upper. `line` and `place`: where a tile is, for up and down (moveFocus in main.js).
+const ONE_ROW = 8;
 export function grid(chosen, onPick, open) {
-  const tiles = el('div', 'tiles');
-  for (const id of ROSTER_ORDER) {
-    const b = button('', () => onPick(id), 'tile');
+  const n = ROSTER_ORDER.length, long = n > ONE_ROW ? Math.ceil(n / 2) : n, lines = [];
+  for (const [i, id] of ROSTER_ORDER.entries()) {
+    const b = button('', () => onPick(id), 'tile'), line = Math.floor(i / long);
     b.setAttribute('aria-label', T.chars[id].name);
-    b.setAttribute('aria-pressed', String(id === chosen)); b.dataset.of = 'saint';
-    b.append(face(id)); tiles.append(b);
+    b.setAttribute('aria-pressed', String(id === chosen)); Object.assign(b.dataset, { of: 'saint', line, place: i % long });
+    b.append(face(id)); (lines[line] ??= el('div', 'tiles')).append(b);
   }
+  let [tiles] = lines; if (lines.length > 1) { tiles = el('div', 'rows'); tiles.append(...lines); }
   return [tiles, plate(chosen, open)];
 }
 

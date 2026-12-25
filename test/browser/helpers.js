@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from '@playwright/test';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 
 // Boots the page, collects page errors, waits for the debug hook.
 // The path is relative so the same specs run against a deployed base URL ending in '/'.
@@ -28,6 +29,16 @@ export async function ownLetters(page) {
 }
 
 export const sb = (page, fn, arg) => page.evaluate(fn, arg);
+
+// So many saints to choose from: those who can be met, and as many more as it takes, who are not in the game. Each of these has a name of his own, and the face, the clothes and all the rest of one of the others. Before `boot`.
+export async function crowd(page, n) {
+  const all = ROSTER_ORDER.slice(0, n), more = Array.from({ length: n - all.length }, (_, i) => [`other${i + 1}`, all[i % all.length]]);
+  const put = (file, by) => page.route(`**/src/${file}.js`, async (route) => { const r = await route.fetch(), was = await r.text(), body = by(was); if (body === was) throw new Error(file); await route.fulfill({ response: r, body }); }), adds = (file, line) => put(file, (js) => `${js}\n${more.map(line).join('\n')}\n`);
+  if (n !== ROSTER_ORDER.length) await put('data/roster', (js) => js.replace(/Object\.entries\(\{ /, (m) => `${m}${more.map(([id, as]) => `${id}: ${as}, `).join('')}`).replace(/(ROSTER_ORDER = )\[.*?\]/, `$1${JSON.stringify([...all, ...more.map(([id]) => id)])}`));
+  if (!more.length) return;
+  await adds('data/strings', ([id, as], i) => `T.chars.${id} = { ...T.chars.${as}, name: 'SANTO ${all.length + i + 1}' };`); await adds('data/atlas/index', ([id, as]) => `ATLAS.${id} = ATLAS.${as};`); await adds('app/wardrobe', ([id, as]) => `NAMES.${id} = NAMES.${as}; TUNICS.${id} = TUNICS.${as};`);
+  await page.route('**/assets/clothes/other*', (route) => route.continue({ url: route.request().url().replace(/other\d+/, (id) => Object.fromEntries(more)[id]) }));
+}
 
 // By the buttons that have these names, one after the other. The last before a fight is that of the commands: they come before every one of them.
 export const press = async (page, ...names) => { for (const name of names) await page.getByRole('button', { name }).click(); };

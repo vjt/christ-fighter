@@ -270,12 +270,14 @@ ui.addEventListener('click', ({ target }) => { const b = target.closest('button'
 function buttons() { return [...(asks() ? notice : ui).querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); } // those that are seen
 function wayOn() { const on = asks() ? notice : ui; return on.querySelector('[data-first]') || on.querySelector('[data-main]') || on.querySelector('[data-back]'); }
 const lit = () => buttons().find((b) => b === document.activeElement), pressFocused = () => (lit() || wayOn())?.click();
-// One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`), or, if they stand in a column (`data-column`), with left and right.
+// One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`), or, if they stand in a column (`data-column`), with left and right;
+// where the saints stand in two rows (`line`), first to the nearest of the other. Both rows are in the middle: that is who has the same `place`, or the last one.
 function moveFocus(d, across) {
   const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
   if (!all.length) return;
   const row = (b) => (b?.dataset.of ? all.filter((x) => x.dataset.of === b.dataset.of) : []), inside = row(all[at]);
-  let to = next(inside.length && across !== !!all[at].dataset.column ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
+  const { line, place } = all[at]?.dataset ?? {}, off = (b) => Math.abs(b.dataset.place - place), [near] = across ? inside.filter((b) => b.dataset.line - line === d).sort((a, b) => off(a) - off(b)) : [];
+  let to = near ? all.indexOf(near) : next(inside.length && across !== !!all[at].dataset.column ? all.indexOf(inside.at(d > 0 ? -1 : 0)) : at);
   if (row(all[to]).length && !inside.includes(all[to])) to = all.indexOf(row(all[to]).find((b) => b.getAttribute('aria-pressed') === 'true') ?? all[to]);
   all[to].focus();
   if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; } // the page is made again

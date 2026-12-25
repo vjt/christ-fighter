@@ -153,6 +153,10 @@ html, body {
 .panel h2 { margin: 0; font-size: max(var(--small), 4vmin); }
 .panel .tiles, .panel .row { display: flex; gap: 0.5rem; justify-content: center; align-items: center; }
 .panel .tiles { max-width: var(--broad); } /* the row ends where a page does, not at the edge of the glass or under a notch: the tiles shrink for it */
+.panel .rows { /* two rows of saints: all as large as eight in a row can be, and two in the height that the rest of the page leaves; where that is little a tile is wider than high, and the face loses its edges */
+  --high: clamp(2.75rem, 50vh - 8rem, min(18vh, 9.375rem)); --wide: min(max(3.5rem, var(--high)), (var(--broad) - 7 * 0.5rem) / 8);
+  display: flex; flex-direction: column; gap: min(0.5rem, var(--gap));
+}
 .panel .row { gap: 0.5rem 1rem; flex-wrap: wrap; }
 .panel .row[hidden] { display: none; }
 .panel progress { width: min(70vw, 26.25rem); height: 0.875rem; accent-color: #f2e6c0; }
@@ -164,6 +168,8 @@ html, body {
 .panel .tile[aria-pressed="true"], .panel .tile:active { border-color: #f2e6c0; background: #f2e6c0; transform: scale(1.06); }
 .panel .tile canvas { display: block; width: 100%; height: 100%; filter: brightness(0.42) saturate(0.6); transition: filter 0.12s; } /* in half shadow, but for the chosen one */
 .panel .tile[aria-pressed="true"] canvas, .panel .tile:active canvas { filter: none; }
+.panel .rows .tile { width: var(--wide); height: min(var(--high), var(--wide)); aspect-ratio: auto; }
+.panel .rows .tile canvas { object-fit: cover; }
 @media (hover: hover) { .panel .tile:not([aria-pressed="true"]):hover canvas { filter: brightness(0.8); } }
 .panel .summit { width: clamp(5rem, 36vh, 16.25rem); }
 .panel .summit canvas { display: block; width: 100%; box-sizing: border-box; border: 0.1875rem solid #f2e6c0; border-radius: 0.875rem; background: #3b3a6b; }
@@ -172,6 +178,7 @@ html, body {
 .panel .strip strong { font-size: max(1.1 * var(--small), 4.4vmin); }
 .panel .strip span { font-size: max(var(--small), 2.8vmin); }
 .panel .level { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; }
+.panel .rows ~ .level { flex-direction: row; gap: 0.75rem; } /* the second row stands where the label was */
 .panel .label { font-size: max(var(--small), 2.4vmin); line-height: 1.15; letter-spacing: 0.08em; opacity: 0.7; }
 .panel .pills { display: flex; border: 0.125rem solid rgba(242, 230, 192, 0.55); border-radius: 0.875rem; } /* one bar, three places */
 .panel .pill { padding: 0 0.875rem; border: 0; border-radius: 0; }
@@ -262,4 +269,5 @@ html, body {
   .panel.guide .keys { row-gap: 0.125rem; grid-auto-rows: minmax(1.25em, auto); }
   .panel .moves { row-gap: 0; }
   .panel .tile { width: clamp(3.75rem, min(13vw, 20vh), 9.375rem); }
+  .panel .rows { --high: clamp(2.75rem, 50vh - 7.25rem, 18vh); }
 }
