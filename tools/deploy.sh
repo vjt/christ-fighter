@@ -2,7 +2,9 @@
 # Publishes the working tree's HEAD, served at SB_PUBLIC_URL. SB_URL_ROOT/SB_SLUG, private, printed nowhere but on stdout, is the old name of the same
 # directory: its page may only send to the public one, while b/ and m/ stay there for the tabs that are open. So nothing is checked at that address.
 # It wants .deploy.env here: a worktree has a link to that of the main checkout.
-# Usage: deploy.sh [--trial]   `--trial`: with the page of the two Babbos (docs/model.md), at b/<build>/trial/, and the two pages of the game that step 2 makes there
+# Usage: deploy.sh [--trial | --made]
+#   --trial  with the page of the two Babbos (docs/model.md), at b/<build>/trial/, and the two pages of the game that step 2 makes there
+#   --made   publishes nothing: the voices that only the site has go off the page, off the server and out of the cache, and the made ones are heard again. See made()
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)") # the main checkout, for a worktree too
@@ -10,13 +12,10 @@ MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)") # the
 . ./.deploy.env
 [[ "$SB_SLUG" =~ ^[0-9a-f]{32}$ ]] || { echo "bad SB_SLUG" >&2; exit 2; }
 [[ "${SB_PUBLIC_URL:-}" =~ ^https://[^/]+$ ]] || { echo "bad SB_PUBLIC_URL" >&2; exit 2; }
-[ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first" >&2; exit 2; }
-# The films are not in the repository, nor what is said of each saint at the top of the ladder: they are in the main checkout.
-FILM="$MAIN/assets/intro.mp4"; ENDINGS="$MAIN/assets/endings"
-[ -s "$FILM" ] || { echo "missing $FILM" >&2; exit 2; }
-TRIAL=
-case "${1:-}" in --trial) TRIAL=1 ;; '') ;; *) echo "unknown option $1" >&2; exit 2 ;; esac
-BUILD=$(git rev-parse --short=12 HEAD)
+TRIAL= MADE=
+case "${1:-}" in --trial) TRIAL=1 ;; --made) MADE=1 ;; '') ;; *) echo "unknown option $1" >&2; exit 2 ;; esac
+# The films are not in the repository, nor what is said of each saint at the top of the ladder: they are in the main checkout. So are the voices that only the site has, if there are any: without them the made ones are heard.
+FILM="$MAIN/assets/intro.mp4"; ENDINGS="$MAIN/assets/endings"; VOICES="$MAIN/assets/voices-real"
 DEST="$SB_LOCAL_ROOT/$SB_SLUG"; RDEST="$SB_REMOTE_ROOT/$SB_SLUG"; URL="$SB_URL_ROOT/$SB_SLUG"
 
 wait_for() {  # $1 = description, rest = a command that succeeds when the web server has it
@@ -24,15 +23,41 @@ wait_for() {  # $1 = description, rest = a command that succeeds when the web se
   for _ in $(seq 60); do "$@" 2>/dev/null && return 0; sleep 2; done
   echo "not synchronised after 120 s: $what" >&2; return 1
 }
+leave() { # $@ = files under m/. Those that are not here any more leave the server too, and then the cache, by both names of the site
+  local f left=(); for f; do [ -e "$DEST/m/$f" ] || left+=("$f"); done; [ ${#left[@]} -gt 0 ] || return 0
+  wait_for "what is no more beside the builds" $SB_REMOTE "cd '$RDEST/m' && ! ls ${left[*]} 2>/dev/null | grep -q ."
+  for f in "${left[@]}"; do printf '%s\n' "$URL/m/$f" "$SB_PUBLIC_URL/m/$f"; done | xargs -n 30 $SB_PURGE > /dev/null # no more than 30 at a time are taken
+}
+# The way back from the voices that only the site has. The build that is out stays, and so does its page, but for the name of their table: who opens it hears the made ones, and who has it open does as soon as he loads it again.
+# Their folder is put aside, so that no later deploy brings them back: to have them again, give it its name back and deploy. What went wrong half way is done by doing it again: the lists of the builds go last.
+made() {
+  local all f page
+  [ ! -d "$VOICES" ] || { f="$VOICES.off-$(date +%Y%m%d-%H%M%S)"; mv "$VOICES" "$f"; echo "put aside: $f"; }
+  sed '/name="sb-voices"/d' "$DEST/index.html" > "$DEST/index.html.tmp"; chmod go=r "$DEST/index.html.tmp"; mv "$DEST/index.html.tmp" "$DEST/index.html"
+  wait_for "the page without them" $SB_REMOTE "! grep -q 'name=\"sb-voices\"' '$RDEST/index.html'"
+  $SB_PURGE "$URL/" "$URL/index.html" > /dev/null
+  page=$(curl -fsS "$SB_PUBLIC_URL/"); ! grep -q 'name="sb-voices"' <<< "$page" || { echo "the page that is served still names them" >&2; exit 1; }
+  mapfile -t all < <(cat "$DEST"/b/*/voices 2>/dev/null | LC_ALL=C sort -u)
+  for f in "${all[@]}"; do grep -qsF "${f%/*}/" "$DEST"/b/*/src/data/stored.js || rm -rf "${DEST:?}/m/${f%/*}"; done # one that is among the made ones too stays
+  leave "${all[@]}"
+  for f in "${all[@]}"; do [ -e "$DEST/m/$f" ] || ! curl -fsSI "$SB_PUBLIC_URL/m/$f" > /dev/null 2>&1 || { echo "still served: m/$f" >&2; exit 1; }; done
+  rm -f "$DEST"/b/*/voices; echo "THE MADE VOICES ARE HEARD: ${#all[@]} files are out no more"
+}
+[ -z "$MADE" ] || { made; exit; }
+[ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first" >&2; exit 2; }
+[ -s "$FILM" ] || { echo "missing $FILM" >&2; exit 2; }
+BUILD=$(git rev-parse --short=12 HEAD)
 
 # 1. The code, in a directory of its own that no earlier build ever used; what it shows and plays beside the builds, each file by what is in it.
 # The mannequin that stands in for a model never goes out, nor a draft of one, nor anything that would load them.
 ! grep -rqE --include='*.js' 'mannequin|draft' src/render/figures/solid ${TRIAL:+trial} || { echo "a model that is not the real one is still asked for" >&2; exit 2; }
 FIRST=$(node tools/film.mjs "$FILM"); LAST=$(node tools/film.mjs "$ENDINGS") # it stops here if a film is missing, or too heavy, and so for what is said
+REAL=; [ ! -d "$VOICES" ] || REAL=$(node tools/voices.mjs --real "$VOICES" "$DEST/m") # and if one of these is not as the others. They are beside the builds, with their table, which is the first line: only the page names it
 mkdir -p "$DEST/b/$BUILD"
 cp -R src css ${TRIAL:+trial} "$DEST/b/$BUILD/"
 for F in "film $FIRST" "finals $LAST"; do printf '%s\n' '// Written by tools/deploy.sh.' "${F#* }" > "$DEST/b/$BUILD/src/data/${F%% *}.js"; done
-rm -f "$DEST/b/$BUILD/trial/"*.glb
+rm -f "$DEST/b/$BUILD/trial/"*.glb "$DEST/b/$BUILD/voices"
+[ -z "$REAL" ] || echo "$REAL" > "$DEST/b/$BUILD/voices" # so that they stay as long as this build, and are found when they are to go
 echo '{ "type": "module" }' > "$DEST/b/$BUILD/src/package.json" # server/scores.mjs plays again what was played with this build, by the rules that are in it: it reads b/, and step 4 takes a build from it too
 # The files of assets/ go beside the builds, by what is in them: who has one keeps it from a build to the next, and so does the CDN. The build is told
 # where they are: the models by their name, with their size; the rest by their path. The films too, by the paths the game asks for.
@@ -49,7 +74,7 @@ declare -A KEPT=()
     keep "$F"; echo "  $(basename "$F" .glb): { at: '$AT', bytes: $(stat -c %s "$F") },"
   done
   echo '};'; echo 'export const KEPT = {'
-  while IFS= read -r F; do keep "$F"; KEPT[$F]=$AT; echo "  '$F': '$AT',"; done < <(find assets -type f ! -path 'assets/models/*.glb' ! -path assets/intro.mp4 ! -path 'assets/endings/*' | LC_ALL=C sort)
+  while IFS= read -r F; do keep "$F"; KEPT[$F]=$AT; echo "  '$F': '$AT',"; done < <(find assets -type f ! -path 'assets/models/*.glb' ! -path assets/intro.mp4 ! -path 'assets/endings/*' ! -path 'assets/voices-real*' | LC_ALL=C sort)
   keep "$FILM"; KEPT[assets/intro.mp4]=$AT; echo "  'assets/intro.mp4': '$AT',"
   for F in "$ENDINGS"/*.{mp4,vtt}; do keep "$F"; KEPT[assets/endings/${F##*/}]=$AT; echo "  'assets/endings/${F##*/}': '$AT',"; done
   echo '};'
@@ -75,6 +100,10 @@ BARE=$(sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
     -e "s|property=\"og:url\" content=\"./\"|property=\"og:url\" content=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:image\" content=\"share.jpg\"|property=\"og:image\" content=\"$SB_PUBLIC_URL/share.jpg\"|" \
     index.html)
+if [ -n "$REAL" ]; then
+  BARE=$(sed "/name=\"sb-build\"/a <meta name=\"sb-voices\" content=\"m/${REAL%%$'\n'*}\">" <<< "$BARE") # a line of its own: made() takes it out
+  [ "$(grep -c 'name="sb-voices"' <<< "$BARE")" -eq 1 ] || { echo "index.html: no place for the voices" >&2; exit 1; }
+fi
 [ "$(grep -c "$BUILD" <<< "$BARE")" -eq 3 ] || { echo "index.html markers not found" >&2; exit 1; }
 ! grep -qE '(href|src)="assets/' <<< "$BARE" || { echo "index.html names a file of assets/ that is not there" >&2; exit 1; }
 [ "$(grep -cF "\"$SB_PUBLIC_URL/" <<< "$BARE")" -eq 3 ] || { echo "index.html: the addresses for the previews not found" >&2; exit 1; }
@@ -115,16 +144,19 @@ grep -q "content=\"$BUILD\"" <<< "$PAGE" || { echo "the public address does not 
 grep -qiE '^cache-control:.*no-(cache|store)' <<< "$PAGE" || { echo "the public page may be kept by browsers: they will keep old builds" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/b/$BUILD/src/main.js") && grep -qi '^content-type:.*javascript' <<< "$HEAD" || { echo "main.js is not served as JavaScript" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image/jpeg' <<< "$HEAD" || { echo "the public address does not serve the picture of the previews" >&2; exit 1; }
+[ -z "$REAL" ] || curl -fsSI "$SB_PUBLIC_URL/m/${REAL%%$'\n'*}" > /dev/null || { echo "the public address does not serve the table of the voices" >&2; exit 1; }
 
 # 4. A tab stays open for hours and loads its files when it needs them: remove only what was replaced more than
 #    a day ago, that is, what comes before a build that is itself older than that.
 OLD=
+mapfile -t WERE < <(cat "$DEST"/b/*/voices 2>/dev/null | LC_ALL=C sort -u)
 for D in $(ls -1dt "$DEST"/b/*/); do
   [ -z "$OLD" ] || rm -rf "$D"
   [ -z "$(find "$D" -maxdepth 0 -mmin +1440)" ] || OLD=1
 done
 for D in "$DEST"/m/*/; do # and the models that no build names any more
-  grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js || rm -rf "$D"
+  grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js "$DEST"/b/*/voices || rm -rf "$D"
 done
+leave "${WERE[@]}" # a voice that was thrown away is not to be found any more
 echo "DEPLOYED $BUILD $SB_PUBLIC_URL/"
 [ -z "$TRIAL" ] || echo "TRIAL $SB_PUBLIC_URL/b/$BUILD/trial/ and there plain.html, named.html"

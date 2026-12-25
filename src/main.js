@@ -76,7 +76,9 @@ const options = createOptions(kept, (name) => { if (name === 'sound') sound.foll
 // Whether the fight shows how a special is done: to a person who plays on the glass, and has never done one there.
 const hinted = () => hands.way === 'touch' && !options.get('swiped') && ['intro', 'fight'].includes(state.phase) && state.config.cpu.some((c) => !c);
 const hungry = () => !spare && sheet !== 'radio' && renderer.hungry(); // the first two models go before the music of the pages, not before the radio; the others come after it
-const sound = createSound({ level: () => options.value('sound'), free: (begun) => !watched() && !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
+// The voices that only the site has: their table is named by the page, which nobody keeps, and by nothing else. So they are gone for everybody as soon as the page does not name it (tools/deploy.sh --made).
+const real = document.querySelector('meta[name="sb-voices"]')?.content;
+const sound = createSound({ real: real ? new URL(real, document.baseURI).href : null, level: () => options.value('sound'), free: (begun) => !watched() && !renderer.needs() && (begun || !hungry()), home: (two) => placeOf(two, game.config.place) });
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);

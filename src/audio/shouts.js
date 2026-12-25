@@ -12,6 +12,8 @@ const GOOD = 3;          // the blow of a combo that makes him proud
 export const WORTH = { attackLight: 0, attackHeavy: 0, painLight: 1, painHeavy: 1, moves: 2, super: 3, strong: 3, hurt: 3, win: 3, ko: 4 };
 export const SPEAKS = new Set(['moves', 'super', 'strong', 'hurt', 'win']);
 export const CALLS = { sbrocco: ['sbrocco'] };
+// The lines of one who fights, each with its files, by one name: those of a special are `moves <the special>`.
+export const linesOf = ({ moves = {}, ...rest } = {}) => ({ ...rest, ...Object.fromEntries(Object.entries(moves).map(([move, files]) => [`moves ${move}`, files])) });
 
 // A cry of the attack or of the pain, by how strong the blow is.
 const cry = (idx, what, move) => (strikeOf(move).hitstop < HEAVY ? { idx, what: `${what}Light`, odds: SOMETIMES } : { idx, what: `${what}Heavy`, odds: 1 });

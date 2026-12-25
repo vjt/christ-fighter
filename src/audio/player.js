@@ -42,7 +42,7 @@ export function begin(ctx, into, buffer, { loop, gain }) {
 
 // `level()`: what the player wants to hear: 'yes', everything, 'effects', nothing else, or 'no'. `get`: a promise of the answer of the server for an address, asked for as `how` says.
 // `free(begun)`: whether the line is, for what is only heard: to begin, or to go on if it has `begun`. `home(chars)`: where these two fight, a name of the table of the music.
-export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, home = () => 'stable', free = () => true, ask = createLate().ask }) {
+export function createSound({ level, get = (url, how) => fetch(url, how), roll = dice(7), music = MUSIC, voices, herald, real = null, home = () => 'stable', free = () => true, ask = createLate().ask }) {
   const ready = new Map(), coming = new Set(), last = new Map(), heard = [], live = new Set(); // the effects that are here, by name, and those that are on their way; the variant of each sound played last; everything that is playing
   let ctx = null, broken = false, asked = false, where = 'menu', held = false, asleep = false;
   let veil = null, ear = createEar(), rest = 1, until = 0, muffled = false; // what everything goes through but the stars; what is left of the music when nobody speaks; until when somebody does
@@ -60,7 +60,8 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   let open; const opened = new Promise((r) => { open = r; });
   const fetched = async (path) => { try { const r = await get(urlOf(`assets/${path}.m4a`)); return r.ok ? await r.arrayBuffer() : null; } catch { return null; } };
   // A voice, or a piece of music: nobody waits for it.
-  const tries = createTries(() => serve()), later = createPatient({ get, free, may: () => level() === 'yes', broke: () => { tries.failed(); } }), patient = (path, ...more) => later.bring(urlOf(`assets/${path}.m4a`), ...more);
+  const tries = createTries(() => serve()), later = createPatient({ get, free, may: () => level() === 'yes', broke: () => { tries.failed(); } }), patient = (path, ...more) => later.bring(path.startsWith('../') ? new URL(`${path}.m4a`, real).href : urlOf(`assets/${path}.m4a`), ...more);
+  const table = real && (() => later.bring(real).then((data) => data && JSON.parse(new TextDecoder().decode(data))).catch(() => null)); // `real`: the address of the table of the voices that only the site has, beside which they are (speech.js), or null
   const decoded = async (data) => { try { await opened; return data && await ctx.decodeAudioData(data); } catch { return null; } };
   // The file of a piece stays, a megabyte and a half: when the piece comes back it is read again without the net. One that did not come is asked for again the next time.
   const fileOf = (piece) => { const { file } = piece, wanted = () => piece === asks() || (!!waiting && piece === music[home(waiting)]); if (!files.has(file)) files.set(file, patient(`music/${file}`, wanted, LATER).then((data) => { if (!data) files.delete(file); return data; })); return files.get(file); };
@@ -107,7 +108,7 @@ export function createSound({ level, get = (url, how) => fetch(url, how), roll =
   }
   const mouth = () => { const own = ctx.createGain(); own.connect(more); return own; };
   // Those who speak, and the voices of these two. If they do not come there is silence, and they are asked for again the next time.
-  const learn = () => (learning ??= ask('../audio/speech').then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime }, voices, herald); }, () => { learning = null; tries.failed(); }));
+  const learn = () => (learning ??= ask('../audio/speech').then((m) => { speech = m.createSpeech({ keep: (...a) => keep(...a, patient), pick, play, cut, roll, loosely, duck, mouth, time: () => ctx.currentTime, table }, voices, herald); }, () => { learning = null; tries.failed(); }));
   const gather = async (chars) => { await learn(); await speech?.gather(chars); };
 
   // The piece of where he is: that of the pages, or that of the place of the fight, until it is over; or what the radio asks for.
