@@ -100,6 +100,7 @@ async function fight(run, solid) {
   if (isPortraitPhone(innerWidth, innerHeight, matchMedia('(pointer: coarse)').matches)) { say(T.turn); while (innerHeight > innerWidth) await frame(); }
   say(T.opening(n, solid));
   const page = await gamePage(); out.build = page.build;
+  document.documentElement.dataset.notice = 'yes'; // the notice before the game counts as accepted: here only, nothing of it is kept if this page is closed halfway
   try { localStorage.setItem('sb-film', 'seen'); if (solid && localStorage.getItem('sb-detail') !== 'no') localStorage.setItem('sb-detail', 'yes'); } catch { /* then the film is pressed away like any other page */ } // in 3D also for who has chosen to be painted
   // Nothing that the fingers do reaches the game: before the game listens, so these come first.
   for (const type of INPUT) window.addEventListener(type, (e) => { if (e.isTrusted) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
