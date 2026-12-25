@@ -96,6 +96,11 @@ fi
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}
 wait_for "share.jpg and icon.png" $SB_REMOTE "test \"\$(cat '$RDEST/share.jpg' '$RDEST/icon.png' | cksum)\" = '$(cat share.jpg icon.png | cksum)'"
+# The board plays again what was played, by the rules of this build. If it says that it has not got them, what the players send would be lost: nobody gets the page.
+# If it says nothing, it is down, or not there yet: that stops nothing, what they send waits.
+KNOWN=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$SB_PUBLIC_URL/scores/$BUILD") || true
+[ "$KNOWN" != 410 ] || { echo "the board has not got build $BUILD: the page is not out" >&2; exit 1; }
+[ "$KNOWN" = 204 ] || echo "WARNING: the board does not answer ($KNOWN)" >&2
 mv "$DEST/index.html.tmp" "$DEST/index.html"
 cp manifest.webmanifest "$DEST/"
 chmod -R u=rwX,go=rX "$DEST"
@@ -110,10 +115,6 @@ grep -q "content=\"$BUILD\"" <<< "$PAGE" || { echo "the public address does not 
 grep -qiE '^cache-control:.*no-(cache|store)' <<< "$PAGE" || { echo "the public page may be kept by browsers: they will keep old builds" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/b/$BUILD/src/main.js") && grep -qi '^content-type:.*javascript' <<< "$HEAD" || { echo "main.js is not served as JavaScript" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image/jpeg' <<< "$HEAD" || { echo "the public address does not serve the picture of the previews" >&2; exit 1; }
-
-# The game goes on without the board, so this stops nothing: but who plays this build would send it what it cannot take.
-KNOWN=$(curl -sS -o /dev/null -w '%{http_code}' "$SB_PUBLIC_URL/scores/$BUILD") || true
-[ "$KNOWN" = 204 ] || echo "WARNING: the board does not know build $BUILD ($KNOWN): what is played with it is not taken" >&2
 
 # 4. A tab stays open for hours and loads its files when it needs them: remove only what was replaced more than
 #    a day ago, that is, what comes before a build that is itself older than that.

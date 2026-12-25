@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -112,7 +112,7 @@ test('a link to the game shows its picture: whole addresses, the public one, and
 test('the page names every module it will ask for, after what the first picture needs; with --trial the game is there twice more, served alike: without the names, and as the page is', () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'named-')), read = (f) => fs.readFileSync(path.join(dest, f), 'utf8');
   try {
-    execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ENDS, DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '1' } });
+    execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { printf 204; }\nwait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${part('# 1. ', '# 2. ')}\n${part('# 2. ', '# 3. ')}`], { stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ENDS, DEST: dest, RDEST: dest, BUILD: '0123456789ab', SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '1' } });
     const page = read('index.html'), [plain, named] = ['plain', 'named'].map((f) => read(`b/0123456789ab/trial/${f}.html`)), names = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((m) => m[1]);
     assert.ok(names.length > 40); assert.equal(new Set(names).size, names.length);
     assert.deepEqual(names.map((n) => n.replace('b/0123456789ab/', '')), modulesOf('.', 'src/main.js')); for (const n of names) assert.ok(fs.existsSync(path.join(dest, n)), n);
@@ -125,11 +125,9 @@ test('the page names every module it will ask for, after what the first picture 
 test('the public address must give the build that went out, in a page that browsers ask for again; the old one, whose page only sends there, is neither looked at nor told', () => {
   const text = fs.readFileSync('tools/deploy.sh', 'utf8'), step = `${part('# 3. ', '# 4. ')}\n${text.slice(text.indexOf('echo "DEPLOYED'))}`;
   const moved = 'HTTP/2 301 \r\ncontent-type: text/html\r\nlocation: https://x/\r\n\r\n<h1>301 Moved Permanently</h1>', files = { PICTURE: 'content-type: image/jpeg', SCRIPT: 'content-type: application/javascript' };
-  const check = (page, { answers = true, trial = '', ...other } = {}) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *//old/*) printf %s "$MOVED";; *share.jpg) printf %s "$PICTURE";; */b/new/src/main.js) printf %s "$SCRIPT";; */scores/new) printf 204;; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, BUILD: 'new', URL: 'https://old/slug', SB_PUBLIC_URL: 'https://x', SB_PURGE: 'true', TRIAL: trial, MOVED: moved, ANSWER: page, ...files, ...other } });
+  const check = (page, { answers = true, trial = '', ...other } = {}) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *//old/*) printf %s "$MOVED";; *share.jpg) printf %s "$PICTURE";; */b/new/src/main.js) printf %s "$SCRIPT";; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, BUILD: 'new', URL: 'https://old/slug', SB_PUBLIC_URL: 'https://x', SB_PURGE: 'true', TRIAL: trial, MOVED: moved, ANSWER: page, ...files, ...other } });
   const page = (build, cache) => `HTTP/2 200 \r\ncontent-type: text/html\r\n${cache}\r\n\r\n<meta name="sb-build" content="${build}">`, good = page('new', 'cache-control: no-cache');
   assert.equal(check(good), 'DEPLOYED new https://x/\n'); assert.equal(check(page('new', 'Cache-Control: private, no-store')), 'DEPLOYED new https://x/\n');
-  const warned = (BOARD) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { case "$*" in */scores/new) printf %s "$BOARD"; [ "$BOARD" != 000 ];; esac; }\n{ ${text.slice(text.indexOf('KNOWN=$('), text.indexOf('# 4. '))}} 2>&1`], { encoding: 'utf8', env: { ...process.env, BUILD: 'new', SB_PUBLIC_URL: 'https://x', BOARD } });
-  assert.equal(warned('204'), ''); for (const no of ['404', '502', '000']) assert.match(warned(no), new RegExp(`the board does not know build new \\(${no}\\)`), 'and it goes on');
   assert.equal(check(good, { trial: '1' }), 'DEPLOYED new https://x/\nTRIAL https://x/b/new/trial/ and there plain.html, named.html\n');
   assert.throws(() => check(page('old', 'cache-control: no-cache')), /does not serve build new/);
   assert.throws(() => check(page('new', 'cache-control: max-age=600')), /may be kept/); assert.throws(() => check(page('new', 'x: y')), /may be kept/);
@@ -148,5 +146,13 @@ test('without all the films of the end nothing goes out; with them the build kno
     for (const id of ROSTER_ORDER) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.mp4 is missing`)); assert.ok(!fs.existsSync(dest), 'nothing is out'); fs.writeFileSync(path.join(ends, `${id}.mp4`), one); fs.cpSync('test/browser/film.vtt', path.join(ends, `${id}.vtt`)); if (id === ROSTER_ORDER.at(-1)) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.txt is missing`)); assert.ok(!fs.existsSync(dest)); } fs.cpSync(path.join(ENDS, `${id}.txt`), path.join(ends, `${id}.txt`)); }
     run(dest, 'one', '', '.', ends); const { ENDINGS } = await import(path.join(dest, 'b/one/src/data/finals.js')), { KEPT } = await import(path.join(dest, 'b/one/src/data/stored.js'));
     assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); for (const id of ROSTER_ORDER) { assert.deepEqual(ENDINGS[id], { bytes: 94514, seconds: 9.417, says: `L'ha detto ${id}: «$1».` }); assert.equal(KEPT[`assets/endings/${id}.txt`], undefined); assert.match(KEPT[`assets/endings/${id}.mp4`], new RegExp(`^[0-9a-f]{16}/${id}\\.mp4$`)); assert.ok(fs.existsSync(path.join(dest, 'm', KEPT[`assets/endings/${id}.mp4`]))); }
+  } finally { fs.rmSync(at, { recursive: true }); }
+});
+
+test('if the board has not got the rules of the build, the page does not go out; if it does not answer, it does', () => {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'board-')), text = fs.readFileSync('tools/deploy.sh', 'utf8'), step = text.slice(text.indexOf('KNOWN=$('), text.indexOf('cp manifest.webmanifest'));
+  const ask = (code) => { fs.writeFileSync(path.join(at, 'index.html.tmp'), 'new'); fs.writeFileSync(path.join(at, 'index.html'), 'old'); const { status, stderr } = spawnSync('bash', ['-euo', 'pipefail', '-c', `curl() { [ "\${*: -1}" = https://x/scores/new ] && printf %s ${code}; [ ${code} != 000 ]; }\n${step}`], { encoding: 'utf8', env: { ...process.env, DEST: at, BUILD: 'new', SB_PUBLIC_URL: 'https://x' } }); return [status, stderr, fs.readFileSync(path.join(at, 'index.html'), 'utf8')]; };
+  try {
+    assert.deepEqual(ask('204'), [0, '', 'new']); assert.deepEqual(ask('410'), [1, 'the board has not got build new: the page is not out\n', 'old']); for (const no of ['404', '502', '000']) assert.deepEqual(ask(no), [0, `WARNING: the board does not answer (${no})\n`, 'new']);
   } finally { fs.rmSync(at, { recursive: true }); }
 });

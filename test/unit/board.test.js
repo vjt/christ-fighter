@@ -85,3 +85,19 @@ test('who has only a pad in his hands finds a name; and a name is cut to sixteen
   const e = await at(); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); e.button(WORDS.random).click(); assert.match(field(e).value, /^\D+ \d{1,2}$/); for (const one of WORDS.some) assert.ok(`${one} 99`.length <= 16, one);
   type(e, 'x'.repeat(30)); assert.equal(field(e).value, 'x'.repeat(16)); type(e, '👨‍👩‍👧'.repeat(20)); assert.equal([...new Intl.Segmenter().segment(field(e).value)].length, 16);
 });
+test('a keyboard that is composing has cut nothing: what is sent is what fits, and what he sees', async () => {
+  const e = await at(); await toDuel(e); ends(e, 0); e.button(T.toBoard).click(); field(e).value = 'Il Gran Fariseo di Betlemme'; field(e).fire('input', { isComposing: true }); assert.equal(field(e).value.length, 27, 'the word that is being written is left alone');
+  e.button(WORDS.send).click(); await calm(e); assert.equal(e.box.sent[0].name, 'Il Gran Fariseo'); const other = await at(); await toDuel(other); ends(other, 0); other.button(T.toBoard).click(); field(other).value = 'x'.repeat(20); field(other).fire('compositionend'); assert.equal(field(other).value, 'x'.repeat(16));
+});
+test('what waits behind something that has not gone says that it waits, and both go when they can, each with its name', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const e = await at({ status: 503 }), play = async (name) => { ends(e, 0); e.button(T.toBoard).click(); type(e, name); e.button(WORDS.send).click(); await calm(e); assert.ok(says(e).includes(WORDS.waits), name); e.button(T.back).click(); };
+  await toDuel(e); await play('Gino'); e.button(T.rematch).click(); e.button(T.go).click(); e.until(() => e.sb.state.phase === 'fight'); await calm(e); await play('Pina');
+  const before = e.box.sent.length; e.box.status = 200; t.mock.timers.tick(100_000); await calm(e, 30); assert.deepEqual(e.box.sent.slice(before).map((s) => s.name), ['Gino', 'Pina']);
+});
+test('on a line where the board takes long it is asked for once, not each time that it comes', async () => {
+  let now = 0, asked = 0; const real = performance.now; performance.now = () => now;
+  try {
+    const { createBoard } = await import('../../src/app/board.js'); let b = null; b = createBoard({ store: null, build: 'x', changed: () => b.look(), ask: async () => { asked += 1; now += 15_000; return { status: 200, json: async () => board() }; } });
+    await b.look(); for (let i = 0; i < 20; i++) await null; assert.equal(asked, 1); now += 11_000; await b.look(); assert.equal(asked, 2, 'what is old is asked for anew');
+  } finally { performance.now = real; }
+});

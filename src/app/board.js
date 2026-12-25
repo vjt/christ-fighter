@@ -80,7 +80,7 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
   // The board, asked for if what is here is not fresh.
   async function look() {
     if (at === 'coming' || performance.now() - since < FRESH) return;
-    at = 'coming'; since = performance.now(); const { body } = await request(); if (body) all = body; at = all ? 'here' : 'lost'; changed();
+    at = 'coming'; const { body } = await request(); if (body) all = body; since = performance.now(); at = all ? 'here' : 'lost'; changed(); // from when it came: on a slow line it would be old already
   }
   const tries = createTries(() => send());
   // One after the other. What does not reach the server stays, and is sent again as long as the page is open.
@@ -88,13 +88,12 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
     const [one] = queue; if (busy || !one) return;
     busy = true; const { mode, saint, level, from, rival, matches, points } = one.run, { status, body } = await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ build, name: one.name, mode, saint, level, from, rival, matches }) });
     busy = false; const how = body ? 'sent' : GONE[status] ?? 'waits';
-    if (how === 'waits') tries.failed();
+    if (how === 'waits') { tries.failed(); for (const { run } of queue) tell(run, how); } // those behind it wait as well
     else {
       queue.shift(); tries.end(); if (how === 'name') one.run.sent = false;
       if (body) { ({ board: all } = body); at = 'here'; since = performance.now(); mine = { mode, level, rival, saint, name: body.name, place: body.place, points: body.points, older: body.points > points }; }
-      send();
+      tell(one.run, how); if (body) changed(); send();
     }
-    tell(one.run, how); if (body) changed();
   }
   const listOf = ({ mode, level, rival }) => {
     if (mode === 'ladder') return [...all.ladder?.[level]?.lines ?? []];
@@ -145,7 +144,7 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
       const field = el('input'), sign = el('div', 'sign'), others = el('div', 'row'), said = el('p', 'said'), back = button(T.back, () => open(null));
       Object.assign(field, { value: name, placeholder: WORDS.name }); field.setAttribute('aria-label', WORDS.name); field.setAttribute('autocomplete', 'nickname'); field.setAttribute('enterkeyhint', 'send');
       const go = button(WORDS.send, () => {
-        const his = field.value.trim(); if (!his) { field.focus(); return; }
+        const his = fit(field.value).trim(); field.value = his; if (!his) { field.focus(); return; } // a keyboard that is still composing has cut nothing yet
         if (!done || done.sent) return;
         done.sent = true; name = his; try { store?.setItem(KEY, his); } catch { /* it is asked for the next time */ }
         go.focus(); go.textContent = WORDS.sending; said.textContent = ''; Object.assign(view, { mode: done.mode, level: done.level, rival: done.rival ?? null }); queue.push({ run: done, name: his }); send();
@@ -157,7 +156,7 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
       };
       // what is typed is no command; a key that comes up is let through, it may have gone down in the fight
       field.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) go.click(); });
-      field.addEventListener('input', (e) => { if (e.isComposing) return; const all = fit(field.value); if (all !== field.value) field.value = all; });
+      const cut = (e) => { if (e.isComposing) return; const all = fit(field.value); if (all !== field.value) field.value = all; }; for (const type of ['input', 'compositionend']) field.addEventListener(type, cut);
       const random = button(WORDS.random, () => { field.value = `${WORDS.some[Math.floor(Math.random() * WORDS.some.length)]} ${2 + Math.floor(Math.random() * 98)}`; }); // for who has only a pad in his hands, too
       said.setAttribute('role', 'status'); others.append(random, back); sign.append(field, go, others); s.className += ' name';
       s.append(el('style', '', STYLE), el('h1', 'compact', `${figures(done?.points ?? 0)} ${T.points}`), sign, said, el('p', 'hint', WORDS.read));

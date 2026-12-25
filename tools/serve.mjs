@@ -28,6 +28,8 @@ const MIME = {
   '.glb': 'model/gltf-binary',
 };
 
+const NOBODY = '{"ladder":{},"duel":{}}'; // the board of the scores, which has a server of its own (server/scores.mjs): here nobody is on it, and nobody goes
+
 function send404(res) {
   res.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' });
   res.end('not found');
@@ -40,6 +42,7 @@ const server = http.createServer((req, res) => {
   } catch {
     return send404(res);
   }
+  if (rel === '/scores') { res.writeHead(req.method === 'GET' ? 200 : 503, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' }); res.end(req.method === 'GET' ? NOBODY : ''); return; }
   let file = path.resolve(root, '.' + rel);
   if (file !== root && !file.startsWith(root + path.sep)) return send404(res);
   fs.stat(file, (err, st) => {

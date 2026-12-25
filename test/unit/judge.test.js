@@ -23,11 +23,11 @@ test('a climb and a duel, as the page sends them, are worth what they were worth
 });
 test('what does not play out is refused', () => {
   const n = run.matches.length; assert.ok(n >= 3);
-  refused({ ...run, matches: run.matches.slice(0, -1) }, /not over/); refused({ ...run, matches: [...run.matches, run.matches[0]] }, /went on after a match|too many/); refused({ ...run, matches: run.matches.slice(1) }, /./);
+  refused({ ...run, matches: run.matches.slice(0, -1) }, /not over/); refused({ ...run, matches: [...run.matches, run.matches[0]] }, /went on after a match|too many/); refused({ ...run, matches: run.matches.slice(1) }, /no end|after its end|not over|not won|no such rung/);
   refused(with1(0, ([seed, words]) => [seed, `${words} 0`]), /after its end/); refused(with1(0, ([seed, words]) => [seed, words.slice(0, words.lastIndexOf(' '))]), /no end/);
-  refused(with1(0, ([, words]) => [12345, words]), /./); refused({ ...run, saint: 'babbo' }, /./); refused({ ...run, level: 'inquisitore' }, /./);
+  refused(with1(0, ([, words]) => [12345, words]), /no end|after its end|not over|not won|no such rung/); refused({ ...run, saint: 'babbo' }, /no end|after its end|not over|not won|no such rung/); refused({ ...run, level: 'inquisitore' }, /no end|after its end|not over|not won|no such rung/);
   const lost = first((seed) => fought({ saint: 'bue', rival: 'gesu', seed, as: 'chierichetto', level: 'inquisitore' }), (one) => !won(one)); refused(lost.duel, /not won/);
-  const one = first((seed) => fought({ saint: 'bue', rival: 'gesu', seed }), won); refused({ ...one.duel, matches: [...one.duel.matches, ...one.duel.matches] }, /too many/); refused({ ...one.duel, rival: 'madonna' }, /./);
+  const one = first((seed) => fought({ saint: 'bue', rival: 'gesu', seed }), won); refused({ ...one.duel, matches: [...one.duel.matches, ...one.duel.matches] }, /too many/); refused({ ...one.duel, rival: 'madonna' }, /no end|after its end|not over|not won|no such rung/);
 });
 test('whatever comes in instead of a match, it is refused and never breaks', () => {
   for (const saint of ['pippo', '__proto__', 'constructor', null, 7, ['bue']]) refused({ ...run, saint }, /no such saint/);
