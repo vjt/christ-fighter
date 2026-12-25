@@ -24,7 +24,7 @@ export const LATE = {
   dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
-  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha', 'square'].map((id) => [`arenas/${id}`, ['arenas/boards']])), 'arenas/newsroom': [],
+  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha', 'square'].map((id) => [`arenas/${id}`, ['arenas/boards']])), 'arenas/newsroom': [], 'arenas/school': [],
   // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
   [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
   ...Object.fromEntries(Object.entries({
@@ -50,7 +50,7 @@ const OPEN = ['sky', 'mid', 'floor', 'wall', 'front']; // the places under the o
 export const PICTURES = {
   workshop: ['out', 'yard', 'floor', 'wall', 'front', 'lantern'], grotto: ['deep', 'mid', 'floor', 'wall', 'front'],
   pole: OPEN, golgotha: OPEN, square: [...OPEN, 'wash', 'stall'],
-  newsroom: ['out', 'floor', 'wall', 'door', 'desk', 'front', 'spot'],
+  newsroom: ['out', 'floor', 'wall', 'door', 'desk', 'front', 'spot'], school: ['view', 'van', 'floor', 'wall', 'phone', 'front', 'lamp'],
 };
 
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again

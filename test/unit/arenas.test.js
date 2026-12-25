@@ -5,6 +5,7 @@ import { HOME, PICTURES } from '../../src/render/late.js';
 import { MUSIC } from '../../src/data/music.js';
 import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
+import { callAt } from '../../src/render/arenas/school.js';
 import { BACK, createStage, FAR } from '../../src/render/arenas/stage.js';
 import { gustOf, sinceOf, swingOf } from '../../src/render/lights.js';
 import { createCamera, floorShift } from '../../src/render/camera.js';
@@ -280,6 +281,22 @@ test('the clock of what comes and goes in a place stands still during a super an
     assert.deepEqual(asked, calm ? Array(8).fill(0) : [10, 20, 20, 20, 20, 20, 30, 35]); assert.deepEqual(drawn, calm ? Array(8).fill(0) : [0, 1, 1, 1, 1, 1, 1, 1]);
     if (!calm) assert.ok(one.log.some(([k, ...m]) => k === 'transform' && String(m) === '1,0,0,1,35,0'), 'and it is where it says');
     asked.length = 0; const other = newFight({ chars: ['babbo', 'babbo'] }); other.tick = 5; one.stage.draw(one.ctx, one.camera.view(), other); assert.deepEqual(asked, [calm ? 0 : 5], 'another match');
+  }
+});
+test('the school: they ring him in turn, and a van goes by; it comes from behind the wall and goes behind it, stops with all of its name in one casement, and no more of it is drawn than the windows show', async () => {
+  const p = places.school, van = p.planes.find(({ id }) => id === 'van'), [L, , R] = van.box, [from, to] = van.through, way = Array.from({ length: 4 * 3600 }, (_, t) => van.moves(t)?.[4] ?? null), calls = way.map((_, t) => callAt(t)), begins = (all) => all.flatMap((x, t) => (x !== null && (all[t - 1] ?? null) === null ? [t] : []));
+  assert.deepEqual(begins(calls).map((t) => calls[t].who), [0, 1, 0, 1, 0, 1]); assert.ok(calls.every((c) => c === null || (c.since >= 0 && c.since < 300)));
+  assert.equal(begins(way).length, 4); for (const [n, t] of begins(way).entries()) {
+    let end = t; while (way[end] !== null) end += 1; const all = way.slice(t, end), steps = all.slice(1).map((x, i) => all[i] - x), stood = all.filter((x) => x === 0).length;
+    assert.ok(L + all[0] > to && R + all.at(-1) < from + 3, `it is out of sight at ${all[0]} and at ${all.at(-1)}`); assert.ok(steps.every((d, i) => d >= 0 && d < 3.001 && Math.abs(d - (steps[i - 1] ?? d)) < 0.1), 'always to our left, and no jerk');
+    assert.ok(n % 2 ? stood <= 1 : stood === 240, `it stands for ${stood} ticks`);
+  }
+  const one = onPaper(p, PHONE); await settle(); one.fit(); const NAME = [722, 829]; // where its name is on it
+  for (const two of NEAR) for (const t of [...Array(40).keys()].map((i) => begins(way)[0] + 12 * i)) {
+    const x = way[t]; if (x === null || L + x >= to || R + x <= from) continue; one.frame(...two, t); const [, cv, c0, , cols, , l, , w] = one.log.filter((e) => e.length === 10).at(-1), px = (R - L) / cv.width;
+    assert.ok(Math.abs(l - (L + c0 * px)) < 1e-6 && Math.abs(w - cols * px) < 1e-6 && c0 + cols <= cv.width && c0 >= 0);
+    assert.ok(l + x <= Math.max(L + x, from) + 1e-6 && l + w + x >= Math.min(R + x, to) - 1e-6 && l + x >= from - 6 && l + w + x <= to + 6, `at ${t} it is seen from ${l + x} to ${l + w + x}`);
+    if (x === 0) assert.ok(l < NAME[0] && l + w > NAME[1], 'its name is whole');
   }
 });
 test('with less motion no light answers a blow; a place whose lamps stand has flames that gutter and nothing that swings', async () => {
