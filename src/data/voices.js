@@ -85,6 +85,18 @@ export const VOICES = {
     win: { germano_win: 126 },
     moves: { urlo: { germano_sp_neutral: 46 }, ombrellata: { germano_sp_forward: 52 }, cravattata: { germano_sp_up: 50 }, pugnoTavolo: { germano_sp_back: 65 }, sbrocco: { germano_sbrocco: 66 } },
   },
+  mario: {
+    attackLight: { mario_atk_light_1: 16, mario_atk_light_2: 20 },
+    attackHeavy: { mario_atk_heavy_1: 33, mario_atk_heavy_2: 42 },
+    painLight: { mario_hurt_light_1: 21, mario_hurt_light_2: 24 },
+    painHeavy: { mario_hurt_heavy_1: 33, mario_hurt_heavy_2: 33 },
+    ko: { mario_ko: 58 },
+    super: { mario_super: 86 },
+    strong: { mario_taunt: 128 },
+    hurt: { mario_ouch: 75 },
+    win: { mario_win: 66 },
+    moves: { ciabatta: { mario_sp_neutral: 45 }, lavatrice: { mario_sp_forward: 65 }, sederata: { mario_sp_up: 41 }, abbraccio: { mario_sp_back: 53 } },
+  },
 };
 // The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
-export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 75, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116, prete_name_germano: 73 };
+export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 75, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116, prete_name_germano: 73, prete_name_mario: 43 };
