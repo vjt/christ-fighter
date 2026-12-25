@@ -6,7 +6,7 @@ import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
 import { FATALITIES } from '../../../data/fatalities.js';
 import { coneOf, readBalls } from './mesh.js';
-import { createPuppet, FREE, guardOf, measurePuppet, nailsOf } from './puppet.js';
+import { createPuppet, FREE, guardOf, measurePuppet, nailsOf, TWIN } from './puppet.js';
 import { createSprings, measureSprings } from './springs.js';
 import { createThings, thingsOf } from './things.js';
 import {
@@ -156,7 +156,7 @@ export function createScene(canvas) {
     const m = cloneSkinned(model), own = [], flash = { color: new Color(), on: { value: 0 } }, clothes = clothesOf(look, colours, where), skins = [], parts = new Map(); // `own`: what goes away with him; mesh and pictures are of the model. `parts`: his meshes by their names in the file
     m.traverse((o) => {
       if (!o.isMesh) return;
-      parts.set(o.name, o); skins.push(o.material = skinOf(o.material, clothes, flash, wood)); own.push(o.material);
+      parts.set(o.geometry.userData.part ?? o.name, o); skins.push(o.material = skinOf(o.material, clothes, flash, wood)); own.push(o.material);
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // its limits are those of the rest pose
       o.material.shadowSide = DoubleSide; // a coat is open under him: with one side only, light goes in from the top and out from there
       for (const t of Object.values(o.material)) if (t?.isTexture) t.anisotropy = 4;
@@ -188,7 +188,7 @@ export function createScene(canvas) {
       dress(one, segs, way) {
         if (one.cut !== this.cut) { this.cut = one.cut; this.clip(one.cut); }
         this.front = !!one.f.front; this.away = one.gone; if (this.away) { things.hide(); return; }
-        for (const [name, mesh] of parts) mesh.visible = name !== one.bare; clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
+        const bare = one.bare && way < 0 ? TWIN(one.bare) : one.bare; for (const [name, mesh] of parts) mesh.visible = name !== bare; clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },
       leave() { scene.remove(puppet.root, ...copies); things.leave(); for (const x of own) x.dispose(); },

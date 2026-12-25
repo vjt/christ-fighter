@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from '../../../vendor/three.js';
+import { Bone, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, TorusGeometry, Vector3 } from '../../../vendor/three.js';
 import { held } from '../../props.js';
 
 // What a body in 3D has that is not in its file: the tools in the hand and the halo, made here of a few solids. They take the light and give shadow as he does.
@@ -63,6 +63,24 @@ function createTool(name) {
   return tool;
 }
 
+// A shoe that he takes off (cast.js, `bare`) is that piece of his own mesh, in his own colours and as large as it is on him, only that its bones stand still: so the chip draws it, and its shadow,
+// with the shaders of his body, and has nothing to make at the blow. There are his right one and his left one, and the one that is seen is that of the side he shows. As a tool it lies along +x from
+// the heel, the sole on the side of -y, and he has it `HEEL` units from its end and `SOLE` over the floor, as the drawn one.
+const HEEL = 5.5, SOLE = 2.4, UP = new Vector3(0, 1, 0);
+function createShoes(name, { root, size }) {
+  const shoes = new Group(); shoes.userData.his = true;
+  root.traverse((o) => {
+    const side = ['F', 'B'].find((s) => o.geometry?.userData.part === name + s); if (!side) return;
+    const { bones, boneInverses } = o.skeleton, still = boneInverses.map((inv) => { const b = new Bone(); b.matrixAutoUpdate = false; b.matrix.copy(inv).invert(); return b; });
+    const [ankle, ball] = ['foot', 'toe'].map((id) => new Vector3().setFromMatrixPosition(still[bones.findIndex((b) => b.name === id + side)].matrix));
+    const { position } = o.geometry.attributes, along = ball.sub(ankle).setY(0).normalize(), turn = new Matrix4().makeBasis(along, UP, along.clone().cross(UP)).transpose(), rest = turn.clone().multiply(o.bindMatrix);
+    const points = Array.from({ length: position.count }, (_, i) => new Vector3().fromBufferAttribute(position, i).applyMatrix4(rest)), low = points[0].clone(), high = low.clone(); for (const p of points) { low.min(p); high.max(p); }
+    const shoe = new SkinnedMesh(o.geometry, o.material); shoe.add(...still); shoe.bind(new Skeleton(still, boneInverses), o.bindMatrix); shoe.frustumCulled = false; shoe.userData.side = side; shoe.castShadow = shoe.receiveShadow = true; shoes.add(shoe);
+    shoe.applyMatrix4(turn.premultiply(new Matrix4().makeTranslation(-low.x - HEEL * size, -low.y - SOLE * size, -(low.z + high.z) / 2)).premultiply(new Matrix4().makeScale(1 / size, 1 / size, 1 / size)));
+  });
+  return shoes;
+}
+
 // A ring that shines by itself, `OVER` the head, turned so that we see it as in the drawing: three times as wide as it is high.
 const RING = 21.6, THICK = 2, OVER = 12, TILT = Math.PI / 2 - Math.asin(1 / 3);
 function createHalo() {
@@ -74,22 +92,22 @@ export const thingsOf = ({ skin, moves }) => ({ halo: !!skin.halo || skin.hat ==
 
 // The things of one of them, by the bones of his `puppet`. They are put on the `stage` beside him, each made when he first needs it, and then given to `ready`.
 export function createThings(stage, puppet, ready = () => {}) {
-  const made = {}, get = (name, make) => { if (!made[name]) { stage.add(made[name] = make()); ready(made[name]); } made[name].visible = true; return made[name]; };
+  const made = {}, toolOf = (name) => (PARTS[name] ? createTool(name) : createShoes(name, puppet)), get = (name, make) => { if (!made[name]) { stage.add(made[name] = make()); ready(made[name]); } made[name].visible = true; return made[name]; };
   const at = new Vector3();
   return {
     made,
     hide() { for (const t of Object.values(made)) t.visible = false; },
     // All of them at once (thingsOf), when he comes on the stage: none is then made at the blow that first needs it.
-    make({ halo, tools }) { if (halo) get('halo', createHalo); for (const name of tools) get(name, () => createTool(name)); this.hide(); },
+    make({ halo, tools }) { if (halo) get('halo', createHalo); for (const name of tools) get(name, () => toolOf(name)); this.hide(); },
     // After his pose. `halo`, `tool`: see cast.js; `segs`: the bones of the game, `way`: which way his body faces, `unit`: one of theirs on the stage.
     put({ halo, tool }, segs, way, unit) {
       this.hide();
       if (halo) { const h = get('halo', createHalo); const { quaternion: turned } = puppet.root; h.position.set(0, OVER * unit, 0).applyQuaternion(turned).add(at.setFromMatrixPosition(puppet.bones.head_top.matrixWorld)); h.rotation.set(TILT, 0, 0); h.quaternion.premultiply(turned); h.scale.setScalar(unit); }
       if (!tool) return;
-      const t = get(tool.prop, () => createTool(tool.prop)), hand = way > 0 ? 'handF' : 'handB';
+      const t = get(tool.prop, () => toolOf(tool.prop)), side = way > 0 ? 'F' : 'B', hand = `hand${side}`; for (const o of t.children) o.visible = !o.userData.side || o.userData.side === side;
       puppet.bones[hand].localToWorld(t.position.copy(puppet.fists[hand])); t.scale.setScalar(unit);
       t.rotation.set(0, way > 0 ? 0 : Math.PI, held(segs, tool.pose).a, 'YXZ'); t.quaternion.premultiply(puppet.root.quaternion); // who faces left is turned round, he is not a mirror image
     },
-    leave() { for (const t of Object.values(made)) { stage.remove(t); t.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); } },
+    leave() { for (const t of Object.values(made)) { stage.remove(t); t.traverse((o) => { o.skeleton?.dispose(); if (!t.userData.his) { o.geometry?.dispose(); o.material?.dispose(); } }); } },
   };
 }

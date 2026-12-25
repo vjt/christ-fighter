@@ -30,8 +30,8 @@ export const LATE = {
   ...Object.fromEntries(Object.entries({
     mesh: [THREE], drape: [THREE], things: [THREE, 'props'], search: [], serpent: [], head: [THREE, 'mesh', 'search'], skirt: [THREE, 'mesh'], springs: [THREE, 'drape', 'mesh', 'skirt'],
     puppet: [THREE, 'head', 'mesh', 'search', 'serpent'], scene: [THREE, 'mesh', 'props', 'puppet', 'springs', 'things'], 'models/parts': [],
-    'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'], 'models/germano': ['models/parts'],
-    'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna', 'models/germano'],
+    'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'], 'models/germano': ['models/parts'], 'models/mario': ['models/parts'],
+    'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna', 'models/germano', 'models/mario'],
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),
   // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
   '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/finals': [],

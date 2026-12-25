@@ -42,6 +42,7 @@ const COVERS = {
   giuseppe: { H: [85, 5], blockstun: [25], cU: [15, 10], bottega: [85, 5], glory: [90, 5] },
   madonna: { crouch: [10], H: [70, 5], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10], coda: [10, 1] },
   germano: { H: [45, 1], urlo: [20, 5], cravattata: [35, 10], pugnoTavolo: [80, 10] },
+  mario: { blockstun: [75], H: [70, 1], cU: [15, 5], abbraccio: [10, 1], ciabatta: [95, 5], glory: [95, 10] },
 };
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
 const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
@@ -599,8 +600,9 @@ for (const c of Object.values(ROSTER).filter((x) => READY.includes(x.id) && thin
     for (let i = 0; i < m.startup + 1; i++) {
       run(s, 1); const [one] = castOf(s, [f], [motion.pose(s, f, c)]), segs = bonesOf(c, one.pose, 1, f.y / size), way = one.body.facing;
       puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(segs, one.pose, way, { cut: true }); things.put(one, segs, way, size / M); if (i < 3) continue;
+      if (m.takes && !one.tool) { assert.ok(!things.made[m.prop]?.visible, `${id}: it is on his foot, or it flies`); continue; }
       const tool = things.made[m.prop]; assert.ok(tool.visible); used.add(m.prop); assert.ok(Object.entries(things.made).every(([k, t]) => k === 'halo' || t.visible === (k === m.prop)), `${id}: one tool at a time`);
-      const its = []; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) its.push(new Vector3().fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld)); });
+      const its = []; tool.updateMatrixWorld(true); tool.traverse((o) => { const p = o.geometry?.attributes.position; for (let k = 0; k < (p?.count ?? 0); k++) its.push(o.getVertexPosition(k, new Vector3()).applyMatrix4(o.matrixWorld)); });
       const flat = its.map((p) => tool.worldToLocal(p.clone())), ends = (k) => [Math.min(...flat.map((p) => p[k])), Math.max(...flat.map((p) => p[k]))], front = Math.max(...ends('x').flatMap((x) => ends('y').map((y) => way * tool.localToWorld(new Vector3(x, y, 0)).x))); // of its box, as `tipOfTool`: a fish has nothing in the corners
       for (const x of [0, 2, 9]) {
         const lamp = new Vector3(f.x / M + x, 2.44, 1.1), axis = new Vector3(), open = coneOf(lamp, [puppet.root, tool], axis), out = Math.max(...its.map((p) => p.clone().sub(lamp).angleTo(axis))) - open;
