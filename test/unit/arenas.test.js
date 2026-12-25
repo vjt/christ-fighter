@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { HOME, PICTURES } from '../../src/render/late.js';
 import { MUSIC } from '../../src/data/music.js';
-import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS, computeLayout, coveredBy } from '../../src/input/touch-layout.js';
 import { BACK, createStage, FAR } from '../../src/render/arenas/stage.js';
 import { gustOf, sinceOf, swingOf } from '../../src/render/lights.js';
@@ -74,6 +74,8 @@ function onPaper(place, [w, h, dpr, thumbs], { calm = false, blows, get = (file)
 }
 const name = ([w, h, dpr, thumbs]) => `${w}x${h}@${dpr}${thumbs ? ' touch' : ''}`;
 const settle = () => new Promise((r) => { setTimeout(r, 0); });
+// The tick of the first four minutes at which most of what comes and goes in a place is there.
+const fullest = (p) => { let most = 0, at = 0; for (let t = 0; t < 14400; t++) { const n = p.planes.filter((x) => x.moves?.(t)).length; if (n > most) { most = n; at = t; } } return at; };
 
 for (const [id, p] of Object.entries(places)) {
   test(`${id}: what it is called, its piece, its two lamps, the light of its night`, () => {
@@ -90,11 +92,12 @@ for (const [id, p] of Object.entries(places)) {
   });
 
   test(`${id}: its planes, from the farthest to the nearest, and its pictures within ${KB} kB`, () => {
-    const behind = p.planes.filter((x) => !x.front), floor = behind.findIndex((x) => x.far === null);
+    const behind = p.planes.filter((x) => !x.front), floor = behind.findIndex((x) => x.far === null), back = p.back ?? BACK;
+    assert.ok(back > 0 && back <= BACK, 'its wall stands where the floor begins, or nearer');
     assert.equal(behind.filter((x) => x.far === null).length, 1, 'one floor');
     assert.deepEqual(p.planes.map((x) => !!x.front), p.planes.map((_, i) => i >= behind.length), 'what is before the bodies comes last');
-    behind.forEach((x, i) => { if (x.far !== null) assert.ok(i < floor ? x.far > BACK : x.far <= BACK && x.far >= 0, `${x.id}: ${x.far}, ${i < floor ? 'behind where the floor begins' : 'standing on the floor'}`); });
-    const far = p.planes.map((x) => x.far ?? BACK); assert.deepEqual(far, [...far].sort((a, b) => b - a), 'from the farthest');
+    behind.forEach((x, i) => { if (x.far !== null) assert.ok(i < floor ? x.far > back || (x.sealed && x.far === back) : x.far <= back && x.far >= 0, `${x.id}: ${x.far}, ${i < floor ? 'behind the wall' : 'standing on the floor'}`); });
+    const far = p.planes.map((x) => x.far ?? back); assert.deepEqual(far, [...far].sort((a, b) => b - a), 'from the farthest');
     for (const x of p.planes.filter((y) => y.front)) assert.ok(x.far < 0, `${x.id} is nearer than they are`);
     assert.equal(new Set(p.planes.map((x) => x.id)).size, p.planes.length);
     for (const x of p.planes.filter((y) => y.parts)) { // two parts that touch would meet on a thing, or lay a point twice
@@ -102,7 +105,8 @@ for (const [id, p] of Object.entries(places)) {
       for (const [l, t, r, b] of ends) assert.ok(r > l && b > t, `${x.id}: a part with nothing in it`);
       ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => assert.ok(a[0] - b[2] >= 2 || b[0] - a[2] >= 2 || a[1] - b[3] >= 2 || b[1] - a[3] >= 2, `${x.id}: parts ${a} and ${b} touch`)));
     }
-    for (const x of p.planes.filter((y) => y.sealed)) assert.ok(x.through && x.far > BACK, `${x.id} is seen through an opening`);
+    for (const x of p.planes.filter((y) => y.sealed)) assert.ok(x.through && x.far >= back, `${x.id} is seen through an opening`);
+    for (const x of p.planes.filter((y) => y.moves)) assert.ok(x.box && x.far !== null, `${x.id} moves, and is kept whole`);
     for (const x of p.planes.filter((y) => y.sways)) assert.ok(x.box && x.far !== null && !x.sealed && !x.alive, `${x.id} hangs from its top edge, and nothing else is drawn on it`);
     let bytes = 0;
     for (const x of p.planes) {
@@ -137,7 +141,7 @@ for (const [id, p] of Object.entries(places)) {
       const [mine, stable, before] = [p, places.stable, WHOLE].map((x) => onPaper(x, screen));
       await settle(); mine.fit(); stable.fit(); before.fit();
       assert.ok(mine.stage.ready && mine.stage.memory > 0 && mine.stage.memory <= before.stage.memory, `${name(screen)}: ${mine.stage.memory} bytes against ${before.stage.memory}`);
-      for (const at of NEAR.flatMap((two) => [[...two, 0], [...two, 100]])) { // when nothing moves, and when all that lives there does
+      for (const at of NEAR.flatMap((two) => [0, 100, fullest(p)].map((tick) => [...two, tick]))) { // when nothing moves, when all that lives there does, and when most of what comes and goes is there
         const [is, was] = [mine, stable].map((one) => one.frame(...at));
         assert.equal(is.zoom, 1);
         assert.ok(is.screens <= SCREENS_A_FRAME, `${name(screen)} at ${at}: ${is.screens.toFixed(2)} screens`);
@@ -262,6 +266,21 @@ test('a leaf that stands ajar goes with the lamps that hang: a blow opens it and
   }
   assert.ok(Math.min(...seen) > from + 2 && Math.min(...seen) < free - 5 && Math.max(...seen) > free + 5 && Math.max(...seen) < to - 20, `its free edge goes from ${Math.min(...seen)} to ${Math.max(...seen)}`);
   const at = (tick) => { still.frame(...MIDDLE, tick); return structuredClone(still.log.map((e) => e.map((v) => (typeof v === 'object' ? null : v)))); }; assert.deepEqual(at(110), at(400));
+});
+// What comes and goes (`moves`) goes by a clock of its own: the ticks of the match, but for those of a super and of a finisher.
+test('the clock of what comes and goes in a place stands still during a super and a finisher, begins again with a match, and with less motion never goes; what is nowhere is not drawn', async () => {
+  const asked = [], it = { id: 'it', far: BACK, clear: true, seed: 1, box: [780, 200, 820, 240], paint() {}, moves: (t) => { asked.push(t); return t < 15 ? null : t < 25 ? undefined : [1, 0, 0, 1, t, 0]; } };
+  const p = { ...places.stable, id: 'moving', planes: [...places.stable.planes.filter((x) => !x.front), it] }, bare = { ...p, planes: p.planes.slice(0, -1) };
+  const [SUPER] = Object.entries(getChar('babbo').moves).find(([, m]) => m.kind === 'super');
+  for (const calm of [false, true]) {
+    const [one, none] = [p, bare].map((x) => onPaper(x, PHONE, { calm })); await settle(); one.fit(); none.fit(); asked.length = 0;
+    const state = put(newFight({ chars: ['babbo', 'babbo'] }), ...MIDDLE), drawn = [];
+    const at = (tick, change = {}, who = {}) => { const s = Object.assign(state, { tick, phase: 'fight', freeze: 0 }, change); Object.assign(s.fighters[0], { action: 'idle', moveId: null }, who); drawn.push([one, none].map((x) => { x.log.length = 0; x.stage.draw(x.ctx, x.camera.view(), s); return x.log.filter(([k]) => k === 'drawImage').length; }).reduce((a, b) => a - b)); };
+    at(10); at(20); at(30, { freeze: 9 }); at(40, {}, { action: 'attack', moveId: SUPER }); at(50, { phase: 'finish' }); at(60, { phase: 'fatality' }); at(70); at(75, {}, { action: 'attack', moveId: 'L' });
+    assert.deepEqual(asked, calm ? Array(8).fill(0) : [10, 20, 20, 20, 20, 20, 30, 35]); assert.deepEqual(drawn, calm ? Array(8).fill(0) : [0, 1, 1, 1, 1, 1, 1, 1]);
+    if (!calm) assert.ok(one.log.some(([k, ...m]) => k === 'transform' && String(m) === '1,0,0,1,35,0'), 'and it is where it says');
+    asked.length = 0; const other = newFight({ chars: ['babbo', 'babbo'] }); other.tick = 5; one.stage.draw(one.ctx, one.camera.view(), other); assert.deepEqual(asked, [calm ? 0 : 5], 'another match');
+  }
 });
 test('with less motion no light answers a blow; a place whose lamps stand has flames that gutter and nothing that swings', async () => {
   const still = [undefined, () => [BLOW]].map((blows) => onPaper(places.workshop, PHONE, { blows, calm: true })); await settle(); still.forEach((x) => x.fit());

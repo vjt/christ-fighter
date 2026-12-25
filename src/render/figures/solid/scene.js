@@ -1,6 +1,6 @@
 import { EYE as HIGH } from '../../camera.js';
 import { PALE } from '../../skin-cutout.js';
-import { WALL } from '../../arenas/stage.js';
+import { BACK } from '../../arenas/stage.js';
 import { bonesOf } from '../../body.js';
 import { CROSS } from '../../props.js';
 import { rigOf } from '../../../data/rigs/index.js';
@@ -146,8 +146,8 @@ export function createScene(canvas) {
   rim.position.set(0.6, 0.9, -1);
   for (const { shadow } of spots) { shadow.mapSize.set(MAP, MAP); shadow.camera.near = 0.3; shadow.camera.far = 14; shadow.bias = -0.0006; shadow.normalBias = 0.02; }
   let shades = true, lit = 1; // whether there are shadows, and how many lanterns
-  const back = depth(WALL / M), front = depth(-1), hang = spots.map(() => new Vector3()), ground = new Mesh(new PlaneGeometry(22, front - back), floor(hang)); // from the wall to us
-  ground.rotation.x = -Math.PI / 2; ground.position.z = (front + back) / 2; ground.receiveShadow = true;
+  const wallAt = (far) => depth((HIGH * far) / M), front = depth(-1), hang = spots.map(() => new Vector3()), usual = wallAt(BACK), ground = new Mesh(new PlaneGeometry(22, front - usual), floor(hang)); // from the wall to us
+  ground.rotation.x = -Math.PI / 2; ground.position.z = (front + usual) / 2; ground.receiveShadow = true; let back = usual; // where the wall of this place stands
   scene.add(new HemisphereLight(new Color(NIGHT).multiplyScalar(SKY), new Color(LANTERN).multiplyScalar(BOUNCE), FILL), rim, ...spots.flatMap((s) => [s, s.target]), ground);
   let cast = [], triangles = 0, bytes = 0, fresh = false; // `fresh`: the chip has not been given all that those on the stage may show (rehearse)
   canvas.addEventListener('webglcontextrestored', () => { fresh = true; });
@@ -260,9 +260,9 @@ export function createScene(canvas) {
     set shadow(on) { shades = ground.visible = on; fresh = true; if (!on) for (const { shadow } of spots) { shadow.map?.dispose(); shadow.map = null; } }, // other shaders, for all
     get calls() { return gl.info.render.calls; },
     // The light of a place (render/arenas/): the colour of its lamps and of its night, and how much of the lamps its floor sends back. Of none: the stable's.
-    light({ lamp, night } = { lamp: { color: LANTERN }, night: { sky: NIGHT, bounce: BOUNCE } }) {
+    light({ lamp, night, back: wall = BACK } = { lamp: { color: LANTERN }, night: { sky: NIGHT, bounce: BOUNCE } }) {
       for (const s of spots) s.color.set(lamp.color);
-      rim.color.set(night.sky);
+      rim.color.set(night.sky); back = wallAt(wall); // the ground that takes the shadows ends there
       for (const sky of scene.children) if (sky.isHemisphereLight) { sky.color.set(night.sky).multiplyScalar(SKY); sky.groundColor.set(lamp.color).multiplyScalar(night.bounce); }
     },
     resize(w, h, dpr) { gl.setPixelRatio(dpr); gl.setSize(w, h, false); wide = w * dpr; high = h * dpr; },
@@ -276,7 +276,7 @@ export function createScene(canvas) {
       if (lamps.length !== lit) { lit = lamps.length; fresh = true; } // other shaders, for all
       spots.forEach((s, i) => { s.visible = i < lit; s.castShadow = s.visible && shades; if (s.visible) { aim(s, lamps[i], shown); hang[i].copy(s.position); } });
       ground.position.x = middle / M;
-      ground.scale.y = away; ground.position.z = ((front + back) / 2) * away; // seen from farther, the same strip of the screen is deeper
+      ground.scale.y = away * ((front - back) / (front - usual)); ground.position.z = ((front + back) / 2) * away; // seen from farther, the same strip of the screen is deeper
       cast.forEach(({ puppet, things, away }, i) => { puppet.root.visible = i < shown && !away; if (i >= shown) things.hide(); });
       if (fresh) { fresh = false; rehearse(); }
       gl.info.reset(); gl.render(scene, camera);

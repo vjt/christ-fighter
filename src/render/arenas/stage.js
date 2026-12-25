@@ -1,5 +1,6 @@
 import { STAGE } from '../../sim/constants.js';
-import { floorShift } from '../camera.js';
+import { attackOf } from '../../sim/moves.js';
+import { EYE, floorShift } from '../camera.js';
 import { dice } from '../dice.js';
 import { loadPicture } from '../picture.js';
 import { gustOf, sinceOf, swingOf } from '../lights.js';
@@ -16,6 +17,8 @@ const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is al
 const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
 const TRIES = 3;      // a picture that fails so many times does not come
 const NONE = [];      // no blow
+// A super or a finisher is on: nothing of the place may take the eye from it.
+const taken = ({ phase, freeze, fighters }) => phase === 'finish' || phase === 'fatality' || freeze > 0 || fighters.some((f) => attackOf(f)?.kind === 'super');
 const SHADE = [[0, 'rgba(4, 3, 10, 1)'], [0.45, 'rgba(4, 3, 10, 0.72)'], [1, 'rgba(4, 3, 10, 0)']]; // the dark that lies on a flame a blow blew at, from its middle out
 
 // The corners go dark, so the eye stays on the fight.
@@ -39,7 +42,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
   const held = () => [...planes.flatMap((p) => p.bits), ...hung.filter(Boolean)].map((x) => x.cv); // the canvases of the place
   const picturesOf = (p) => Object.fromEntries([...p.planes, p.lamp].filter((x) => x.picture).map((x) => [x.picture, get(`assets/arenas/${p.id}/${x.picture}.webp`)]));
   const quit = (all) => { for (const img of all) img.onerror = null; }; // one that has not come is not asked for again
-  let key = null, all = null, still = null, at = 0, tick = 0, struck = NONE; // `all`: what the screen shows at the full size, `still`: that view; `struck`: the blows of the frame that is drawn
+  let key = null, all = null, still = null, at = 0, tick = 0, struck = NONE, match = null, last = 0, own = 0; // `all`: what the screen shows at the full size, `still`: that view; `struck`: the blows of the frame that is drawn; `own`: the ticks of `match` up to `last` that no super and no finisher took
   const range = ({ offX, offY, scale }, cssW, cssH) => {
     const l = -offX / scale - MARGIN, t = -offY / scale - MARGIN;
     return { l, t, r: l + cssW / scale + 2 * MARGIN, b: t + cssH / scale + 2 * MARGIN };
@@ -49,6 +52,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
   // swing, as it does to a thing that hangs. And how much of its strength a flame at `x` has: the blow that takes most of it.
   const angle = (x) => { const { sway } = place.lamp; let a = 0; if (sway) for (const b of struck) a += swingOf(sinceOf(tick, b, x), b, sway); return a; };
   const gust = (x) => { const { gutter } = place.lamp; let left = 1; if (gutter) for (const b of struck) left = Math.min(left, gustOf(sinceOf(tick, b, x), b, gutter)); return left; };
+  const back = () => place.back ?? BACK, foot = () => STAGE.FLOOR_Y - EYE * back(); // how much of the camera's way the wall of this place goes, and its lamps with it; where it stands
   const xOf = (lamp) => (lamp.hook ? lamp.hook[0] : lamp.x);
   const flame = (lamp) => strength(place.lamp, tick - (lamp.late ?? 0)) * gust(xOf(lamp));
   // Where the light of a lamp is now, on its plane: one that hangs is at the end of its cord.
@@ -60,9 +64,12 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
     ctx.translate(scene.offX, scene.offY); ctx.scale(k, k);
     for (const p of planes) {
       if (!p.cut || !!p.front !== front) continue;
+      const goes = p.moves?.(own); // where it is now, if it is not always there
+      if (goes === null) continue;
       ctx.save();
       if (p.far === null) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
       else ctx.translate(at * p.far, 0);
+      if (goes) ctx.transform(...goes);
       const out = p.swings ? angle(p.swings[0]) * p.swings[1] : 0; // a leaf goes with the lamps: as much narrower or wider as it is more or less open
       if (out) ctx.transform(1 - out, 0, 0, 1, p.swings[0] * out, 0);
       let lean = 0;
@@ -70,7 +77,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
         if (p.sways && t) { const to = p.sways[0] * Math.sin((t + x) / p.sways[1]), by = to - lean; ctx.transform(1, 0, by, 1, -by * p.box[1], 0); lean = to; } // each part leans from the top of the plane, by so much more than the one before
         if (!p.sealed) { ctx.drawImage(cv, x, y, w, h); continue; }
         // behind a sealed opening: the whole columns of it that the opening shows now
-        const px = w / cv.width, from = at * (BACK - p.far) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
+        const px = w / cv.width, from = at * (back() - p.far) - (goes?.[4] ?? 0) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
         if (c1 > c0) ctx.drawImage(cv, c0, 0, c1 - c0, cv.height, x + c0 * px, y, (c1 - c0) * px, h);
       }
       p.alive?.(ctx, t, light, gust);
@@ -129,7 +136,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
         let l = Math.min(...seen.flatMap((s) => goes.map((go) => s.l - s.at * go))), r = Math.max(...seen.flatMap((s) => goes.map((go) => s.r - s.at * go)));
         if (p.through) { l = Math.max(l, p.through[0] - most * p.far) - MARGIN; r = Math.min(r, p.through[1] + most * p.far) + MARGIN; }
         const [L, T, R, B] = p.box ?? [], img = pictures[p.picture];
-        const b = { l: Math.max(l, L ?? -Infinity), r: Math.min(r, R ?? Infinity), t: Math.max(floor ? FAR : top, T ?? -Infinity), b: Math.min(Math.max(low, FAR + 1), B ?? Infinity) };
+        const b = p.moves ? { l: L, t: T, r: R, b: B } : { l: Math.max(l, L ?? -Infinity), r: Math.min(r, R ?? Infinity), t: Math.max(floor ? FAR : top, T ?? -Infinity), b: Math.min(Math.max(low, FAR + 1), B ?? Infinity) };
         for (const { cv } of p.bits) cv.width = cv.height = 0;
         p.bits = []; p.cut = null;
         if (!(b.r > b.l && b.b > b.t)) continue; // none of it is ever seen on this screen
@@ -159,7 +166,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       nearer = planes.some((p) => p.front && p.cut);
       // The lamps that hang, each a small picture of its own. At rest it is as if it were painted on what it hangs before: so it is made of the pixels of that plane, which begin
       // where the plane does and are as large as the plane is drawn, a little less than they were painted.
-      const { box: [L, T, R, B] = [], paint } = place.lamp, img = pictures[place.lamp.picture], k = sharp(img, R - L), wall = planes.findLast((p) => p.cut && p.far === BACK && p.k === k);
+      const { box: [L, T, R, B] = [], paint } = place.lamp, img = pictures[place.lamp.picture], k = sharp(img, R - L), wall = planes.findLast((p) => p.cut && p.far === back() && p.k === k);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
         const s = hung[i], [x, y] = hook, [l, t] = wall ? [wall.cut.l, wall.cut.t] : [x + L, y + T], [px, py] = wall ? [wall.px, wall.py] : [1 / k, 1 / k];
@@ -176,12 +183,15 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       paintDark(g, all);
     },
     // where the lamps hang now, in view units, and how strong each is against its usual
-    lamps: () => place.lamps.map((lamp) => { const { x, y } = lightOf(lamp); return { x: x + floorShift(at, FAR), y, power: flame(lamp) / place.lamp.steady }; }),
+    lamps: () => place.lamps.map((lamp) => { const { x, y } = lightOf(lamp); return { x: x + floorShift(at, foot()), y, power: flame(lamp) / place.lamp.steady }; }),
     // What is behind the bodies. `scene` is the view with the shake in it.
     draw(ctx, scene, state) {
       if (!key) return;
       at = camera.look(); tick = calm() ? 0 : state.tick; struck = calm() ? NONE : blows(state);
-      const k = scene.scale, l = -scene.offX / k, r = (screen[0] - scene.offX) / k, shift = at * BACK; // the screen from side to side; where the plane at BACK is
+      if (state !== match || state.tick < last) { match = state; last = own = 0; }
+      if (calm()) own = 0; else if (!taken(state)) own += state.tick - last;
+      last = state.tick;
+      const k = scene.scale, l = -scene.offX / k, r = (screen[0] - scene.offX) / k, shift = at * back(); // the screen from side to side; where the wall is
       show(ctx, scene, tick, false);
       place.lamps.forEach(({ hook }, i) => {
         if (!hook) return;
@@ -200,7 +210,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       if (wide) place.lamps.forEach((lamp) => {
         const lost = 1 - gust(xOf(lamp));
         if (!(lost > 0)) return;
-        const spot = lightOf(lamp), x = spot.x + floorShift(at, FAR);
+        const spot = lightOf(lamp), x = spot.x + floorShift(at, foot());
         if (x + wide < l || x - wide > r) return;
         ctx.globalAlpha = lost; ctx.drawImage(shade, x - wide / 2, spot.y - wide / 2, wide, wide);
       });
@@ -209,7 +219,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
       ctx.globalCompositeOperation = 'lighter';
       let lit = null;
       place.lamps.forEach((lamp) => {
-        const spot = lightOf(lamp), x = spot.x + floorShift(at, FAR), now = flame(lamp);
+        const spot = lightOf(lamp), x = spot.x + floorShift(at, foot()), now = flame(lamp);
         if (x + reach < l || x - reach > r) return;
         if (now !== lit) ctx.globalAlpha = lit = now;
         ctx.drawImage(light, x - reach, spot.y - reach, 2 * reach, 2 * reach);
