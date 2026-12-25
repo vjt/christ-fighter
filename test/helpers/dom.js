@@ -31,7 +31,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0, fonts = async () => [] } = {}) { // `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
+  local = new Map(), film = '', canonical = null, audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], coming: new Set(), videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
@@ -46,6 +46,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k] ?? null; }
     focus() { doc.activeElement = this; }
+    get isConnected() { return env.ui.all().includes(this); }
+    remove() { this.gone = true; }
     scrollIntoView() { env.inSight = this; }
     closest(tag) { return this.tagName === tag.toUpperCase() ? this : this.parent?.closest(tag) ?? null; }
     click() { // down to it from the top of the page, and up again, by the way that was there when it began
@@ -76,9 +78,10 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   }
   const make = (tag) => (tag === 'canvas' ? new Canvas() : tag === 'video' ? new Video() : new El(tag));
   env.game = make('canvas'); env.ui = make('div'); env.rotate = make('div'); const probe = make('div');
-  const ids = { game: env.game, ui: env.ui, rotate: env.rotate, 'safe-probe': probe };
+  env.notice = make('section'); env.notice.append(...['ACCETTO', 'NO GRAZIE'].map((textContent) => Object.assign(make('button'), { textContent }))); env.notice.children[0].dataset.main = '1';
+  const ids = { game: env.game, ui: env.ui, rotate: env.rotate, notice: env.notice, 'safe-probe': probe };
   doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null; doc.fonts = { load: fonts };
-  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
+  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); if (!asked) doc.documentElement.dataset.notice = 'yes'; doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
   win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : q.includes('fullscreen') ? env.full : false; } });
   Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });
   win.visualViewport = new Target();
@@ -128,7 +131,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.until = (fn, max = 20000) => { let i = 0; while (!fn()) { if (i++ > max) throw new Error('never happened'); env.frame(); } };
   // a finger: pointer events, target is the canvas unless a panel covers it
   const pt = (id, x, y) => ({ pointerId: id, clientX: x, clientY: y, timeStamp: env.now });
-  env.down = (id, x, y) => { if (!env.ui.children.length && env.rotate.dataset.up !== 'yes') env.game.fire('pointerdown', pt(id, x, y)); };
+  env.down = (id, x, y) => { if (env.notice.gone && !env.ui.children.length && env.rotate.dataset.up !== 'yes') env.game.fire('pointerdown', pt(id, x, y)); };
   env.move = (id, x, y) => win.fire('pointermove', pt(id, x, y));
   env.up = (id, x = 0, y = 0) => win.fire('pointerup', pt(id, x, y));
   env.key = (code, repeat = false) => win.fire('keydown', { code, repeat, key: code.startsWith('Key') ? code.slice(3).toLowerCase() : code === 'Space' ? ' ' : code });

@@ -4,9 +4,9 @@ import { sb, shot } from './helpers.js';
 // A page of the commands is open: all of it is on the screen, its words are not small, no line of the lists is broken in two unless it may, and no word is on another.
 export async function readable(page, name, { broken = 0 } = {}) {
   const { width: w, height: h } = page.viewportSize();
-  const seen = await page.evaluate(() => [...document.querySelectorAll('#ui .panel *')].filter((e) => e.tagName !== 'CANVAS' && e.offsetParent !== null).map((e) => {
+  const seen = await page.evaluate(() => [...document.querySelectorAll('#ui .panel *')].filter((e) => e.tagName !== 'CANVAS' && e.offsetParent !== null && !e.closest('.faces')).map((e) => {
     const own = [...e.childNodes].filter((n) => n.nodeType === 3), text = own.map((n) => n.data).join('').trim(); // its own words, without those of what is in it
-    const cs = getComputedStyle(e), rects = own.flatMap((n) => { const range = document.createRange(); range.selectNodeContents(n); return [...range.getClientRects()]; }).map((r) => { const h = Math.min(r.height, parseFloat(cs.lineHeight) || r.height); return { x: r.x, y: r.y + (r.height - h) / 2, w: r.width, h }; }), { x, y, width, height } = e.getBoundingClientRect();
+    const cs = getComputedStyle(e), rects = own.flatMap((n) => { const range = document.createRange(); range.selectNodeContents(n); return [...range.getClientRects()]; }).map((r) => { const h = Math.min(r.height, parseFloat(cs.lineHeight) || r.height); return { x: r.x, y: r.y + (r.height - h) / 2, w: cs.overflowX === 'hidden' ? Math.min(r.width, e.getBoundingClientRect().right - r.x) : r.width, h }; }), { x, y, width, height } = e.getBoundingClientRect();
     return { tag: e.tagName, text, all: e.textContent, box: { x, y, w: width, h: height }, rects, px: parseFloat(cs.fontSize), rows: Math.round(height / parseFloat(cs.lineHeight)), at: e.closest('.at')?.className ?? null };
   }));
   for (const e of seen) {

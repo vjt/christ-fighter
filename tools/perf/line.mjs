@@ -10,6 +10,7 @@ const say = (name, data) => console.log(`PERF line | ${line} | ${name} ${JSON.st
 const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n, middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 const browser = await chromium.launch();
+const phone = async (held) => { const context = await browser.newContext(HELD[held]); await context.addInitScript(() => localStorage.setItem('sb-notice', 'yes')); return context; }; // the notice before the game was accepted
 // What does not come: an answer that is no file, or no answer. What the page itself gives up when it is closed is not one of them.
 const short = (url) => { const u = new URL(url); return u.pathname + u.hash; };
 function watch(page) {
@@ -20,7 +21,7 @@ function watch(page) {
 }
 // Sideways the page has nothing to show before its script draws, so its first picture is the game's; upright it has its poster and three lines at once.
 async function visit(url, held) {
-  const context = await browser.newContext(HELD[held]), page = await context.newPage(), errors = [], lost = watch(page);
+  const context = await phone(held), page = await context.newPage(), errors = [], lost = watch(page);
   page.on('pageerror', (e) => errors.push(String(e)));
   try {
     await page.goto(url, { waitUntil: 'commit', timeout: 120_000 });
@@ -48,7 +49,7 @@ async function visit(url, held) {
 // What the line is: the connection of the first page, and then its largest file once more, alone on the line: asked when the page has all it wants (its sounds come after its
 // pictures, and with them on the line the file had a third of it).
 {
-  const context = await browser.newContext(HELD.sideways), page = await context.newPage();
+  const context = await phone('sideways'), page = await context.newPage();
   await page.goto(pages[0], { waitUntil: 'networkidle', timeout: 300_000 });
   const got = await page.evaluate(async () => {
     const [nav] = performance.getEntriesByType('navigation'), [big] = performance.getEntriesByType('resource').sort((a, b) => b.encodedBodySize - a.encodedBodySize);
@@ -70,7 +71,7 @@ for (const url of pages) for (const held of Object.keys(HELD)) {
 }
 // Each page to its end: the sounds come after the pictures of the title, the model and the place with the fight.
 if (process.env.WHOLE) for (const url of pages) for (const hash of ['', '#figures=3d,p1=babbo,p2=babbo,autostart,seed=1']) {
-  const context = await browser.newContext(HELD.sideways), page = await context.newPage(), errors = [], lost = watch(page); let asked = 0;
+  const context = await phone('sideways'), page = await context.newPage(), errors = [], lost = watch(page); let asked = 0;
   page.on('pageerror', (e) => errors.push(String(e))); page.on('request', () => { asked += 1; });
   try {
     await page.goto(url + hash, { waitUntil: 'networkidle', timeout: 300_000 });

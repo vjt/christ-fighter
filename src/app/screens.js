@@ -4,6 +4,7 @@ import { CPU_LEVELS } from '../ai/levels.js';
 import { cardPage } from './card.js';
 import { button, choice, el, face } from './elements.js';
 import { guidePage, rulesPage } from './guide.js';
+import { figures } from '../render/hud.js';
 
 // A button with a short line under its name that says what it does.
 function explained(label, line, onClick) {
@@ -37,6 +38,8 @@ const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
 const letter = ({ writes, want }) => (writes ? button(T.feedback, () => want('feedback')) : '');
+// What has just been played, if it may go on the board and has not gone yet (tape.js).
+const toBoard = ({ writes, want, done }) => (writes && done && !done.sent ? button(T.toBoard, () => want('board', 'name')) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
 // 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
 const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');
@@ -89,7 +92,7 @@ export const SCREENS = {
     page(s, app) {
       const { fine, film, open, want, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys'))), row(button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys'))), row(app.writes ? button(T.board, () => want('board')) : '', button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
@@ -157,13 +160,13 @@ export const SCREENS = {
   result: {
     fps: true,
     page(s, app) {
-      const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options } = app, lighter = { yes: T.low, no: T.painted }[options.value('detail')], main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
+      const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options, done } = app, worth = done ? `${figures(done.points)} ${T.points}` : '', lighter = { yes: T.low, no: T.painted }[options.value('detail')], main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
       s.append(el('h1', '', winner === 0 ? T.youWin : winner === 1 ? T.youLose : T.draw));
       if (fatality) s.append(el('p', '', T.fatalities[fatality].name));
       if (forgiven) s.append(el('p', '', T.forgive));
-      if (ladder) s.append(el('p', '', rungLine(ladder)));
+      if (ladder || worth) s.append(el('p', '', [ladder && rungLine(ladder), worth].filter(Boolean).join(' · ')));
       if (solid && slow && lighter) s.append(el('p', '', `${T.slow} ${T.detail}: ${lighter}`));
-      s.append(main, button(T.changeSaint, () => act('change')), extras(app));
+      s.append(main, row(button(T.changeSaint, () => act('change')), toBoard(app)), extras(app));
       return main;
     },
   },
@@ -177,11 +180,11 @@ export const SCREENS = {
   ending: { any: ({ ending }) => ending.film.skip(), whole: (app) => shows(app, app.ending.film) },
   summit: {
     fps: true,
-    page(s, { game, act, ending }) {
-      const [me] = game.config.chars, main = button(T.changeSaint, () => act('change')), film = ending?.film, winner = el('div', 'summit');
+    page(s, app) {
+      const { game, act, ending } = app, [me] = game.config.chars, main = button(T.changeSaint, () => act('change')), film = ending?.film, winner = el('div', 'summit');
       winner.append(face(me));
       const again = film?.can ? [button(film.weight ? `${T.ending} (${(film.weight / 1e6).toFixed(1).replace('.', ',')} MB)` : T.ending, () => act('ending'))] : [];
-      s.append(el('h1', 'compact', T.summit), winner, el('p', '', ending?.says(me) ?? T.summitLine), row(...again, main));
+      s.append(el('h1', 'compact', T.summit), winner, el('p', '', ending?.says(me) ?? T.summitLine), row(...again, toBoard(app), main));
       return main;
     },
   },
@@ -205,6 +208,8 @@ export const SHEETS = {
   },
   radio: { back: close, page: (s, app) => app.pages.radio.page(s, app), frame: (app) => app.pages.radio.frame() },
   feedback: { back: close, page: (s, app) => app.pages.feedback.page(s, app) },
+  board: { back: close, page(s, app) { app.pages.board.page(s, app); }, frame: (app) => app.pages.board.frame() },
+  name: { back: close, page: (s, app) => app.pages.board.sign(s, app) },
 };
 // What is on the page now.
 export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page]);

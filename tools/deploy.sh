@@ -33,6 +33,7 @@ mkdir -p "$DEST/b/$BUILD"
 cp -R src css ${TRIAL:+trial} "$DEST/b/$BUILD/"
 for F in "film $FIRST" "finals $LAST"; do printf '%s\n' '// Written by tools/deploy.sh.' "${F#* }" > "$DEST/b/$BUILD/src/data/${F%% *}.js"; done
 rm -f "$DEST/b/$BUILD/trial/"*.glb
+echo '{ "type": "module" }' > "$DEST/b/$BUILD/src/package.json" # server/scores.mjs plays again what was played with this build, by the rules that are in it: it reads b/, and step 4 takes a build from it too
 # The files of assets/ go beside the builds, by what is in them: who has one keeps it from a build to the next, and so does the CDN. The build is told
 # where they are: the models by their name, with their size; the rest by their path. The films too, by the paths the game asks for.
 keep() { # $1 = a file. Leaves in AT where it is kept, under m/: <the start of its hash>/<its name>
@@ -95,6 +96,11 @@ fi
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
 cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}
 wait_for "share.jpg and icon.png" $SB_REMOTE "test \"\$(cat '$RDEST/share.jpg' '$RDEST/icon.png' | cksum)\" = '$(cat share.jpg icon.png | cksum)'"
+# The board plays again what was played, by the rules of this build. If it says that it has not got them, what the players send would be lost: nobody gets the page.
+# If it says nothing, it is down, or not there yet: that stops nothing, what they send waits.
+KNOWN=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$SB_PUBLIC_URL/scores/$BUILD") || true
+[ "$KNOWN" != 410 ] || { echo "the board has not got build $BUILD: the page is not out" >&2; exit 1; }
+[ "$KNOWN" = 204 ] || echo "WARNING: the board does not answer ($KNOWN)" >&2
 mv "$DEST/index.html.tmp" "$DEST/index.html"
 cp manifest.webmanifest "$DEST/"
 chmod -R u=rwX,go=rX "$DEST"

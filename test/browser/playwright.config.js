@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const external = process.env.SB_BASE_URL || '';
+const external = process.env.SB_BASE_URL || '', baseURL = external || 'http://127.0.0.1:8137';
 
 export default defineConfig({
   testDir: '.',
@@ -9,7 +9,8 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: 'list',
-  use: { baseURL: external || 'http://127.0.0.1:8137' },
+  // every page is opened as on a device where the notice before the game was accepted; notice.shared.js has the others
+  use: { baseURL, storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'sb-notice', value: 'yes' }] }] } },
   webServer: external ? undefined : {
     command: 'node tools/serve.mjs 8137',
     cwd: '../..',

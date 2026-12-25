@@ -19,6 +19,11 @@ export function face(id) {
   paintFace(c, id);
   return c;
 }
+// How a list that scrolls fades away where it goes on: one that ends between two rows would look whole. To be asked at every frame (`mask-image`); what is looked for stops before that (`scroll-padding`).
+export function fadesOf({ scrollTop, scrollHeight, clientHeight }) {
+  const edge = (more) => (more ? '#0000' : '#000');
+  return `linear-gradient(${edge(scrollTop > 1)}, #000 1.5rem calc(100% - 1.5rem), ${edge(scrollHeight - clientHeight - scrollTop > 1)})`;
+}
 // A button that says what the player has chosen (options.js), and changes it. `word(i)`: how the value at that place is called. `then(on)`: what goes with it on the page.
 export function choice(label, name, options, word, then = () => {}) {
   const show = () => { b.textContent = `${label}: ${word(options.at(name))}`; then(options.get(name)); };

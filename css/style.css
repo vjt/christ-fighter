@@ -75,6 +75,14 @@ html, body {
 #rotate p { font-size: min(8.6vw, 5vh); -webkit-text-stroke: 0.16em #000; }
 #rotate b { display: block; margin: 0.06em 0 0.24em; color: #ffd54a; font-size: 1.35em; }
 #rotate small { font-size: max(14px, 2.4vmin); text-shadow: 0 0 4px #000, 0 0 4px #000; text-wrap: balance; /* no word alone on the last line */ }
+/* The notice of who has not said yes to it on this device (index.html): over all the rest, which is not there for anybody until then, nor for who hears the page. */
+#notice { --gap: max(1rem, 4vh); z-index: 200; background: #0b1026; }
+[data-notice="yes"] #notice { display: none; }
+:root:not([data-notice="yes"]) #notice ~ * { visibility: hidden; }
+#notice h1 { font-size: min(14vw, 19vh); line-height: 1.1; } /* or the accent of the second line is on the Q of the first */
+#notice :is(p, .row) { max-width: var(--broad); }
+#notice p { font-size: max(var(--small), min(6vw, 5.5vh)); opacity: 1; }
+#notice span { display: block; text-wrap: balance; }
 #safe-probe {
   position: fixed;
   visibility: hidden;
@@ -136,8 +144,8 @@ html, body {
 }
 @keyframes call { 50% { opacity: 0.85; } }
 /* Where the light is, for who has no finger to put on it: it must be seen from a sofa. Nothing else calls then. */
-#ui[data-way="pad"] button:focus, #ui[data-way="keys"] button:focus-visible { outline: max(0.25rem, 0.6vmin) solid #ffd54a; outline-offset: 0.25rem; }
-#ui:not([data-way="touch"]) [data-main]:not(:focus)::after, #ui:not([data-way="touch"]) [data-main]:focus-visible::after, #ui[data-way="pad"] [data-main]::after { animation: none; }
+:is(#ui, #notice)[data-way="pad"] button:focus, :is(#ui, #notice)[data-way="keys"] button:focus-visible { outline: max(0.25rem, 0.6vmin) solid #ffd54a; outline-offset: 0.25rem; }
+:is(#ui, #notice):not([data-way="touch"]) [data-main]:not(:focus)::after, :is(#ui, #notice):not([data-way="touch"]) [data-main]:focus-visible::after, :is(#ui, #notice)[data-way="pad"] [data-main]::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .panel [data-main]::after { animation: none; } }
 .panel button .line { display: block; font-size: max(var(--small), 2.5vmin); font-weight: 500; }
 

@@ -315,3 +315,13 @@ test('every screen of the flow has an entry in the table, with a page or a reaso
   for (const one of Object.values(SHEETS)) assert.ok(one.back);
   for (const name of ['select', 'opponent', 'pause']) { const [who, first] = SCREENS[name].card({ config: { chars: ['gesu', 'bue'] } }); assert.deepEqual([who, first], name === 'opponent' ? ['bue', 'who'] : ['gesu', name === 'pause' ? 'moves' : 'who']); }
 });
+test('the climb is over: the page of his name opens, and stays, also if a frame lasts as long as many ticks', async () => {
+  for (const ms of [1000 / 60, 100]) {
+    let asked = 0; const e = await boot({ hash: 'seed=1', coarse: false, canonical: 'http://x/', fetch: async (url) => { if (url === '/scores') asked += 1; return { ok: true, status: 200, text: async () => '', json: async () => ({ ladder: {}, duel: {} }) }; } }), s = () => e.sb.state;
+    await e.map(); e.key('Enter'); for (const b of ['SCALA SANTA', 'AVANTI', 'BOTTE!']) e.button(b).click(); e.until(() => s().phase === 'fight');
+    for (let i = 0; !asked; i++) { if (i > 500) throw new Error('nobody asks for the board'); await e.settle(); } await e.settle();
+    s().fighters[1].hp = 0; e.until(() => e.sb.log.some((x) => x.type === 'roundEnd')); assert.equal(e.sb.screen, 'fight');
+    Object.assign(s(), { phase: 'matchEnd', phaseTicks: 119, result: { winner: 1, fatality: null, forgiven: false } }); e.frame(3, ms);
+    assert.equal(e.sb.screen, 'result'); assert.ok(e.sb.done.points > 0); assert.equal(e.ui.querySelectorAll('input').length, 1, `frames of ${Math.round(ms)} ms`);
+  }
+});

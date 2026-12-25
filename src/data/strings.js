@@ -191,6 +191,9 @@ export const T = {
   no: 'NO',
   back: 'INDIETRO',
   feedback: 'FEEDBACK',
+  board: 'TABELLONE', // what is said in it: board.js
+  toBoard: 'SUL TABELLONE',
+  points: 'PUNTI',
   resume: 'RIPRENDI',
   creditsHeader: 'Riconoscimenti',
   // Verbatim: same order, same spelling, lowercase included.

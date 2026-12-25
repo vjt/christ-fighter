@@ -11,6 +11,8 @@ export const LATE = {
   // what moves a match and who plays it, which no fight begins without either (main.js)
   '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
   '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
+  // and who keeps what is played, for the board
+  '../app/tape': ['../sim/score', '../sim/words'], '../sim/score': [], '../sim/words': [],
   // its look, which is ornament (look.js)
   impact: [], supers: ['props'], words: [], comic: ['words'], director: ['grab', 'words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'], wares: ['props', 'supers'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers', 'wares'],
@@ -34,6 +36,7 @@ export const LATE = {
   // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
   '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/finals': [],
   '../app/lessons': ['../app/course', '../data/lessons'], '../app/course': ['../data/lessons', '../sim/fighter'], '../data/lessons': [],
+  '../app/board': [],
   '../app/radio': ['../audio/radio', '../data/radio'], '../audio/radio': [], '../data/radio': [],
   '../audio/speech': ['../audio/herald', '../audio/shouts', '../data/voices'], '../audio/herald': ['../ai/cpu'], '../audio/shouts': [], '../data/voices': [],
 };

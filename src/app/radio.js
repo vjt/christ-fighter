@@ -1,7 +1,7 @@
 import { createTuner } from '../audio/radio.js';
 import { RADIO, WORDS } from '../data/radio.js';
 import { T } from '../data/strings.js';
-import { button, choice, el } from './elements.js';
+import { button, choice, el, fadesOf } from './elements.js';
 
 // The page of the radio: the pieces of the game, one a row. It is not in the first page: main.js asks for it at the press that opens it. So its style is here, and not in css/style.css, which is.
 // The list fades away where it goes on (`frame`): what is looked for stops before that. The row that plays fills as its piece is heard.
@@ -37,8 +37,7 @@ export function createRadio(sound) {
       head.append(el('small', '', ` ${WORDS.by}`)); s.className += ' radio'; s.append(el('style', '', STYLE), head, list, foot);
     },
     frame() {
-      // Without this a list that ends between two rows looks whole.
-      const { scrollTop, scrollHeight, clientHeight } = list, edge = (more) => (more ? '#0000' : '#000'), fades = `linear-gradient(${edge(scrollTop > 1)}, #000 1.5rem calc(100% - 1.5rem), ${edge(scrollHeight - clientHeight - scrollTop > 1)})`;
+      const fades = fadesOf(list);
       if (fades !== faded) list.style.maskImage = faded = fades;
       // The row of what is chosen says how it goes, and is as full as the piece has been heard; it comes in sight when it is another one.
       const on = tuner.now, at = on ? RADIO.findIndex(({ piece }) => piece === on.piece) : -1, words = on ? says(on) : '', full = on?.lasts ? `${((100 * on.at) / on.lasts).toFixed(1)}% 100%` : '', now = `${at} ${words} ${full}`;
