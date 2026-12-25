@@ -19,7 +19,7 @@ const SCREENS_A_FRAME = 4;   // with the two of them near each other
 const NEAR = [[715, 885], [50, 190], [1410, 1550]];   // in the middle and at both ends
 // each: wide, high, pixels to a point, and the phone whose thumbs are on it (or none)
 const SCREENS = [...VIEWPORTS.flatMap((v) => [[v.w, v.h, 2, v], [v.w, v.h, 1, null]]), [1920, 1080, 1, null], [1920, 1080, 2, null], [2560, 1080, 1, null]];
-const places = Object.fromEntries(await Promise.all([...new Set(['stable', ...Object.values(HOME)])].map(async (id) => [id, (await import(`../../src/render/arenas/${id}.js`)).default])));
+const places = Object.fromEntries(await Promise.all(['stable', ...Object.keys(PICTURES)].map(async (id) => [id, (await import(`../../src/render/arenas/${id}.js`)).default])));
 // The stable as it was before a plane could be kept in parts: the memory no place may pass.
 const WHOLE = { ...places.stable, planes: places.stable.planes.map(({ parts, ...p }) => p) };
 
@@ -160,7 +160,7 @@ test('everybody has a home, and it is a place', () => {
 
 // The renderer asks for the pictures of a place before the file of the place is here to name them (src/render/renderer.js).
 test('the pictures of each place away from the stable are in the table of the first page as its file names them: all, no other, and each is a file', () => {
-  const away = Object.keys(places).filter((id) => id !== 'stable'); assert.deepEqual(Object.keys(PICTURES).sort(), away.sort());
+  const away = Object.keys(PICTURES); assert.deepEqual(away.toSorted(), fs.readdirSync('assets/arenas').sort());
   for (const id of away) {
     assert.deepEqual([...PICTURES[id]].sort(), [...new Set(picturesOf(places[id]))].sort(), id);
     assert.deepEqual(fs.readdirSync(`assets/arenas/${id}`).sort(), PICTURES[id].map((name) => `${name}.webp`).sort(), `the folder of ${id}`);
@@ -250,6 +250,18 @@ test('what sways hangs from the top edge of its plane, each part by itself and n
     assert.ok(seen.every((all) => all.length === plane.parts.length && new Set(all.map((v) => v.toFixed(4))).size > 1), `${id}: each part by itself`);
     plane.parts.forEach((_, i) => { const mine = seen.map((all) => all[i]); assert.ok(Math.max(...mine) > much / 2 && Math.min(...mine) < -much / 2, `${id}: to one side and to the other`); });
   }
+});
+test('a leaf that stands ajar goes with the lamps that hang: a blow opens it and shuts it, never as far as its frame on either side; with less motion it stands, and all that lives in its place', async () => {
+  const p = places.newsroom, { swings: [x, much], box: [free, , hinge] } = p.planes.find(({ id }) => id === 'door'), [from, to] = p.planes.find(({ through }) => through).through;
+  assert.ok(hinge === x && x === to && free > from, 'its hinges are on the frame, and it is not shut');
+  const [one, still] = [false, true].map((calm) => onPaper(p, PHONE, { calm, blows: () => [BLOW] })); await settle(); one.fit(); still.fit(); const seen = [];
+  for (let tick = 99; tick < 300; tick++) {
+    one.frame(...MIDDLE, tick); const out = swingOf(sinceOf(tick, BLOW, x), BLOW, p.lamp.sway) * much, is = one.log.filter(([what, a, b, c, d]) => what === 'transform' && a !== 1 && b === 0 && c === 0 && d === 1);
+    assert.equal(is.length, out ? 1 : 0, `tick ${tick}`); if (!out) continue;
+    const [[, a, , , , e]] = is; same(a * x + e, x, `tick ${tick}: its hinges stay`); same(a, 1 - out, `tick ${tick}: how wide it is`); seen.push(a * free + e);
+  }
+  assert.ok(Math.min(...seen) > from + 2 && Math.min(...seen) < free - 5 && Math.max(...seen) > free + 5 && Math.max(...seen) < to - 20, `its free edge goes from ${Math.min(...seen)} to ${Math.max(...seen)}`);
+  const at = (tick) => { still.frame(...MIDDLE, tick); return structuredClone(still.log.map((e) => e.map((v) => (typeof v === 'object' ? null : v)))); }; assert.deepEqual(at(110), at(400));
 });
 test('with less motion no light answers a blow; a place whose lamps stand has flames that gutter and nothing that swings', async () => {
   const still = [undefined, () => [BLOW]].map((blows) => onPaper(places.workshop, PHONE, { blows, calm: true })); await settle(); still.forEach((x) => x.fit());

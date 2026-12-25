@@ -5,7 +5,7 @@ import { boot, endMatch, press, sb, shot } from './helpers.js';
 // place and one of its pictures, which are when the match is made. What draws a place is in the first page, with the stable.
 export const FILES = ['src/render/arenas/door.js', 'src/render/arenas/golgotha.js', 'assets/arenas/golgotha/wall.webp'];
 // Who lives in each place, and who comes to fight him there.
-export const HOMES = { workshop: ['madonna', 'giuseppe'], grotto: ['giuseppe', 'madonna'], pole: ['gesu', 'babbo'], golgotha: ['babbo', 'gesu'] };
+export const HOMES = { workshop: ['madonna', 'giuseppe'], grotto: ['giuseppe', 'madonna'], pole: ['gesu', 'babbo'], golgotha: ['babbo', 'gesu'], newsroom: ['babbo', 'germano'] };
 
 export const where = (page) => sb(page, () => document.documentElement.dataset.place ?? 'stable');
 export const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 30_000 });

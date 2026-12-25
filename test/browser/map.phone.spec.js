@@ -7,14 +7,25 @@ import { again, inFight, where } from './places.shared.js';
 // The map of the places on the smallest phone, on a common one and on a large screen: everything is inside, and nothing lies on anything else.
 const SIZES = [[568, 320], [844, 390], [1920, 1080]];
 const boxes = (page) => page.evaluate(() => Object.fromEntries([['title', 'h1'], ['button', '.feet button'], ['name', '.stop b'], ['face', '.stop .faces span'], ['stop', '.stop']].map(([k, sel]) => [k, [...document.querySelectorAll(`#ui ${sel}`)].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent || e.getAttribute('aria-label'), l: r.left, t0: r.top, r: r.right, b: r.bottom }; })])));
-const TOP = 19; // the highest drawings begin there, in hundredths of the height of the map: the crosses, the smoke, the lamp
+const TOP = 19; // the highest drawings begin there, in hundredths of the height of the map: the antennas
 const cross = (a, b) => a.l < b.r && b.l < a.r && a.t0 < b.b && b.t0 < a.b;
+// The ring round the one that is chosen, or next: how near its outer edge comes to a line of words that is not its own name, and to which. Less than 0: it lies on it.
+const ring = (page) => page.evaluate(() => {
+  const stop = document.querySelector('#ui .stop:is([aria-pressed="true"], .next)'), at = stop.getBoundingClientRect(), css = getComputedStyle(stop, '::before'), [l, t, wide, high] = ['left', 'top', 'width', 'height'].map((k) => parseFloat(css[k])), turn = new DOMMatrix(css.transform), near = [];
+  const edge = Array.from({ length: 180 }, (_, i) => turn.transformPoint(new DOMPoint((wide / 2) * Math.cos((i * Math.PI) / 90), (high / 2) * Math.sin((i * Math.PI) / 90)))).map((p) => [at.left + l + wide / 2 + p.x, at.top + t + high / 2 + p.y]);
+  for (const e of document.querySelectorAll('#ui h1, #ui .feet button, #ui .stop b')) if (!stop.contains(e)) for (const words = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); words.nextNode();) {
+    const line = document.createRange(); line.selectNodeContents(words.currentNode); const r = line.getBoundingClientRect();
+    near.push([Math.min(...edge.map(([x, y]) => { const dx = Math.max(r.left - x, x - r.right), dy = Math.max(r.top - y, y - r.bottom); return dx > 0 || dy > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) : Math.max(dx, dy); })), line.toString()]);
+  }
+  return near.sort(([a], [b]) => a - b)[0];
+});
 async function clear(page, w, h) {
   const all = await boxes(page), one = [...all.title, ...all.button, ...all.name], where = JSON.stringify(all);
   for (const b of [...one, ...all.face]) expect(b.l >= 0 && b.t0 >= 0 && b.r <= w && b.b <= h, `${JSON.stringify(b)} is outside`).toBe(true);
   for (const [i, a] of one.entries()) for (const b of one.slice(i + 1)) expect(cross(a, b), `${a.t} lies on ${b.t} ${where}`).toBe(false);
   for (const f of all.face) for (const b of one) expect(cross(f, b), `a face lies on ${b.t} ${where}`).toBe(false);
   const chart = await page.locator('.chart').boundingBox(); for (const t of all.title) expect(((t.b - chart.y) / chart.height) * 100, 'the title is above the drawings').toBeLessThan(TOP);
+  const [near, words] = await ring(page); expect(near, `the ring and ${words}`).toBeGreaterThan(1);
   // the roads, a point every half unit
   const road = await page.evaluate(() => { const svg = document.querySelector('.chart svg'), r = svg.getBoundingClientRect(), k = r.width / 200, all = []; for (const p of svg.querySelectorAll('.ahead, .walked')) for (let i = 0, n = p.getTotalLength(); i <= n; i += 0.5) { const { x, y } = p.getPointAtLength(i); all.push([r.left + x * k, r.top + y * k]); } return all; });
   expect(road.length).toBeGreaterThan(50); for (const b of one) expect(road.find(([x, y]) => x > b.l && x < b.r && y > b.t0 && y < b.b), `the road goes through ${b.t}`).toBeUndefined();

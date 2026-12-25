@@ -87,7 +87,7 @@ export const T = {
   chooseOpponent: 'SCEGLI L’AVVERSARIO',
   place: 'LUOGO',
   where: 'DOVE LE PRENDI?',
-  places: { stable: 'LA STALLA', golgotha: 'IL GOLGOTA', pole: 'IL POLO NORD', workshop: 'LA BOTTEGA', grotto: 'LA GROTTA', square: 'LA PIAZZA' },
+  places: { stable: 'LA STALLA', golgotha: 'IL GOLGOTA', pole: 'IL POLO NORD', workshop: 'LA BOTTEGA', grotto: 'LA GROTTA', newsroom: 'LA REDAZIONE' },
   next: 'AVANTI',
   ladder: 'SCALA SANTA',
   duel: 'SFIDA',
