@@ -33,6 +33,7 @@ mkdir -p "$DEST/b/$BUILD"
 cp -R src css ${TRIAL:+trial} "$DEST/b/$BUILD/"
 for F in "film $FIRST" "finals $LAST"; do printf '%s\n' '// Written by tools/deploy.sh.' "${F#* }" > "$DEST/b/$BUILD/src/data/${F%% *}.js"; done
 rm -f "$DEST/b/$BUILD/trial/"*.glb
+echo '{ "type": "module" }' > "$DEST/b/$BUILD/src/package.json" # server/scores.mjs plays again what was played with this build, by the rules that are in it: it reads b/, and step 4 takes a build from it too
 # The files of assets/ go beside the builds, by what is in them: who has one keeps it from a build to the next, and so does the CDN. The build is told
 # where they are: the models by their name, with their size; the rest by their path. The films too, by the paths the game asks for.
 keep() { # $1 = a file. Leaves in AT where it is kept, under m/: <the start of its hash>/<its name>
@@ -109,6 +110,10 @@ grep -q "content=\"$BUILD\"" <<< "$PAGE" || { echo "the public address does not 
 grep -qiE '^cache-control:.*no-(cache|store)' <<< "$PAGE" || { echo "the public page may be kept by browsers: they will keep old builds" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/b/$BUILD/src/main.js") && grep -qi '^content-type:.*javascript' <<< "$HEAD" || { echo "main.js is not served as JavaScript" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image/jpeg' <<< "$HEAD" || { echo "the public address does not serve the picture of the previews" >&2; exit 1; }
+
+# The game goes on without the board, so this stops nothing: but who plays this build would send it what it cannot take.
+KNOWN=$(curl -sS -o /dev/null -w '%{http_code}' "$SB_PUBLIC_URL/scores/$BUILD") || true
+[ "$KNOWN" = 204 ] || echo "WARNING: the board does not know build $BUILD ($KNOWN): what is played with it is not taken" >&2
 
 # 4. A tab stays open for hours and loads its files when it needs them: remove only what was replaced more than
 #    a day ago, that is, what comes before a build that is itself older than that.

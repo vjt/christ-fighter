@@ -15,7 +15,7 @@ const STEPS = `${part('# 1. ', '# 2. ')}\n${part('OLD=\n', 'echo "DEPLOYED')}`;
 const ENDS = fs.mkdtempSync(path.join(os.tmpdir(), 'ends-')); for (const id of ROSTER_ORDER) for (const ext of ['mp4', 'vtt']) fs.cpSync(`test/browser/film.${ext}`, path.join(ENDS, `${id}.${ext}`)); for (const id of ROSTER_ORDER) fs.writeFileSync(path.join(ENDS, `${id}.txt`), `L'ha detto ${id}: «$1».\n`); test.after(() => fs.rmSync(ENDS, { recursive: true }));
 const run = (dest, build, trial, cwd = '.', ends = ENDS) => { if (cwd !== '.') for (const f of ['tools/film.mjs', 'src/app/lines.js', 'src/data/finals.js']) fs.cpSync(f, path.join(cwd, f)); execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ends, DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } }); };
 
-test('an old build published again is a new one: it is not removed as old', () => {
+test('an old build published again is a new one: it is not removed as old', async () => {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-')), left = () => fs.readdirSync(path.join(dest, 'b')).sort();
   const publish = (build) => run(dest, build, '');
   const age = (build, days) => { const t = Date.now() / 1000 - days * 86400; fs.utimesSync(path.join(dest, 'b', build), t, t); };
@@ -24,6 +24,7 @@ test('an old build published again is a new one: it is not removed as old', () =
     publish('two'); age('two', 2);
     publish('one'); // the way back
     assert.deepEqual(left(), ['one', 'two']);
+    assert.equal(typeof (await import(path.join(dest, 'b/one/src/sim/judge.js'))).judge, 'function', 'the server of the board plays by it');
     assert.ok(fs.existsSync(path.join(dest, 'b/one/src/main.js'))); assert.match(fs.readFileSync(path.join(dest, 'b/one/src/data/film.js'), 'utf8'), /^export const FILM = \{ bytes: 94514, seconds: 9\.417 \};$/m); assert.ok(!fs.existsSync(path.join(dest, 'b/one/trial')));
     const [, film] = fs.readFileSync(path.join(dest, 'b/one/src/data/stored.js'), 'utf8').match(/^  'assets\/intro\.mp4': '([0-9a-f]{16}\/film\.mp4)',$/m);
     assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4')); assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets')), 'all of assets/ is beside the builds, the film too');
@@ -124,9 +125,11 @@ test('the page names every module it will ask for, after what the first picture 
 test('the public address must give the build that went out, in a page that browsers ask for again; the old one, whose page only sends there, is neither looked at nor told', () => {
   const text = fs.readFileSync('tools/deploy.sh', 'utf8'), step = `${part('# 3. ', '# 4. ')}\n${text.slice(text.indexOf('echo "DEPLOYED'))}`;
   const moved = 'HTTP/2 301 \r\ncontent-type: text/html\r\nlocation: https://x/\r\n\r\n<h1>301 Moved Permanently</h1>', files = { PICTURE: 'content-type: image/jpeg', SCRIPT: 'content-type: application/javascript' };
-  const check = (page, { answers = true, trial = '', ...other } = {}) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *//old/*) printf %s "$MOVED";; *share.jpg) printf %s "$PICTURE";; */b/new/src/main.js) printf %s "$SCRIPT";; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, BUILD: 'new', URL: 'https://old/slug', SB_PUBLIC_URL: 'https://x', SB_PURGE: 'true', TRIAL: trial, MOVED: moved, ANSWER: page, ...files, ...other } });
+  const check = (page, { answers = true, trial = '', ...other } = {}) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { ${answers ? 'case "$*" in *//old/*) printf %s "$MOVED";; *share.jpg) printf %s "$PICTURE";; */b/new/src/main.js) printf %s "$SCRIPT";; */scores/new) printf 204;; *) printf %s "$ANSWER";; esac' : 'return 22'}; }\n${step}`], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, BUILD: 'new', URL: 'https://old/slug', SB_PUBLIC_URL: 'https://x', SB_PURGE: 'true', TRIAL: trial, MOVED: moved, ANSWER: page, ...files, ...other } });
   const page = (build, cache) => `HTTP/2 200 \r\ncontent-type: text/html\r\n${cache}\r\n\r\n<meta name="sb-build" content="${build}">`, good = page('new', 'cache-control: no-cache');
   assert.equal(check(good), 'DEPLOYED new https://x/\n'); assert.equal(check(page('new', 'Cache-Control: private, no-store')), 'DEPLOYED new https://x/\n');
+  const warned = (BOARD) => execFileSync('bash', ['-euo', 'pipefail', '-c', `curl() { case "$*" in */scores/new) printf %s "$BOARD"; [ "$BOARD" != 000 ];; esac; }\n{ ${text.slice(text.indexOf('KNOWN=$('), text.indexOf('# 4. '))}} 2>&1`], { encoding: 'utf8', env: { ...process.env, BUILD: 'new', SB_PUBLIC_URL: 'https://x', BOARD } });
+  assert.equal(warned('204'), ''); for (const no of ['404', '502', '000']) assert.match(warned(no), new RegExp(`the board does not know build new \\(${no}\\)`), 'and it goes on');
   assert.equal(check(good, { trial: '1' }), 'DEPLOYED new https://x/\nTRIAL https://x/b/new/trial/ and there plain.html, named.html\n');
   assert.throws(() => check(page('old', 'cache-control: no-cache')), /does not serve build new/);
   assert.throws(() => check(page('new', 'cache-control: max-age=600')), /may be kept/); assert.throws(() => check(page('new', 'x: y')), /may be kept/);
