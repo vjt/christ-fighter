@@ -15,7 +15,7 @@ const GONE = { 400: 'refused', 403: 'name', 410: 'old', 413: 'refused', 422: 're
 // The words of the two pages, which come with them.
 export const WORDS = {
   ladder: 'SCALA SANTA', duel: 'SFIDE', all: 'TUTTI', with: 'con', beaten: 'Chi ha battuto',
-  saints: { babbo: 'Babbo Natale', gesu: 'Gesù', giuseppe: 'San Giuseppe', asinello: 'L’Asinello', bue: 'Il Bue', madonna: 'La Madonna' },
+  saints: { babbo: 'Babbo Natale', gesu: 'Gesù', giuseppe: 'San Giuseppe', asinello: 'L’Asinello', bue: 'Il Bue', madonna: 'La Madonna', germano: 'Germano' },
   coming: 'Arriva…', lost: 'Il tabellone non arriva.', again: 'RIPROVA', nobody: 'Ancora nessuno. Il primo posto è libero.', out: 'Fuori dai primi cento.', best: 'Il tuo meglio resta quello di prima.',
   name: 'Il tuo nome', read: 'Il nome lo leggono tutti. Con i punti non salviamo altro di te.', send: 'INVIA', sending: 'PARTE…', random: 'A CASO',
   waits: 'Non c’è rete: parte da solo appena torna, se non chiudi la pagina.', refused: 'Il tabellone non ci crede.', badName: 'Questo nome non va: cambialo.', old: 'È uscita una versione nuova: questa partita non conta più.',

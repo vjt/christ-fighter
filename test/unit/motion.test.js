@@ -8,6 +8,7 @@ import { IN, RULES } from '../../src/sim/constants.js';
 import { hashState } from '../../src/sim/hash.js';
 import { step } from '../../src/sim/step.js';
 import { createMotion } from '../../src/render/motion.js';
+import '../../src/render/own/index.js';
 import { lowestSole, solve, soleOf } from '../../src/render/rig.js';
 import { lay } from '../../src/render/rigs.js';
 import { newFight, place } from '../helpers/sim.js';

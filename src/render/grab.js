@@ -27,15 +27,18 @@ function reach(att, f, move) {
 
 // The throws that are not done with two hands on his shoulders, by the `by` of the throw. `by`: the bones that have him, at their ends; `at`: where they have him, in heights of his from the middle of
 // him, up and behind; `turn`: radians he is turned by, his head to where he looks, once he is lifted and when he is let go; `ticks`: when he is lifted, and when the throw begins; `off`: how far who throws
-// is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws.
+// is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws. `shakes`: how many times he is let down before the throw, by how much of the way up, and how many
+// radians he swings, back the first time and forward the next.
 export const WAYS = {
   sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1.6], ticks: [10, 13], off: 1.35 },           // by the feet: on the back, as the sack is carried, and over the head
+  lapels: { by: /^arm._l$/, at: [0.2, -0.13], turn: [-0.14, -0.55], ticks: [5, 16], off: 1.4, shakes: [2, 0.85, 0.55] }, // by the chest, off the floor, and shaken
   legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
 };
 const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
 const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
 // How far he is in it, as lifting() counts it (poses.js), `t` ticks after he has him.
-const muchOf = ({ ticks: [up, from], off }, move, t) => smooth(Math.min(1, t / up)) + (off - 1) * Math.max(0, (t - from) / (RULES.HOLD_TICKS + move.hitstop - from)) ** 2;
+const shaken = ({ ticks: [up, from], shakes: [often] = [0] }, t) => Math.sin(Math.PI * often * Math.max(0, Math.min(1, (t - up) / (from - up)))); // -1 to 1
+const muchOf = (way, move, t) => { const { ticks: [up, from], off, shakes: [, far] = [0, 0] } = way; return smooth(Math.min(1, t / up)) - far * shaken(way, t) ** 2 + (off - 1) * Math.max(0, (t - from) / (RULES.HOLD_TICKS + move.hitstop - from)) ** 2; };
 // Where the bones that hold end, ahead of him and up; and the point that they hold, from the floor under who is turned by `turn`.
 function clasp(own, move, { by }, much) {
   const rig = rigOf(own), ends = solve(rig, lifting(rig, move, much), own.stats.h / 200).filter((s) => by.test(s.id));
@@ -51,8 +54,8 @@ function leap(att, f, move, way) {
 }
 // The two of such a throw. `att`: who throws, `f`: the other one, `t`: ticks since he has him. `one`: which of them is asked for.
 function carried(att, f, move, way, t, one) {
-  const much = muchOf(way, move, t), up = Math.min(1, much), off = (much - up) / (way.off - 1), { x, y: high } = leap(att, f, move, way);
-  const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off, has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn), y = Math.max(high * (1 - off), at.y - has.y); // the feet of the other one are not under the floor
+  const much = muchOf(way, move, t), up = smooth(Math.min(1, t / way.ticks[0])), off = Math.max(0, much - 1) / (way.off - 1), { x, y: high } = leap(att, f, move, way);
+  const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off - (way.shakes?.[2] ?? 0) * shaken(way, t), has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn), y = Math.max(high * (1 - off), at.y - has.y); // the feet of the other one are not under the floor
   if (one === att) return { x: inside(att.x + att.facing * x), y, lifted: much, astride: !!way.leaps };
   return { x: f.x + (inside(att.x + att.facing * (x + has.x - at.x)) - f.x) * up, y: (y + has.y - at.y) * Math.sin((Math.PI * up) / 2), turn }; // up before over: there is a head on the way
 }

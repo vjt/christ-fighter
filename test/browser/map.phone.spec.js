@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { ladderOf, ROSTER_ORDER } from '../../src/data/roster.js';
+import { T } from '../../src/data/strings.js';
 import { boot, climb, endMatch, mapHere, press, sb, shot } from './helpers.js';
 import { again, inFight, where } from './places.shared.js';
 
@@ -17,7 +18,7 @@ async function clear(page, w, h) {
   // the roads, a point every half unit
   const road = await page.evaluate(() => { const svg = document.querySelector('.chart svg'), r = svg.getBoundingClientRect(), k = r.width / 200, all = []; for (const p of svg.querySelectorAll('.ahead, .walked')) for (let i = 0, n = p.getTotalLength(); i <= n; i += 0.5) { const { x, y } = p.getPointAtLength(i); all.push([r.left + x * k, r.top + y * k]); } return all; });
   expect(road.length).toBeGreaterThan(50); for (const b of one) expect(road.find(([x, y]) => x > b.l && x < b.r && y > b.t0 && y < b.b), `the road goes through ${b.t}`).toBeUndefined();
-  expect(all.stop.length).toBe(5); return all;
+  expect(all.stop.length).toBe(Object.keys(T.places).length); return all;
 }
 const painted = (page) => expect(page.locator('.chart.painted')).toBeVisible();
 
@@ -31,10 +32,10 @@ for (const [w, h] of SIZES) {
 }
 // Everybody has a road of his own: each of them on the smallest phone, and one on the others.
 for (const [w, h, id] of [...ROSTER_ORDER.map((id) => [568, 320, id]), [844, 390, 'babbo'], [1920, 1080, 'babbo']]) test(`map: the Scala Santa of ${id}, ${w}x${h}`, async ({ page }) => {
-  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, `touch,seed=3,cpu=off,p1=${id}`); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA');
+  await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, `touch,seed=3,cpu=off,p1=${id}`); await mapHere(page); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA'); const rungs = ladderOf(id).length;
   for (let i = 1; ; i++) {
-    await expect(page.getByText(`GRADINO ${i} / 5`)).toBeVisible(); await painted(page); await clear(page, w, h); await page.waitForTimeout(1400); await shot(page, `map-road-${id}-${i}-${w}`); // the road is drawn by then
-    await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i === 5) break;
+    await expect(page.getByText(`GRADINO ${i} / ${rungs}`)).toBeVisible(); await painted(page); await clear(page, w, h); await page.waitForTimeout(1400); await shot(page, `map-road-${id}-${i}-${w}`); // the road is drawn by then
+    await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i === rungs) break;
     await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'rung');
   }
   expect(errors).toEqual([]);

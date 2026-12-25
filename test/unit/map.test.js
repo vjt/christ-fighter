@@ -34,7 +34,7 @@ test('a road is the same the other way round, and two roads of one saint do not 
 });
 test('LUOGO opens the map on the home of who is fought; a touch on another place goes on from there at once', async () => {
   const e = await toFoe(); assert.deepEqual(e.buttons().slice(-3), [T.back, T.place, T.go]); e.button(T.place).click(); assert.equal(e.sb.screen, 'map'); assert.ok(text(e).includes(T.where));
-  const home = HOME[e.sb.game.config.chars[1]]; assert.deepEqual(chosen(e), [T.places[home]]); for (const p of Object.keys(PLACES)) assert.equal(faces(e, p), p === home ? 'o' : '', p); assert.equal(stops(e).length, 5);
+  const home = HOME[e.sb.game.config.chars[1]]; assert.deepEqual(chosen(e), [T.places[home]]); for (const p of Object.keys(PLACES)) assert.equal(faces(e, p), p === home ? 'o' : '', p); assert.equal(stops(e).length, Object.keys(PLACES).length);
   e.button(T.places.grotto).click(); assert.deepEqual([e.sb.screen, e.sb.game.config.place], ['guide', 'grotto']);
 });
 test('with the arrows and with a pad one only chooses there; up and down go to the buttons, Enter goes on, Esc goes back', async () => {
@@ -46,7 +46,7 @@ test('with the arrows and with a pad one only chooses there; up and down go to t
 });
 test('the road of the Scala Santa: before the first match nobody is beaten; then the red cross is on who is, and not on the stable, where another one waits', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }); await e.map(); e.key('Enter'); e.button('SCALA SANTA').click(); const { rungs } = e.sb.game.ladder, { name, nick } = T.chars[rungs[0]];
-  assert.deepEqual(rungs, LADDER_ORDER.filter((id) => id !== 'babbo')); assert.equal(e.sb.screen, 'rung'); assert.deepEqual(e.buttons(), [T.next]); assert.ok(text(e).includes(`${T.rung} 1 / 5`) && text(e).includes(`${name} «${nick}»`));
+  assert.deepEqual(rungs, LADDER_ORDER.filter((id) => id !== 'babbo')); assert.equal(e.sb.screen, 'rung'); assert.deepEqual(e.buttons(), [T.next]); assert.ok(text(e).includes(`${T.rung} 1 / 6`) && text(e).includes(`${name} «${nick}»`));
   assert.equal(faces(e, 'pole'), '', 'who climbs is not on it'); assert.equal(faces(e, 'stable'), 'oo'); assert.ok(!pathsOf(e).includes('walked')); assert.ok(of(e, HOME[rungs[0]]).className.includes('next'));
   e.button(T.next).click(); e.button(T.go).click(); beats(e); assert.equal(e.sb.screen, 'rung'); assert.equal(faces(e, HOME[rungs[0]]), rungs.filter((id) => HOME[id] === HOME[rungs[0]]).map((id) => (id === rungs[0] ? 'x' : 'o')).join('')); assert.ok(pathsOf(e).includes('walked now'));
   assert.equal(stops(e).filter((s) => s.className.includes('next')).length, 1); assert.ok(of(e, HOME[rungs[1]]).className.includes('next'));
@@ -64,5 +64,5 @@ test('on a phone that is upright the road waits until it is turned', async () =>
 });
 test('as long as the map is not here no page speaks of it, and the ladder goes on to the commands; a picture that does not come leaves the names and the roads', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }); e.key('Enter'); assert.notEqual(e.sb.map, 'here'); e.button('SFIDA').click(); assert.ok(!e.buttons().includes(T.place)); e.key('Escape'); e.button('SCALA SANTA').click(); assert.equal(e.sb.screen, 'guide');
-  const bare = await toFoe({ image: (url) => (url.includes('map.webp') ? 'never' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, 5); assert.ok(bare.ui.all().every((x) => x.className !== 'chart painted')); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
+  const bare = await toFoe({ image: (url) => (url.includes('map.webp') ? 'never' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, Object.keys(PLACES).length); assert.ok(bare.ui.all().every((x) => x.className !== 'chart painted')); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
 });

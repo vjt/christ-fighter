@@ -16,6 +16,7 @@ import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { CROSS } from '../../src/render/props.js';
 import { HELD } from '../../src/render/tools.js';
+import '../../src/render/own/index.js';
 import { tipOfTool } from '../helpers/tool.js';
 import { castOf } from '../../src/render/figures/cast.js';
 import { createThings, thingsOf } from '../../src/render/figures/solid/things.js';
@@ -40,6 +41,7 @@ const COVERS = {
   asinello: { crouch: [45], blockstun: [50], H: [40, 1], cH: [20, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [65, 5], glory: [75, 10] },
   giuseppe: { H: [85, 5], blockstun: [25], cU: [15, 10], bottega: [85, 5], glory: [90, 5] },
   madonna: { crouch: [10], H: [70, 5], K2: [65, 15], peccato: [70, 15], spire: [65, 10], throw: [60, 10], glory: [65, 10], coda: [10, 1] },
+  germano: { H: [45, 1], urlo: [20, 5], cravattata: [35, 10], pugnoTavolo: [80, 10] },
 };
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
 const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
@@ -424,6 +426,12 @@ for (const file of FILES) {
     assert.deepEqual(wrong, []);
   });
 
+  // Who has a pose of his own on the floor has it for this.
+  if (c.lies) test(`${file}: when he lies, his elbows and his fists are over the floor`, async () => {
+    const a = await actor(file);
+    for (const facing of [1, -1]) { const { f, next } = scene(a, facing); next(5); Object.assign(f, { action: 'knockdown', actionTick: 0, vy: 9, vx: -4 * facing, y: 1 }); next(40); for (const id of ['armF_l', 'armB_l', 'handF', 'handB']) assert.ok(a.at(id).y * M > 5, `${id}, facing ${facing}: ${a.at(id).y * M}`); }
+  });
+
   // The flaps that hang before him, up to 60 degrees to each side: how far their cloth is from his skin when he lies on his back. It comes down on his legs, it does not stand over them as it hung.
   if (LIES[who]) test(`${file}: when he lies, the front of the skirt lies on his thighs, not over them`, async () => {
     const a = await actor(file), { root, bones } = a.puppet, body = fleshOf(root, /^(hips|torso|belly|leg|foot|toe)/), points = followers(root), at = (id) => new Vector3().setFromMatrixPosition(bones[id].matrixWorld);
@@ -579,7 +587,7 @@ test('what he may have in a match is made when he comes on the stage: all that t
   }
   assert.deepEqual([...new Set(Object.values(ROSTER).flatMap((c) => thingsOf(c).tools))].sort(), [...HELD].sort()); assert.deepEqual(Object.values(ROSTER).filter((c) => thingsOf(c).halo).map((c) => c.id).sort(), ['gesu', 'madonna']);
 });
-for (const c of Object.values(ROSTER).filter((x) => thingsOf(x).tools.length)) test(`a tool is in the fist of ${c.id}, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
+for (const c of Object.values(ROSTER).filter((x) => READY.includes(x.id) && thingsOf(x).tools.length)) test(`a tool is in the fist of ${c.id}, it goes as far from the hand as the drawn one, and it is in the cone of a lantern, both ways`, async () => {
   const size = c.stats.h / 200, puppet = createPuppet(await loadBare(`assets/models/${c.id}.glb`), MODELS[c.id], rigOf(c).poses.idle.turn.arms), stage = new Scene(), things = createThings(stage, puppet), used = new Set();
   puppet.root.scale.setScalar(size / M / puppet.size); stage.add(puppet.root);
   for (const facing of [1, -1]) for (const [id, m] of Object.entries(c.moves).filter(([, x]) => x.prop)) {

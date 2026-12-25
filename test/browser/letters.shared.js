@@ -1,4 +1,6 @@
 import { expect } from '@playwright/test';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { T } from '../../src/data/strings.js';
 import { endMatch, press, sb } from './helpers.js';
 
 // Every page of the game, one after the other, each when it stands still: `see(name)`. `touch`: on a phone, where the card has two pages.
@@ -7,7 +9,7 @@ export async function everyPage(page, see, { touch = false } = {}) {
   await page.waitForFunction(() => window.__sb.artReady); await at('title');
   await by('RICONOSCIMENTI'); await at('credits'); await by('INDIETRO'); await by('RADIO'); await page.locator('.radio').waitFor(); await at('radio'); await by('INDIETRO'); await by('COMANDI'); await at('commands'); await by('INDIETRO');
   await page.locator('[data-main]').click(); await screen('select'); await at('select');
-  for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
+  for (const { name } of ROSTER_ORDER.map((id) => T.chars[id])) {
     await by(name); await by('MOSSE'); await at(`card of ${name}`); if (touch) { await page.locator('.about').getByRole('button', { name: 'MOSSE', exact: true }).click(); await at(`moves of ${name}`); } await by('INDIETRO');
   }
   await press(page, 'SFIDA'); await screen('opponent'); await at('opponent'); await press(page, 'BOTTE!'); await screen('guide'); await at('guide'); await press(page, 'BOTTE!'); await screen('fight');

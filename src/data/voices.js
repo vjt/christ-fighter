@@ -73,6 +73,18 @@ export const VOICES = {
     win: { madonna_win: 83 },
     moves: { sputo: { madonna_sp_neutral: 55 }, strisciata: { madonna_sp_forward: 75 }, coda: { madonna_sp_up: 53 }, spire: { madonna_sp_back: 55 } },
   },
+  germano: {
+    attackLight: { germano_atk_light_1: 15, germano_atk_light_2: 16 },
+    attackHeavy: { germano_atk_heavy_1: 41, germano_atk_heavy_2: 33 },
+    painLight: { germano_hurt_light_1: 19, germano_hurt_light_2: 17 },
+    painHeavy: { germano_hurt_heavy_1: 33, germano_hurt_heavy_2: 33 },
+    ko: { germano_ko: 64 },
+    super: { germano_super: 86 },
+    strong: { germano_taunt: 69 },
+    hurt: { germano_ouch: 91 },
+    win: { germano_win: 126 },
+    moves: { urlo: { germano_sp_neutral: 46 }, ombrellata: { germano_sp_forward: 52 }, cravattata: { germano_sp_up: 50 }, pugnoTavolo: { germano_sp_back: 65 }, sbrocco: { germano_sbrocco: 66 } },
+  },
 };
 // The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
-export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 75, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116 };
+export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 75, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116, prete_name_germano: 73 };

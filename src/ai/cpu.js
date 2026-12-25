@@ -81,6 +81,12 @@ function answerTo(state, f, token, p, low) {
   return low && inTime(jumpSquat + Math.floor((p.y + p.h) / jumpVy) + 2) ? IN.UP | forwardBit(f) : 0;
 }
 
+// Whether the thing `p` would be on him, who walks at it, before his guard is up, or is over him still. What flies higher than he stands is not.
+function getsTo(p, f, level) {
+  const { w, h, walkF } = getChar(f.charId).stats, ticks = 1 + lateOf(level), gap = Math.abs(p.x - f.x) - (p.w + w) / 2;
+  return gap < (Math.sign(p.vx) === Math.sign(f.x - p.x) ? (Math.abs(p.vx) + walkF) * ticks : 0) && p.y + Math.min(0, p.vy) * ticks < h;
+}
+
 // For how many ticks more he can do nothing: his move is over, but for the end of it.
 function spentFor(o) {
   const m = attackOf(o); if (!m || movePhase(o, m) !== 'recovery') return 0;
@@ -137,7 +143,7 @@ export function cpuInput(state, idx) {
   if (state.phase !== 'fight') return 0;
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
-  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answers: false, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
+  if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answers: false, goes: false, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
   const ai = f.ai, plan = PLANS[f.charId];
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
@@ -157,9 +163,10 @@ export function cpuInput(state, idx) {
     ai.seenAt = th.at;
     if (isNew) {
       ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!th.thrown;
+      ai.goes = ai.answers && !th.low && !plan.vsProjectile && level.closesPct > 0 && chance(state, level.closesPct);
       if (!ai.caught) {
         ai.blockFrom = state.tick + lateOf(level);
-        ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low ? IN.DOWN : 0);
+        ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low || ai.goes ? IN.DOWN : 0);
         ai.blockUntil = ai.blockFrom + 4;
       }
     }
@@ -179,7 +186,10 @@ export function cpuInput(state, idx) {
   if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) {
     const answer = answerTo(state, f, plan.vsProjectile, th.proj, th.low && !gives); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
   }
-  if (ai.blockUntil > state.tick && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
+  // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step
+  const warned = ai.blockUntil > state.tick, on = ai.goes && state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)), nears = warned && ai.goes && !on && !gives;
+  if (nears && isActionable(f) && !trap?.near) { ai.until = state.tick; ai.hold = 0; return way < 0 ? IN.LIGHT : forwardBit(f); }
+  if ((on || warned) && !nears && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
   // nobody to strike: he waits, and sees him come up as soon as he sees anything

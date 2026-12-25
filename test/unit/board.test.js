@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORDS } from '../../src/app/board.js';
-import { ladderOf } from '../../src/data/roster.js';
+import { ladderOf, ROSTER_ORDER } from '../../src/data/roster.js';
 import { T } from '../../src/data/strings.js';
 import { boot } from '../helpers/dom.js';
 
@@ -29,6 +29,7 @@ const toDuel = async (e) => { for (const b of [T.pressAny, T.duel, T.go, T.go]) 
 const toLadder = async (e) => { e.button(T.pressAny).click(); await e.map(); e.button(T.ladder).click(); };
 const rung = async (e) => { e.button(T.next).click(); e.button(T.go).click(); e.until(() => e.sb.state.phase === 'fight'); await calm(e); };
 
+test('everybody has his name on it', () => { assert.deepEqual(Object.keys(WORDS.saints), ROSTER_ORDER); });
 test('the board is on the title, only at the address of the game; both its pages, a ranking for each difficulty, and who has beaten one of them', async () => {
   for (const canonical of [null, 'http://y/']) assert.ok(!(await boot({ canonical })).buttons().includes(T.board));
   const e = await at({ board: board({ ladder: { parroco: { lines: ten, from: 0 }, inquisitore: { lines: [['<img src=x onerror=1>', 'bue', 4_600_000]], from: 0 } }, duel: { parroco: { asinello: { lines: [['Pina', 'babbo', 300_000]], from: 0 }, bue: { lines: [['Gino', 'babbo', 310_000], ['Pina', 'bue', 290_000]], from: 0 } } } }) });

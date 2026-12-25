@@ -64,7 +64,7 @@ try { kept = window.localStorage; } catch { /* the browser keeps nothing */ }
 let hands = createHands(fine() ? 'keys' : 'touch');
 function holds(way, id = '') {
   if (hands.way === way && hands.id === id) return false;
-  hands = createHands(way, id); ui.dataset.way = way;
+  hands = createHands(way, id); ui.dataset.way = notice.dataset.way = way;
   if (!here().hands) return false;
   anew(); return true;
 }
@@ -108,7 +108,8 @@ attachTouch(canvas, gestures, {
 });
 
 // --- screens and pause -----------------------------------------------------------------
-const ui = document.getElementById('ui'); ui.dataset.way = hands.way;
+const ui = document.getElementById('ui'), notice = document.getElementById('notice'); ui.dataset.way = notice.dataset.way = hands.way;
+const asks = () => game.reasons.has('notice'); // the notice is still over everything: then its two buttons are all that can be pressed
 let loopCtl = null;
 let uiKey = null, shown = null; // the page that is there, or null: it has to be made again; and which one was made last
 let moving = false, pointed = false; // the last click on a page: it comes from a move of the focus, or from a pointer
@@ -116,7 +117,7 @@ let wasRunning = false;
 let sheet = null; // open over another page: 'credits', 'keys', 'rules', 'card', 'radio', 'feedback', 'board' or 'name'
 let note = ''; // to say once, on the next screen
 const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
-const here = () => pageOf(game, sheet), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
+const here = () => (asks() ? {} : pageOf(game, sheet)), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
   game, act, open, lookForNew, writes, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
@@ -168,14 +169,15 @@ function askEnding() {
   asksEnding = true; ask('../app/ending').then((file) => { ending = file.createEnding({ game, spare, rate, store: kept, free: () => !renderer.needs() && renderer.all() && !sound.waits(game.config.chars) }); }, () => { asksEnding = false; });
 }
 const watched = () => !!{ film, ending: ending?.film }[game.screen]?.busy; // somebody looks at a film that is still on its way: the line is for it
-const away = () => game.reasons.has('rotate') || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
+const covered = () => asks() || game.reasons.has('rotate'); // something of index.html is over the page
+const away = () => covered() || document.visibilityState === 'hidden'; // nobody sees the page, or not as it is
 let since = 0, gone = false; // when the page that is open came in sight, the last time; and whether nobody saw it when that was last asked: a window that only changes its size asks too
 function hold() { const out = away(); film.hold(out); ending?.film?.hold(out); sound.hold(out); if (gone && !out) since = performance.now(); gone = out; }
 document.addEventListener('visibilitychange', hold);
 
 function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
-  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight'; ui.inert = game.reasons.has('rotate'); // what is under the poster is not there for who hears the page, either
+  const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight'; ui.inert = covered(); // what is under it is not there for who hears the page, either
   // what was pressed while the ticks stood still is not a command; directions still held are
   if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
   wasRunning = running;
@@ -187,7 +189,7 @@ function syncUi() {
   uiKey = shown = key; since = performance.now();
   renew();
   ui.replaceChildren();
-  const sec = buildPage(here(), app());
+  const sec = buildPage(pageOf(game, sheet), app());
   if (!sec) return;
   note = '';
   ui.append(sec); wardrobe?.put();
@@ -224,9 +226,9 @@ function act(type, extra = {}) {
 }
 function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
 let poster = false; // the page was opened with the phone upright, and the film has not had its turn yet
-// Its turn is when the phone is turned, or, if they were not here yet, when the pictures of the game are: then the line is free, and one knows how fast it is. It is decided once.
+// Its turn is when the phone is turned, and he has said yes to the notice, or, if they were not here yet, when the pictures of the game are: then the line is free, and one knows how fast it is. It is decided once.
 function roll() {
-  if (!poster || game.reasons.has('rotate') || !renderer.artReady()) return;
+  if (!poster || covered() || !renderer.artReady()) return;
   poster = false; if (game.page === 'title' && !sheet && film.rolls()) act('film');
 }
 function onResume(r) {
@@ -261,8 +263,8 @@ ui.addEventListener('click', ({ detail }) => { was = seen(); pointed = detail > 
 ui.addEventListener('click', ({ target }) => { const b = target.closest('button'); if (!moving) heard(was, b && (b.textContent === T.back ? 'menu_back' : 'menu_pick')); });
 
 // The menus by keyboard and pad. A new screen gives the focus to its main button, or to the one that it says (data-first), so Enter alone goes on.
-function buttons() { return [...ui.querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); } // those that are seen
-function wayOn() { return ui.querySelector('[data-first]') || ui.querySelector('[data-main]') || ui.querySelector('[data-back]'); }
+function buttons() { return [...(asks() ? notice : ui).querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled); } // those that are seen
+function wayOn() { const on = asks() ? notice : ui; return on.querySelector('[data-first]') || on.querySelector('[data-main]') || on.querySelector('[data-back]'); }
 const lit = () => buttons().find((b) => b === document.activeElement), pressFocused = () => (lit() || wayOn())?.click();
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`), or, if they stand in a column (`data-column`), with left and right.
 function moveFocus(d, across) {
@@ -274,6 +276,13 @@ function moveFocus(d, across) {
   all[to].focus();
   if (inside.includes(all[to])) { moving = true; all[to].click(); moving = false; } // the page is made again
   if (to !== at) heard(seen(), 'menu_move');
+}
+
+// The notice (index.html) keeps the answer by itself, and shows what is under it. All comes meanwhile as if it were not there, but nothing begins and nothing is heard.
+if (document.documentElement.dataset.notice === 'yes') notice.remove();
+else {
+  onPause('notice'); (lit() || wayOn()).focus({ preventScroll: true }); // he may be on one of them already
+  wayOn().addEventListener('click', () => { if (poster) film.touched(); notice.remove(); onResume('notice'); wayOn()?.focus({ preventScroll: true }); });
 }
 
 // Keyboard: Enter and the space bar press the button that has the focus, once each time; arrows move it, Esc / P pause and resume, and go back, once each time too. Where a page asks for any key, one that writes something goes on:

@@ -8,4 +8,5 @@ export const FATALITIES = [
   { id: 'fuga_egitto', performer: 'asinello', victim: '*', input: 'taps', loserAction: 'finished' },
   { id: 'seminatore', performer: 'bue', victim: '*', input: 'taps', loserAction: 'finished', buries: true },
   { id: 'conversione', performer: 'madonna', victim: '*', input: 'taps', loserAction: 'finished' },
+  { id: 'porta', performer: 'germano', victim: '*', input: 'taps', loserAction: 'finished' },
 ];

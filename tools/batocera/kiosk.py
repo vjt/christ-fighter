@@ -70,6 +70,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('WebKit2', '4.1')
 from gi.repository import Gtk, WebKit2  # noqa: E402
 
+NO_THANKS = 'https://www.disney.it/'    # where the button NO GRAZIE of the notice before the game goes (index.html)
 url, scripts = sys.argv[1], sys.argv[2:]
 context = WebKit2.WebContext(website_data_manager=WebKit2.WebsiteDataManager(
     base_data_directory=os.path.join(os.environ['HOME'], 'webkit'), base_cache_directory=os.path.join(cache, 'webkit')))
@@ -87,12 +88,14 @@ status = 0
 
 
 def policy(_, decision, kind):
-    """A link that leaves the site has no way back with a pad: it does nothing."""
+    """A link that leaves the site has no way back with a pad: it does nothing. But who says NO GRAZIE to the game leaves it."""
     if kind == WebKit2.PolicyDecisionType.RESPONSE:
         return False
     target = decision.get_navigation_action().get_request().get_uri()
     if kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION and (target == 'about:blank' or urlsplit(target)[:2] == urlsplit(url)[:2]):
         return False
+    if target == NO_THANKS:
+        Gtk.main_quit()
     decision.ignore()
     return True
 

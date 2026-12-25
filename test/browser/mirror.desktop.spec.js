@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, sb, shot } from './helpers.js';
 
 // Two of the same saint must not be taken for one another; the flash of a hit reads on the second colour too.
-for (const id of ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna']) {
+for (const id of ROSTER_ORDER) {
   test(`${id} against his double`, async ({ page }) => {
     const { errors } = await boot(page, `autostart,cpu=off,seed=1,p1=${id},p2=${id}`);
     await page.waitForFunction(() => window.__sb.artReady && window.__sb.state.phaseTicks > 40);

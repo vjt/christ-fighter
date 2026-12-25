@@ -67,6 +67,15 @@ test('who is turned over by a scene goes round the middle of his body, his shado
     const lying = footprint(over[0]), standing = footprint(shown(s, [f])[0]), head = Math.max(...over[0].bones.map((b) => b.y2)); assert.ok(lying.r - lying.l > 1.5 * (standing.r - standing.l)); assert.ok(Math.abs((f.facing > 0 ? lying.r - f.x : f.x - lying.l) - (head - half)) < 1, 'the head is that way');
   }
 });
+test('who is pressed flat by a scene is so many times as wide and as tall, over his feet, and so is his shadow; turned over, he goes round the middle of what is left', () => {
+  const s = place(newFight({ chars: ['babbo', 'gesu'] }), 300, 420), pressed = [1.2, 0.5];
+  for (const f of s.fighters) {
+    const one = shown(s, [{ ...f, pressed }]), draws = (cast) => { const { ctx, calls } = paper(), painted = createPainted(); painted.floor(ctx, view, cast, LAMPS); painted.draw(ctx, view, cast, LAMPS, s); return calls; }, calls = draws(one), at = calls.flatMap(([k, ...a], i) => (k === 'scale' && a[0] === 1.2 && a[1] === 0.5 ? [calls[i - 1]] : []));
+    assert.deepEqual(at, [['translate', f.x, f.y], ['translate', view.offX + f.x * view.scale, view.offY + STAGE.FLOOR_Y * view.scale]]); assert.ok(!draws(shown(s, [f])).some(([k, a, b]) => k === 'scale' && a === 1.2 && b === 0.5));
+    const flat = footprint(one[0]), standing = footprint(shown(s, [f])[0]); assert.ok(Math.abs((flat.r - f.x) - 1.2 * (standing.r - f.x)) < 1e-9 && Math.abs((flat.l - f.x) - 1.2 * (standing.l - f.x)) < 1e-9); assert.deepEqual(one[0].bones, shown(s, [f])[0].bones);
+    const mid = draws(shown(s, [{ ...f, pressed, turn: 1 }])).find(([k]) => k === 'translate'); assert.deepEqual(mid, ['translate', f.x, getChar(f.charId).stats.h / 4]);
+  }
+});
 test('the painted bodies know one lantern, the nearer: their shadows fall away from it, both the same way', () => {
   const painted = createPainted(), leans = (x0, x1) => { const { ctx, calls } = paper(); painted.floor(ctx, view, shown(place(newFight(), x0, x1)), LAMPS); return calls.filter(([k]) => k === 'transform').map(([, , , c]) => Math.sign(c)); };
   assert.deepEqual(leans(500, 700), [1, 1]); assert.deepEqual(leans(900, 1100), [-1, -1]); assert.deepEqual(leans(200, 300), [-1, -1]);

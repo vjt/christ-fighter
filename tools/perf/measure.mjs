@@ -29,6 +29,7 @@ const round = (v, n = 1) => Math.round(v * 10 ** n) / 10 ** n;
 async function open(browser, server, screen, { seen = true, counted = false, marked = false, blind = false, cpu = 1 } = {}) {
   const context = await browser.newContext({ ...screen, ignoreHTTPSErrors: true });
   context.setDefaultTimeout(180_000);
+  await context.addInitScript(() => localStorage.setItem('sb-notice', 'yes')); // the notice before the game was accepted
   if (seen) await context.addInitScript(() => localStorage.setItem('sb-film', 'seen'));
   if (counted) await context.addInitScript(counters);
   // The chip is asked for everything and draws no triangle: without one, drawing them takes the machine and the frames are few; so the script of a 3D frame is timed at 60 frames a second.

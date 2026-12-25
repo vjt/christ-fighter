@@ -8,6 +8,7 @@ import { CPU_LEVELS } from '../../src/ai/levels.js';
 import { getChar } from '../../src/data/roster.js';
 import { isActionable } from '../../src/sim/fighter.js';
 import { hashState } from '../../src/sim/hash.js';
+import { nextRandom } from '../../src/sim/rng.js';
 import { newFight, place, simulateMatch, tap, HP } from '../helpers/sim.js';
 
 const ORDERS = [['babbo', 'gesu'], ['gesu', 'babbo']];
@@ -219,4 +220,31 @@ test('what runs along the floor is jumped over by who has no move against it, fo
   };
   for (const by of ['gesu', 'giuseppe', 'madonna']) { const n = fate(300, false, by); assert.ok(n.jumped >= 24 && !n.guarded, `${by} ${JSON.stringify(n)}`); }
   assert.ok(fate(100, false).guarded >= 24); assert.ok(fate(300, true).guarded >= 24);
+});
+// One thing after another is thrown at a computer that begins 400 away: how many of 40 get to where their quick punch reaches, and what becomes of the things that get to them before that.
+function closes(level, him, by) {
+  const n = { there: 0, guarded: 0, struck: 0 }, { commands: { stand }, moves } = getChar(him), { hitbox } = moves[stand.light], reach = hitbox.x + (hitbox.w + getChar(by).stats.w) / 2;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = place(newFight({ chars: [by, him], cpu: [null, level], seed }), 500, 900), [a, b] = s.fighters;
+    for (let t = 0; t < 600; t++) {
+      step(s, [t % 6 ? 0 : IN.SPECIAL, cpuInput(s, 1)]); a.hp = HP(s, 0); b.hp = HP(s, 1); // nobody goes down for good
+      if (Math.abs(a.x - b.x) < reach) { n.there += 1; break; }
+      for (const e of s.events) if (e.type === 'hit' && e.attacker === 0) n[e.blocked ? 'guarded' : 'struck'] += 1;
+    }
+  }
+  return n;
+}
+const WITHOUT = ['gesu', 'giuseppe', 'germano'], THROWERS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'germano'];
+test('who has no answer of his own to one thing after another gets to who throws them, on the hardest level', () => {
+  for (const him of WITHOUT) for (const by of THROWERS) { assert.equal(getChar(him).ai.vsProjectile, undefined); const { there } = closes('inquisitore', him, by); assert.ok(there >= 28, `${him} against ${by}: ${there} of 40`); }
+});
+test('and on his way he is struck by few of them: he guards what gets to him', () => {
+  let guarded = 0, struck = 0; for (const him of WITHOUT) for (const by of THROWERS) { const n = closes('inquisitore', him, by); guarded += n.guarded; struck += n.struck; }
+  assert.ok(struck < 0.4 * (struck + guarded), `struck by ${struck}, guarded ${guarded}`);
+});
+test('on the levels below nobody does: it takes no roll, and they play as they did', () => {
+  for (const level of ['chierichetto', 'parroco']) {
+    const s = place(newFight({ chars: ['giuseppe', 'gesu'], cpu: [null, level], seed: 3 }), 500, 800); cpuInput(s, 1); s.fighters[1].ai.until = 1e9; tap(s, IN.SPECIAL); // nothing but the guard to roll for
+    const once = { rng: s.rng }; nextRandom(once); cpuInput(s, 1); assert.equal(s.fighters[1].ai.seen, 'proj@martello', level); assert.equal(s.rng, once.rng, level); assert.equal(s.fighters[1].ai.goes, false, level);
+  }
 });

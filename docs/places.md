@@ -32,6 +32,7 @@ that which stands at `FAR` goes.
 | `parts` | `[[l, t, r, b], ...]`: where in it there is something: the rest is empty, and is neither kept nor drawn. Without it, all of it. No two of them touch: the edge of a part is not made of the same pixels as its middle, and where two met on a thing a line could show |
 | `through` | `[from, to]`: it is seen through an opening of the plane at `BACK`, so no more of it is made than the camera can ever show there |
 | `sealed` | and through nothing else, not a gap between two planks: then no more of it is drawn in a frame than the opening shows now |
+| `sways` | `[much, slowly]`: its parts hang from its top edge in a light wind, and each leans to one side and to the other by so much of its height, one after the other. With less motion they hang straight. Such a plane has no `alive` |
 | `front` | it is before the bodies, not behind them |
 | `alive(ctx, t, glow, gust)` | what moves on it, drawn over it every frame, with it: a few calls. `glow` is the picture of the light of a lamp, for a small flame; `gust(x)`: how much of its strength a flame at x has now, 1 if no blow shook the stage |
 

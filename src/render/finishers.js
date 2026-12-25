@@ -3,6 +3,7 @@ import { findFatality } from '../sim/finish.js';
 import { createScene as conversione } from './conversione.js';
 import { createScene as fugaEgitto } from './fuga-egitto.js';
 import { createScene as paccoRegalo } from './pacco-regalo.js';
+import { createScene as porta } from './porta.js';
 import { createScene as regolaArte } from './regola-arte.js';
 import { createScene as seminatore } from './seminatore.js';
 import { createScene as ultimaCena } from './ultima-cena.js';
@@ -21,18 +22,20 @@ import { createScene as ultimaCena } from './ultima-cena.js';
 //   tap(state, beat, things)                   if it has one: at a good tap, for what the things of a fight make (fight.js: a little blood)
 // `play`, the clock of a finisher, in ticks: `t[i]` since the good tap of each beat, less than zero if it has not come; `last`: of the last picture, or -1;
 // `missed`: since a beat was missed, or -1. They go on when the match is over: a scene goes on to its end, and stays there.
-const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena };
+// The words of a scene are in the first page, but those of La Porta: they are in the file of the scene, which puts them in T.fatalities when it comes. Until then its beats have none.
+// `stomp(state, amp, ticks, wait)`: what a scene makes come down pushes the stage (impact.js); not for who asked for less motion.
+const SCENES = { pacco_regalo: paccoRegalo, fuga_egitto: fugaEgitto, seminatore, conversione, regola_arte: regolaArte, ultima_cena: ultimaCena, porta };
 // A scene that shows a part of a body has two sheets, alike in all but the skin: as the body is painted, and `-3d`, as its model is. Which one is said when the scene is made, `solid`.
 const BODY = new Set(['conversione']);
 const ACTS = new Set(['finish', 'fatality', 'finishFail', 'matchEnd']);
 
 // `solid()`: whether the bodies are in 3D now: a match keeps it to its end, but for a phone that takes the graphics chip away.
-export function createFinishers({ calm = () => false, solid = () => false } = {}) {
+export function createFinishers({ calm = () => false, solid = () => false, stomp = () => {} } = {}) {
   const scenes = { true: {}, false: {} }, taps = [Infinity, Infinity, Infinity]; // a scene by whether its sheet is that of the model, and by the id of its finisher, made when its pictures are asked for
   let match = null, way = false, of = null, scene = null; // the match the pictures were asked for, and whether it was in 3D; the finisher these taps are of, and its scene if its pictures were here when it began
   const play = { t: [-1, -1, -1], last: -1, missed: -1 };
   const kept = (id) => scenes[way && BODY.has(id)];
-  function ask(a, b) { const id = findFatality(a.charId, b.charId)?.id; if (SCENES[id]) kept(id)[id] ??= SCENES[id]({ calm, solid: way }); }
+  function ask(a, b) { const id = findFatality(a.charId, b.charId)?.id; if (SCENES[id]) kept(id)[id] ??= SCENES[id]({ calm, solid: way, stomp }); }
   function sceneOf(state) {
     if ((match !== state || way !== solid()) && state.tick > 0) { match = state; way = solid(); ask(state.fighters[0], state.fighters[1]); ask(state.fighters[1], state.fighters[0]); }
     const fin = state.finish;

@@ -2,18 +2,24 @@ import { getChar } from '../data/roster.js';
 import { STAGE } from './constants.js';
 import { overlap } from './boxes.js';
 import { attackOf } from './moves.js';
+import { callCarisma } from './carismi/index.js';
 
 // A projectile is {owner, move, x, y, vx, vy, g, w, h, life}: x is the box centre, y its bottom, g what vy loses
-// on each tick.
+// on each tick. `form`, if it has one: which of the `forms` of its move it is.
 export const projectileBox = (p) => ({ l: p.x - p.w / 2, r: p.x + p.w / 2, b: p.y, t: p.y + p.h });
 
+// The numbers of the projectile of a move: those of the form it has, over the plain ones.
+export const formOf = ({ projectile: { forms, ...plain } }, form) => (form ? { ...plain, ...forms[form] } : plain);
+// A `heavy` one goes on through all that stops the others: only another heavy one stops it.
+export const isHeavy = (state, { owner, move }) => !!getChar(state.fighters[owner].charId).moves[move].projectile.heavy;
+
+// In which form it leaves, the Carisma of who throws says.
 export function spawnProjectile(state, owner, moveId) {
-  const f = state.fighters[owner];
-  const p = getChar(f.charId).moves[moveId].projectile;
+  const f = state.fighters[owner], m = getChar(f.charId).moves[moveId], form = callCarisma(state, f, 'formOf', m), p = formOf(m, form);
   state.projectiles.push({
     owner, move: moveId,
     x: f.x + f.facing * p.x, y: p.y, vx: p.vx * f.facing, vy: p.vy || 0, g: p.g || 0,
-    w: p.w, h: p.h, life: p.life,
+    w: p.w, h: p.h, life: p.life, ...(form && { form }),
   });
 }
 
@@ -27,7 +33,9 @@ export function updateProjectiles(state) {
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
       if (list[i].owner !== list[j].owner && overlap(projectileBox(list[i]), projectileBox(list[j]))) {
-        dead.add(list[i]); dead.add(list[j]);
+        const [a, b] = [isHeavy(state, list[i]), isHeavy(state, list[j])];
+        if (!a || b) dead.add(list[i]);
+        if (!b || a) dead.add(list[j]);
       }
     }
   }

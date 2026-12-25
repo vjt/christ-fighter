@@ -11,6 +11,7 @@ const GOOD = 3;          // the blow of a combo that makes him proud
 // Who may interrupt whom, in the same mouth: only what is worth more. `SPEAKS`: the rest is turned down while it lasts; not for a cry, and not for the last one either.
 export const WORTH = { attackLight: 0, attackHeavy: 0, painLight: 1, painHeavy: 1, moves: 2, super: 3, strong: 3, hurt: 3, win: 3, ko: 4 };
 export const SPEAKS = new Set(['moves', 'super', 'strong', 'hurt', 'win']);
+export const CALLS = { sbrocco: ['sbrocco'] };
 
 // A cry of the attack or of the pain, by how strong the blow is.
 const cry = (idx, what, move) => (strikeOf(move).hitstop < HEAVY ? { idx, what: `${what}Light`, odds: SOMETIMES } : { idx, what: `${what}Heavy`, odds: 1 });
@@ -22,6 +23,7 @@ const SAYS = {
     if (move.kind === 'super' || move.still) return []; // the flash says it; who stands still is silent
     return [move.kind === 'special' ? { idx: e.idx, what: 'moves', move: e.move } : cry(e.idx, 'attack', move)];
   },
+  carisma: (e) => [{ idx: e.idx, what: 'moves', move: 'sbrocco' }],
   superflash: (e) => [{ idx: e.idx, what: 'super' }],
   hit(e, state) {
     if (e.blocked || e.armored) return [];

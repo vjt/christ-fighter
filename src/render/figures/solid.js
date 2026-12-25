@@ -1,9 +1,12 @@
 import { STAGE } from '../../sim/constants.js';
 import { createCut } from '../cut.js';
 import { late } from '../late.js';
+import { ROSTER_ORDER } from '../../data/roster.js';
 import { STORED } from '../../data/stored.js';
 import { MODELS, READY, urlOf, whereOf } from './solid/models/index.js';
 import { createScene, dropModel, loadFile, modelIn, readModel, whereIn } from './solid/scene.js';
+
+const COMING = READY.filter((id) => ROSTER_ORDER.includes(id)).length; // how many files there are to wait for: nobody asks for that of one who cannot be met
 
 // The bodies in 3D (cast.js says what is asked of them). They are on a sheet of their own, `sheet`: what is behind them goes on a canvas under it, what is in
 // front on one over it. Their shadows are on it too. It throws where there is no WebGL 2. `quiet()`: a promise, kept when nobody fights: a file is read then, which
@@ -49,14 +52,14 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
     // begins while something is on its way that is waited for: the files of this match, or what else the caller knows of (`busy`). One that has begun goes on, whatever is wanted then: it is asked for as
     // the last of all, so what is asked for after it goes before it, and no byte comes twice. One that did not come is asked for again only by load().
     ahead(likely, busy) {
-      if (busy || files.size === READY.length) return;
+      if (busy || files.size === COMING) return;
       for (const { here, lost } of files.values()) if (!here && !lost) return;
       const id = likely().find((one) => READY.includes(one) && !files.has(one)); if (id) fileOf(id, { priority: 'low' });
     },
     // Whether two have come, or did not: enough for a match, if they are the ones.
-    get two() { return [...files.values()].filter(({ here, lost }) => here || lost).length >= Math.min(2, READY.length); },
+    get two() { return [...files.values()].filter(({ here, lost }) => here || lost).length >= Math.min(2, COMING); },
     // Whether nobody's file is still to come.
-    get all() { return files.size === READY.length && [...files.values()].every(({ here, lost }) => here || lost); },
+    get all() { return files.size === COMING && [...files.values()].every(({ here, lost }) => here || lost); },
     // He has chosen to be painted: nobody is on the stage, nobody's file goes on coming or stays, and the chip has its memory back.
     rest() {
       for (const { stop } of files.values()) stop.abort();

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, climb, endMatch, press, sb, shot } from './helpers.js';
 
 // The painted pictures: only of who is drawn painted, and no match begins or goes on without them.
@@ -7,8 +8,8 @@ const WAITS = 'STANNO MONTANDO LA STALLA', AGAIN = 'NON ARRIVA. TOCCA PER RIPROV
 const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 30_000 });
 const whole = (page) => page.waitForFunction(() => window.__sb.artReady), at = (page) => sb(page, () => [window.__sb.screen, window.__sb.state.tick]);
 // Every picture of a saint that is asked for, by its name, as it is asked for.
-const SAINT = /assets\/((?:title|babbo|gesu|giuseppe|asinello|bue|madonna)[a-z-]*)\.webp/, asks = (page) => { const all = []; page.on('request', (r) => { const m = r.url().match(SAINT); if (m) all.push(m[1]); }); return all; };
-const FACES = ['asinello-face', 'babbo-face', 'bue-face', 'gesu-face', 'giuseppe-face', 'madonna-face'];
+const SAINT = new RegExp(`assets/((?:title|${Object.keys(ROSTER).join('|')})[a-z-]*)\\.webp`), asks = (page) => { const all = []; page.on('request', (r) => { const m = r.url().match(SAINT); if (m) all.push(m[1]); }); return all; };
+const FACES = ROSTER_ORDER.map((id) => `${id}-face`).sort();
 // Counts what is not to be seen or not to be made: `mannequins`, how many were drawn, and `copies`, how many tinted sheets were made.
 async function counted(page) {
   for (const [file, what, name] of [['skin-dummy.js', 'const { P, k, facing } = frame, bulk', 'mannequins'], ['skin-cutout.js', "cv = document.createElement('canvas');", 'copies']]) await page.route(`**/src/render/${file}`, async (route) => {
@@ -22,7 +23,7 @@ const held = async (page, what) => { let free; const until = new Promise((r) => 
 test('the title asks for the one picture of the two who stand there, then for the faces, and for no body', async ({ page }) => {
   const asked = asks(page), free = await held(page, '**/assets/title.webp'), { errors } = await boot(page, 'seed=1', { until: 'commit' });
   await expect.poll(() => [...asked]).toEqual(['title']); await page.waitForTimeout(300); expect(asked.length, 'the title first').toBe(1);
-  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(1).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(7);
+  free(); await whole(page); await sb(page, () => window.__sb.look); await expect.poll(() => asked.slice(1).sort()).toEqual(FACES); await page.waitForTimeout(500); expect(asked.length).toBe(1 + FACES.length);
   const ends = () => sb(page, () => { const g = document.getElementById('game').getContext('2d'); return [g.lineCap, g.lineJoin]; });
   expect(await ends(), 'how a line ends is not left to who drew before').toEqual(['round', 'round']); await page.setViewportSize({ width: 800, height: 380 }); await expect.poll(ends).toEqual(['round', 'round']); expect(errors).toEqual([]);
 });
@@ -111,5 +112,5 @@ test('every finisher, by each on each and by the one on the right too, is drawn 
     }
     return all;
   });
-  expect(seen.length).toBe(72); expect(seen.filter(([, what, drawn, dummies]) => what === 'none' || !drawn || dummies)).toEqual([]); console.log('COPIES made in a finisher', JSON.stringify(seen.filter(([, , , , made]) => made).map(([who, what, , , made]) => `${who}: ${what} ${made}`))); expect(errors).toEqual([]);
+  expect(seen.length).toBe(2 * ROSTER_ORDER.length ** 2); expect(seen.filter(([, what, drawn, dummies]) => what === 'none' || !drawn || dummies)).toEqual([]); console.log('COPIES made in a finisher', JSON.stringify(seen.filter(([, , , , made]) => made).map(([who, what, , , made]) => `${who}: ${what} ${made}`))); expect(errors).toEqual([]);
 });

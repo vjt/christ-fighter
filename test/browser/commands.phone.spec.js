@@ -3,6 +3,7 @@ import { boot, mapHere, sb, shot, touchDriver } from './helpers.js';
 import { readable } from './commands.shared.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { T } from '../../src/data/strings.js';
 
 const TITLE = { name: 'TOCCA PER INIZIARE' };
 for (const [w, h] of [[932, 430], [568, 320]]) {
@@ -35,9 +36,9 @@ for (const id of ROSTER_ORDER) test(`before the fight the arrows have the names 
   for (const { w, h } of VIEWPORTS) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200); await readable(page, `swipe-${id}-${w}x${h}`); }
   expect(errors).toEqual([]);
 });
-for (const [w, h] of [[568, 320], [844, 390]]) test(`the cards of the six on ${w}x${h}: who he is, and one tap farther his moves`, async ({ page }) => {
+for (const [w, h] of [[568, 320], [844, 390]]) test(`the cards of them all on ${w}x${h}: who he is, and one tap farther his moves`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h }); const { errors } = await boot(page, 'touch,seed=3'); await page.waitForFunction(() => window.__sb.artReady); await page.getByRole('button', TITLE).tap();
-  for (const name of ['BABBO NATALE', 'GESÙ', 'SAN GIUSEPPE', 'L’ASINELLO', 'IL BUE', 'LA MADONNA SERPENTE']) {
+  for (const { name } of ROSTER_ORDER.map((id) => T.chars[id])) {
     const tag = name.split(/[ ’]/).at(-1), turn = (n) => page.locator('.about').getByRole('button', { name: n, exact: true }).tap();
     await page.getByRole('button', { name, exact: true }).tap(); if (name === 'BABBO NATALE') { await page.waitForTimeout(300); await shot(page, `select-with-card-${w}`); }
     await page.getByRole('button', { name: 'MOSSE', exact: true }).tap(); await expect(page.locator('.told')).toBeVisible(); await expect(page.locator('.moves')).toBeHidden(); await page.waitForTimeout(200); await readable(page, `card-${w}-${tag}-who`);

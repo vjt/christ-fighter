@@ -6,13 +6,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { modulesOf } from '../../tools/modules.mjs';
+import { ENDINGS } from '../../src/data/finals.js';
 
 // Steps 1 and 4 of the real script, cut out of the file, on a folder of this machine: nothing is remote.
 const part = (from, to) => { const t = fs.readFileSync('tools/deploy.sh', 'utf8'), i = t.indexOf(from); return t.slice(i, t.indexOf(to, i)); };
 const STEPS = `${part('# 1. ', '# 2. ')}\n${part('OLD=\n', 'echo "DEPLOYED')}`;
 
-// The films of the end, which are not in the repository: the stand-in, once for each.
-const ENDS = fs.mkdtempSync(path.join(os.tmpdir(), 'ends-')); for (const id of ROSTER_ORDER) for (const ext of ['mp4', 'vtt']) fs.cpSync(`test/browser/film.${ext}`, path.join(ENDS, `${id}.${ext}`)); for (const id of ROSTER_ORDER) fs.writeFileSync(path.join(ENDS, `${id}.txt`), `L'ha detto ${id}: «$1».\n`); test.after(() => fs.rmSync(ENDS, { recursive: true }));
+// The films of the end, which are not in the repository: the stand-in, once for each who has one; and what is said of everybody.
+const FILMS = ROSTER_ORDER.filter((id) => ENDINGS[id].bytes);
+const ENDS = fs.mkdtempSync(path.join(os.tmpdir(), 'ends-')); for (const id of FILMS) for (const ext of ['mp4', 'vtt']) fs.cpSync(`test/browser/film.${ext}`, path.join(ENDS, `${id}.${ext}`)); for (const id of ROSTER_ORDER) fs.writeFileSync(path.join(ENDS, `${id}.txt`), `L'ha detto ${id}: «$1».\n`); test.after(() => fs.rmSync(ENDS, { recursive: true }));
 const run = (dest, build, trial, cwd = '.', ends = ENDS) => { if (cwd !== '.') for (const f of ['tools/film.mjs', 'src/app/lines.js', 'src/data/finals.js']) fs.cpSync(f, path.join(cwd, f)); execFileSync('bash', ['-euo', 'pipefail', '-c', `wait_for() { :; }\n${STEPS}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: path.resolve('test/browser/film.mp4'), ENDINGS: ends, DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'true', TRIAL: trial } }); };
 
 test('an old build published again is a new one: it is not removed as old', async () => {
@@ -72,7 +74,7 @@ test('every other file of assets/ is kept the same way: a build that changes non
     for (const f of ['src/main.js', 'src/render/figures/solid/scene.js', 'src/data/stored.js', 'assets/models/babbo.glb']) put(f, 'x');
     put('assets/a.webp', 'first'); put('assets/sfx/b.m4a', 'sound'); put('assets/fonts/c.woff2', 'letters'); put('css/a.css', 'a { background: url("../assets/a.webp"); src: url(../assets/fonts/c.woff2) }');
     run(dest, 'one', '', at); run(dest, 'two', '', at); const [one, two] = [await kept('one'), await kept('two')];
-    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a', 'assets/intro.mp4', ...['mp4', 'vtt'].flatMap((ext) => [...ROSTER_ORDER].sort().map((id) => `assets/endings/${id}.${ext}`))], 'the models have their own list; the films are not in the repository, and come last');
+    assert.deepEqual(one, two); assert.deepEqual(Object.keys(one), ['assets/a.webp', 'assets/fonts/c.woff2', 'assets/sfx/b.m4a', 'assets/intro.mp4', ...['mp4', 'vtt'].flatMap((ext) => [...FILMS].sort().map((id) => `assets/endings/${id}.${ext}`))], 'the models have their own list; the films are not in the repository, and come last');
     const { 'assets/intro.mp4': film, ...rest } = Object.fromEntries(Object.entries(one).filter(([f]) => !f.startsWith('assets/endings/'))); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', one['assets/endings/bue.mp4'])), fs.readFileSync('test/browser/film.mp4')); assert.match(film, /^[0-9a-f]{16}\/film\.mp4$/); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4'));
     for (const [file, where] of Object.entries(rest)) { assert.match(where, new RegExp(`^[0-9a-f]{16}/${path.basename(file).replace('.', '\\.')}$`)); assert.deepEqual(fs.readFileSync(path.join(dest, 'm', where)), fs.readFileSync(path.join(at, file))); }
     assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets')));
@@ -143,9 +145,10 @@ test('without .deploy.env nothing is done, and it says where to take it', () => 
 test('without all the films of the end nothing goes out; with them the build knows of each how long it is, and where', async () => {
   const at = fs.mkdtempSync(path.join(os.tmpdir(), 'finals-')), dest = path.join(at, 'out'), ends = path.join(at, 'ends'), one = fs.readFileSync('test/browser/film.mp4'); fs.mkdirSync(ends);
   try {
-    for (const id of ROSTER_ORDER) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.mp4 is missing`)); assert.ok(!fs.existsSync(dest), 'nothing is out'); fs.writeFileSync(path.join(ends, `${id}.mp4`), one); fs.cpSync('test/browser/film.vtt', path.join(ends, `${id}.vtt`)); if (id === ROSTER_ORDER.at(-1)) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.txt is missing`)); assert.ok(!fs.existsSync(dest)); } fs.cpSync(path.join(ENDS, `${id}.txt`), path.join(ends, `${id}.txt`)); }
-    run(dest, 'one', '', '.', ends); const { ENDINGS } = await import(path.join(dest, 'b/one/src/data/finals.js')), { KEPT } = await import(path.join(dest, 'b/one/src/data/stored.js'));
-    assert.deepEqual(Object.keys(ENDINGS), ROSTER_ORDER); for (const id of ROSTER_ORDER) { assert.deepEqual(ENDINGS[id], { bytes: 94514, seconds: 9.417, says: `L'ha detto ${id}: «$1».` }); assert.equal(KEPT[`assets/endings/${id}.txt`], undefined); assert.match(KEPT[`assets/endings/${id}.mp4`], new RegExp(`^[0-9a-f]{16}/${id}\\.mp4$`)); assert.ok(fs.existsSync(path.join(dest, 'm', KEPT[`assets/endings/${id}.mp4`]))); }
+    for (const id of ROSTER_ORDER) if (!FILMS.includes(id)) fs.cpSync(path.join(ENDS, `${id}.txt`), path.join(ends, `${id}.txt`));
+    for (const id of FILMS) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.mp4 is missing`)); assert.ok(!fs.existsSync(dest), 'nothing is out'); fs.writeFileSync(path.join(ends, `${id}.mp4`), one); fs.cpSync('test/browser/film.vtt', path.join(ends, `${id}.vtt`)); if (id === FILMS.at(-1)) { assert.throws(() => run(dest, 'one', '', '.', ends), new RegExp(`${id}\\.txt is missing`)); assert.ok(!fs.existsSync(dest)); } fs.cpSync(path.join(ENDS, `${id}.txt`), path.join(ends, `${id}.txt`)); }
+    run(dest, 'one', '', '.', ends); const { ENDINGS: out } = await import(path.join(dest, 'b/one/src/data/finals.js')), { KEPT } = await import(path.join(dest, 'b/one/src/data/stored.js'));
+    assert.deepEqual(Object.keys(out), ROSTER_ORDER); for (const id of ROSTER_ORDER) { const says = `L'ha detto ${id}: «$1».`; if (!FILMS.includes(id)) { assert.deepEqual(out[id], { says }); continue; } assert.deepEqual(out[id], { bytes: 94514, seconds: 9.417, says }); assert.equal(KEPT[`assets/endings/${id}.txt`], undefined); assert.match(KEPT[`assets/endings/${id}.mp4`], new RegExp(`^[0-9a-f]{16}/${id}\\.mp4$`)); assert.ok(fs.existsSync(path.join(dest, 'm', KEPT[`assets/endings/${id}.mp4`]))); }
   } finally { fs.rmSync(at, { recursive: true }); }
 });
 

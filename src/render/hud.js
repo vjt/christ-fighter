@@ -1,11 +1,12 @@
 import { FONT } from '../data/font.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
+import { gaugeOf } from '../sim/carismi/index.js';
 import { RULES } from '../sim/constants.js';
 import { createCut } from './cut.js';
 import { colorOf, isDouble } from './palette.js';
 
-const FEDE_W = 200, FEDE_H = 10, POISON = '#a565ea', VENOM_PX = 18;
+const FEDE_W = 200, FEDE_H = 10, GAUGE_H = 5, POISON = '#a565ea', VENOM_PX = 18;
 const BAR_W = 380, BAR_H = 24, BAR_Y = 44, NAME_PX = 22, NAME_Y = 38;
 const PLATE = 8; // room on each side of a name that stands on a plate
 const BAR_X = [50, 530]; // left bar anchored at the left edge, right bar at the right edge
@@ -101,7 +102,7 @@ function drawFinish(ctx, view, state, early, slam) {
     }
   }
   if (fin && (state.phase === 'finish' || state.phase === 'fatality')) {
-    drawCentred(ctx, view, T.fatalities[fin.fatality].beats[fin.results.filter(Boolean).length - 1] || '', BEATS, 28, '#fff3b0');
+    drawCentred(ctx, view, T.fatalities[fin.fatality].beats?.[fin.results.filter(Boolean).length - 1] || '', BEATS, 28, '#fff3b0');
   }
   if (state.phase === 'fatality') drawCentred(ctx, view, T.fatalities[fin.fatality].name, BANNER.y, big, '#ffd54a');
   if (state.phase === 'finishFail') drawCentred(ctx, view, T.finishFail, BANNER.y, big, '#e0503a');
@@ -120,6 +121,14 @@ export function drawFps(ctx, view, layout, now) {
   ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, w, h);
   ctx.font = `900 ${0.7 * h}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff';
   ctx.fillText(`${now ?? '–'} fps`, x + w / 2, y + h / 2, 0.92 * w);
+}
+
+// What his Carisma fills, for who has such a one: a thin bar under that of the FEDE, as long, and it fills the same way. In his colour, and bright while it is on.
+function drawGauge(ctx, gauge, left, x, y, k, color, tick) {
+  if (!gauge) return;
+  const { full, now, lit = false } = gauge, w = FEDE_W * k, h = GAUGE_H * k, has = (w * now) / full;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = lit ? 0.85 + 0.15 * Math.sin(tick / 4) : 0.6; ctx.fillStyle = color; ctx.fillRect(left ? x : x + w - has, y, has, h); ctx.globalAlpha = 1;
 }
 
 // `slam(state, age, waits)`: how large a big word is now, in times its size, `age` ticks after it came; 0: it is not said yet. `waits`: it is the word of a K.O. (comic.js).
@@ -150,6 +159,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
     const fw = mw * f.meter / RULES.METER_MAX;
     ctx.fillRect(f.idx === 0 ? mx : mx + mw - fw, my, fw, FEDE_H * k);
     ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, 2 * k); ctx.strokeRect(mx, my, mw, FEDE_H * k);
+    drawGauge(ctx, gaugeOf(state, f), f.idx === 0, mx, my + (FEDE_H + 3) * k, k, c.skin.fx, state.tick);
     ctx.textAlign = f.idx === 0 ? 'left' : 'right';
     if (sick) { // beside FEDE, before the pips of the rounds
       const at = f.idx === 0 ? mx + mw + 10 * k : mx - 10 * k, low = my + (FEDE_H + 4) * k;

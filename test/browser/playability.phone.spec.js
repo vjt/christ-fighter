@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { boot, climb, endMatch, mapHere, press, sb, shot, toTop, touchDriver } from './helpers.js';
+import { ENDINGS } from '../../src/data/finals.js';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { VIEWPORTS } from '../../src/input/touch-layout.js';
 
 const touchHash = 'autostart,cpu=off,seed=1,touch';
@@ -140,7 +142,7 @@ for (const v of VIEWPORTS) {
       await endMatch(page, 0);
       await page.waitForFunction(() => window.__sb.screen !== 'fight'); if (await sb(page, () => window.__sb.screen !== 'rung')) await toTop(page);
       const screen = await sb(page, () => window.__sb.screen);
-      expect(await menuFits(page, v)).toBe(screen === 'summit' ? 2 : 1); // there with the film of the end
+      expect(await menuFits(page, v)).toBe(screen === 'summit' && ENDINGS[ROSTER_ORDER.at(-1)]?.bytes ? 2 : 1); // there with the film of the end, if the one who was pressed last has one
       await shot(page, `${screen}-${v.w}x${v.h}`);
       if (screen === 'summit') break;
       await press(page, 'AVANTI', 'BOTTE!');

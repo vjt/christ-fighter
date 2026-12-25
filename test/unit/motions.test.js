@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { getChar, ROSTER } from '../../src/data/roster.js';
 import { toward, withMotions } from '../../src/input/motions.js';
 import { createOptions } from '../../src/app/options.js';
 import { IN } from '../../src/sim/constants.js';
@@ -55,7 +55,7 @@ test('after a pause nothing is left of it', () => {
 });
 test('every special of the six comes out, on both sides, and it is the one that the special button gives', () => {
   const HOW = { n: [[[2, 3], [3, 2], [6, 2]], LIGHT], u: [[[2, 3], [3, 2], [6, 2]], LOW_HEAVY], f: [[[5, 3], [4, 3], [6, 2]], HEAVY], b: [[[2, 3], [1, 2], [4, 2]], LOW_LIGHT] };
-  for (const id of ROSTER_ORDER) for (const side of [1, -1]) for (const [slot, [dirs, button]] of Object.entries(HOW)) {
+  for (const id of Object.keys(ROSTER)) for (const side of [1, -1]) for (const [slot, [dirs, button]] of Object.entries(HOW)) {
     const s = place(newFight({ chars: [id, 'babbo'] }), side > 0 ? 300 : 700, side > 0 ? 700 : 300), [f] = s.fighters; step(s, [0, 0]);
     const ticks = dirs.flatMap(([d, n]) => Array(n).fill(side > 0 ? KEYS[d] : swap(KEYS[d]))); let i = 0;
     const src = withMotions({ poll: () => ({ held: ticks[i], pulses: ++i === ticks.length ? button : 0 }) }, { sees: () => side });
@@ -84,7 +84,7 @@ test('who reels from a combo breaks it with the strong button, whatever his thum
   }
 });
 test('a motion for a projectile, while his own is still flying, is the blow of its button and not nothing', () => {
-  const flew = []; for (const id of ROSTER_ORDER) {
+  const flew = []; for (const id of Object.keys(ROSTER)) {
     const { commands: { special }, moves } = getChar(id); if (!moves[special.n].projectile) continue;
     const quarter = [[2, 3], [3, 2], [6, 2, LIGHT], [5, 3]], swings = (s) => play(s, quarter).filter((e) => e.type === 'swing' && e.idx === 0).map((e) => e.move);
     const free = place(newFight({ chars: [id, 'bue'] }), 200, 900); assert.deepEqual(swings(free), [special.n], `${id}: the special alone`);
@@ -92,7 +92,7 @@ test('a motion for a projectile, while his own is still flying, is the blow of i
     const did = swings(busy), flies = busy.projectiles.some((p) => p.owner === 0); if (flies) flew.push(id); // a hammer is on the ground before he has done the motion: he throws another
     assert.deepEqual(did, [flies ? getChar(id).commands.stand.light : special.n], id);
   }
-  assert.deepEqual(flew.sort(), ['babbo', 'gesu', 'madonna']);
+  assert.deepEqual(flew.sort(), ['babbo', 'germano', 'gesu', 'madonna']);
 });
 test('a choice is kept on the device, and lives without one', () => {
   const kept = {}, store = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };

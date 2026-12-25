@@ -12,7 +12,7 @@ import { HOME } from '../render/late.js';
 // `map` and `rung` are the map of the places (map.js), which comes late: who asks says whether it is here (`map`), and without it a rung goes on to its fight.
 // Before every fight the player is shown the commands (`guide`), until he goes on (`guided`): the models that this match needs may come meanwhile.
 // If they are not all here by then (`wait`) it stops at `loading`, until they are or the player goes on without (`ready`), or goes back (`back`): on the ladder, to the road of his rung, for nobody has lost it.
-const ENVIRONMENT = new Set(['rotate', 'hidden', 'context']); // allowed on any screen
+const ENVIRONMENT = new Set(['notice', 'rotate', 'hidden', 'context']); // allowed on any screen
 
 const PLACES = new Set(Object.values(HOME));
 const DUMMY = 'giuseppe'; // after whom the wooden one of the lessons is made: anybody but who rises again
@@ -22,7 +22,7 @@ export function createGame(flags = {}) {
   const level = (v) => (v in CPU_LEVELS ? v : null);
   const p1 = ROSTER_ORDER.includes(flags.p1) ? flags.p1 : ROSTER_ORDER[0];
   let chosen = ROSTER_ORDER.includes(flags.p2); // the opponent; until he is, he is the first who is not you
-  // A new screen drops the pause of the player, 'user'. The others belong to the shell, on any screen: 'rotate' lasts for as long as the phone is upright, 'hidden' for as long as nobody is there.
+  // A new screen drops the pause of the player, 'user'. The others belong to the shell, on any screen: 'notice' lasts until he has said yes to what is seen before everything (index.html), 'rotate' lasts for as long as the phone is upright, 'hidden' for as long as nobody is there.
   const forgetPause = () => { game.reasons.delete('user'); };
   // Who goes away from a fight, or is not there when it begins, finds it paused when he is back.
   const alone = () => { if (game.screen === 'fight' && game.reasons.has('hidden')) game.reasons.add('user'); };

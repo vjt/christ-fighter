@@ -26,6 +26,7 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 //   hidden   he is not drawn: the scene draws him, or what is there in his place
 //   front    he is drawn over the other one, whoever strikes
 //   turn     he is turned over, in radians, about the middle of his body (half his height over his feet): more than zero, his head goes to where he faces
+//   pressed  [wide, tall]: he is as flat as paper, and so many times as wide and as tall as he is, over his feet
 //   y        less than zero: he is under the floor (below)
 // `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {
@@ -43,6 +44,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
       flash: sooty(f, move) ? SOOT : flash(f, i),
       gold: f.status.charged > 0, glow: f.status.charged > 0 ? 1 : move?.still ? f.actionTick / move.startup : 0, // his clothes are of gold; the light round him, which grows while he stands still for it
       halo: !!(skin.halo || (skin.hat === 'halo' && (f.carisma?.used === false || doublesOf(state, f.idx).length))), // she always has it; for him it is the Resurrezione still to be spent, and among his doubles it says who is true
+      bare: move?.takes && f.actionTick < move.startup + move.active + move.takes.back ? move.takes.what : null, // what he has taken off him for this blow: it is not on his body
       tool: move ? (move.prop ? { prop: (f.moveConnect === 'hit' && move.snaps) || move.prop, pose: move.pose } : null) : f.holds ? { prop: f.holds, pose: 'idle' } : null, // in his near hand, and the pose that says how he holds it
     };
   });

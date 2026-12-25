@@ -5,8 +5,9 @@ const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([TH
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
   lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], rosary: [], stars: [],
+  'own/poses': [], 'own/germano': ['props', 'tools'], 'own/index': ['own/germano', 'own/poses', 'props'],
   tools: ['props'], 'figures/cutout': ['props'], 'skin-dummy': ['figures/cutout', 'props', 'tools'], 'figures/shadows': ['lighting'], loose: [], 'figures/painted': ['figures/shadows', 'loose', 'skin-dummy'],
-  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'props', 'rosary', 'stars'],
+  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'own/index', 'props', 'rosary', 'stars'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
   '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
   '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/projectiles'], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': [], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
@@ -16,21 +17,21 @@ export const LATE = {
   impact: [], supers: ['props'], words: [], comic: ['words'], director: ['grab', 'words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'], wares: ['props', 'supers'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers', 'wares'],
   // the finishers that are a scene (finishers.js)
-  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'],
+  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'], porta: ['finisher-kit', 'props', 'words'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],
-  finishers: ['../sim/finish', 'conversione', 'fuga-egitto', 'pacco-regalo', 'regola-arte', 'seminatore', 'ultima-cena'],
+  finishers: ['../sim/finish', 'conversione', 'fuga-egitto', 'pacco-regalo', 'porta', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the other clothes, which who wears them asks for
   dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the
   // first page, with the stable
-  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha'].map((id) => [`arenas/${id}`, ['arenas/boards']])),
+  'arenas/door': [], 'arenas/boards': [], ...Object.fromEntries(['workshop', 'grotto', 'pole', 'golgotha', 'square'].map((id) => [`arenas/${id}`, ['arenas/boards']])),
   // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
   [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
   ...Object.fromEntries(Object.entries({
     mesh: [THREE], drape: [THREE], things: [THREE, 'props'], search: [], serpent: [], head: [THREE, 'mesh', 'search'], skirt: [THREE, 'mesh'], springs: [THREE, 'drape', 'mesh', 'skirt'],
     puppet: [THREE, 'head', 'mesh', 'search', 'serpent'], scene: [THREE, 'mesh', 'props', 'puppet', 'springs', 'things'], 'models/parts': [],
-    'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'],
-    'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna'],
+    'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'], 'models/germano': ['models/parts'],
+    'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna', 'models/germano'],
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),
   // what no page waits for (main.js): the map, the clothes, the end of the ladder, the pages that come at the press that opens them; and those who speak (audio/player.js)
   '../app/map': [], '../app/wardrobe': [], '../app/feedback': [], '../app/ending': ['../app/lines', '../app/won', '../data/finals'], '../app/lines': [], '../app/won': [], '../data/finals': [],
@@ -41,13 +42,14 @@ export const LATE = {
 };
 
 // Whose home each place is: one goes there to fight him. Who is not here lives in the stable.
-export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto' };
+export const HOME = { asinello: 'stable', bue: 'stable', babbo: 'pole', gesu: 'golgotha', giuseppe: 'workshop', madonna: 'grotto', germano: 'square' };
 // Where these two fight: in the place that was `chosen` for their match, if one was (app/map.js), or else at the home of the second.
 export const placeOf = (ids, chosen = null) => chosen ?? HOME[ids[1]] ?? 'stable';
+const OPEN = ['sky', 'mid', 'floor', 'wall', 'front']; // the places under the open sky
 // The pictures of each place (assets/arenas/<place>/), as its file names them: here too, so that they are asked for beside the code of the place, not after it.
 export const PICTURES = {
   workshop: ['out', 'yard', 'floor', 'wall', 'front', 'lantern'], grotto: ['deep', 'mid', 'floor', 'wall', 'front'],
-  pole: ['sky', 'mid', 'floor', 'wall', 'front'], golgotha: ['sky', 'mid', 'floor', 'wall', 'front'],
+  pole: OPEN, golgotha: OPEN, square: [...OPEN, 'wash', 'stall'],
 };
 
 // Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again

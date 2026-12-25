@@ -4,10 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PIECES } from '../src/audio/herald.js';
-import { getChar, ROSTER_ORDER } from '../src/data/roster.js';
+import { CALLS } from '../src/audio/shouts.js';
+import { getChar, ROSTER } from '../src/data/roster.js';
 import { framesOf } from './sounds.mjs';
 
 const GROUPS = { attackLight: 'atk_light', attackHeavy: 'atk_heavy', painLight: 'hurt_light', painHeavy: 'hurt_heavy', ko: 'ko', super: 'super', strong: 'taunt', hurt: 'ouch', win: 'win' };
+const EVERYBODY = Object.keys(ROSTER); // also who cannot be met yet
 const SLOTS = { n: 'neutral', f: 'forward', u: 'up', b: 'back' };
 
 const from = process.argv.slice(2), files = (who) => new Map(from.flatMap((dir) => { const d = path.join(dir, who); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.m4a')).map((f) => [path.basename(f, '.m4a'), fs.readFileSync(path.join(d, f))]) : []; }));
@@ -19,11 +21,11 @@ function line(who, name, all, many = true) {
   return Object.fromEntries(here.map((f) => [f, framesOf(all.get(f))]));
 }
 const some = (entries) => Object.fromEntries(entries.filter(([, v]) => v));
-const voices = some(ROSTER_ORDER.map((id) => {
-  const all = files(id), { special } = getChar(id).commands; if (!all.size) { silent.push(`${id}, all of him`); return [id, null]; }
-  return [id, { ...some(Object.entries(GROUPS).map(([what, name]) => [what, line(id, name, all)])), moves: some(Object.entries(special).map(([slot, move]) => [move, line(id, `sp_${SLOTS[slot]}`, all)])) }];
+const voices = some(EVERYBODY.map((id) => {
+  const all = files(id), { commands: { special }, carisma } = getChar(id); if (!all.size) { silent.push(`${id}, all of him`); return [id, null]; }
+  return [id, { ...some(Object.entries(GROUPS).map(([what, name]) => [what, line(id, name, all)])), moves: some([...Object.entries(special).map(([slot, move]) => [move, line(id, `sp_${SLOTS[slot]}`, all)]), ...(CALLS[carisma.id] ?? []).map((name) => [name, line(id, name, all)])]) }];
 }));
-const priest = files('prete'), herald = Object.assign({}, ...[...PIECES, ...ROSTER_ORDER.map((id) => `name_${id}`)].map((name) => line('prete', name, priest, false)));
+const priest = files('prete'), herald = Object.assign({}, ...[...PIECES, ...EVERYBODY.map((id) => `name_${id}`)].map((name) => line('prete', name, priest, false)));
 
 fs.rmSync(to, { recursive: true, force: true });
 for (const [who, f, data] of write) { fs.mkdirSync(new URL(`${who}/`, to), { recursive: true }); fs.writeFileSync(new URL(`${who}/${f}.m4a`, to), data); }
@@ -35,5 +37,5 @@ ${Object.entries(voices).map(([id, v]) => `  ${id}: {\n${Object.entries(v).map((
 // The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
 export const HERALD = ${flat(herald)};
 `);
-const used = new Set(write.map(([, f]) => f)), unused = [...ROSTER_ORDER, 'prete'].flatMap((who) => [...files(who).keys()]).filter((f) => !used.has(f));
+const used = new Set(write.map(([, f]) => f)), unused = [...EVERYBODY, 'prete'].flatMap((who) => [...files(who).keys()]).filter((f) => !used.has(f));
 console.log(`${write.length} files, ${bytes} bytes; silent: ${silent.join(', ') || 'nobody'}; asked for by nobody, and left out: ${unused.join(', ') || 'none'}`);

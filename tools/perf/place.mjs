@@ -26,7 +26,7 @@ function watch() {
 
 async function person(browser, who, url, act) {
   const context = await browser.newContext(PHONE), page = await context.newPage(), files = [], errors = [], marks = []; let origin = 0, n = 0;
-  await page.addInitScript(watch);
+  await page.addInitScript(watch); await page.addInitScript(() => localStorage.setItem('sb-notice', 'yes')); // the notice before the game was accepted
   // Each file, as the browser says it: when the page asked for it (`from`), when the browser put it on the line (`sent`: it holds back what is not urgent while
   // other things come), when the last of it was here (`to`), how heavy it was on the line and how urgent the browser called it. Playwright's own times will not
   // do: its end of a file is counted from the asking and added to the sending, so a file that waited in the browser seems to arrive later than it did.

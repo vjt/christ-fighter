@@ -45,6 +45,10 @@ test('in the jump of each of them the head stays under the bars, on every screen
     assert.equal(top, apex); assert.ok(Math.abs(last - floor) < 1e-6);
   }
 });
+test('one of whom there is no picture yet is as high as his mannequin, and the camera knows him', () => {
+  const babbo = getChar('babbo'), { apex, crown } = topsOf({ ...babbo, id: 'nobody' }); assert.equal(apex, topsOf(babbo).apex);
+  assert.ok(crown > 0.8 * babbo.stats.h && crown < 1.3 * babbo.stats.h, `${crown}`);
+});
 test('who fights in a corner stands clear of the controls, on either side and on every phone; without controls the ends of the stage are where they were', () => {
   for (const v of VIEWPORTS) {
     const covered = coveredBy(computeLayout(v)), c = createCamera(); c.resize(v.w, v.h, covered);

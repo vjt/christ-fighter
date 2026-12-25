@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { RIGS } from '../../src/data/rigs/index.js';
 import { T } from '../../src/data/strings.js';
+import '../../src/render/own/index.js'; // the poses that are one fighter's own
 
 // The contract of a character file. ROSTER holds every fighter, also the ones not released yet; what only a
 // released one needs (poses, words) is asked of ROSTER_ORDER.
@@ -29,7 +30,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
       for (const [k, v] of numbers(m)) assert.ok(Number.isInteger(v), `${mid}.${k} ${v}`);
       if (m.chain) assert.ok(c.moves[m.chain], `${mid} chains into ${m.chain}`);
       // everything that hits gives either a stun or a fall
-      for (const hit of [m.hitbox && m, m.projectile, m.hazard].filter(Boolean)) {
+      for (const hit of [m.hitbox && m, m.projectile, ...Object.values(m.projectile?.forms ?? {}).map((form) => ({ ...m.projectile, ...form })), m.hazard].filter(Boolean)) {
         assert.ok((hit.hitstun !== undefined) !== (hit.knockdown === true), `${mid}: one of hitstun and knockdown`);
         if (hit.launch) assert.ok(hit.knockdown, `${mid}: launch without knockdown`);
         if (hit.status) assert.equal(hit.status.id, 'poison', mid);
@@ -60,4 +61,8 @@ test('released fighters have their poses and their words', () => {
     assert.ok(T.chars[id], id);
     assert.ok(T.moves[c.commands.super], `${id}: ${c.commands.super}`);
   }
+});
+
+test('two who touch stand on whole numbers, and a crouched head is where the tallest COLPO still gets to it', () => {
+  for (const [id, { stats: { w, h, crouchH } }] of Object.entries(ROSTER)) { assert.equal(w % 2, 0, `${id}: ${w}`); assert.ok(crouchH > 110 && crouchH < h, `${id}: ${crouchH}`); }
 });

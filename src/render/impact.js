@@ -73,6 +73,9 @@ export function createImpact({ calm = () => false } = {}) {
     }
   }
 
+  // What a scene makes come down (finishers.js) pushes the stage up and down as a body does: no event of the game says so. In `wait` ticks from now, for so many `ticks`.
+  function stomp(state, amp, ticks, wait = 0) { fresh(state); const s = push(amp, ticks, 0, 1); if (s) s.born += wait; }
+
   // Offset of the scene in view units: the strongest shake that is running. It starts the way the blow went, and swings back.
   function shake(state) {
     fresh(state);
@@ -111,5 +114,5 @@ export function createImpact({ calm = () => false } = {}) {
   // The shakes that are kept, for the lights of the place: the same few, written over.
   const ring = (state) => { fresh(state); return shakes; };
 
-  return { note, shake, struck, flash, blows: ring };
+  return { note, stomp, shake, struck, flash, blows: ring };
 }

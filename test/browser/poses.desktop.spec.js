@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { boot, shot } from './helpers.js';
 
-for (const [flag, name] of [['poses=babbo,debug', 'poses-babbo'], ['poses=gesu,debug', 'poses-gesu'], ['poses=giuseppe,debug', 'poses-giuseppe'], ['poses=asinello,debug', 'poses-asinello'], ['poses=bue,debug', 'poses-bue'], ['poses=madonna,debug', 'poses-madonna']]) {
+for (const [flag, name] of ROSTER_ORDER.map((id) => [`poses=${id},debug`, `poses-${id}`])) {
   test(`the pose sheet: ${name}`, async ({ page }) => {
     const { errors } = await boot(page, flag);
     await page.waitForFunction(() => window.__sb.artReady);

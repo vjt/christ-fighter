@@ -5,7 +5,7 @@ import { attackOf, getMove } from './moves.js';
 import { nextRandom } from './rng.js';
 
 // La Moltiplicazione: for a while there are more of him, and one is true. A double is { owner, dx, life }: it is its owner, `dx` farther on, in the same pose on the same tick, and it
-// stops at the walls. It hurts nobody and stops nobody. The first blow that touches it takes it away, and goes on; a projectile is spent on it. All of them go when he is hit.
+// stops at the walls. It hurts nobody and stops nobody. The first blow that touches it takes it away, and goes on; a projectile is spent on it, if it is not heavy. All of them go when he is hit.
 export const doubleX = (state, { owner, dx }) => Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, state.fighters[owner].x + dx));
 export const doublesOf = (state, idx) => state.doubles.filter((d) => d.owner === idx);
 

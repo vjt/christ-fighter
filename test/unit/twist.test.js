@@ -8,6 +8,7 @@ import { getChar, ROSTER } from '../../src/data/roster.js';
 import { bonesOf } from '../../src/render/body.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { createMotion } from '../../src/render/motion.js';
+import '../../src/render/own/index.js';
 import { inEveryMove } from '../helpers/cuts.js';
 import { loadBare } from '../helpers/model.js';
 import { newFight, place, run } from '../helpers/sim.js';

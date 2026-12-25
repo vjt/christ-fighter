@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { FATALITIES } from '../../src/data/fatalities.js';
 import { T } from '../../src/data/strings.js';
 import { GRADES } from '../../src/render/comic.js';
+import '../../src/render/finishers.js';
 
 test('credits are the owner\'s seven lines, exactly', () => {
   assert.equal(T.creditsHeader, 'Riconoscimenti');
@@ -17,8 +18,8 @@ test('credits are the owner\'s seven lines, exactly', () => {
     'matty per l’incoraggiamento',
   ]);
 });
-test('every fighter the player can meet has a name, a Carisma and its line', () => {
-  for (const id of ROSTER_ORDER) for (const k of ['name', 'carisma', 'line']) assert.ok(T.chars[id]?.[k], `${id}.${k}`);
+test('every fighter has a name, a Carisma and its line', () => {
+  for (const id of Object.keys(ROSTER)) for (const k of ['name', 'carisma', 'line']) assert.ok(T.chars[id]?.[k], `${id}.${k}`);
 });
 test('every finisher has three words and a name', () => {
   for (const { id } of FATALITIES) {
@@ -27,10 +28,14 @@ test('every finisher has three words and a name', () => {
   }
   assert.deepEqual(Object.keys(T.fatalities).sort(), FATALITIES.map((r) => r.id).sort());
 });
+test('the first page has the words of the finishers of the six, and of that of Germano its name alone, which the card and the page of the end have too', async () => {
+  const first = (await import('../../src/data/strings.js?first')).T.fatalities, whole = ['pacco_regalo', 'in_croce', 'ultima_cena', 'regola_arte', 'fuga_egitto', 'seminatore', 'conversione'];
+  for (const { id } of FATALITIES) if (!whole.includes(id)) assert.deepEqual(Object.keys(first[id]), ['name'], id);
+});
 
 test('the words of the blows are all there: comic.js writes nothing for one that is missing', () => {
   for (const id of ROSTER_ORDER) assert.ok(T.closers[id]?.length && T.closers[id].every(Boolean), id);
-  assert.deepEqual(Object.keys(T.closers).sort(), [...ROSTER_ORDER].sort()); assert.ok(T.lands.length && T.lands.every(Boolean));
+  assert.deepEqual(Object.keys(T.closers).sort(), Object.keys(ROSTER).sort()); assert.ok(T.lands.length && T.lands.every(Boolean));
   for (const n of GRADES) assert.ok(T[`combo${n}`], `combo${n}`);
 });
 

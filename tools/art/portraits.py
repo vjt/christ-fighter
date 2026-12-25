@@ -8,7 +8,7 @@ import sys
 from PIL import Image, ImageDraw
 
 ROOT, FACE, NIGHT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')), 288, (59, 58, 107)
-IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello']
+IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano']
 
 def shrink(im, size): # with the colour weighed by how much of it there is: no dark line round a head
     return im.convert('RGBa').resize(size, Image.LANCZOS).convert('RGBA')

@@ -127,7 +127,7 @@ export const TOOLS = { // the others: tools.js
     g.fillStyle = shades(g, 0, -6, 0, 6, STEEL); rounded(g, -2, -6, 3.4, 12, 1.2); g.fill(); edge(g);
   } },
 };
-const tool = (name) => picture(name, () => {
+export const tool = (name) => picture(name, () => {
   const { box: [x, y, w, h], paint } = TOOLS[name];
   return canvas(w * T, h * T, (g) => { g.scale(T, T); g.translate(-x, -y); paint(g); });
 });
@@ -237,8 +237,10 @@ const clod = (n) => picture(`clod${n}`, () => canvas(CLOD, CLOD, (g) => {
 // x and height of the middle, side, how far it leans, when it moves. Those behind first.
 const CLODS = [[-14, 17, 38, -0.35, 0.8], [13, 20, 42, 0.3, 2.2], [-31, 8, 34, -0.7, 0], [30, 8, 34, 0.75, 1.3], [0, 11, 44, 0.08, 3.4], [-17, 3, 28, 2.4, 4.4], [16, 3, 30, -2.2, 5.1]];
 const CRUMBS = [[-34, 9, 0], [-22, 6, 2.1], [-8, 10, 4], [6, 6, 5.2], [18, 9, 1.2], [29, 5, 3.6], [38, 8, 3.1]];
-function drawWave(ctx, view, p) {
-  const k = view.scale, dir = Math.sign(p.vx), at = (x, y) => worldToScreen(view, p.x + dir * x, y), dust = tuft('dust', '206, 182, 146', '150, 122, 88');
+const waveDust = () => tuft('dust', '206, 182, 146', '150, 122, 88');
+export const paintWave = () => { waveDust(); for (let n = 0; n < 3; n++) clod(n); }; // before it is needed
+export function drawWave(ctx, view, p) {
+  const k = view.scale, dir = Math.sign(p.vx), at = (x, y) => worldToScreen(view, p.x + dir * x, y), dust = waveDust();
   const put = (n, x, y, side, turn) => {
     const { sx, sy } = at(x, y);
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(dir * turn); ctx.drawImage(clod(n), -side * k / 2, -side * k / 2, side * k, side * k); ctx.restore();
@@ -289,7 +291,7 @@ function drawSpit(ctx, view, p) {
   ctx.restore();
 }
 
-const LOOK = {
+export const LOOK = {
   regalo: (ctx, view, p, color) => drawParcel(ctx, view, { ...p, color, angle: p.vx * p.life * -0.02 }),
   pesce: (ctx, view, p) => drawFish(ctx, view, { ...p, dir: Math.sign(p.vx), tick: p.life }),
   martello: (ctx, view, p) => { // head over handle, around the middle of the handle
@@ -299,11 +301,10 @@ const LOOK = {
   zoccolata: drawWave,
   sputo: drawSpit,
 };
-export const PROJECTILES = Object.keys(LOOK);
 export function drawProjectile(ctx, view, p, color) { LOOK[p.move](ctx, view, p, color); }
 
 // What lies on the floor. A look with `over` is drawn over the fighters, the others behind them.
-const LIES = {
+export const LIES = {
   chiodo: { draw(ctx, view, z, color) { // it stands on its head, larger than a nail: it has to be seen on a phone
     const c = worldToScreen(view, z.x, z.y), k = view.scale;
     ctx.save();
@@ -319,7 +320,6 @@ const LIES = {
   } },
   fiato: { over: true, draw: drawSteam },
 };
-export const HAZARDS = Object.keys(LIES);
 export const isOver = (z) => !!LIES[z.move].over;
 // `from`: the fighter it belongs to, `calm`: the player asked for less motion.
 export function drawHazard(ctx, view, z, color, { from, calm = false }) { LIES[z.move].draw(ctx, view, z, color, { from, calm }); }

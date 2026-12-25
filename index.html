@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Who has said yes to the notice on this device is not asked again: that is known before anything is painted. A browser that keeps nothing asks each time. -->
+<script>try { if (localStorage.getItem('sb-notice') === 'yes') document.documentElement.dataset.notice = 'yes'; } catch { /* he is asked */ }</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b1026">
@@ -33,16 +35,25 @@
 <link rel="preload" as="image" href="assets/poster.webp" media="(orientation: portrait) and (pointer: coarse)">
 </head>
 <body>
+<!-- What is seen before everything, the poster too: what the game is like, and two ways. It works before the game is here, which comes meanwhile under it and goes on from ACCETTO (main.js). The address of the other way is in tools/batocera/kiosk.py too. -->
+<section id="notice" class="panel" role="alertdialog" aria-modal="true" aria-labelledby="notice-is" aria-describedby="notice-says">
+<h1 id="notice-is">QUESTO GIOCO <br>È BLASFEMO</h1>
+<p id="notice-says"><span>I santi se le danno, e si bestemmia forte.</span> <span>Se ti offende, gira al largo.</span></p>
+<div class="row">
+<button type="button" data-main="1" onclick="document.documentElement.dataset.notice = 'yes'; try { localStorage.setItem('sb-notice', 'yes'); } catch { /* until the page is closed */ }">ACCETTO</button>
+<button type="button" onclick="location.href = 'https://www.disney.it/'">NO GRAZIE</button>
+</div>
+</section>
 <canvas id="game" role="img" aria-label="Due santi se le danno"></canvas>
 <!-- What is seen when a file of the game does not come: nothing else is here then, so these two lines of strings.js are here too. The game's own pages take its place. -->
 <div id="ui"><section class="panel" hidden><h1 class="compact">STANNO MONTANDO LA STALLA</h1><button type="button" data-main="1" onclick="location.reload()">NON ARRIVA. TOCCA PER RIPROVARE.</button></section></div>
-<!-- What a phone held upright shows, first of all and before the game is here: that is why these words are not in strings.js. -->
+<!-- What a phone held upright shows, before the game is here: that is why these words are not in strings.js. -->
 <div id="rotate">
 <h1>CHRIST<br>FIGHTER</h1>
 <p>GIRA IL TELEFONO <b>PORCO DIO!</b></p>
 <small>Non gira? Toccami, o togli il blocco della rotazione.</small>
 </div>
 <div id="safe-probe"></div>
-<script type="module" src="src/main.js" onerror="document.querySelector('.panel').hidden = false"></script>
+<script type="module" src="src/main.js" onerror="document.querySelector('#ui .panel').hidden = false"></script>
 </body>
 </html>

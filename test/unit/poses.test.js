@@ -7,6 +7,7 @@ import { tipOfTool } from '../helpers/tool.js';
 import { posesOnSheet, SHEET } from '../../src/render/pose-sheet.js';
 import { rigOf } from '../../src/data/rigs/index.js';
 import { SERPENT } from '../../src/data/rigs/serpent.js';
+import { OWN } from '../../src/render/own/index.js';
 import { beadsOf, LASHES } from '../../src/render/rosary.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { lay, settle } from '../../src/render/rigs.js';
@@ -67,7 +68,7 @@ test('no ankle folds more than an ankle can', () => {
 });
 const HANDS = new Set(['turnkick', 'au', 'batido', 'catapult']);
 test('no foot is in the floor, and on the ground one at least is on it', () => {
-  const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'dead', 'onCross', 'scissors']);
+  const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'floored', 'dead', 'onCross', 'scissors']);
   for (const n of KEY_POSES) {
     const low = lowestSole(HUMANOID, solve(HUMANOID, HUMANOID.poses[n]));
     assert.ok(low > -0.5, `${n}: ${low}`);
@@ -81,7 +82,7 @@ test('no foot is in the floor, and on the ground one at least is on it', () => {
 });
 test('a man on his feet has no fist as low as his soles', () => {
   for (const n of KEY_POSES) {
-    if (HANDS.has(n) || ['down', 'dead', 'fall', 'scissors'].includes(n)) continue; // his legs are round a neck
+    if (HANDS.has(n) || ['down', 'floored', 'dead', 'fall', 'scissors'].includes(n)) continue; // his legs are round a neck
     const segs = solve(HUMANOID, HUMANOID.poses[n]);
     assert.equal(lowestSupport(HUMANOID, segs), lowestSole(HUMANOID, segs), n);
   }
@@ -91,7 +92,7 @@ test('no knee is in the floor', () => {
 });
 test('the limb that strikes, or its tool, ends where the hitbox ends', () => {
   const R = 12; // the size of a fist or a foot: that much of it can be past the end of the bone, or of the box
-  for (const id of ROSTER_ORDER.filter((id) => rigOf(getChar(id)) === HUMANOID)) {
+  for (const id of [...new Set([...ROSTER_ORDER, ...Object.keys(OWN)])].filter((id) => rigOf(getChar(id)) === HUMANOID)) {
     const c = getChar(id), k = c.stats.h / 200;
     for (const [mid, m] of Object.entries(c.moves)) {
       if (m.kind !== 'normal' && !m.prop || !m.hitbox) continue;
@@ -116,7 +117,7 @@ test('the pose sheet has room for every pose of a fighter', () => {
 const HER = getChar('madonna'), K = HER.stats.h / 200;
 const hers = (name, up = 0) => Object.fromEntries(solve(SERPENT, lay(SERPENT, SERPENT.poses[name], { floor: -up / K }), K).map((s) => [s.id, s]));
 test('the serpent has every pose the game asks a skeleton for', () => {
-  const moves = new Set(Object.values(ROSTER).flatMap((c) => Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then])));
+  const moves = new Set(Object.values(ROSTER).flatMap((c) => [c.lies, c.wins, ...Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then])]));
   const nails = ['nail1', 'nail2', 'onCross']; // In Croce is done to Gesù alone
   for (const name of KEY_POSES) if (!moves.has(name) && !nails.includes(name)) assert.ok(SERPENT.poses[name], name);
 });

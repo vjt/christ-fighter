@@ -103,6 +103,7 @@ for (const [id, p] of Object.entries(places)) {
       ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => assert.ok(a[0] - b[2] >= 2 || b[0] - a[2] >= 2 || a[1] - b[3] >= 2 || b[1] - a[3] >= 2, `${x.id}: parts ${a} and ${b} touch`)));
     }
     for (const x of p.planes.filter((y) => y.sealed)) assert.ok(x.through && x.far > BACK, `${x.id} is seen through an opening`);
+    for (const x of p.planes.filter((y) => y.sways)) assert.ok(x.box && x.far !== null && !x.sealed && !x.alive, `${x.id} hangs from its top edge, and nothing else is drawn on it`);
     let bytes = 0;
     for (const x of p.planes) {
       assert.ok((typeof x.paint === 'function') !== !!x.picture, `${x.id} is painted or is a picture`);
@@ -136,7 +137,7 @@ for (const [id, p] of Object.entries(places)) {
       const [mine, stable, before] = [p, places.stable, WHOLE].map((x) => onPaper(x, screen));
       await settle(); mine.fit(); stable.fit(); before.fit();
       assert.ok(mine.stage.ready && mine.stage.memory > 0 && mine.stage.memory <= before.stage.memory, `${name(screen)}: ${mine.stage.memory} bytes against ${before.stage.memory}`);
-      for (const at of NEAR) {
+      for (const at of NEAR.flatMap((two) => [[...two, 0], [...two, 100]])) { // when nothing moves, and when all that lives there does
         const [is, was] = [mine, stable].map((one) => one.frame(...at));
         assert.equal(is.zoom, 1);
         assert.ok(is.screens <= SCREENS_A_FRAME, `${name(screen)} at ${at}: ${is.screens.toFixed(2)} screens`);
@@ -237,6 +238,19 @@ for (const id of ['workshop', 'stable']) test(`a blow that shakes the ${id} send
   assert.deepEqual(lit(one, 400), lit(plain, 400), 'then all is as it was');
 });
 
+test('what sways hangs from the top edge of its plane, each part by itself and never more than it may; with less motion all of it hangs straight', async () => {
+  for (const [id, p] of Object.entries(places)) for (const plane of p.planes.filter((x) => x.sways)) for (const calm of [false, true]) {
+    const one = onPaper(p, SCREENS[0], { calm }), [much] = plane.sways, top = plane.box[1], seen = []; await settle(); one.fit();
+    for (let tick = 1; tick < 600; tick += 7) {
+      one.frame(715, 885, tick); let lean = 0, goes = 0; const all = [];
+      for (const [what, a, b, c, d, e, f] of one.log) if (what === 'transform' && c && a === 1 && b === 0 && d === 1 && f === 0 && Math.abs(e + c * top) < 1e-9) { goes += e; lean += c; all.push(lean); assert.ok(Math.abs(lean) <= much + 1e-9 && Math.abs(goes + lean * top) < 1e-9, `${id}, ${plane.id} at ${tick}: ${lean}`); }
+      seen.push(all);
+    }
+    if (calm) { assert.ok(seen.every((all) => !all.length), `${id}: it hangs straight`); continue; }
+    assert.ok(seen.every((all) => all.length === plane.parts.length && new Set(all.map((v) => v.toFixed(4))).size > 1), `${id}: each part by itself`);
+    plane.parts.forEach((_, i) => { const mine = seen.map((all) => all[i]); assert.ok(Math.max(...mine) > much / 2 && Math.min(...mine) < -much / 2, `${id}: to one side and to the other`); });
+  }
+});
 test('with less motion no light answers a blow; a place whose lamps stand has flames that gutter and nothing that swings', async () => {
   const still = [undefined, () => [BLOW]].map((blows) => onPaper(places.workshop, PHONE, { blows, calm: true })); await settle(); still.forEach((x) => x.fit());
   for (const tick of [100, 110, 126, 160]) assert.deepEqual(lit(still[1], tick), lit(still[0], tick), `tick ${tick}`);
