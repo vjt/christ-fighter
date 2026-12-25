@@ -61,6 +61,7 @@ a bone swings around its joint with the middle of what it carries.
 shoulder that takes all of it is wrung like a rag. The first twist bone goes
 with the arm but takes none of that turn, the second takes half of it. The skin goes from the first to the second to
 the arm itself from the shoulder down to the elbow, and what the trunk shares with the arm it shares with the first one.
+How far an arm has turned is counted from the way it hangs, `HOME` in `puppet.js`. A model whose moves ask for another one has its own, `home` in its file.
 
 A bare arm that goes up over the head swings by 150 degrees and more from how it hangs. Skin that is half of the trunk and half of the arm is then drawn in to the joint, and the shoulder
 ends in a stump over a hole. `swingF` and `swingB` take half of the swing. Not all of the shared skin goes to them, or the shoulder swells: as much as keeps the volume it had with the arm down

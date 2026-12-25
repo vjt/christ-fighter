@@ -33,7 +33,7 @@ export const guardOf = (action) => (['idle', 'walkF', 'walkB', 'crouch'].include
 export const nailsOf = (action) => ({ nail1: 1, nail2: 2, crucified: 2 })[action] ?? 0;
 export const FREE = new Set(['idle', 'walkF', 'walkB', 'crouch', 'jumpsquat', 'jump']); // nothing cuts what he is doing: he turns round by degrees
 const Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
-export const HOME = new Vector3(0.62, -0.75, 0.25).normalize(); // from the trunk, where his left arm hangs when its turn is counted: a way from which twister() keeps the skin of every arm under 120 degrees in every move, and with others round it that do (tools/ways-home.mjs)
+export const HOME = new Vector3(0.62, -0.75, 0.25).normalize(); // from the trunk, where his left arm hangs when its turn is counted: a way from which twister() keeps the skin of every arm under 120 degrees in every move, and with others round it that do (tools/ways-home.mjs). A model may have another one of its own, `home` in its file
 const TWIN = (id) => id.replace(/^(arm|hand|leg|foot|toe)([FB])/, (_, what, s) => what + (s === 'F' ? 'B' : 'F'));
 
 const LIMBS = ['F', 'B'].flatMap((s) => [
@@ -255,7 +255,7 @@ export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm
 
   const TWISTS = ['F', 'B'].filter((s) => bones[`twist${s}_1`]).map((s) => {
     const arm = bones[`arm${s}_u`].quaternion, line = bones[`arm${s}_l`].position.clone().normalize();
-    return { swing: bones[`swing${s}`], arm, line, part: twister(s, line, arm, turned.torso.clone().invert()), takers: [1, 2].map((i) => bones[`twist${s}_${i}`]).map((b, i) => ({ b, own: b.quaternion.clone(), share: i / 2 })) };
+    return { swing: bones[`swing${s}`], arm, line, part: twister(s, line, arm, turned.torso.clone().invert(), look.home && new Vector3(...look.home).normalize()), takers: [1, 2].map((i) => bones[`twist${s}_${i}`]).map((b, i) => ({ b, own: b.quaternion.clone(), share: i / 2 })) };
   });
   function untwist() {
     for (const { swing, arm, line, part, takers } of TWISTS) {

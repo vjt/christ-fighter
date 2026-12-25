@@ -4,6 +4,7 @@
 //   shown     degrees he is turned from the camera when he stands
 //   waist     degrees his back turns on the hips; past that the hips go with it
 //   holds     how the arms are held when no blow says where the hands go: `bent` times what the game bends them, the hands `lower` by so many units
+//   home      from the trunk, where his left arm hangs when its turn is counted; no line: HOME in puppet.js
 //   chains    what hangs, one line each, in the order in which it is moved:
 //     bones   from the root to the tip; in a `ring` they hang one beside the other, and the cloth goes from each to the next but where `cuts` says
 //     from    the bone it hangs from;  end  a bone at the tip that only carries something
