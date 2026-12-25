@@ -81,10 +81,11 @@ const motions = { sees: () => toward(state), wanted: () => options.get('arrows')
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
 // What moves a match and who plays it come late, by the doors of the renderer (render/renderer.js), which hold it until they are here.
-let step = null, cpuInput = null;
+let step = null, cpuInput = null, tape = null; // and what is played, kept for the board
 const doors = {
   '../sim/step': { holds: true, open(file) { ({ step } = file); } },
   '../ai/cpu': { holds: true, open(file) { ({ cpuInput } = file); } },
+  '../app/tape': { holds: true, open(file) { tape = file.createTape(game); } },
 };
 const renderer = createRenderer(canvas, { doors, solid: flags.figures !== 'painted', detail: options.value('detail'), watch: (sheet) => watchContext(sheet, {
   lost: () => { if (!renderer.lose()) return; again(); onPause('context'); }, // a painted match goes on
@@ -315,7 +316,7 @@ function onTick() {
   const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
   do {
     step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : game.mode === 'lessons' ? pages.lessons.play() : 0]);
-    sound.hear(state); happened.push(...state.events);
+    tape.hear(human, state); sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
   // on the glass there is one way to a special, the swipe: who has found it is not shown it any more
   if (hinted() && happened.some((e) => e.type === 'swing' && !cpu[e.idx] && getChar(state.fighters[e.idx].charId).moves[e.move].kind === 'special')) options.toggle('swiped');
@@ -377,7 +378,7 @@ function onFrame() {
   if (now === drawn) return;
   drawn = now;
   renderer.draw(state, {
-    flags, bare: menu, fps: flags.fps && !still ? { now: fps.now, layout } : null, events,
+    flags, bare: menu, points: tape?.points(state) ?? null, fps: flags.fps && !still ? { now: fps.now, layout } : null, events,
     overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() && game.mode !== 'lessons' } : null,
   });
   const dt = performance.now() - t0;
@@ -414,6 +415,7 @@ window.__sb = {
   get solid() { return renderer.solid; }, // the bodies in 3D: { count, on }, how many models are here and whether this match is made of them; null without them
   get filmReady() { return film.due; },
   get sound() { return sound.now; },
+  get done() { return tape?.done ?? null; }, // what has just been played and may go on the board (app/tape.js)
   get sight() { return renderer.sight; }, // the flat view of the stage: where the camera is
   get hudMetrics() { return renderer.hudMetrics(); },
   get fps() { return { now: fps.now, fight: fps.fight, box: fpsBox(renderer.view, layout) }; },

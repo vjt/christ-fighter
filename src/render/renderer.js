@@ -136,7 +136,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     stage.resize(cssW, cssH, dpr, view);
   }
 
-  function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [] } = {}) { // `bare`: the scene alone, behind a menu
+  function draw(state, { flags = {}, bare = false, fps = null, overlay = null, events = [], points = null } = {}) { // `bare`: the scene alone, behind a menu
     things.watch(state);
     for (const e of events) { things.note(e, state); look.note(e, state, things); combo.note(e, state.tick); sign.note(e, state); }
     if (flags.poses) {
@@ -166,7 +166,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     look.over(ctx, scene, state, cast, view);
     things.over(ctx, scene, state); stage.front?.(ctx, scene);
     if (bare) return;
-    drawHud(ctx, view, state, combo, sign.since(state), look.slam); look.front(ctx, view, state);
+    drawHud(ctx, view, state, combo, sign.since(state), look.slam, points); look.front(ctx, view, state);
     if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);
     if (fps) drawFps(ctx, view, fps.layout, fps.now);
   }

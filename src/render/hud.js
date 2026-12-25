@@ -39,6 +39,8 @@ export function bannerAge(state) {
   const t = state.phaseTicks;
   return state.phase === 'intro' && t > 60 ? t - 61 : state.phase === 'fight' ? t + RULES.INTRO_TICKS - 61 : t;
 }
+// 1.260.000: with a point every three figures, as the pages write it too.
+export const figures = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 const FULL = () => 1; // the size of a big word, when nobody says how it comes in
 
 // The big words stand on the beam of the stable, between the round pips and the lantern; the small ones go under
@@ -121,7 +123,8 @@ export function drawFps(ctx, view, layout, now) {
 }
 
 // `slam(state, age, waits)`: how large a big word is now, in times its size, `age` ticks after it came; 0: it is not said yet. `waits`: it is the word of a K.O. (comic.js).
-export function drawHud(ctx, view, state, combo = null, early = Infinity, slam = FULL) {
+// `points`: of the climb or of the duel, so far (app/tape.js); null: this match has none.
+export function drawHud(ctx, view, state, combo = null, early = Infinity, slam = FULL, points = null) {
   const k = view.scale;
   ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
   ctx.textBaseline = 'alphabetic';
@@ -166,6 +169,10 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
   // timer between the bars, round pips under each bar
   const secs = Math.max(0, Math.ceil(state.timer / 60));
   drawCentred(ctx, view, String(secs), 58, 44, '#ffffff');
+  if (points !== null) { // over the inner end of his bar: over the clock there is the pause, on the glass
+    const at = [view.offX + (BAR_X[0] + BAR_W) * k, view.offY + NAME_Y * k]; ctx.font = `900 ${NAME_PX * k}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.lineWidth = 3 * k; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.strokeText(figures(points), ...at); ctx.fillStyle = '#ffd54a'; ctx.fillText(figures(points), ...at);
+  }
   for (const f of state.fighters) {
     for (let i = 0; i < RULES.ROUNDS_TO_WIN; i++) {
       const inner = f.idx === 0 ? BAR_X[0] + BAR_W - 14 - i * 26 : BAR_X[1] + 14 + i * 26;
