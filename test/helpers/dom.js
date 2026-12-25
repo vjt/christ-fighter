@@ -1,4 +1,5 @@
 // A small fake browser: enough DOM to run the real src/main.js in node, with a clock and frames driven by hand.
+const { setTimeout: later } = globalThis; // the real one, also in a test that moves the clock by hand
 let instance = 0;
 
 class Target {
@@ -118,6 +119,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.sb = win.__sb;
   env.settle = () => new Promise((r) => setImmediate(r));
   env.dressed = async () => { for (let i = 0; !env.sb.artReady; i++) { if (i > 500) throw new Error('somebody has no coat'); await new Promise((r) => { setTimeout(r, 2); }); } }; // the second of two of the same: his coat is made a little at a time (render/dyed.js)
+  // Until `fn` is so, a frame at a time, with time for what comes late: files and pictures come when the machine has them, not after a number of turns.
+  env.comes = async (what, fn) => { for (let i = 0; !fn(); i++) { if (i > 500) throw new Error(`it never came: ${what}`); env.frame(); await new Promise((r) => { later(r, 2); }); } };
   env.frame = (n = 1, ms = 1000 / 60) => {
     for (let i = 0; i < n; i++) { env.now += ms; for (const come of [...env.coming]) come(); const f = env.frames.splice(0); for (const fn of f) fn(env.now); }
   };
