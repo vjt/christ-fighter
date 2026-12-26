@@ -126,13 +126,16 @@ function drawSparks(ctx, view, { x, y, n = 7, far = 1 }, t) { const u = t / SPAR
 const hole = () => glow('hole', 120, 140, [[0, '#000000'], [0.52, '#030008'], [0.64, 'rgba(26, 8, 52, 0.94)'], [0.82, 'rgba(60, 26, 120, 0.4)'], [1, 'rgba(60, 26, 120, 0)']]);
 const swirl = (color) => painted(`swirl ${color}`, 132, 132, (g) => { for (let i = 0; i < 6; i++) { g.save(); g.rotate((i / 6) * TAU); g.beginPath(); g.moveTo(34, 0); g.quadraticCurveTo(46, 26, 26, 52); g.quadraticCurveTo(40, 24, 28, 6); g.closePath(); g.fillStyle = i % 3 === 0 ? color : i % 3 === 1 ? '#ffb347' : '#fff0c0'; g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, 33, 0, TAU); g.strokeStyle = '#ffd27a'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fffbe8'; g.lineWidth = 2; g.stroke(); });
 const hazy = (z, whole) => part((whole - z.life + 2) / 6) * part(z.life / 6);
+const EDGE = 42, LINES = { n: 12, far: 230, long: 0.36, wide: 5, takes: 28, fan: 1.3 }; // units from the middle to where they end, and how far off they begin; of the way, how long one is; ticks; radians
 function drawHole(ctx, view, z, color, { calm }) {
   const { life, h } = numbers(z.move), y = z.y + h / 2, open = smooth(hazy(z, life)), age = calm ? 0 : life - z.life, k = view.scale, tall = z.h / z.w;
-  const bend = calm ? 0 : 1.5; ctx.save(); ctx.lineCap = 'round'; for (let i = 0; i < 18; i++) { // what is round it goes in, and bends on the way; with less motion the lines are straight, and stay
-    const u = ((age * 1.4 + 34 * noise(i)) % 34) / 34, from = (i % 2 ? 0 : Math.PI) + 1.1 * (noise(i + 40) - 0.5), at = (v) => { const r = 40 + 190 * (1 - v) ** 1.5, a = from + bend * v * v; return worldToScreen(view, z.x + r * Math.cos(a), Math.max(4, y + 0.55 * r * Math.sin(a))); }; const [a, b, c] = [u, Math.min(1, u + 0.09), Math.min(1, u + 0.18)].map(at);
-    ctx.globalAlpha = 0.75 * open * Math.sin(Math.PI * u); ctx.strokeStyle = i % 3 ? '#fff0c0' : color; ctx.lineWidth = (1.2 + 1.6 * u) * k; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.quadraticCurveTo(b.sx, b.sy, c.sx, c.sy); ctx.stroke(); } ctx.restore();
+  ctx.save(); for (let i = 0; i < LINES.n; i++) { // from both sides, as it pulls from both: faster and faster, thick where they go to, and round with the swirl at the end; with less motion they are straight, and stay
+    const { far, long, wide, takes, fan } = LINES, u = ((age / takes + noise(i)) % 1) * (1 + long), from = (i % 2 ? 0 : Math.PI) + fan * ((Math.floor(i / 2) + 0.5) / (LINES.n / 2) - 0.5), edges = [[], []];
+    for (let n = 0; n <= 4; n++) { const v = part(u - long + (long * n) / 4), r = EDGE + far * (1 - v ** 1.6), a = from + (calm ? 0 : 1.4 * v ** 3), half = (wide * n) / 8; edges.forEach((e, k) => e.push([z.x + r * Math.cos(a) - (k ? half : -half) * Math.sin(a), Math.max(4, y + 0.8 * r * Math.sin(a) + (k ? half : -half) * Math.cos(a))])); }
+    ctx.globalAlpha = 0.85 * open * part(4 * u) * part((1 + long - u) / long); ctx.fillStyle = i % 4 === 1 ? color : i % 4 === 2 ? '#ffb347' : '#fff0c0'; ctx.beginPath(); for (const [x, up] of [...edges[0], ...edges[1].reverse()]) { const at = worldToScreen(view, x, up); ctx.lineTo(at.sx, at.sy); } ctx.fill();
+  } ctx.restore();
   const c = worldToScreen(view, z.x, y), layer = (img, s, a) => { const [w, high] = img.units; ctx.save(); ctx.translate(c.sx, c.sy); ctx.scale(s * k * open, s * k * open); if (img === hole()) ctx.drawImage(img, -w / 2, -high / 2, w, high); else { ctx.scale(1, tall); ctx.rotate(a); ctx.drawImage(img, -w / 2, -high / 2, w, high); } ctx.restore(); };
-  layer(hole(), 1, 0); layer(swirl(color), 0.93 + 0.03 * Math.sin(0.4 * age), 0.17 * age);
+  layer(hole(), 1, 0); layer(swirl(color), 0.93 + 0.03 * Math.sin(0.4 * age), -0.17 * age); // its arms come after it as it turns: the other way it would throw out
 }
 const EATEN = 16;
 function drawEaten(ctx, view, { p, look, color, to: [x, y] }, t) { // it goes round once, smaller and smaller
