@@ -44,10 +44,10 @@ export function endingTests(name, sizes) {
     await page.waitForFunction(() => window.__sb.screen === 'summit'); await expect(page.getByText('Il presepe è tuo. Per ora.')).toBeVisible(); await page.waitForTimeout(300); await shot(page, `${name}-unsaid`);
     await press(page, 'CAMBIA SANTO'); await page.waitForFunction(() => window.__sb.screen === 'select'); expect(errors.filter((e) => !e.startsWith('Failed to load resource'))).toEqual([]);
   });
-  // What its code needs is asked for before it: else WebKit does not ask for it again in that visit, and the ladder has no end.
-  test('a file that the film of the end needs does not come, once: the next press asks for it again, and then its code comes', async ({ page }) => {
-    let n = 0; const ends = []; page.on('request', (r) => { if (r.url().endsWith('/src/app/ending.js')) ends.push(n); }); await page.route('**/src/data/finals.js', (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
-    await boot(page, 'touch,cpu=off,seed=1,p1=gesu'); await press(page, 'TOCCA PER INIZIARE'); await mapHere(page); const lost = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/finals.js')); await press(page, 'SCALA SANTA'); await lost; await page.waitForTimeout(200); expect([n, ends]).toEqual([1, []]);
-    await press(page, 'AVANTI', 'BOTTE!'); await expect.poll(() => ends).toEqual([2]); expect(await page.evaluate(() => import(new URL('src/app/ending.js', location.href)).then((m) => typeof m.createEnding, () => 'lost'))).toBe('function');
+  // Its code and what it needs are on their way at once, and it is run when that is here: else WebKit does not run it again in that visit, and the ladder has no end.
+  test('a file that the film of the end needs does not come, once: the next press asks for it again, and for nothing else, and then its code runs', async ({ page }) => {
+    let n = 0, ends = 0; page.on('request', (r) => { if (r.url().endsWith('/src/app/ending.js')) ends += 1; }); await page.route('**/src/data/finals.js', (r) => { n += 1; return n === 1 ? r.abort() : r.continue(); });
+    await boot(page, 'touch,cpu=off,seed=1,p1=gesu'); await press(page, 'TOCCA PER INIZIARE'); await mapHere(page); const lost = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/finals.js')); await press(page, 'SCALA SANTA'); await lost; await page.waitForTimeout(200); expect([n, ends]).toEqual([1, 1]);
+    await press(page, 'AVANTI', 'BOTTE!'); await expect.poll(() => n).toBe(2); expect(await page.evaluate(() => import(new URL('src/app/ending.js', location.href)).then((m) => typeof m.createEnding, () => 'lost'))).toBe('function'); expect([n, ends]).toEqual([2, 1]);
   });
 }

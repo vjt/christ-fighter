@@ -27,6 +27,23 @@ export async function theNet(page, name) {
   const asked = n; away = false; await again.click(); await begun(page); expect(n, name).toBe(asked + 1);
 }
 
+// On a line that answers late, all that a match waits for is on its way before any of it is here, and nothing of it is asked for twice: one waits for one answer, and not for as many as need each other.
+export async function allAtOnce(page) {
+  const asked = []; let come; const slow = new Promise((free) => { come = free; });
+  for (const name of FILES) await page.route(address(name), async (r) => { asked.push(name); await slow; return r.continue(); });
+  await boot(page, PAIR); await page.waitForFunction(() => window.__sb.artReady); await expect.poll(() => new Set(asked).size).toBe(FILES.length);
+  come(); expect(await sb(page, () => window.__sb.things)).toBe(true); expect([...asked].sort()).toEqual([...FILES].sort());
+}
+
+// WebKit before it knew of `modulepreload`: there too all is on its way before any of it is here, and nothing of it is asked for twice; one that does not come is asked for once more at a touch, and the match begins.
+export async function theOldWay(page, name) {
+  await page.addInitScript(() => { DOMTokenList.prototype.supports = (word) => word === 'preload'; }); const asked = []; let come, away = true; const slow = new Promise((free) => { come = free; });
+  for (const file of FILES) await page.route(address(file), async (r) => { asked.push(file); await slow; return away && file === name ? r.abort() : r.continue(); });
+  await boot(page, PAIR); await page.waitForFunction(() => window.__sb.artReady); await expect.poll(() => new Set(asked).size).toBe(FILES.length); expect(await page.locator('link[rel=modulepreload]').count()).toBe(0);
+  come(); expect(await sb(page, () => window.__sb.things)).toBe(false); await toTheMatch(page); const again = page.getByRole('button', { name: AGAIN }); await expect(again).toBeVisible();
+  const n = asked.length; away = false; await again.click(); await begun(page); expect(asked.length).toBe(n + 1); expect(asked.filter((file) => file !== name).sort()).toEqual(FILES.filter((file) => file !== name).sort());
+}
+
 // A file of the first page does not come: no line of the game runs. The page says so, and its button opens it again. `named`: it names all its modules, as the one that is published does: a file may then be asked for once more before it is given up.
 export async function theFirstPage(page, name, named) {
   const all = execFileSync('node', ['tools/modules.mjs', 'src/main.js'], { encoding: 'utf8' }).trim().split('\n'), file = 'src/render/hud.js'; expect(all).toContain(file);

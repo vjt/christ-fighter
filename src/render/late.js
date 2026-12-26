@@ -53,15 +53,28 @@ export const PICTURES = {
   newsroom: ['out', 'floor', 'wall', 'door', 'desk', 'front', 'spot'], school: ['view', 'van', 'floor', 'wall', 'phone', 'front', 'lamp'],
 };
 
-// Asks for them. A file is asked for when those that it needs are here: so one that does not come is the only one that fails. It is forgotten then, and who asks again
-// asks for it and for those that waited for it, and for no other. Asked all at once, a file that fails because another did not come is not asked for again by WebKit in
-// that visit, only the one that did not come itself is (measured in CI).
-export function createLate(get = (name) => import(`./${name}.js`), needs = LATE) {
+// The file on its way, only to be kept by the browser until it is run: a promise that it is here. Each is asked for once, whoever wants it; one that did not come is forgotten, and may be asked for again.
+// Not so by a plain `preload` in Chromium, which never asks again for one that failed (measured): that is for who does not know the other word, as Safari before 17. Who knows neither brings a file when it is run.
+const kept = new Map();
+function bring(name) {
+  const link = globalThis.document?.createElement('link'), rel = ['modulepreload', 'preload'].find((word) => link?.relList?.supports(word)); if (!rel) return null;
+  if (!kept.has(name)) {
+    kept.set(name, new Promise((onload, lost) => {
+      Object.assign(link, { rel, as: 'script', crossOrigin: 'anonymous', href: new URL(`./${name}.js`, import.meta.url).href, onload, onerror: () => { kept.delete(name); link.remove(); lost(new Error(`${name}.js did not come`)); } });
+    })); document.head.append(link);
+  }
+  return kept.get(name);
+}
+
+// Asks for them. A file and all that it needs are on their way at once (`ahead`): a line that answers late is waited for once, however long the chain is. But each is run (`get`) when those that it needs have
+// been: so one that does not come is the only one that fails. It is forgotten then, and who asks again asks for it and for those that waited for it, and for no other. Run all at once, a file that fails
+// because another did not come is not asked for again by WebKit in that visit, only the one that did not come itself is (measured in CI).
+export function createLate(get = (name) => import(`./${name}.js`), needs = LATE, ahead = bring) {
   const asked = new Map(), here = new Set();
   // A promise of the file.
   function ask(name) {
     if (!asked.has(name)) {
-      const file = Promise.all(needs[name].map(ask)).then(() => get(name));
+      const file = Promise.all([ahead(name), ...needs[name].map(ask)]).then(() => get(name));
       asked.set(name, file); file.then(() => here.add(name), () => asked.delete(name));
     }
     return asked.get(name);

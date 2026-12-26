@@ -42,7 +42,7 @@ test('the tool that names the modules of the page for the deploy names those, al
   assert.deepEqual(modulesOf('.', 'src/main.js').sort(), [...graph('src/main.js').seen].sort());
 });
 
-test('the address of a file of assets/ is made in one place: data/url.js; the models have theirs still', () => {
+test('the address of a file of assets/ is made in one place: data/url.js; the models have theirs still, and render/late.js makes those of the files of code that it asks for', () => {
   const makes = files('src').filter((f) => !f.includes('vendor') && fs.readFileSync(f, 'utf8').includes('import.meta.url'));
-  assert.deepEqual(makes.sort(), ['src/data/url.js', 'src/render/figures/solid/models/index.js']);
+  assert.deepEqual(makes.sort(), ['src/data/url.js', 'src/render/figures/solid/models/index.js', 'src/render/late.js']);
 });

@@ -15,7 +15,7 @@ import { newFight } from '../helpers/sim.js';
 function world() {
   const made = [], asked = [], said = [], nothing = () => {};
   const sheet = () => new Proxy({}, { get: (_, k) => (String(k).startsWith('create') ? () => ({ addColorStop: nothing }) : k === 'measureText' ? () => ({ width: 10 }) : nothing), set: () => true });
-  globalThis.document = { createElement: () => { const cv = { width: 300, height: 150, getContext: sheet }; made.push(cv); return cv; }, documentElement: { dataset: {} } };
+  globalThis.document = { createElement: (what) => { const cv = { width: 300, height: 150, getContext: sheet }; if (what === 'canvas') made.push(cv); return cv; }, documentElement: { dataset: {} } };
   const w = { lost: () => false };
   globalThis.Image = class {
     constructor() { this.on = {}; this.complete = false; this.naturalWidth = 0; }
