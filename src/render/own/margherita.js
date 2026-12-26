@@ -1,7 +1,8 @@
 import { getChar } from '../../data/roster.js';
 import { getMove } from '../../sim/moves.js';
 import { colorOf } from '../palette.js';
-import { GRIP, LIES, LOOK, putTuft, shades, STEEL, timber, TOOLS, tuft } from '../props.js';
+import { isHere, loadPicture } from '../picture.js';
+import { canvas, GRIP, LIES, LOOK, putTuft, shades, STEEL, timber, TOOLS, tuft } from '../props.js';
 import { HELD } from '../tools.js';
 import { worldToScreen } from '../view.js';
 import { boneOf, disc, drawBits, glow, INK, inked, line, noise, painted, part, put, smooth, star, TAU } from './kit.js';
@@ -13,72 +14,96 @@ const glint = () => painted('glint', 64, 64, (g) => { star(g, 31, 0.1); g.fillSt
 const halo = (color) => glow(`halo ${color}`, 120, 120, [[0, '#ffffff'], [0.2, color], [1, 'rgba(0, 0, 0, 0)']]);
 
 // --- The cat -----------------------------------------------------------------------------------------------------------------------------------------
-// Grey, with stripes; its ribbon says whose it is. Its feet are on y 0 of the picture, up is less. A limb is a thick line through its points; all of them once in ink, a little thicker, and then in fur.
-const FUR = '#8d9096', DARK = '#55585f', PALE = '#d9cfbf', FLOOR = 24; // how far under the middle of the picture its feet are
-const curve = (g, pts) => { g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length - 1; i++) { const last = i === pts.length - 2, [x, y] = pts[i], [u, v] = pts[i + 1]; g.quadraticCurveTo(x, y, last ? u : (x + u) / 2, last ? v : (y + v) / 2); } if (pts.length === 2) g.lineTo(...pts[1]); };
-function paintCat(g, color, { limbs, stripes, head: [hx, hy, tilt], angry = false, shut = false }) {
-  g.translate(0, FLOOR); for (const inkIt of [true, false]) for (const [wide, far, ...pts] of limbs) { curve(g, pts); g.lineWidth = wide + (inkIt ? 2.8 : 0); g.strokeStyle = inkIt ? INK : far ? '#6d7077' : FUR; g.stroke(); }
-  for (const s of stripes) { curve(g, s); g.strokeStyle = DARK; g.lineWidth = 2.1; g.stroke(); }
-  g.save(); g.translate(hx, hy); g.rotate(tilt);
-  for (const [x, far] of [[4, true], [-5, false]]) { g.beginPath(); if (angry) { g.moveTo(x - 4, -5); g.lineTo(x - 11, -10); g.lineTo(x + 2, -8); } else { g.moveTo(x - 4, -6); g.lineTo(x - 2.5, -17); g.lineTo(x + 5, -7); } g.closePath(); g.fillStyle = far ? '#6d7077' : FUR; g.fill(); inked(g, 1.5); if (!far && !angry) { g.beginPath(); g.moveTo(x - 2, -8); g.lineTo(x - 1.4, -13); g.lineTo(x + 2, -8.4); g.closePath(); g.fillStyle = '#c98f86'; g.fill(); } }
-  g.beginPath(); g.ellipse(0, 0, 10, 9, 0, 0, TAU); g.fillStyle = FUR; g.fill(); inked(g, 1.6); g.beginPath(); g.ellipse(6, 3.4, 5, 4, 0, 0, TAU); g.fillStyle = PALE; g.fill(); for (const x of [-4, -0.5, 3]) line(g, DARK, 1.6, x, -8.4, x + 0.6, -4.6); line(g, DARK, 1.6, -9, 1, -4.6, 1.8);
-  if (shut) line(g, INK, 1.4, 0.6, -1, 5, -1); else { g.beginPath(); g.ellipse(2.8, -1.2, 3, angry ? 2 : 2.8, 0, 0, TAU); g.fillStyle = '#ffd23a'; g.fill(); inked(g, 1); g.fillStyle = INK; g.fillRect(2.6, -3.4, 1.4, 4.4); }
-  disc(g, 10.4, 1.4, 1.5, '#b4574e'); if (angry) { g.beginPath(); g.ellipse(7.6, 5.4, 3, 2.8, 0, 0, TAU); g.fillStyle = '#7a1c22'; g.fill(); inked(g, 1); g.fillStyle = '#ffffff'; g.fillRect(6, 3, 1.4, 2.6); g.fillRect(9, 3, 1.2, 2.2); } for (const y of [2.6, 4.6]) line(g, 'rgba(255, 255, 255, 0.85)', 0.7, 7, y, 16, y - 1 + (y - 2.6));
-  g.restore(); g.save(); g.translate(hx - 5, hy + 7.6); g.rotate(tilt + 0.5); g.beginPath(); g.ellipse(0, 0, 7.6, 2.5, 0, 0, TAU); g.fillStyle = color; g.fill(); inked(g, 1.2); g.restore();
+// Painted, a grey tabby: one sheet of all its poses, and its collar alone, which takes the colour of the set and says whose it is. Its feet are on y 0 of a pose, up is less, and it looks to the right.
+// Of each kind of pose: `box`, from its feet to its left and upper edge, in units; `size` of a pose and `at`, how far down the sheet the first row is, in pixels, FINE to a unit; how many go in a row.
+const FINE = 2.4, SITS = 16, FILES = ['cat', 'cat-collar'].map((name) => `assets/own/${name}.webp`);
+export const POSES = {
+  sits: { box: [-46, -54], size: [156, 204], at: 0, cols: 6 },
+  bristles: { box: [-33, -56], size: [158, 139], at: 612, cols: 6 },
+  hangs: { box: [-32, -47], size: [82, 202], at: 751, cols: 6 },
+  runs: { box: [-49, -51], size: [230, 127], at: 953, cols: 4 },
+  leaps: { box: [-54, -66], size: [235, 175], at: 1334, cols: 4 },
+  strikes: { box: [-48, -56], size: [206, 132], at: 1684, cols: 4 },
+};
+const asked = {}, dyed = new Map(); // its two pictures, asked for with the first match that has it; and the sheet in each colour
+const come = () => { for (const file of FILES) { const img = (asked[file] ??= loadPicture(file)); if (!isHere(img)) img.now?.(); } }; // what did not come is asked for again at the next match
+function sheetIn(color) {
+  const [fur, collar] = FILES.map((file) => asked[file]); if (!dyed.has(color) && [fur, collar].every((img) => img && isHere(img))) dyed.set(color, canvas(fur.naturalWidth, fur.naturalHeight, (g) => {
+    g.drawImage(collar, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = color; g.fillRect(0, 0, fur.naturalWidth, fur.naturalHeight); g.globalCompositeOperation = 'destination-in'; g.drawImage(collar, 0, 0); g.globalCompositeOperation = 'destination-over'; g.drawImage(fur, 0, 0);
+  }));
+  return dyed.get(color);
 }
-const RUNS = 6; // pictures of a step
-const CATS = {
-  sits: { limbs: [[5.4, true, [5, -20], [9, -10], [9.4, -2]], [5, false, [-13, -5], [-24, -6], [-27, 6], [-23, 17]], [19, false, [-9, -11], [-5, -21], [2, -27]], [15, false, [-8, -8], [-5, -7]], [5.8, false, [1, -21], [4, -11], [4.6, -2.2]], [5, false, [-7, -2], [0, -2]]], stripes: [[[-17, -15], [-12, -16], [-9, -13]], [[-14, -22], [-9, -22], [-6, -18]], [[-9, -29], [-4, -28], [-2, -24]], [[-26, 0], [-23, 1]], [[-26, 8], [-22, 8]]], head: [8, -37, 0] },
-  bristles: { limbs: [[5, true, [6, -15], [9, -8], [7, -1]], [5, true, [-6, -15], [-3, -8], [-4, -1]], [8, false, [-11, -20], [-20, -30], [-14, -46]], [17, false, [-8, -16], [-2, -34], [7, -19]], [5.4, false, [4, -15], [5, -8], [3, -1]], [5.4, false, [-10, -15], [-11, -8], [-8, -1]]], stripes: [[[-8, -29], [-5, -23]], [[-2, -33], [-1, -26]], [[5, -30], [3, -24]], [[-18, -30], [-13, -29]], [[-18, -38], [-12, -37]]], head: [11, -30, 0.1], angry: true },
-  leaps: { limbs: [[5, true, [12, -22], [22, -17], [27, -10]], [5, true, [-18, -16], [-28, -14], [-36, -8]], [5, false, [-20, -18], [-32, -24], [-43, -20]], [15, false, [-18, -17], [-2, -24], [13, -25]], [5.6, false, [13, -27], [24, -33], [36, -30]], [5.6, false, [-17, -13], [-26, -8], [-33, 0]]], stripes: [[[-12, -26], [-10, -18]], [[-4, -29], [-3, -21]], [[5, -31], [5, -23]], [[-34, -25], [-32, -20]]], head: [22, -40, -0.15], angry: true },
-};
-const running = (n) => { // the front feet go together, and the hind ones after them; the back bends as they come under it
-  const a = (n / RUNS) * TAU, bend = 4 * Math.sin(a), foot = (x, late, far) => { const p = a - late, dx = 15 * Math.cos(p), up = Math.max(0, 9 * Math.sin(p)); return [5, far, [x, -18], [x + dx * 0.2 + (x < 0 ? -4 : 3), -10], [x + dx, -1.6 - up]]; };
-  return { limbs: [foot(15, 0.5, true), foot(-15, 3.5, true), [5, false, [-20, -21], [-32, -28 - bend], [-43, -23 + bend]], [15, false, [-15, -20], [0, -23 - bend], [15, -21]], foot(13, 0, false), foot(-17, 3, false)], stripes: [[[-10, -28], [-8, -20]], [[-2, -29], [-1, -21]], [[6, -29], [6, -21]], [[-33, -27], [-31, -22]]], head: [26, -28, 0.1] };
-};
-const cat = (color, how) => painted(`cat ${color} ${how}`, 104, 84, (g) => paintCat(g, color, typeof how === 'number' ? running(how) : how === 'blinks' ? { ...CATS.sits, shut: true } : CATS[how]));
-const putCat = (ctx, view, color, how, x, y, dir, a = 0, k = 1) => put(ctx, view, cat(color, how), x, y + FLOOR * k, k, a, dir); // its feet are at `x`, `y`; `k`: how large it is of itself
-const step = (x) => ((Math.floor(x / 13) % RUNS) + RUNS) % RUNS;
+// Until they are here: only as much of a cat as is needed to see where it is, because its blow counts.
+const shape = (color) => painted(`cat ${color}`, 80, 60, (g) => { g.fillStyle = '#8d9096'; for (const [x, y, w, h] of [[-4, 8, 26, 11], [22, -4, 10, 9]]) { g.beginPath(); g.ellipse(x, y, w, h, 0, 0, TAU); g.fill(); } line(g, '#8d9096', 6, -28, 6, -36, -20); disc(g, 14, 2, 4, color); });
+const shade = () => glow('under the cat', 72, 14, [[0, 'rgba(10, 6, 14, 0.5)'], [0.5, 'rgba(10, 6, 14, 0.32)'], [1, 'rgba(10, 6, 14, 0)']]);
+// Its feet are at `x`, `y`; `k`: how large it is of itself; `a`: how far it is turned round the middle of its trunk, MID above its feet. On the floor, and little above it, it has a shade.
+const MID = 20;
+function putCat(ctx, view, color, [kind, i], x, y, dir, a = 0, k = 1) {
+  const from = sheetIn(color), { box: [l, t], size: [w, h], at, cols } = POSES[kind], c = worldToScreen(view, x, y), s = k * view.scale, low = part(1 - y / 60); if (low > 0) { ctx.save(); ctx.globalAlpha *= low; put(ctx, view, shade(), x, 1, k * (0.7 + 0.3 * low)); ctx.restore(); }
+  ctx.save(); ctx.translate(c.sx, c.sy); ctx.scale(dir * s, s); if (a) { ctx.translate(0, -MID); ctx.rotate(a); ctx.translate(0, MID); }
+  if (from) ctx.drawImage(from, (i % cols) * w, at + Math.floor(i / cols) * h, w, h, l, t, w / FINE, h / FINE); else ctx.drawImage(shape(color), -40, -50, 80, 60);
+  ctx.restore();
+}
+const STRIDE = 13, RUNS = 10; // units of a step, and steps until it is as it was
+const running = (x) => ['runs', ((Math.floor(x / STRIDE) % RUNS) + RUNS) % RUNS];
+const among = (from, to, u) => Math.min(to, from + Math.floor((to - from + 1) * part(u)));
+const climbs = (u) => ['leaps', 2 - among(0, 2, u)], drops = (u) => ['leaps', among(3, 6, u)], CROUCH = ['leaps', 0]; // up to her shoulder, long and then gathered, so that it does not pass before her face; down from it; and it sits on the floor
+const SWING = 6, BLINK = 4; // ticks of a pose of its tail; and the pose in which it shuts its eyes, every other time
+function sitting(tick, calm) { const n = calm ? BLINK : Math.floor(tick / SWING) % (2 * SITS); return ['sits', !calm && (n === BLINK || n === BLINK + 1) ? SITS + n - BLINK : n % SITS]; }
+const toAndFro = (kind) => (tick, calm) => { const n = calm ? 2 : Math.floor(tick / 4) % 10; return [kind, n < 6 ? n : 10 - n]; }, bristling = toAndFro('bristles'), hanging = toAndFro('hangs'); // its tail goes from one side to the other
 
 const LEAP = { back: 40, on: 14, wild: 0.35 }; // ticks: before it may strike again it runs to her, and jumps on her shoulder; of its patience, when its back goes up
-const SEAT = { behind: 11, wide: 39, deep: 8, down: 11, wary: -5, beyond: 62 }; // units: behind the shoulder that is farther back; from one shoulder to the other, and how far back her back is when she stands sideways and they are one before the other; lower than her neck; with its back up it stands nearer; and past her head when she lies
+const SEAT = { behind: 11, wide: 39, deep: 8, down: 11, wary: -4, beyond: 62 }; // units: behind the shoulder that is farther back; from one shoulder to the other, and how far back her back is when she stands sideways and they are one before the other; lower than her neck; with its back up it stands farther in, its four feet together on top of her shoulder; and past her head when she lies
+const HANGS = { down: 20, on: 4 }; // units: when she is struck it slips off her shoulder and hangs on the back of her jacket by its claws, as she leans, and her face is seen: its middle that far under her neck, and its feet that much inside her outline
 const THROWN = [7, 20, 33]; // ticks after she let go of who she throws: it is on the floor, it jumps, it sits again
-const isWary = (f) => f.carisma.near / params.patience > LEAP.wild || /hitstun|knockdown|held|dizzy/.test(f.action);
+const isStruck = (f) => /hitstun|held|dizzy/.test(f.action), isWary = (f) => f.carisma.near / params.patience > LEAP.wild || f.action === 'knockdown' || isStruck(f);
 // A point of her as she is drawn, from the point of a bone: a finisher may have her flat, or turned about the middle of her body (cast.js).
 function drawnAt({ f, body, size }, x, y) {
   const [wide, tall] = f.pressed ?? [1, 1], a = (f.turn ?? 0) * f.facing * body.facing, mid = 100 * size * tall, dx = x * wide, up = y * tall - mid;
   return [dx * Math.cos(a) + up * Math.sin(a), up * Math.cos(a) - dx * Math.sin(a) + mid];
 }
+// Her trunk as it is drawn, before the way she looks: her neck, the way up along it, and how far from the middle of it the shoulder is that is behind, however she turns.
+function trunkOf(one) {
+  const { bones, size } = one, at = (id, end) => { const b = boneOf(bones, id); return drawnAt(one, b[`x${end}`], b[`y${end}`]); }, [x1, y1] = at('torso', 1), neck = at('torso', 2), long = Math.hypot(neck[0] - x1, neck[1] - y1), up = [(neck[0] - x1) / long, (neck[1] - y1) / long];
+  const both = ['armF_u', 'armB_u'].map((id) => { const [x, y] = at(id, 1); return (y - neck[1]) * up[0] - (x - neck[0]) * up[1]; }), turned = part(1 - ((both[0] - both[1]) / (SEAT.wide * size)) ** 2);
+  return { neck, up, far: Math.hypot(Math.max(...both), SEAT.deep * size * Math.sqrt(turned)) };
+}
+const liesIn = ({ up }) => part(1 - 2 * up[1]), leanOf = ({ up }) => Math.atan2(...up); // from 0, she stands, to 1, she lies; and how far she leans ahead
+const behind = ({ f, body }, { neck: [x, y], up }, far, along) => [f.x + body.facing * (x - up[1] * far + up[0] * along), f.y + y + up[0] * far + up[1] * along]; // so far behind the middle of it, and so far up along it from her neck
 // Where it sits: on the shoulder that is behind, however far she leans and turns; when she lies, on the floor by her head; and on the floor when she is as flat as paper, which has no shoulder.
 function seatOf(one) {
-  const { f, body, bones, size } = one, at = (id, end) => { const b = boneOf(bones, id); return drawnAt(one, b[`x${end}`], b[`y${end}`]); }, [x1, y1] = at('torso', 1), [x2, y2] = at('torso', 2), long = Math.hypot(x2 - x1, y2 - y1), up = [(x2 - x1) / long, (y2 - y1) / long];
-  const both = ['armF_u', 'armB_u'].map((id) => { const [x, y] = at(id, 1); return (y - y2) * up[0] - (x - x2) * up[1]; }), turned = part(1 - ((both[0] - both[1]) / (SEAT.wide * size)) ** 2), far = Math.hypot(Math.max(...both), SEAT.deep * size * Math.sqrt(turned)) + (SEAT.behind + (isWary(f) ? SEAT.wary : 0)) * size, past = SEAT.beyond * size * part(1 - 2 * up[1]);
-  return [f.x + body.facing * (x2 - up[1] * far + up[0] * past), f.pressed ? 0 : Math.max(0, f.y + y2 + up[0] * far + up[1] * past - SEAT.down * size)];
+  const { f, size } = one, trunk = trunkOf(one), [x, y] = behind(one, trunk, trunk.far + (SEAT.behind + (isWary(f) ? SEAT.wary : 0)) * size, SEAT.beyond * size * liesIn(trunk));
+  return [x, f.pressed ? 0 : Math.max(0, y - SEAT.down * size)];
 }
+const leaned = ([x, y], dir, a) => [x + dir * MID * Math.sin(a), y + MID * (Math.cos(a) - 1)]; // where to put it, turned so far, for its feet to stay there
 const arc = (from, to, high, u) => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 4 * high * u * (1 - u)];
 function drawCat(ctx, view, state, one, color, calm) {
   const { f, body } = one, dir = body.facing, seat = seatOf(one), out = state.bodies.find((b) => b.owner === f.idx), { away, near } = f.carisma;
   if (out) { (out.move === params.paw ? drawPaw : drawRun)(ctx, view, seat, out, color, calm); return; }
   if (away > 0) { // it comes back from behind her
     const t = LEAP.back - away, runs = LEAP.back - LEAP.on, foot = [f.x - 46 * dir, 0]; if (t < 0) return;
-    if (t < runs) { const x = foot[0] - 7 * dir * (runs - t); ctx.save(); ctx.globalAlpha = part(t / 8); putCat(ctx, view, color, step(x * dir), x, 0, dir); ctx.restore(); return; }
-    putCat(ctx, view, color, 'leaps', ...arc(foot, seat, 24, (t - runs) / LEAP.on), dir, -0.5); return;
+    if (t < runs) { const x = foot[0] - 7 * dir * (runs - t); ctx.save(); ctx.globalAlpha = part(t / 8); putCat(ctx, view, color, running(x * dir), x, 0, dir); ctx.restore(); return; }
+    const u = (t - runs) / LEAP.on; putCat(ctx, view, color, climbs(u), ...arc(foot, seat, 24, u), dir, -0.3 * (1 - u)); return;
   }
-  const m = f.action === 'attack' ? getMove(f) : null; if (m === getChar('margherita').moves.zampata && f.actionTick < m.startup) { const u = f.actionTick / m.startup; putCat(ctx, view, color, u < 0.3 ? 'bristles' : 'leaps', ...arc(seat, [f.x + m.helper.x * dir, 0], 16, u), dir, 0.7 * u); return; }
+  const m = f.action === 'attack' ? getMove(f) : null; if (m === getChar('margherita').moves.zampata && f.actionTick < m.startup) { const u = f.actionTick / m.startup; putCat(ctx, view, color, drops(u), ...arc(seat, [f.x + m.helper.x * dir, 0], 16, u), dir, 0.25 * u); return; }
   if (m?.kind === 'throw' && f.moveConnect === 'hit') { const spot = [f.x - 54 * f.facing, 0], t = m.hitstop - state.hitstop + Math.max(0, f.actionTick - m.startup - m.active), [lands, goes, sits] = THROWN; // it gets out of the way, looks, and comes back
-    if (t >= sits) putCat(ctx, view, color, 'sits', ...seat, dir); else if (t >= lands && t < goes) putCat(ctx, view, color, 'sits', ...spot, f.facing); else { const u = t < lands ? t / lands : (sits - t) / (sits - goes); putCat(ctx, view, color, 'leaps', ...arc(seat, spot, 22, u), t < lands ? -f.facing : f.facing, t < lands ? 0.5 * u : -0.4); } return; }
-  if (f.pressed && f.y > 0) { putCat(ctx, view, color, step(seat[0] * dir), ...seat, dir); return; } // flat, and something carries her: it runs along
-  const wild = near / params.patience, wary = isWary(f), shakes = calm || !wary ? 0 : (0.5 + 1.5 * wild) * Math.sin(1.9 * state.tick); putCat(ctx, view, color, wary ? 'bristles' : state.tick % 190 < 8 ? 'blinks' : 'sits', seat[0] + shakes, seat[1], dir, 0, f.scale ?? 1);
+    if (t >= sits) putCat(ctx, view, color, sitting(state.tick, calm), ...seat, dir); else if (t >= lands && t < goes) putCat(ctx, view, color, CROUCH, ...spot, f.facing); else { const u = t < lands ? t / lands : (sits - t) / (sits - goes); putCat(ctx, view, color, t < lands ? drops(u) : climbs(1 - u), ...arc(seat, spot, 22, u), t < lands ? -f.facing : f.facing, t < lands ? 0.2 * u : -0.3 * u); } return; }
+  if (f.carried || (f.pressed && f.y > 0)) { const way = f.carried ?? dir; putCat(ctx, view, color, running(seat[0] * way), ...seat, way); return; } // on somebody's back, or flat and something carries her: it runs along
+  const wild = near / params.patience, wary = isWary(f), shakes = calm || !wary ? 0 : (0.5 + 1.5 * wild) * Math.sin(1.9 * state.tick);
+  const trunk = trunkOf(one), a = leanOf(trunk), size = f.scale ?? 1;
+  if (isStruck(f)) { const [x, y] = behind(one, trunk, trunk.far - HANGS.on * one.size, -HANGS.down * one.size); putCat(ctx, view, color, hanging(state.tick, calm), x + shakes, y - MID, dir, a, size); return; }
+  if (wary) { const stands = Math.min(0, a) * (1 - liesIn(trunk)); putCat(ctx, view, color, bristling(state.tick, calm), ...leaned([seat[0] + shakes, seat[1]], dir, stands), dir, stands, size); return; } // she leans back: it does too, or its head would come before her face; she leans ahead: it stays upright, above her
+  putCat(ctx, view, color, seat[1] > 0 ? sitting(state.tick, calm) : CROUCH, ...seat, dir, 0, size);
 }
 function drawRun(ctx, view, seat, b, color, calm) {
   if (!calm) for (const i of [0, 1, 2]) { const u = ((b.tick + 4 * i) % 12) / 12; ctx.save(); ctx.globalAlpha = 0.6 * (1 - u); putTuft(ctx, tuft('dust', '214, 190, 156', '150, 122, 90'), worldToScreen(view, b.x - b.facing * (30 + 40 * u), 5 + 9 * u), (6 + 9 * u) * view.scale, i + u); ctx.restore(); }
-  putCat(ctx, view, color, step(b.tick * numbers(b.move).vx), b.x, 0, b.facing);
+  putCat(ctx, view, color, running(b.tick * numbers(b.move).vx), b.x, 0, b.facing);
 }
 const PAWS = 36; // units from its feet to the end of its paw, ahead
 function drawPaw(ctx, view, seat, b, color) {
   const { startup, active, recovery, hitbox: { x, y, w, h } } = numbers(b.move), front = b.x + b.facing * (x + w / 2), at = [front - b.facing * PAWS, y - 4], since = b.tick - startup;
-  if (since < 0) { const u = part((b.tick + 1) / startup); putCat(ctx, view, color, 'leaps', ...arc(seat, at, 12, u * u), b.facing, -0.25 * (1 - u)); return; }
-  drawClaws(ctx, view, { x: b.x + b.facing * (x + w * 0.22), y: y + h / 2, dir: b.facing, color }, since); const u = part((since - active) / recovery); putCat(ctx, view, color, 'leaps', at[0] + b.facing * 12 * u, at[1] * (1 - u * u), b.facing, 0.35 * u);
+  if (since < 0) { const u = part((b.tick + 1) / startup); putCat(ctx, view, color, u < 0.5 ? ['leaps', among(1, 2, 2 * u)] : ['strikes', among(0, 1, 2 * u - 1)], ...arc(seat, at, 12, u * u), b.facing); return; }
+  drawClaws(ctx, view, { x: b.x + b.facing * (x + w * 0.22), y: y + h / 2, dir: b.facing, color }, since); const u = part((since - active) / recovery); putCat(ctx, view, color, ['strikes', u > 0 ? among(4, 6, u) : among(2, 3, since / active)], at[0] + b.facing * 12 * u, at[1] * (1 - u * u), b.facing, 0.35 * u);
 }
 const CLAWS = 14; // ticks
 function drawClaws(ctx, view, { x, y, dir, color }, t) {
@@ -90,7 +115,7 @@ function drawClaws(ctx, view, { x, y, dir, color }, t) {
 const OFF = 44;
 function drawOff(ctx, view, { x, y, dir, color, claws }, t) {
   if (claws) drawClaws(ctx, view, claws, t); const falls = Math.sqrt(y / 0.5), lands = Math.max(0, t - falls), at = x - dir * (2.5 * Math.min(t, falls) + 8 * lands); ctx.save(); ctx.globalAlpha = 1 - (t / OFF) ** 3;
-  if (t < falls) putCat(ctx, view, color, 'leaps', at, y - 0.5 * t * t, dir, 0.3); else putCat(ctx, view, color, step(8 * lands), at, 0, -dir); ctx.restore();
+  if (t < falls) putCat(ctx, view, color, drops(t / falls), at, y - 0.5 * t * t, dir, 0.2); else putCat(ctx, view, color, running(8 * lands), at, 0, -dir); ctx.restore();
 }
 
 // --- The stone ------------------------------------------------------------------------------------------------------------------------------------------
@@ -175,7 +200,7 @@ Object.assign(LOOK, { meteora: drawStone, cometa: drawComet });
 Object.assign(LIES, { buco: { over: true, draw: drawHole } });
 const BESIDE = { meteora: drawSign, supernova: drawNova };
 export default {
-  paints(color) { for (const how of ['sits', 'blinks', 'bristles', 'leaps', ...Array(RUNS).keys()]) cat(color, how); glint(); halo(color); stone(); flame(); tail(color); comet(); hole(); swirl(color); nova(color); tuft('dust', '214, 190, 156', '150, 122, 90'); PLANETS.forEach((_, i) => planet(i)); },
+  paints(color) { come(); sheetIn(color); shape(color); shade(); glint(); halo(color); stone(); flame(); tail(color); comet(); hole(); swirl(color); nova(color); tuft('dust', '214, 190, 156', '150, 122, 90'); PLANETS.forEach((_, i) => planet(i)); },
   over(ctx, view, state, one, calm) { const { f } = one, color = colorOf(state, f.idx); drawCat(ctx, view, state, one, color, calm); if (f.action === 'attack' && !f.plain) BESIDE[f.moveId]?.(ctx, view, one, getMove(f), { calm, color }); },
   leaves(e, state) {
     if (e.type !== 'hit') return null; const color = colorOf(state, e.attacker), dir = Math.sign(state.fighters[e.defender].x - state.fighters[e.attacker].x) || 1;

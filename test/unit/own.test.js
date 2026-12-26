@@ -9,6 +9,7 @@ import { tieOf } from '../../src/render/own/germano.js';
 import { createOwn, OWN } from '../../src/render/own/index.js';
 import { carried } from '../../src/render/own/mario.js';
 import { colorOf } from '../../src/render/palette.js';
+import { POSES } from '../../src/render/own/margherita.js';
 import { drawHazard, drawProjectile, GRIP, held, LIES, LOOK, picture, tool, TOOLS } from '../../src/render/props.js';
 import { HELD } from '../../src/render/tools.js';
 import { worldToScreen } from '../../src/render/view.js';
@@ -19,9 +20,10 @@ import { newFight, place } from '../helpers/sim.js';
 
 let sheets = 0; // the canvases made for the pictures
 const paper = () => {
-  const said = [], ctx = new Proxy({ canvas: { width: 844, height: 390 } }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? { addColorStop() {} } : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });
+  const said = [], ctx = new Proxy({ canvas: { width: 844, height: 390 }, globalAlpha: 1 }, { get: (t, k) => (k in t ? t[k] : (...a) => { said.push([k, ...a]); return k.startsWith('create') ? { addColorStop() {} } : undefined; }), set: (t, k, v) => { said.push([k, v]); return true; } });
   return { ctx, said };
 };
+globalThis.Image = class { complete = true; naturalWidth = 966; naturalHeight = 1765; }; // every picture is here at once
 globalThis.document = { createElement: () => { sheets += 1; return { getContext: () => paper().ctx }; } };
 const VIEW = { scale: 0.5, offX: 10, offY: 20 }, MOST = 260; // calls in a frame, for all that is his: a balloon that bursts is the most
 
@@ -147,17 +149,19 @@ test('he comes down on his seat, and gets up from there', () => {
   const { landRecovery } = getChar('mario').moves.sederata, { sat, idle } = HUMANOID.poses, seen = played({ at: [200, 900], move: 'sederata', ticks: 70 }), down = seen.findIndex((x, i) => i > 12 && x.y === 0);
   assert.ok(Math.abs(seen[down].arms - sat.angles.armF_u) < 1 && Math.abs(seen[down].hip - sat.root.dy) < 1, `${JSON.stringify(seen[down])}`); assert.ok(Math.abs(seen[down + landRecovery + 6].hip - idle.root.dy) < 6);
 });
+// Which pose of the cat lies there on its sheet: its kind, but for the one that sits on the floor.
+function catIn(sx, sy) { const [kind, { at }] = Object.entries(POSES).findLast(([, { at }]) => at <= sy); return kind === 'leaps' && sy === at && sx === 0 ? 'cat crouches' : `cat ${kind}`; }
 // The pictures that are drawn, by their names, and where, in units.
 function where(said, names, scale = VIEW.scale) {
   const stack = [], seen = []; let at = { x: 0, y: 0, k: 1 }; // where the canvas is, turned or not
-  for (const [k, a, b] of said) {
+  for (const [k, a, b, ...more] of said) {
     if (k === 'save') stack.push({ ...at }); else if (k === 'restore') at = stack.pop(); else if (k === 'scale') at.k *= a; else if (k === 'translate') { at.x += a * Math.abs(at.k); at.y += b * Math.abs(at.k); }
-    else if (k === 'drawImage') seen.push({ name: names.get(a) ?? 'other', x: (at.x - VIEW.offX) / scale, y: (worldToScreen({ ...VIEW, scale }, 0, 0).sy - at.y) / scale, dir: Math.sign(at.k), size: Math.abs(at.k) / scale });
+    else if (k === 'drawImage') seen.push({ name: names.get(a) ?? (more.length > 3 ? catIn(b, ...more) : 'other'), x: (at.x - VIEW.offX) / scale, y: (worldToScreen({ ...VIEW, scale }, 0, 0).sy - at.y) / scale, dir: Math.sign(at.k), size: Math.abs(at.k) / scale });
   }
   return seen;
 }
 // Which of Margherita's pictures are drawn, and where, in units: `film` gives a list for each tick, with the match as it was.
-const PICTURES = (color) => ({ ...Object.fromEntries(['sits', 'blinks', 'bristles', 'leaps', 0, 1, 2, 3, 4, 5].map((how) => [`cat ${how}`, `cat ${color} ${how}`])), hole: 'hole', nova: `nova ${color}`, ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`planet ${i}`, `planet ${i}`])) });
+const PICTURES = (color) => ({ hole: 'hole', nova: `nova ${color}`, ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`planet ${i}`, `planet ${i}`])) });
 function stars({ him = 'babbo', side = 1, away = 300, ticks, set = () => {}, bits = () => [0, 0] }) {
   const s = place(newFight({ chars: side > 0 ? ['margherita', him] : [him, 'margherita'] }), 480 - away / 2, 480 + away / 2), one = side > 0 ? 0 : 1, own = createOwn(), motion = createMotion(), hands = createHands(), out = []; own.draw(paper().ctx, VIEW, s, []); set(s, s.fighters[one], s.fighters[1 - one]);
   const names = new Map(Object.entries(PICTURES(colorOf(s, one))).map(([name, key]) => [picture(key, () => assert.fail(key)), name]));
@@ -181,7 +185,7 @@ test('there is one cat: on her shoulder, where the match has it while it runs or
   }
 });
 test('the cat gets out of the way when she throws, and is back on her shoulder when she stands again', () => {
-  const seen = stars({ away: 100, ticks: 70, set: (s, f) => { f.carisma.near = 0; f.carisma.away = 0; }, bits: (i) => [i === 0 ? IN.LIGHT | IN.LOW_LIGHT : 0, 0] }), hit = seen.findIndex(({ events }) => events.some((e) => e.type === 'hit')), floor = seen.findIndex(({ cats }) => cats[0]?.name === 'cat sits' && cats[0].y < 30);
+  const seen = stars({ away: 100, ticks: 70, set: (s, f) => { f.carisma.near = 0; f.carisma.away = 0; }, bits: (i) => [i === 0 ? IN.LIGHT | IN.LOW_LIGHT : 0, 0] }), hit = seen.findIndex(({ events }) => events.some((e) => e.type === 'hit')), floor = seen.findIndex(({ cats }) => cats[0]?.name === 'cat crouches' && cats[0].y < 30);
   assert.ok(hit > 0 && floor > hit && floor < hit + 12, `${hit}, ${floor}`); for (const { cats, s } of seen) if (!s.bodies.length) assert.equal(cats.length, 1); const last = seen.findLast(({ s }) => s.fighters[0].action === 'attack'); assert.ok(last.cats[0].y > 110, JSON.stringify(last.cats));
 });
 test('in a finisher the cat goes with her: where she is turned over, as small as she is, and on the floor when she is flat', () => {
@@ -190,7 +194,13 @@ test('in a finisher the cat goes with her: where she is turned over, as small as
   const lying = { action: 'knockdown', y: 160, vy: 0 }, middle = 160 + getChar('margherita').stats.h / 2, lies = catOf(lying), over = catOf({ ...lying, turn: 0.95 }), under = catOf({ ...lying, turn: 0.95 + Math.PI });
   assert.ok(lies.x < 300 - 80 && over.x > lies.x + 20 && over.y > middle + 40 && under.y < middle, JSON.stringify({ lies, over, under }));
   const whole = catOf({}), half = catOf({ scale: 0.5 }); assert.ok(Math.abs(half.size - whole.size / 2) < 1e-6 && Math.abs((half.x - 300) / (whole.x - 300) - 0.5) < 0.02 && Math.abs(half.y / whole.y - 0.5) < 0.02, JSON.stringify({ whole, half }));
-  const carried = catOf({ action: 'hitstun', y: 12, pressed: [1, 1] }), flat = catOf({ action: 'ko', y: 0, pressed: [1.12, 0.34] }); assert.ok(/^cat \d$/.test(carried.name) && carried.y < 25 && flat.name === 'cat sits' && flat.y < 25 && flat.x < 300, JSON.stringify({ carried, flat }));
+  const carried = catOf({ action: 'hitstun', y: 12, pressed: [1, 1] }), flat = catOf({ action: 'ko', y: 0, pressed: [1.12, 0.34] }); assert.ok(carried.name === 'cat runs' && carried.y < 25 && flat.name === 'cat crouches' && flat.y < 25 && flat.x < 300, JSON.stringify({ carried, flat }));
+});
+test('on her shoulder the cat moves its tail and shuts its eyes, and with less motion it sits still; when she is struck it hangs on her back, under her face', () => {
+  const s = place(newFight({ chars: ['margherita', 'babbo'] }), 300, 700), [f] = s.fighters, motion = createMotion(); f.carisma.near = 0; f.carisma.away = 0;
+  const catAt = (tick, calm, more = {}) => { const own = createOwn({ calm: () => calm }), p = paper(), now = { ...s, tick }, actors = [{ ...f, ...more }, s.fighters[1]]; own.draw(p.ctx, VIEW, now, castOf(now, actors, actors.map((x) => motion.pose(now, x, getChar(x.charId))))); const [, , sx, sy] = p.said.find((said) => said[0] === 'drawImage' && said.length === 10); return { sx, sy, ...where(p.said, new Map()).find(({ name }) => name.startsWith('cat')) }; };
+  const poses = (calm) => new Set(Array.from({ length: 200 }, (_, i) => { const { name, sx, sy } = catAt(i + 1, calm); assert.equal(name, 'cat sits'); return `${sx} ${sy}`; })).size; assert.equal(poses(false), 18); assert.equal(poses(true), 1);
+  const sits = catAt(1, false), struck = catAt(1, false, { action: 'hitstun' }); assert.ok(struck.name === 'cat hangs' && struck.y < sits.y - 15 && struck.x < f.x, JSON.stringify({ sits, struck }));
 });
 test('what is thrown into the hole goes round in it and is gone, and what is heavy does not', () => {
   const { life } = getChar('margherita').moves.buco.hazard, eats = (him, move) => stars({ him, away: 420, ticks: life + 30, set: (s, f, o) => { blow('buco')(s, f); Object.assign(o, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null }); } }), has = ({ s }) => s.projectiles.length > 0;

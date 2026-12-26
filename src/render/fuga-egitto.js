@@ -61,7 +61,7 @@ export function createScene() {
         if (f.idx !== fin.winner) { // who has lost: kicked up, carried, gone
           if (play.missed >= 0) {
             if (a0 >= KICKS.hit && play.missed < DROPS) { const u = play.missed / DROPS; mine.x = pack + (l.x - pack) * u; mine.y = (lies + half) * (1 - u) * (1 - u); } // he slides off, to where he lies
-          } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = lies; mine.action = 'hitstun'; mine.turn = -OVER; mine.front = true; mine.hidden = a2 > GONE; }
+          } else if (a2 >= 0) { mine.x = pack + side * ran(a2); mine.y = lies; mine.action = 'hitstun'; mine.turn = -OVER; mine.front = true; mine.hidden = a2 > GONE; if (a2 > RUNS.from) mine.carried = side; } // the way they go, for who runs along
           else if (a0 >= KICKS.hit) { const u = Math.min(1, (a0 - KICKS.hit) / FLIGHT); mine.x = l.x + (pack - l.x) * u; mine.y = Math.max(0, top - half - (up - (up + down) * u) ** 2); mine.action = 'hitstun'; mine.turn = -OVER * u; mine.front = true; } // he turns over backwards, once, and lies: his head the way they will go. Never a hair under zero, which is who is buried
           continue;
         }
