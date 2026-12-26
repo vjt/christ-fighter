@@ -14,7 +14,7 @@ from PIL import Image, ImageFilter
 ROOT, SIDE, KEPT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')), 1024, 512
 NUMBER = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 MOST, MANY = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano', 'mario', 'margherita']
+IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano', 'mario', 'margherita', 'padrepio']
 
 class Model:
     """The mesh of a glb as it stands, all its parts, and its pictures."""
@@ -146,6 +146,14 @@ def margherita(p):
     front = falling(p.x, p.y, 1, (-0.13, 1.42, 0.17, 0.045), (0.09, 1.26, 0.19, 0.05), (-0.1, 1.1, 0.16, 0.04)); behind = falling(p.x, p.y, -1, (0.12, 1.46, 0.17, 0.045), (-0.06, 1.3, 0.2, 0.052), (0.1, 1.12, 0.17, 0.042))
     sleeves = falling(np.abs(p.x), p.y, 1, (0.33, 1.4, 0.1, 0.038), (0.5, 1.22, 0.1, 0.034))
     return legs & grey & (p.y > 0.125), legs & (p.v < 0.55) & (p.y <= 0.125), np.where(arms, sleeves, np.where(p.z > 0, front, behind)) & (p.dyed > 0.5)
+
+def padrepio(p):
+    body, legs_on = [p.piece == p.piece[p.of(x)][0] for x in ('head', 'footF')]; rope = ~body & ~legs_on & (p.dyed < 0.5) # twice round him, its two ends, and the collar of his shirt: each a piece
+    under = (legs_on & (p.y > 0.13) | body & p.of('handF', 'handB', 'armF_l', 'armB_l', 'sleeveF', 'sleeveB')) & (p.v < 0.42) & (p.dyed < 0.5) # trousers and half-gloves, and not his sandals
+    patch = lambda x, y, wide, high, turn, front=True: (np.abs((p.x - x) * np.cos(turn) + (p.y - y) * np.sin(turn)) < wide) & (np.abs((p.y - y) * np.cos(turn) - (p.x - x) * np.sin(turn)) < high) & ((p.z > 0) == front)
+    legs, arms = p.y < 1.08, p.of('armF', 'armB', 'twistF', 'twistB', 'sleeveF', 'sleeveB'); elbow = arms & (np.abs(arm(p) - 0.34) < 0.05) & (p.z < 0.03)
+    patches = legs & (patch(-0.17, 0.62, 0.06, 0.075, 0.12) | patch(0.2, 0.36, 0.05, 0.06, -0.2) | patch(-0.05, 0.86, 0.04, 0.045, -0.1) | patch(0.12, 0.7, 0.07, 0.06, 0.1, False) | patch(-0.14, 0.4, 0.05, 0.07, -0.15, False)) | ~legs & ~arms & (patch(0.1, 1.33, 0.05, 0.06, 0.15) | patch(-0.12, 1.3, 0.06, 0.055, -0.1, False)) | elbow
+    return rope, under, patches & (p.dyed > 0.5)
 
 def parts(p, i):
     out = np.stack([np.asarray(x, np.float32) * p.on for x in globals()[i](p)], -1); known = p.on.copy()
