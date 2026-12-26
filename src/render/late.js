@@ -21,9 +21,9 @@ export const LATE = {
   impact: [], supers: ['props'], words: [], comic: ['words'], director: ['grab', 'words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'], wares: ['props', 'supers'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers', 'wares'],
   // the finishers that are a scene (finishers.js)
-  'finisher-kit': ['../data/rigs/index', 'poses', 'rig', 'rigs', 'supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'], porta: ['finisher-kit', 'props', 'words'], centrifuga: ['finisher-kit'],
+  'finisher-kit': ['../data/rigs/index', 'poses', 'rig', 'rigs', 'supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'], porta: ['finisher-kit', 'props', 'words'], centrifuga: ['finisher-kit'], costellazione: ['../data/rigs/index', 'finisher-kit', 'poses', 'rig', 'rigs'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],
-  finishers: ['../sim/finish', 'centrifuga', 'conversione', 'fuga-egitto', 'pacco-regalo', 'porta', 'regola-arte', 'seminatore', 'ultima-cena'],
+  finishers: ['../sim/finish', 'centrifuga', 'conversione', 'costellazione', 'fuga-egitto', 'pacco-regalo', 'porta', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the other clothes, which who wears them asks for
   dyes: [], dyed: ['dyes'],
   // the places away from the stable (arenas/door.js), and each of them, which the door asks for when a match is made there. What draws a place is in the

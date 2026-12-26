@@ -85,7 +85,7 @@ test('the pictures of the scenes of the two of a match are asked for at its firs
   assert.deepEqual(asked(), ['assets/finishers/pacco-regalo.webp', 'assets/finishers/fuga-egitto.webp'], 'through urlOf');
   door.behind(ctx(), VIEW, newFight({ chars: ['asinello', 'babbo'] })); assert.equal(asked().length, 2, 'another match of the same two');
   door.behind(ctx(), VIEW, newFight({ chars: ['giuseppe', 'gesu'] })); assert.deepEqual(asked().slice(2), ['assets/finishers/ultima-cena.webp'], 'what Gesù does to him; In Croce is not one of these');
-  for (const first of ['bue', 'madonna', 'giuseppe', 'gesu', 'germano', 'mario']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
+  for (const first of ['bue', 'madonna', 'giuseppe', 'gesu', 'germano', 'mario', 'margherita']) door.behind(ctx(), VIEW, newFight({ chars: [first, 'babbo'] })); // the others, each with its own
   createFinishers({ solid: () => true }).behind(ctx(), VIEW, newFight({ chars: ['madonna', 'babbo'] })); // and her own in 3D
   for (const file of asked()) { const { size } = fs.statSync(file); assert.ok(size > 5000 && size < 60000, `${file}: ${size} bytes`); }
   assert.deepEqual(fs.readdirSync('assets/finishers').map((name) => `assets/finishers/${name}`).filter((file) => !asked().includes(file)), [], 'and no sheet is there for nobody');
@@ -503,6 +503,45 @@ test('La Porta: who skips the last picture finds the same end; a beat that is mi
   }
   for (const id of ['gesu', 'giuseppe', 'asinello', 'bue', 'madonna', 'germano']) { const { last, at } = await play(['germano', id]); assert.ok(!last.who[1].hidden && last.who[1].action === 'ko' && at('fatality', 100).who[1].pressed[0] > 1, id); }
 });
+const EVERY = ['gesu', 'bue', 'madonna', 'asinello', 'giuseppe', 'germano', 'mario', 'margherita'];
+const sound = (seen, most) => { // what every frame of a scene has to be: few calls, only numbers, and the canvas given back as it was
+  assert.ok(Math.max(...seen.map((f) => f.asked)) < most, `${Math.max(...seen.map((f) => f.asked))} calls`);
+  assert.ok(seen.every((f) => [...f.said, ...f.back].flat().every((v) => typeof v !== 'number' || Number.isFinite(v)))); assert.ok(seen.every((f) => f.who.every((who) => [who.x, who.y, who.turn, who.scale].every(Number.isFinite))));
+  assert.ok(seen.every((f) => { const n = (name) => [...f.said, ...f.back].filter(([k]) => k === name).length; return n('save') === n('restore'); }));
+};
+const MILKY = [0, 0], STARS = [452, 152], COMET = [452, 286];
+test('La Costellazione: a kick and he hangs up there, small; a comet sends him away and it is night, he is a star; she lights six more, on his own bones, with his figure behind and a name under; and it kicks', async () => {
+  const { at, seen, s, bled, stomps, last } = await play(['margherita', 'babbo'], { more: 130 }), tapped = RULES.FINISH_BEATS, [w, l] = s.fighters, side = Math.sign(l.x - w.x);
+  const pose = (f) => [f.who[0].action, f.who[0].moveId, f.who[0].actionTick], first = (n) => at('finish', tapped[0] + n), second = (n) => at('finish', tapped[1] + n), third = (n) => at('fatality', n), loser = (f) => f.who[1], stars = (f) => putAt(f.said, ...STARS);
+  assert.ok(at('finish', 45).who[0].x === l.x - side * 112 && at('finish', 45).who[0].waits && at('finish', tapped[0] - 1).asked === 0, 'she comes, and nothing is there yet');
+  // SU!
+  assert.deepEqual(pose(first(8)), ['attack', 'K2', 8]); assert.deepEqual([11, 12, 15].map((n) => loser(first(n)).action), ['idle', 'hitstun', 'knockdown']);
+  assert.deepEqual(bled.map(({ at: t, x, dir }) => [t, x, dir]), [[s.tick - 130 - RULES.FATALITY_TICKS - (tapped[2] - tapped[0]) + 12, l.x - 14 * side, side]], 'where her foot is');
+  const goes = [12, 18, 24, 38].map((n) => loser(first(n))); assert.ok(goes.every((f, i) => !i || (f.y > goes[i - 1].y && f.scale < goes[i - 1].scale))); assert.equal(goes[3].scale, 0.6); assert.ok([50, 70, 89].every((n) => loser(first(n)).y > 150 && !loser(first(n)).hidden), 'and he stays there');
+  // PIÙ SU!
+  assert.deepEqual(pose(second(6)), ['attack', 'cometa', 6]); assert.deepEqual([5, 10, 16, 17].map((n) => putAt(second(n).said, ...COMET).length), [0, 1, 1, 0]); assert.ok(loser(second(34)).scale < 0.05); assert.deepEqual([13, 14].map((n) => putAt(second(n).back, ...MILKY).length), [0, 1], 'and it is night');
+  assert.deepEqual([34, 35].map((n) => [loser(second(n)).hidden, stars(second(n)).length]), [[false, 0], [true, 1]]);
+  // ACCESO!
+  assert.deepEqual(pose(third(30)), ['attack', 'meteora', 15]); assert.deepEqual([17, 18, 24, 30, 36, 42, 48, 70].map((n) => stars(third(n)).length), [1, 2, 3, 4, 5, 6, 7, 7]); assert.deepEqual([55, 56].map((n) => loser(third(n)).hidden), [true, false]); assert.deepEqual([61, 62].map((n) => third(n).texts), [[], ['FESSUS MAIOR']]);
+  assert.ok(stars(third(100)).every(({ x, up }) => loser(third(100)).at.some((p) => Math.hypot(p[0] - x, p[1] - up) < 1)), 'each is on an end of a bone of his');
+  assert.deepEqual([last.who[0].action, last.who[0].waits], ['idle', false], 'she stands as who has won'); for (const [p, kicks] of [[20, false], [45, true], [60, false], [95, true], [107, true], [125, false]]) assert.equal(loser(at('matchEnd', p)).action === 'attack', kicks, `it kicks: ${p}`);
+  assert.deepEqual(stomps, []); sound(seen, 170);
+});
+test('La Costellazione: who skips the last picture finds the same end; who is quick with the next tap waits for what is being done; a beat that is missed leaves the stage clean; less motion, he does not turn; every one of them has seven stars, under the title, and all is seen at the end of the stage', async () => {
+  const tapped = RULES.FINISH_BEATS, whole = await play(['margherita', 'babbo']), skipped = await play(['margherita', 'babbo'], { skips: true }), ends = ({ last }) => [last.sheet, last.under, last.texts, last.who]; assert.deepEqual(ends(skipped), ends(whole));
+  const quick = await play(['margherita', 'babbo'], { late: [38, -38, -38] }), thrown = tapped[0] + 38 + 57; assert.deepEqual([5, 10].map((n) => putAt(quick.at('finish', thrown + n).said, ...COMET).length), [0, 1]); assert.deepEqual(ends(quick).slice(0, 3), ends(whole).slice(0, 3));
+  for (const from of [[620, 710], [1420, 1540]]) for (const late of [[0, 0, 0], [38, -38, -38], [-38, 38, -38]]) { const xs = (await play(['margherita', 'babbo'], { late, from })).seen.map((f) => f.who[0].x), steps = xs.slice(1).map((x, i) => Math.abs(x - xs[i])); assert.ok(Math.max(...steps) < 20, `she goes, she does not leap: ${Math.max(...steps)}`); }
+  for (const hits of [1, 2]) {
+    const { at, from, last, s } = await play(['margherita', 'babbo'], { hits }), me = at('finishFail', 6).who[1]; assert.ok(!me.hidden && me.scale === 1 && me.turn === 0 && me.x === s.fighters[1].x, 'he is there as he was');
+    assert.ok(from('finishFail', 16).every((g) => g.asked === 0), 'and it is day'); assert.deepEqual([last.who[1].x, last.who[1].action, last.who[0].action, last.who[0].waits], [s.fighters[1].x, s.fighters[1].action, s.fighters[0].action, false]);
+  }
+  const calm = await play(['margherita', 'babbo'], { calm: true }); assert.ok(calm.from('finish', tapped[0]).every((f) => f.who[1].turn === 0));
+  for (const id of EVERY) { const { last } = await play(['margherita', id]), all = putAt(last.said, ...STARS); assert.equal(all.length, 7, id); assert.ok(all.every(({ up }) => up > 70 && up < 285), `${id}: ${all.map(({ up }) => Math.round(up))}`); }
+  for (const [chars, from, second] of [[['margherita', 'babbo'], [1420, 1540], false], [['babbo', 'margherita'], [60, 180], true]]) {
+    const { last } = await play(chars, { from, second }), i = second ? 1 : 0, sky = second ? 130 : STAGE.W - 130; assert.ok(Math.abs(Math.abs(last.who[i].x - sky) - 178) < 0.01, 'she steps back to see it'); assert.ok(putAt(last.said, ...STARS).every(({ x }) => x > 10 && x < STAGE.W - 10));
+  }
+});
+
 test('when all is done one thing is still alive: once at 40, twice at 90', async () => {
   const still = (f, sx) => of(f, sx).dy, stirs = [45, 95, 107], rests = [20, 60, 80, 125];
   const parcel = await play(['babbo', 'gesu'], { more: 130 }), rest = still(parcel.at('matchEnd', 20), PARCEL);
