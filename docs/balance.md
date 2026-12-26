@@ -82,3 +82,13 @@ What is thrown is another matter. On INQUISITORE who has no move of his own agai
 not flinch, as long as he stands or walks. So he walks through it, or jumps over what runs along the floor if he is in time, and begins nothing else. And nobody answers with a move that
 strikes nobody, as the chimney of Babbo Natale, if the next one can be there before he is himself again. A super has no next one: it empties the bar.
 San Giuseppe, whose quick punch is the slowest, still loses up to half of the matches to presents. Nobody else loses more than one of ten to anything that is thrown.
+
+### Margherita
+
+4000 matches a pair on PARROCO: how often she beats each of them, out of 100. The mean is 50, she against herself 51.
+
+| Babbo | Gesù | Giuseppe | Asinello | Bue | Madonna | Germano | Mario |
+|------:|-----:|---------:|---------:|----:|--------:|--------:|------:|
+|    56 |   57 |       54 |       44 |  58 |      44 |      43 |    41 |
+
+Against her a person who presses buttons as they come wins 58 of 100 on PARROCO (16,000 matches) and 100 on CHIERICHETTO (1200): less than against anybody else, Germano among them (76).

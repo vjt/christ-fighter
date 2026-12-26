@@ -27,7 +27,8 @@ import { page as windowOf } from '../helpers/net.js';
 // The music and the voices, with files that do not exist; those that do have a test of their own at the end.
 const PIECE = { file: 'tune', loop: [0.4, 5.2], gain: 0.355 }, SECOND = 48000 / 1024;
 const voice = (id) => Object.fromEntries(['attackLight', 'attackHeavy', 'painLight', 'painHeavy', 'ko', 'super', 'strong', 'hurt', 'win'].map((k) => [k, { [`${id}_${k}_1`]: 94, [`${id}_${k}_2`]: 94 }]).concat([['moves', Object.fromEntries(Object.entries(getChar(id).moves).filter(([, m]) => m.kind === 'special').map(([m]) => [m, { [`${id}_${m}`]: 94 }]))]]));
-const CAST = Object.fromEntries(ROSTER_ORDER.map((id) => [id, voice(id)])), PRIEST = Object.fromEntries([...PIECES, ...Object.keys(ROSTER).map((id) => `name_${id}`)].map((n) => [`prete_${n}`, 47])); // a second each
+const HEARD = Object.keys(ROSTER).filter((id) => ROSTER_ORDER.includes(id) || VOICES[id]); // who can be met, and who has a voice already
+const CAST = Object.fromEntries(ROSTER_ORDER.map((id) => [id, voice(id)])), PRIEST = Object.fromEntries([...PIECES, ...HEARD.map((id) => `name_${id}`)].map((n) => [`prete_${n}`, 47])); // a second each
 const FRAMES = { ...Object.fromEntries(Object.values(SOUNDS).flatMap(Object.entries)), tune: Math.round(5.4 * SECOND), ...PRIEST };
 for (const c of Object.values(CAST)) for (const g of [...Object.entries(c).filter(([k]) => k !== 'moves').map(([, v]) => v), ...Object.values(c.moves)]) Object.assign(FRAMES, g);
 
@@ -333,7 +334,7 @@ test('the files: every piece and every voice is there, as long as it is said to 
   for (const { file, loop: [from, to], gain } of Object.values(MUSIC)) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(from > 0 && to > from && to <= ((framesOf(fs.readFileSync(f)) - 1) * 1024) / 48000 && gain > 0 && gain <= 1, file); }
   for (const { piece: { file, gain } } of RADIO) { const f = `assets/music/${file}.m4a`; assert.ok(size(f) <= 1.6e6, f); assert.ok(gain > 0 && gain <= 1, file); }
   const { menu, ...places } = MUSIC; assert.deepEqual(Object.keys(places).sort(), ['stable', ...Object.keys(PICTURES)].sort()); assert.equal(new Set(Object.values(MUSIC).map((p) => p.file)).size, 6);
-  assert.deepEqual(Object.keys(VOICES), Object.keys(ROSTER)); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody is silent');
+  assert.deepEqual(Object.keys(VOICES), HEARD); assert.deepEqual(Object.keys(HERALD).sort(), Object.keys(PRIEST).sort(), 'nobody who can be met is silent');
   const bytes = {};
   for (const [id, { moves = {}, ...rest }] of Object.entries(VOICES)) {
     assert.deepEqual([Object.keys(rest).sort(), Object.keys(moves).sort()], [Object.keys(WORTH).filter((k) => k !== 'moves').sort(), [...Object.values(getChar(id).commands.special), ...(CALLS[getChar(id).carisma.id] ?? [])].sort()], `${id}, all he says`);
