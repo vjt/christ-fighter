@@ -8,7 +8,7 @@ import { bodyOf, helperOf } from '../sim/bodies.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
 import { AI_DEFAULT, CPU_LEVELS } from './levels.js';
 
-const STILL_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
+const STEP_BACK = 60, STILL_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
 
 const PLANS = Object.fromEntries(Object.values(ROSTER).map((c) => [c.id, { ...AI_DEFAULT, ...c.ai }]));
 
@@ -262,10 +262,11 @@ export function cpuInput(state, idx) {
   // 5. far
   if (dist > plan.melee) {
     if (!trap?.thin && chance(state, level.jumpPct)) { ai.hold = fwd; return IN.UP | fwd; }
-    if (chance(state, level.specialPct)) {
+    if (chance(state, level.specialPct * plan.throws)) {
       const special = pick(state, plan.far);
       if (!isOut(state, f, special)) return press(state, f, special);
     }
+    if (dist <= plan.stays && !easy) return goes(dist <= plan.stays - STEP_BACK ? back : 0);
     ai.hold = fwd;
     return fwd;
   }
