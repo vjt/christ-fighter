@@ -64,6 +64,10 @@ test('one comes out behind the other one, turned to him who sent it, and strikes
     const { x } = o, [e, ...more] = hits(runCollect(s, 45)); assert.deepEqual([e.move, e.blocked, e.dir, more.length], ['back', false, -to, 0]); assert.ok((o.x - x) * to < 0, `${x} ${o.x}`); assert.equal(f.x, x0);
   }
 });
+test('one that comes out before him who sent it pushes away from him, not from it, even when the other one is past it', () => {
+  const s = fight(); tap(s, RUNS); until(s, () => s.bodies.length); run(s, 10); const [b] = s.bodies, [f, o] = s.fighters; o.x = b.x + 5; assert.ok(o.x > f.x);
+  const [e] = hits(runCollect(s, 1)); assert.deepEqual([e.move, e.dir], ['runs', 1]);
+});
 test('its blow is guarded away from him who sent it, not from it; who walks at him is out of it', () => {
   const at = (held) => { const s = fight(500, 900, ['babbo', 'babbo']); tap(s, BACK, held); return hits(runCollect(s, 45, 0, held)); };
   assert.deepEqual(at(IN.RIGHT).map((e) => e.blocked), [true]); assert.deepEqual(at(0).map((e) => e.blocked), [false]); assert.deepEqual(at(IN.LEFT), []);

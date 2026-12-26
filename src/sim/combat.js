@@ -84,7 +84,7 @@ function collectHits(state) {
     const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
     const owning = getChar(att.charId).moves[p.move], { hitbox, ...data } = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = (p.tick ?? data.life - p.life) > att.actionTick; // older than the move he does now. The box of a second body is not his: no wall pushes him back for it
-    hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', thrown: kind === 'projectile', old }, moveId: p.move, from: kind === 'helper' ? p : att, ...contact(box, hb) });
+    hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', thrown: kind === 'projectile', old }, moveId: p.move, from: data.from === 'behind' ? p : att, ...contact(box, hb) });
     return true;
   });
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
@@ -109,7 +109,7 @@ function armorHolds(att, def, data) {
 
 const connect = (att, { old }, moveId, how) => { if (att.moveId === moveId && !old) att.moveConnect = how; };
 
-// The side to which a blow pushes, `from` him who strikes or from the second body that strikes for him. Its event says it (`dir`), and how hard it was (`force`): its hitstop, from 4 (a jab) to 20 (the coils).
+// The side to which a blow pushes, `from` him who strikes, or from the second body that strikes for him if it has come out behind the other one: one that comes out before him pushes as he does. Its event says it (`dir`), and how hard it was (`force`): its hitstop, from 4 (a jab) to 20 (the coils).
 const away = (from, def) => Math.sign(def.x - from.x) || from.facing;
 
 // The hit costs health, `damage` of it, and poisons if it does: who takes it does not flinch.

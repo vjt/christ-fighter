@@ -41,12 +41,12 @@ function trapAhead(state, f) {
   return { thin, at: away(next) - (next.w + w) / 2, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
 
-// A second body of `o` that has still to strike, as threatOf gives it, or null: one that runs, when it comes at `f`, is as what is thrown along the floor (`runs`: but what goes through a projectile does not go through it); one that stands is seen where it gets to him (`stands`: where, how near to that he has to be for it, and in how many ticks it strikes).
+// A second body of `o` that has still to strike, as threatOf gives it, or null: one that runs, when it comes at `f`, is as what is thrown along the floor (`runs`: but what goes through a projectile does not go through it); one that stands is seen where it gets to him (`stands`, of one that has come out behind him: where, how near to that he has to be for it, and in how many ticks it strikes).
 function bodyAt(state, f, o) {
   const b = bodyOf(state, o.idx); if (!b) return null;
-  const { startup, active, vx, hitbox: { x, y, w, h } } = helperOf(state, b), at = b.x + b.facing * x; if (b.tick >= startup + active) return null;
+  const { startup, active, vx, from, hitbox: { x, y, w, h } } = helperOf(state, b), at = b.x + b.facing * x; if (b.tick >= startup + active) return null;
   const seen = { key: `body@${b.move}`, at: b.tick, low: getChar(o.charId).moves[b.move].guard === 'low' };
-  if (!vx) return inReach(Math.abs(at - f.x), f, { x: 0, w }) ? { ...seen, stands: { x: at, near: (w + getChar(f.charId).stats.w) / 2, ticks: startup - b.tick } } : null;
+  if (!vx) return inReach(Math.abs(at - f.x), f, { x: 0, w }) ? { ...seen, stands: from === 'behind' && { x: at, near: (w + getChar(f.charId).stats.w) / 2, ticks: startup - b.tick } } : null;
   return Math.abs(at - f.x) <= PROJ_RANGE && Math.sign(f.x - at) === b.facing ? { ...seen, proj: { x: at, y, w, h, vx: b.facing * vx, vy: 0, g: 0, life: startup + active - b.tick, move: b.move, runs: true } } : null;
 }
 
