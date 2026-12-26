@@ -15,7 +15,7 @@ import { lay } from './rigs.js';
 // What Padre Pio does with his body is his own moves, and his double does the same. No blood here, and no light from his hands: the light is that of the prayers.
 Object.assign(T.fatalities.penitenza, { beats: ['IN GINOCCHIO!', 'TRE AVE!', 'TRE PATER!'], says: ['AVE!', 'PATER!'], signs: ['OCCUPATO', 'LIBERO'] }); // its words, which the first page does not carry
 const AT = { box: [0, 0, 276, 408, 1.5], leaf: [278, 0, 84, 258, 1.5], cracks: [364, 0, 140, 200, 1], busy: [278, 260, 129, 30, 1.5], free: [278, 292, 129, 30, 1.5], robe: [278, 324, 123, 36, 1.5], shirt: [278, 362, 99, 21, 1.5], halo: [410, 260, 111, 42, 1.5], eyes: [410, 304, 80, 36, 2] };
-const HIGH = 272, DOOR = { x: 56, up: 16, wide: 104, high: 156, cushion: 27, light: 102, plate: 205 }; // of the confessional, in units: its hinges from its middle, and what there is room for behind them
+const HIGH = 272, DOOR = { x: 56, up: 16, wide: 104, high: 156, cushion: 27, light: 102, plate: 205, jamb: [10, 64] }; // of the confessional, in units: its hinges from its middle, what there is room for behind them, and how wide a jamb is and how high a hem may hang out by it
 
 const WALK = 40, HOME = 146;              // ticks he takes to come; units from the middle of it that he and his double stand at
 const CALL = { move: 'bilocazione', lasts: 29, there: 6 }, KNEES = { from: 10, down: 15, tick: Math.ceil(0.6 * RULES.GETUP_TICKS) }; // ticks since the first act began; and the one of getting up at which he is on a knee
@@ -59,6 +59,12 @@ export function createScene({ calm }) {
     const k = view.scale, y = view.offY + STAGE.FLOOR_Y * k; ctx.save();
     if (at.out < 1) { ctx.beginPath(); ctx.rect(view.offX + (at.spot - 200) * k, y - 400 * k, 400 * k, 400 * k); ctx.clip(); }
     ctx.translate(view.offX + at.spot * k, y - (at.hop - HIGH * (1 - at.out)) * k); ctx.rotate(at.lean); ctx.translate(-view.offX - at.spot * k, -y); draw(); ctx.restore();
+  }
+  // Who is in there is behind the doors, and the hem of a long robe behind the jambs: they are drawn once more, before him.
+  const inside = (play) => at.b1 >= SHUT.from || (at.a0 >= IN.from + IN.takes && play.missed < 0);
+  function jambs(ctx, view) {
+    const k = view.scale, [wide, high] = DOOR.jamb, y = view.offY + (STAGE.FLOOR_Y - DOOR.up - high) * k; ctx.save(); ctx.beginPath(); for (const x of [-DOOR.x - wide, DOOR.x]) ctx.rect(view.offX + (at.spot + x) * k, y, wide * k, high * k);
+    ctx.clip(); put(ctx, view, sheet, AT.box, at.spot, 0); ctx.restore();
   }
   // The two doors, each on its hinge: open, one sees them from the side, and they are nearer.
   function doors(ctx, view) {
@@ -122,15 +128,15 @@ export function createScene({ calm }) {
         put(ctx, view, sheet, AT.box, spot, 0);
         const free = b2 >= FREE, t = free ? b2 - FREE : b1 - BUSY; if (t >= 0) { const big = slam(t); turned(ctx, view, sheet, free ? AT.free : AT.busy, spot, DOOR.plate, big); written(ctx, view, words.signs[free ? 1 : 0], spot, DOOR.plate - 1, 17, 76, '#fffbe8', null, 0, big); }
         if (b2 >= GONE) { const shines = 1 - 0.72 * smooth(part((b2 - OPENS.at) / 40)); glow(ctx, view, '255, 232, 160', spot, 90, 200, shines); pile(ctx, view, state); }
-        if (b1 < SHUT.from || b2 >= OPENS.at + OPENS.takes) doors(ctx, view);
+        if (!inside(play) || b2 >= OPENS.at + OPENS.takes) doors(ctx, view);
       });
     },
     over(ctx, view, state, cast, play) {
       places(state, play); const { spot, side, home, a0, b1, b2, light, out } = at, gone = play.missed, live = still(), calls = gone >= 0 ? gone : a0 - CALL.there; if (a0 < CALL.there || gone >= AWAY) return;
       if (live && calls < 12) glow(ctx, view, '206, 176, 255', 2 * spot - home, 105, 300, 0.95 * (1 - calls / 12)); // he is there too; or he was
       const dust = gone >= 0 ? gone / AWAY : (a0 - RISES.from) / (RISES.takes + 10); if (dust > 0 && dust < 1) for (let i = -2; i <= 2; i++) puff(ctx, view, spot + 46 * i, 10 + 8 * dust, 60 + 50 * dust, 0.75 * (1 - dust));
-      if (b1 >= SHUT.from && b2 < OPENS.at + OPENS.takes && out > 0) standing(ctx, view, () => {
-        doors(ctx, view); if (light <= 0 || b2 >= OPENS.at) return;
+      if (inside(play) && b2 < OPENS.at + OPENS.takes && out > 0) standing(ctx, view, () => {
+        if (b2 < GONE && gone < 0) jambs(ctx, view); doors(ctx, view); if (light <= 0 || b2 >= OPENS.at) return;
         glow(ctx, view, '255, 214, 130', spot, DOOR.light, 420, 0.5 * light * light); turned(ctx, view, sheet, AT.cracks, spot, DOOR.light, 1, 0, light);
       });
       if (gone >= 0) return;
