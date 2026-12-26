@@ -2,11 +2,12 @@ import { AI_DEFAULT } from '../ai/levels.js';
 import { FATALITIES } from '../data/fatalities.js';
 import { getChar } from '../data/roster.js';
 import { T } from '../data/strings.js';
+import { strikes } from '../sim/moves.js';
 import { button, choice, el, face, line } from './elements.js';
 
 const SPECIALS = ['n', 'f', 'u', 'b'];
-// The combo of the card: the string he knows by heart as a computer player, or the one that is good for everybody, whichever is longer.
-export const comboOf = (id) => { const own = getChar(id).ai?.route ?? []; return own.length > AI_DEFAULT.route.length ? own : AI_DEFAULT.route; };
+// The combo of the card: the string he knows by heart as a computer player, or the one that is good for everybody, whichever is longer; and never one that ends with a special that strikes nobody.
+export const comboOf = (id) => { const { ai, moves, commands: { special } } = getChar(id), own = ai?.route ?? [], common = AI_DEFAULT.route; return own.length > common.length || !strikes(moves[special[common.at(-1)]]) ? own : common; };
 
 // The Raffica: the same button, and how many times it strikes.
 export const flurryOf = (id) => { const { ai, commands: { stand }, moves } = getChar(id); if (!ai?.flurry) return null; let n = 0; for (let m = stand[ai.flurry === 'K' ? 'kickLight' : 'light']; m; m = moves[m].chain) n += 1; return Array(n).fill(ai.flurry); };
