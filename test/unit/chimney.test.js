@@ -15,7 +15,7 @@ const until = (s, tick, a = 0, b = 0) => { while (s.fighters[0].actionTick < tic
 
 test('he comes up on the other side of anybody, near him and turned to him, from either side; it is said once, and he costs nobody anything', () => {
   for (const other of ROSTER_ORDER) for (const [x0, x1] of [[400, 600], [700, 420]]) {
-    const s = down(other, x0, x1), [f, o] = s.fighters, way = Math.sign(x1 - x0), said = []; for (let i = 0; i < 80; i++) { run(s, 1); said.push(...s.events); if (i === TO - 1) assert.deepEqual([Math.sign(f.x - o.x), f.facing], [way, -way], other); }
+    const s = down(other, x0, x1), [f, o] = s.fighters, way = Math.sign(x1 - x0), said = []; for (let i = 0; i < OPEN + recovery + 2; i++) { run(s, 1); said.push(...s.events); if (i === TO - 1) assert.deepEqual([Math.sign(f.x - o.x), f.facing], [way, -way], other); }
     const near = (getChar('babbo').stats.w + getChar(other).stats.w) / 2; assert.ok(Math.abs(f.x - o.x) >= near && Math.abs(f.x - o.x) < near + 20, `${other}: ${Math.abs(f.x - o.x)}`); assert.equal(o.facing, way); assert.equal(f.action, 'idle');
     assert.deepEqual(said.filter((e) => e.type === 'comeUp'), [{ type: 'comeUp', idx: 0 }]); assert.deepEqual([o.hp, o.meter], [HP(s, 1), 0]);
   }
