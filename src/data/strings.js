@@ -62,6 +62,7 @@ export const T = {
     urlo: 'URLO', ombrellata: 'OMBRELLATA', cravattata: 'CRAVATTATA', pugnoTavolo: 'PUGNO SUL TAVOLO', sbroccoTotale: 'SBROCCO TOTALE',
     ciabatta: 'CIABATTA', lavatrice: 'LAVATRICE', sederata: 'SEDERATA', abbraccio: 'ABBRACCIO', adessoBasta: 'ADESSO BASTA!',
     meteora: 'METEORA', buco: 'BUCO NERO', cometa: 'COMETA', zampata: 'ZAMPATA', supernova: 'SUPERNOVA', graffio: 'GRAFFIO',
+    stimmate: 'STIMMATE', bilocazione: 'BILOCAZIONE', levitazione: 'LEVITAZIONE', viole: 'PROFUMO DI VIOLE', miracolo: 'MIRACOLO',
     throw: 'PRESA', glory: 'TRASFIGURAZIONE',
   },
   poisoned: 'VELENO',
@@ -82,6 +83,7 @@ export const T = {
     germano: ['OSTIA!', 'DAI, VA LÀ!', 'BASTA!'],
     mario: ['CIAFF!', 'BUONANOTTE!', 'A NANNA!'],
     margherita: ['IN ORBITA!', 'BIG BANG!', 'MIAO!'],
+    padrepio: ['PENITENZA!', 'E DUE!', 'PACE E BENE!'],
   },
   lands: ['PATAPUM!', 'TONF!', 'SBAM!'], // a body that comes down
   pause: 'PAUSA',
@@ -149,6 +151,11 @@ export const T = {
       name: 'MARGHERITA', nick: 'La Stellare', carisma: 'Gatti', line: 'chi le sta addosso si prende un graffio dal gatto',
       story: 'Dorme di giorno, guarda in su di notte e dà retta solo al gatto. Un re magio le ha chiesto l’oroscopo: gliel’ha tirato in testa, ancora caldo.',
       facts: 'Segno: di padella · Punto debole: la ciotola vuota',
+    },
+    padrepio: {
+      name: 'PADRE PIO', nick: 'Il Doppione', carisma: 'Stimmate', line: 'la sua luce fa più male di tutte, e la paga lui',
+      story: 'È sempre in due posti insieme, e in tutti e due ha ragione lui. Fa la luce più forte del presepe e la paga di tasca sua. Se ti confessa, portati il pranzo.',
+      facts: 'Residenza: due · Punto debole: la bolletta della luce',
     },
   },
   levels: { chierichetto: 'CHIERICHETTO', parroco: 'PARROCO', inquisitore: 'INQUISITORE' },
