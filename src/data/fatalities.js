@@ -11,4 +11,5 @@ export const FATALITIES = [
   { id: 'porta', performer: 'germano', victim: '*', input: 'taps', loserAction: 'finished' },
   { id: 'centrifuga', performer: 'mario', victim: '*', input: 'taps', loserAction: 'finished' },
   { id: 'costellazione', performer: 'margherita', victim: '*', input: 'taps', loserAction: 'finished' },
+  { id: 'penitenza', performer: 'padrepio', victim: '*', input: 'taps', loserAction: 'finished' },
 ];
