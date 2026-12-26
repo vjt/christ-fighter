@@ -141,10 +141,10 @@ export function dropModel(model, where = null) {
 
 // A puppet and what hangs from it, as `one` of the cast stands, `ticks` after the last time.
 function stands({ puppet, springs }, one, ticks) {
-  const { f, char, pose, size, wins, spins, beside = 0 } = one, segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = ((100 * size) / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
+  const { f, char, pose, size, wins, spins, beside = 0 } = one, segs = bonesOf(char, pose, 1, Math.max(0, f.y - (f.on ?? 0)) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = ((100 * size) / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
   puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; scale.setScalar(size / M / puppet.size);
   puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
-  for (let n = 0; n < ticks; n++) springs.tick();
+  for (let n = 0; n < ticks; n++) springs.tick((f.on ?? 0) / M);
   if (pressed) { scale.set(scale.x * pressed[0], scale.y * pressed[1], scale.z * PAPER); puppet.root.updateMatrixWorld(true); } // after the springs, which hang from him as he is
   return { segs, way };
 }

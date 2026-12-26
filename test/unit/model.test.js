@@ -65,7 +65,7 @@ function stageOf(who, look) {
     springs.reset();
     const show = () => {
       const pose = motion.pose(s, f, c), way = pose.flip ? -f.facing : f.facing, bones = bonesOf(c, pose, 1, f.y / size), [{ spins }] = castOf(s, [f], [pose]); since = was && way !== was ? 1 : since + 1; was = way;
-      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle', spins, held: guardOf(f.action) }); springs.tick();
+      puppet.root.position.set(f.x / M, f.y / M, 0); puppet.pose(bones, pose, way, { cut: f.action !== 'idle', spins, held: guardOf(f.action) }); springs.tick((f.on ?? 0) / M);
       return { way, turning: spins && since < 8, by: Object.fromEntries(bones.map((b) => [b.id, b])) }; // eight ticks to turn round, in a blow that does (puppet.js)
     };
     run(s, 1);
@@ -516,6 +516,10 @@ for (const file of FILES) {
     }
   });
 
+  test(`${file}: on his knees on something that is over the floor, what hangs from him lies as it would on the floor`, async () => {
+    const lies = async (on) => { const a = await actor(file), { s, f, show } = scene(a); Object.assign(f, { y: on, on }); for (let i = 0; i < 60; i++) { s.tick += 1; f.action = 'getup'; f.actionTick = Math.ceil(0.6 * RULES.GETUP_TICKS); show(); } return a.springs.rods.map((r) => [r.id, r.at.y * M - on]); }, [low, high] = [await lies(0), await lies(40)];
+    assert.deepEqual(high.filter(([, y], i) => Math.abs(y - low[i][1]) > 0.01).map(([id, y], i) => `${id}: ${y.toFixed(2)}, not ${low[i][1].toFixed(2)}`), []);
+  });
   test(`${file}: in every move and thrown on the floor, nothing goes under it`, async () => { hangsRight(await actor(file), scene, c); });
 }
 

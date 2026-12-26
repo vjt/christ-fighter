@@ -177,6 +177,10 @@ test('the serpent: no part of her tail is ever in the floor, in any move, in a j
     look(what, ['madonna', 'babbo'], [...Array(20).fill(bits), ...Array(50).fill(0)]);
   }
 });
+test('the serpent on something that is over the floor: her tail lies on it, and does not hang to the floor', () => {
+  const s = newFight({ chars: ['madonna', 'babbo'] }), c = getChar('madonna'), low = (more) => Math.min(...solve(rigOf(c), createMotion().pose(s, { ...s.fighters[0], ...more }, c), c.stats.h / 200).filter(({ id }) => id.startsWith('tail')).flatMap(({ y1, y2 }) => [y1, y2]));
+  assert.equal(low({ y: 40, on: 40 }), low({})); assert.ok(low({ y: 40 }) < low({}) - 20);
+});
 test('the serpent slithers: the column swings from side to side and nothing hops', () => {
   const s = place(newFight({ chars: ['madonna', 'babbo'] }), 200, 900), motion = createMotion(), [f] = s.fighters, knee = [];
   let last = null;

@@ -48,7 +48,7 @@ export function createMotion() {
         m.bare = pose;
         pose = sunk(rig, pose, rig.poses[char.ducks ?? 'crouch'], ((m.fell * all * s * (1 - s) ** 3) / (char.stats.h / 200) - m.high * (1 - s)) * (1 - f.actionTick / takes));
       }
-      m.last = lay(rig, pose, { floor: -Math.max(0, f.y) / ((char.stats.h / 200) * (f.scale ?? 1)) });
+      m.last = lay(rig, pose, { floor: -Math.max(0, f.y - (f.on ?? 0)) / ((char.stats.h / 200) * (f.scale ?? 1)) });
       return m.last;
     },
   };

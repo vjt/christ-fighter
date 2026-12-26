@@ -93,7 +93,7 @@ export function drawFighter(ctx, view, { f, char: c, pose, size, set, gold, glow
     aboutMiddle(ctx, mid.sx, mid.sy, a); if (lamp) lamp = { sx: mid.sx + dx * Math.cos(a) + dy * Math.sin(a), sy: mid.sy - dx * Math.sin(a) + dy * Math.cos(a) };
   }
   if (pressed) { const foot = frame.P(0, 0); pressedAt(ctx, foot.sx, foot.sy, pressed); }
-  drawFigure(ctx, frame, pose, c, { art: opts.art, sc: size, up: Math.max(0, f.y), swing: opts.swing, lamp, part: opts.part, flash, move: tool, bare, set, gold, glow, pale, wood, halo });
+  drawFigure(ctx, frame, pose, c, { art: opts.art, sc: size, up: Math.max(0, f.y - (f.on ?? 0)), swing: opts.swing, lamp, part: opts.part, flash, move: tool, bare, set, gold, glow, pale, wood, halo });
   if (moved) ctx.restore();
   if (opts.debug) {
     ctx.strokeStyle = '#00ff66'; ctx.lineWidth = 1;

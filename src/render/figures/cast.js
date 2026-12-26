@@ -42,6 +42,7 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 //   scale    how large he is of himself, over his feet: 1 when it is not said
 //   pressed  [wide, tall]: he is as flat as paper, and so many times as wide and as tall as he is, over his feet
 //   plain    he only takes the pose of his move: what is seen with it in a fight (own/) is not there
+//   on       how high what he stands on is, if it is not the floor: a tail lies on it (motion.js), and so does what hangs from him (solid/springs.js)
 //   y        less than zero: he is under the floor (below)
 // `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {
@@ -50,7 +51,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
     return {
       f, char, pose, size, gone: isGone(f) || !!f.hidden, // he is not to be seen, nor his shadow
       cut: f.y < 0 || (BURIES.has(state.finish?.fatality) && f.idx !== state.finish.winner),
-      bones: bonesOf(char, pose, size, Math.max(0, f.y)), wins: wins(f),
+      bones: bonesOf(char, pose, size, Math.max(0, f.y - (f.on ?? 0))), wins: wins(f),
       spins: !!move?.via && !!rigOf(char).poses[move.pose].flip, // it is a blow with a turn of his whole body: he is seen to turn round
       beside: f.beside ?? (move?.beside ? move.beside * within(f, move) : 0), // units nearer to us than the other one: he steps to his side, and a leg goes past him
       body: pose.flip ? { ...f, facing: -f.facing } : f, // him, the way his body is turned: in some poses he turns his back

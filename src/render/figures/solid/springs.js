@@ -173,9 +173,9 @@ export function createSprings({ root, bones, look, size, time }, measured = meas
     rods: chains.flatMap((c) => c.rods),
     // he is somewhere else: nothing swings for that
     reset() { fresh = true; },
-    // One tick, after the pose.
-    tick() {
-      const k = root.scale.x, floor = root.position.y < 0 ? root.position.y : 0;
+    // One tick, after the pose. `on`: how high what he stands on is, in metres.
+    tick(on = 0) {
+      const k = root.scale.x, floor = root.position.y < 0 ? root.position.y : on;
       for (const bar of solid) place(bar, bones);
       fly();
       for (const { rods, skirt, drape } of chains) { if (skirt) skirt.tell(floor, k); if (drape) drape.see(); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], drape, drape && drape.tries[i], k, floor); }
