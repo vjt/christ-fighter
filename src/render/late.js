@@ -13,8 +13,8 @@ export const LATE = {
   rig: [], tail: ['../data/rigs/serpent-poses'], rigs: ['rig', 'tail'], body: ['../data/rigs/index', 'rig', 'rigs'], poses: ['../data/rigs/index', 'body', 'rig', 'rigs', 'tail'], motion: ['../data/rigs/index', 'poses', 'rigs'],
   '../sim/rng': [], '../sim/boxes': [], '../sim/doubles': ['../sim/boxes', '../sim/rng'], 'figures/cast': ['../data/rigs/index', '../sim/doubles', 'body'], crown: ['../data/rigs/index', 'poses', 'rig'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
-  '../sim/step': ['../sim/combat', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/boxes', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/projectiles'],
-  '../sim/round': ['../sim/doubles', '../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/boxes'], '../sim/fighter': ['../sim/boxes'], '../sim/finish': [], '../sim/projectiles': ['../sim/boxes', '../sim/hazards'], '../ai/cpu': ['../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/rng'],
+  '../sim/step': ['../sim/bodies', '../sim/combat', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/bodies', '../sim/boxes', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/projectiles'],
+  '../sim/round': ['../sim/bodies', '../sim/doubles', '../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/boxes'], '../sim/bodies': [], '../sim/fighter': ['../sim/boxes'], '../sim/finish': [], '../sim/projectiles': ['../sim/boxes', '../sim/hazards'], '../ai/cpu': ['../sim/bodies', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/rng'],
   // and who keeps what is played, for the board
   '../app/tape': ['../sim/score', '../sim/words'], '../sim/score': [], '../sim/words': [],
   // its look, which is ornament (look.js)
