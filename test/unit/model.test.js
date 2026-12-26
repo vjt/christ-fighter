@@ -44,6 +44,7 @@ const COVERS = {
   germano: { H: [45, 1], urlo: [20, 5], cravattata: [35, 10], pugnoTavolo: [80, 10] },
   mario: { blockstun: [75], H: [70, 1], cU: [15, 5], abbraccio: [10, 1], ciabatta: [95, 5], glory: [95, 10] },
   margherita: { blockstun: [30] },
+  padrepio: { levitazione: [20, 5], glory: [100, 10] },
 };
 // Where the skirt went into him: the move or `down`, from which tick to which it is asked, and how deep it may be, in cm: the mean of all its points, also of those that are out of him.
 const SINKS = { babbo: { down: [30, 45, 0.3] }, bue: { aratura: [10, 50, 0.04], incornata: [10, 40, 0.03] } };
