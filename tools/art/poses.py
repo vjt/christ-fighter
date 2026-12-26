@@ -242,7 +242,7 @@ OWN = {
     'skyward':     ((-2, 95), 91, 106, (11, 107), (42, 211), (-28, 0), (26, 0)),
     # Padre Pio, old and heavy, who is in no hurry. `prays`, `palms`: hands joined, and the light out of them; `splits`: he is one, and then he is two; `cuffBack`, `cuffs`: what the other one does, a slap
     # on the neck; `ascend`, `descends`: feet together, as he was painted; `sleeveBack`, `sows`: violets, out of a sleeve; `hoards`, `miracle`: all the light there is. His kick, for which he
-    # lifts his habit (`hitches`, `sandal`); his throw, a hand on the head (`lays`, `presses`, `absolves`); the end of his combo, with the cord of his habit (`lasso`, `lashes`, `yanks`)
+    # lifts his habit (`hitches`, `sandal`); his throw, a hand on the head (`lays`, `presses`, `absolves`); the end of his combo, with the cord of his habit (`lasso`, `lashes`, `yanks`). On his back he has his hands on the rope (`rests`)
     'prays':       ((-4, 90), 92, 74, (30, 148), (36, 150), (-30, 0), (20, 0), {'arms': 0.2}),
     'palms':       ((12, 87), 74, 82, (80, 138), (84, 150), (-32, 0), (40, 0), {'arms': 0}),
     'splits':      ((0, 93), 94, 98, (-56, 132), (64, 146), (-34, 0), (34, 0)),
@@ -262,6 +262,7 @@ OWN = {
     'lasso':       ((-6, 92), 96, 92, (34, 118), (2, 212), (-36, 0), (24, 0)),
     'lashes':      ((14, 86), 70, 80, (-14, 108), (72, 136), (-42, 0, -35), (48, 0)),
     'yanks':       ((-12, 88), 104, 92, (26, 116), (10, 126), (-44, 0), (20, 0)),
+    'rests':       ((-20, 24), 180, 180, (-31, 42), (-35, 42), (72, 8, 75), (52, 6), {'arms': 0.25, 'legs': 0.25}),
 }
 
 # What one of them does as all do, but with his hands somewhere else: name of the pose, the near hand and the far one, None where everybody has it. Trunk, legs and the turn of the shoulders are those of the pose.

@@ -5,7 +5,7 @@ export default {
            jumpSquat: 4, w: 66, h: 200, crouchH: 132 },
   carisma: { id: 'stimmate', label: 'Stimmate', params: {} },
   hold: { pose: 'lays', lift: 'presses', then: 'absolves', by: 'blessing' }, // a hand on the head, and down
-  lies: 'floored', // the elbow in its wide sleeve is not in the floor
+  lies: 'rests', // his hands on the rope, and the elbow in its wide sleeve is not in the floor
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },

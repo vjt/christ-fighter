@@ -68,7 +68,7 @@ test('no ankle folds more than an ankle can', () => {
 });
 const HANDS = new Set(['turnkick', 'au', 'batido', 'catapult']);
 test('no foot is in the floor, and on the ground one at least is on it', () => {
-  const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'floored', 'dead', 'onCross', 'scissors', 'leapUp', 'sitDown', 'flopped', 'stamps']);
+  const air = new Set(['jumpUp', 'jumpDown', 'jair', 'jairH', 'rise', 'uppercut', 'sawUp', 'fall', 'down', 'floored', 'rests', 'dead', 'onCross', 'scissors', 'leapUp', 'sitDown', 'flopped', 'stamps']);
   for (const n of KEY_POSES) {
     const low = lowestSole(HUMANOID, solve(HUMANOID, HUMANOID.poses[n]));
     assert.ok(low > -0.5, `${n}: ${low}`);
@@ -82,7 +82,7 @@ test('no foot is in the floor, and on the ground one at least is on it', () => {
 });
 test('a man on his feet has no fist as low as his soles', () => {
   for (const n of KEY_POSES) {
-    if (HANDS.has(n) || ['down', 'floored', 'flopped', 'dead', 'fall', 'scissors'].includes(n)) continue; // his legs are round a neck
+    if (HANDS.has(n) || ['down', 'floored', 'rests', 'flopped', 'dead', 'fall', 'scissors'].includes(n)) continue; // his legs are round a neck
     const segs = solve(HUMANOID, HUMANOID.poses[n]);
     assert.equal(lowestSupport(HUMANOID, segs), lowestSole(HUMANOID, segs), n);
   }
