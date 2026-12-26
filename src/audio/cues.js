@@ -20,7 +20,7 @@ const CUES = {
   },
   swing(e, state) {
     const move = getChar(state.fighters[e.idx].charId).moves[e.move];
-    return move.kind === 'super' || move.still || !(strikeOf(move).hitstop >= HEAVY) ? [] : [{ id: 'swing_heavy', rate: WHOOSH / move.startup, loose: true }];
+    return move.kind === 'super' || move.still || !(strikeOf(move).hitstop >= HEAVY) ? [] : [{ id: 'swing_heavy', rate: WHOOSH / (move.startup + (move.helper?.startup ?? 0)), loose: true }];
   },
   land: (e) => (e.thrown ? [{ id: 'body_fall' }] : []), // nothing for one who lands from a jump
   superflash: one('superflash'),
