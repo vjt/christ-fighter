@@ -6,7 +6,7 @@ import { PLATES } from './palette.js';
 Object.assign(PLATES, {
   babbo: ['#2a7a38', '#d8588f', '#4a4d58'], gesu: ['#57506b', '#8f1f43', '#c8590f'], giuseppe: ['#3566b0', '#d9601a', '#8c1f2c'],
   asinello: ['#555b68', '#47803a', '#a37800'], bue: ['#45424c', '#d0478c', '#b3242a'], madonna: ['#57526a', '#2f8a34', '#c9609a'],
-  germano: ['#3f74ad', '#8a6a1c', '#a81c2c'], mario: ['#4a72b0', '#a8232c', '#2f6462'], margherita: ['#17785a', '#34449a', '#7a3fa8'], padrepio: ['#6b6a63', '#6a3fb0', '#2f7d4f'],
+  germano: ['#3f74ad', '#8a6a1c', '#a81c2c'], mario: ['#4a72b0', '#a8232c', '#2f6462'], margherita: ['#17785a', '#34449a', '#7a3fa8'], padrepio: ['#6a3fb0', '#6b6a63', '#2f7d4f'],
 });
 // The colours of the cloth of each set, one for each part of his clothes: as light or as dark as the cloth is in that point; null: as it came. The first set is none, he is as he came.
 // The first part is where the red of the picture of the roughness of his model is. Of assets/clothes/<id>.webp (tools/art/clothes.py) the red is the second, the green the third, and the blue
@@ -30,8 +30,8 @@ export const DYES = {
     ['#9db8dc', '#9db8dc', '#f2ead6', null, '#c0485a'], ['#b3242a', '#b3242a', '#f0efe8', null, '#f0efe8'], ['#3f6b6b', '#7a6248', '#eadcb6', null, '#7a1f2b']],
   margherita: [null, // jacket, trousers, shoes; the stars on the jacket
     ['#1f8f6a', '#b9b2cc', null], ['#2b3a86', '#a9b2ca', null, '#ffe9a0'], ['#7440a4', '#c3bccb', null]],
-  padrepio: [null, // habit, rope and collar, trousers and half-gloves; the patches
-    ['#8a877c', '#b59a68', '#4a3a2c', '#6b4a30'], ['#5f3f94', '#e6d6ee', '#33224f'], ['#bfe8a4', '#eaffd6', '#8fcf84']],
+  padrepio: [null, // habit, rope and collar, trousers and half-gloves; the patches. The grey one is not the second: against himself he would look like the pale other one of him
+    ['#5f3f94', '#e6d6ee', '#33224f'], ['#8a877c', '#b59a68', '#4a3a2c', '#6b4a30'], ['#bfe8a4', '#eaffd6', '#8fcf84']],
 };
 // Painted, the lamp shines straight on the leg that is nearer, and a pale cloth is white there: what takes the place of a colour of DYES on the flat figure alone. Here her trousers, less than half as light.
 export const FLAT = { margherita: [null, { 1: '#817c8e' }, { 1: '#757c8d' }, { 1: '#88838e' }] };

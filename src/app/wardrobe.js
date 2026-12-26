@@ -13,7 +13,7 @@ export const WORD = 'VESTITI', NAMES = {
   germano: ['IN ONDA', 'COMUNIONE DEL NIPOTE', 'INVIATO SUL CAMPO', 'LUTTO PER LA PORTA'],
   margherita: ['GIGANTE ROSSA', 'AURORA BOREALE', 'NOTTE DI SAN LORENZO', 'ULTRAVIOLETTA'],
   mario: ['CENA IN PACE', 'PIGIAMA DI FLANELLA', 'TUTA DELLA DOMENICA', 'ASSEMBLEA DI CONDOMINIO'],
-  padrepio: ['SAIO DI SEMPRE', 'SAIO RATTOPPATO', 'PROFUMO DI VIOLE', 'STATUETTA FOSFORESCENTE'],
+  padrepio: ['SAIO DI SEMPRE', 'PROFUMO DI VIOLE', 'SAIO RATTOPPATO', 'STATUETTA FOSFORESCENTE'],
 };
 // A tunic for each set, in the colours of the cloth as it is seen on him: its body and its hem. The colour of his plate is darker, where white is read on it (render/dyes.js).
 export const TUNICS = {
@@ -23,7 +23,7 @@ export const TUNICS = {
   germano: ['#919090 #983a2b', '#8db4de #26345c', '#3f6b4c #e0a11e', '#22222a #c01f2c'],
   margherita: ['#78252b #8b9090', '#1f8f6a #b9b2cc', '#2b3a86 #ffe9a0', '#7440a4 #c3bccb'],
   mario: ['#c98a36 #3c3d40', '#9db8dc #f2ead6', '#b3242a #f0efe8', '#3f6b6b #7a6248'],
-  padrepio: ['#4a2f1e #e9e0c4', '#8a877c #6b4a30', '#6b48a0 #e6d6ee', '#bfe8a4 #7fbf74'],
+  padrepio: ['#4a2f1e #e9e0c4', '#6b48a0 #e6d6ee', '#8a877c #6b4a30', '#bfe8a4 #7fbf74'],
 };
 const SHAPE = 'M35 5 42 13 50 16 58 13 65 5 98 27 86 52 75 45 83 97H17L25 45 14 52 2 27Z', HEM = 'M20 72H80L83 97H17Z';
 const tunic = ([body, hem], cls) => `<i class="${cls}"><svg viewBox="-3 0 106 102" aria-hidden="true"><path fill="${body}" d="${SHAPE}"/><path fill="${hem}" d="${HEM}"/><path class="line" d="${SHAPE}"/></svg></i>`;
