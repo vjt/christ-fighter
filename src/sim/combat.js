@@ -4,6 +4,7 @@ import { worldBox, hurtbox, overlap } from './boxes.js';
 import { attackOf, getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { formOf, isHeavy, projectileBox } from './projectiles.js';
 import { hazardBox, hazardOf } from './hazards.js';
+import { bodyBox, dropBody, isStriking } from './bodies.js';
 import { dropDoubles, strikeDoubles } from './doubles.js';
 import { dealsOf, endByBlow, setStatus } from './status.js';
 import { become } from './state.js';
@@ -52,15 +53,15 @@ function eraseProjectiles(state) {
   }
 }
 
-// A cloud (`thin`) is gone as soon as a blow of the other one touches it, or what he throws; both go on.
+// A cloud (`thin`) is gone as soon as a blow of the other one touches it, that of a second body too, or what he throws; all of them go on.
 function clearClouds(state) {
-  const cleared = (h, f, box) => hazardOf(state, h).thin && ((inActive(f, 'hitbox') && overlap(worldBox(f, getMove(f).hitbox), box)) || state.projectiles.some((p) => p.owner === f.idx && overlap(projectileBox(p), box)));
+  const cleared = (h, f, box) => hazardOf(state, h).thin && ((inActive(f, 'hitbox') && overlap(worldBox(f, getMove(f).hitbox), box)) || state.projectiles.some((p) => p.owner === f.idx && overlap(projectileBox(p), box)) || state.bodies.some((b) => b.owner === f.idx && isStriking(state, b) && overlap(bodyBox(state, b), box)));
   state.hazards = state.hazards.filter((h) => !cleared(h, state.fighters[1 - h.owner], hazardBox(h)) || !state.events.push({ type: 'cleared', hazard: h }));
 }
 
 // Everything that connects on this tick, collected before any is applied, so two fighters
 // that hit each other on the same tick both get hit. Strikes first,
-// then projectiles, then what lies on the floor (both are removed on contact).
+// then projectiles, then what lies on the floor, then the second bodies (all of these are removed on contact).
 function collectHits(state) {
   eraseProjectiles(state);
   clearClouds(state);
@@ -82,7 +83,7 @@ function collectHits(state) {
     const att = state.fighters[p.owner], def = state.fighters[1 - p.owner];
     const hb = isInvulnerable(def) || passes(def, p) ? null : hurtbox(def, getChar(def.charId)), box = boxOf(p);
     if (!hb || !overlap(box, hb)) return false;
-    const owning = getChar(att.charId).moves[p.move], data = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = data.life - p.life > att.actionTick; // older than the move he does now
+    const owning = getChar(att.charId).moves[p.move], { hitbox, ...data } = kind === 'projectile' ? formOf(owning, p.form) : owning[kind], old = (p.tick ?? data.life - p.life) > att.actionTick; // older than the move he does now. The box of a second body is not his: no wall pushes him back for it
     hits.push({ att, def, data: { ...data, guard: owning.guard, super: owning.kind === 'super', thrown: kind === 'projectile', old }, moveId: p.move, ...contact(box, hb) });
     return true;
   });
@@ -91,6 +92,9 @@ function collectHits(state) {
   state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)) || isHeavy(state, p); });
   const sprung = touching(state.hazards, 'hazard', hazardBox, (def, h) => def.safe > 0 && hazardOf(state, h).unblockable);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
+  const out = state.bodies.filter((b) => isStriking(state, b)); for (const b of out) strikeDoubles(state, state.fighters[1 - b.owner], bodyBox(state, b)); // and it goes on
+  const struck = touching(out, 'helper', (b) => bodyBox(state, b), () => false);
+  if (struck.length) state.bodies = state.bodies.filter((b) => !struck.includes(b));
   for (const h of hits) h.blocked = !h.data.unblockable && !h.data.grab && isGuarding(state, h.def) && guardHolds(h.data.guard, h.def.crouching);
   return hits;
 }
@@ -138,7 +142,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
     gainMeter(att, RULES.METER_BLOCK); gainMeter(def, RULES.METER_BLOCK);
     connect(att, data, moveId, 'block');
   } else {
-    dropDoubles(state, def.idx);
+    dropDoubles(state, def.idx); dropBody(state, def.idx);
     damage = damageOf(att, data, def.comboHits);
     // a move id that already hit in this combo knocks down, so no combo can loop
     const repeat = def.comboMoves.includes(moveId);
@@ -168,7 +172,7 @@ export function applyHit(state, att, def, data, blocked, x, y, moveId) {
 
 // Taken: for a while nothing happens to either (updateHold in fighter.js).
 function take(state, att, def) {
-  dropDoubles(state, def.idx);
+  dropDoubles(state, def.idx); dropBody(state, def.idx);
   Object.assign(att, { action: 'held', actionTick: 0, vx: 0 }); // with his move, which is the throw
   become(def, 'held', { vx: 0 });
   spendPair(def, 'throw'); state.events.push({ type: 'held', idx: def.idx });

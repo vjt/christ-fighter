@@ -6,7 +6,7 @@ import { CONFIG, script } from '../helpers/script.js';
 
 // If this hash changes, the simulation changed: it must be intended and explained in the commit
 // that updates it.
-const GOLDEN = '128ad981';
+const GOLDEN = '0b40826b';
 
 test('the golden replay', () => {
   const a = hashState(runReplay({ config: CONFIG, frames: script() }));

@@ -59,7 +59,7 @@ function fuzz(seed) {
     for (const f of s.fighters) {
       const { hp } = getChar(f.charId).stats;
       seen.actions.add(f.action);
-      if (f.moveId) seen.moves.add(`${f.charId} ${f.moveId}`);
+      if (f.moveId) seen.moves.add(`${f.charId} ${f.moveId}`); for (const b of s.bodies) if (b.owner === f.idx) seen.moves.add(`${f.charId} ${b.move}`);
       assert.ok(f.hp >= 0 && f.hp <= hp, `hp ${f.hp}`);
       assert.ok(f.x >= STAGE.WALL_L && f.x <= STAGE.WALL_R, `x ${f.x}`);
       assert.ok(f.y >= 0, `y ${f.y}`);

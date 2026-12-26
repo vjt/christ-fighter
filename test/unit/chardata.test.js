@@ -7,7 +7,7 @@ import '../../src/render/own/index.js'; // the poses that are one fighter's own
 
 // The contract of a character file. ROSTER holds every fighter, also the ones not released yet; what only a
 // released one needs (poses, words) is asked of ROSTER_ORDER.
-const KINDS = ['normal', 'special', 'super', 'throw', 'glory'], GUARDS = ['mid', 'low', 'high'];
+const KINDS = ['normal', 'special', 'super', 'throw', 'glory', 'helper'], GUARDS = ['mid', 'low', 'high'];
 const TOKENS = ['L', 'H', 'K', 'KH', 'cU', 'n', 'f', 'u', 'b'];
 const numbers = (o, at = '') => Object.entries(o).flatMap(([k, v]) => (
   typeof v === 'number' ? [[`${at}${k}`, v]] : v && typeof v === 'object' ? numbers(v, `${at}${k}.`) : []));
@@ -30,7 +30,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
       for (const [k, v] of numbers(m)) assert.ok(Number.isInteger(v), `${mid}.${k} ${v}`);
       if (m.chain) assert.ok(c.moves[m.chain], `${mid} chains into ${m.chain}`);
       // everything that hits gives either a stun or a fall
-      for (const hit of [m.hitbox && m, m.projectile, ...Object.values(m.projectile?.forms ?? {}).map((form) => ({ ...m.projectile, ...form })), m.hazard].filter(Boolean)) {
+      for (const hit of [m.hitbox && m, m.projectile, ...Object.values(m.projectile?.forms ?? {}).map((form) => ({ ...m.projectile, ...form })), m.hazard, m.helper].filter(Boolean)) {
         assert.ok((hit.hitstun !== undefined) !== (hit.knockdown === true), `${mid}: one of hitstun and knockdown`);
         if (hit.launch) assert.ok(hit.knockdown, `${mid}: launch without knockdown`);
         if (hit.status) assert.equal(hit.status.id, 'poison', mid);

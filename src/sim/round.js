@@ -6,6 +6,7 @@ import { findFatality, startFinish, updateFinish, updateFinishEnd } from './fini
 import { updateProjectiles } from './projectiles.js';
 import { updateHazards } from './hazards.js';
 import { updateDoubles } from './doubles.js';
+import { updateBodies } from './bodies.js';
 import { getChar } from '../data/roster.js';
 import { callCarisma } from './carismi/index.js';
 
@@ -67,6 +68,7 @@ function updateAftermath(state) {
   updateProjectiles(state);
   updateHazards(state);
   updateDoubles(state);
+  updateBodies(state);
   if (state.phase !== 'ko' || !outcome(state).row) return;
   const loser = state.fighters[1 - state.roundWinner];
   if (loser.action === 'down' && loser.actionTick >= RULES.DOWN_TICKS) become(loser, 'getup');
@@ -76,7 +78,7 @@ function updateAftermath(state) {
 function finishRound(state) {
   const { wins, over, winner, row } = outcome(state);
   state.wins = wins;
-  state.projectiles = []; state.hazards = []; state.doubles = [];
+  state.projectiles = []; state.hazards = []; state.doubles = []; state.bodies = [];
   if (over) {
     if (row) { startFinish(state, winner, row); return; }
     state.phase = 'matchEnd';

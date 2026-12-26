@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IN, STAGE } from '../../src/sim/constants.js';
+import pacco from '../../src/sim/carismi/pacco.js';
+import { lend } from '../helpers/lend.js';
+
+// A second body, on numbers lent to Babbo Natale: `runs`, a thing that goes along the floor; `late`, one that stands before him and takes its time; `paw`, that only his Carisma calls.
+const blow = { damage: 40, chip: 4, hitstun: 20, blockstun: 16, hitstop: 8, push: 4 };
+const { newFight, place, run, runCollect, tap, HP, cpuInput, step } = await lend({ babbo: {
+  moves: {
+    runs: { kind: 'special', only: true, startup: 8, recovery: 10, guard: 'low', helper: { x: 40, vx: 11, startup: 0, active: 70, recovery: 0, hitbox: { x: 10, y: 0, w: 56, h: 36 }, ...blow }, cancel: [], pose: 'cjab' },
+    late: { kind: 'special', startup: 4, recovery: 20, guard: 'mid', helper: { x: 60, startup: 20, active: 5, recovery: 14, hitbox: { x: 30, y: 60, w: 90, h: 100 }, ...blow }, cancel: [], pose: 'offer' },
+    paw: { kind: 'helper', guard: 'mid', startup: 0, active: 0, recovery: 0, cancel: [], pose: 'idle', helper: { x: 10, startup: 8, active: 4, recovery: 10, hitbox: { x: 60, y: 100, w: 110, h: 50 }, ...blow, damage: 35 } },
+  },
+  commands: { special: { n: 'regalo', f: 'runs', u: 'late', b: 'runs' } },
+} });
+const RUNS = IN.SPECIAL | IN.SW_RIGHT, LATE = IN.SPECIAL | IN.SW_UP;
+const fight = (x0 = 500, x1 = 900, chars = ['babbo', 'gesu']) => run(place(newFight({ chars }), x0, x1), 1);
+const hits = (ev) => ev.filter((e) => e.type === 'hit');
+const until = (s, f, ...bits) => { let n = 0; while (!f()) { run(s, 1, ...bits); n += 1; assert.ok(n < 300, 'it never comes'); } return n; };
+const withHooks = (hooks, f) => { Object.assign(pacco, hooks); try { return f(); } finally { for (const k of Object.keys(hooks)) delete pacco[k]; } };
+
+test('one runs from in front of him along the floor, strikes once, and is gone', () => {
+  const s = fight(), [f, o] = s.fighters; tap(s, RUNS); until(s, () => s.bodies.length); assert.deepEqual(s.bodies, [{ owner: 0, move: 'runs', x: f.x + 40, facing: 1, tick: 0 }]); assert.deepEqual(s.events.filter((e) => e.type === 'body'), [{ type: 'body', idx: 0, move: 'runs' }]);
+  run(s, 1); assert.equal(s.bodies[0].x, f.x + 51); const [e, ...more] = hits(runCollect(s, 80)); assert.deepEqual([e.attacker, e.move, e.damage, more.length], [0, 'runs', 40, 0]); assert.equal(HP(s, 1) - o.hp, 40); assert.deepEqual(s.bodies, []); assert.ok(o.x > 900);
+});
+test('who jumps it is not struck; it goes when its time is over, and at the wall', () => {
+  const s = fight(500, 700), [, o] = s.fighters; tap(s, RUNS); until(s, () => s.bodies.length); o.y = 250; o.vy = 0; o.action = 'jump'; assert.deepEqual(hits(runCollect(s, 15)), []); const n = until(s, () => !s.bodies.length); assert.equal(n + 15, 70);
+  const t = fight(STAGE.WALL_R - 300, STAGE.WALL_R - 60); tap(t, RUNS); until(t, () => t.bodies.length); t.fighters[1].y = 300; t.fighters[1].vy = 6; t.fighters[1].action = 'jump'; assert.ok(until(t, () => !t.bodies.length) < 30);
+});
+test('it is guarded as its move says, away from him who sent it', () => {
+  for (const [held, blocked] of [[IN.RIGHT | IN.DOWN, true], [IN.RIGHT, false], [IN.LEFT | IN.DOWN, false]]) { const s = fight(500, 700); tap(s, RUNS, held); const [e] = hits(runCollect(s, 60, 0, held)); assert.equal(e.blocked, blocked); }
+});
+test('at the wall it stays on the stage, and he who sent it is not pushed back by the wall behind the other one', () => {
+  const s = fight(STAGE.WALL_R - 90, STAGE.WALL_R); tap(s, LATE); until(s, () => s.bodies.length); assert.equal(s.bodies[0].x, Math.min(STAGE.WALL_R, s.fighters[0].x + 60));
+  const t = fight(STAGE.WALL_R - 400, STAGE.WALL_R), { x } = t.fighters[0]; tap(t, RUNS); assert.equal(hits(runCollect(t, 60)).length, 1); assert.equal(t.fighters[0].x, x);
+});
+test('nobody is stopped by it and nobody touches it', () => {
+  const s = fight(500, 740), [, o] = s.fighters; tap(s, LATE); until(s, () => s.bodies.length); const [b] = s.bodies, { x } = o; run(s, 1, 0, IN.LIGHT); run(s, 6); assert.deepEqual([s.bodies.length, s.bodies[0].x], [1, b.x]); assert.equal(o.x, x);
+});
+test('its owner is struck, or taken: it goes if it has not begun to strike, and goes on if it has', () => {
+  for (const bits of [IN.LIGHT, IN.LIGHT | IN.LOW_LIGHT]) { const s = fight(); tap(s, LATE); until(s, () => s.bodies.length); run(s, 3); s.fighters[1].x = 590; tap(s, 0, bits); until(s, () => ['hitstun', 'held'].includes(s.fighters[0].action)); assert.deepEqual(s.bodies, []); }
+  const t = fight(); tap(t, RUNS); until(t, () => t.bodies.length); t.fighters[1].x = 590; t.bodies[0].x = 800; tap(t, 0, IN.LIGHT); until(t, () => t.events.some((e) => e.type === 'hit')); assert.equal(t.bodies.length, 1);
+});
+test('one at a time: while it is there the button of an `only` gives his plain special, and none comes for a second call', () => {
+  const s = fight(400, 1500), [f] = s.fighters; tap(s, RUNS); until(s, () => s.bodies.length); until(s, () => f.action === 'idle'); tap(s, RUNS); assert.equal(f.moveId, 'regalo');
+  const t = fight(400, 1500); tap(t, LATE); until(t, () => t.bodies.length); until(t, () => t.fighters[0].action === 'idle'); assert.equal(t.bodies.length, 1); const [b] = t.bodies; tap(t, LATE); run(t, 5); assert.deepEqual(t.bodies, [b]);
+});
+test('his Carisma calls one by itself, and may keep one away from him', () => {
+  withHooks({ calls: (state, f) => (f.idx === 0 && state.timer % 100 === 0 ? 'paw' : null) }, () => {
+    const s = fight(500, 590), ev = runCollect(s, 260), bodies = ev.filter((e) => e.type === 'body'); assert.ok(bodies.length >= 2); assert.ok(bodies.every((e) => e.idx === 0 && e.move === 'paw')); assert.equal(hits(ev).length, bodies.length); assert.equal(s.fighters[0].action, 'idle'); assert.equal(s.fighters[0].moveConnect, null);
+  });
+  withHooks({ lacks: (state, f, id) => id === 'runs' }, () => { const s = fight(); tap(s, RUNS); assert.equal(s.fighters[0].moveId, 'regalo'); });
+});
+test('what it strikes with is a blow like the others: the armor of the other one takes it, and a move that has struck with it is one that has connected', () => {
+  const s = fight(500, 610, ['babbo', 'giuseppe']); tap(s, RUNS, IN.SPECIAL); const [e] = hits(runCollect(s, 40)); assert.ok(e.armored);
+  const t = fight(500, 610); tap(t, RUNS); until(t, () => hits(t.events).length); assert.equal(t.fighters[0].moveConnect, 'hit');
+});
+test('when the round is over what is there goes on and strikes nobody, none comes, and the next round begins with none', () => {
+  const s = fight(500, 1500, ['babbo', 'babbo']); tap(s, LATE); s.fighters[1].hp = 0; run(s, 1); assert.equal(s.phase, 'ko'); run(s, 20); assert.deepEqual(s.bodies, []);
+  const t = fight(500, 1500, ['babbo', 'babbo']); tap(t, RUNS); until(t, () => t.bodies.length); t.fighters[1].hp = 0; run(t, 2); assert.equal(t.phase, 'ko'); const { x } = t.bodies[0]; run(t, 5); assert.ok(t.bodies[0].x > x); while (t.phase !== 'fight') run(t, 1); assert.deepEqual(t.bodies, []);
+});
+test('it takes away a double that it touches and goes on, and clears a cloud', () => {
+  const s = fight(500, 1000, ['babbo', 'gesu']); s.doubles = [{ owner: 1, dx: -200, life: 200 }]; tap(s, RUNS); const ev = runCollect(s, 70); assert.ok(ev.some((e) => e.type === 'undouble')); assert.equal(hits(ev).length, 1);
+  const t = fight(500, 1000, ['babbo', 'bue']); t.hazards = [{ owner: 1, move: 'fiato', x: 700, y: 0, w: 90, h: 110, life: 200 }]; tap(t, RUNS); assert.ok(runCollect(t, 40).some((e) => e.type === 'cleared'));
+});
+test('the computer jumps over one that runs at it, or guards it low; and one that stands where it gets to him does not strike him often', () => {
+  let taken = 0, jumped = 0, all = 0; for (let seed = 1; seed <= 60; seed++) {
+    const s = run(place(newFight({ chars: ['babbo', 'gesu'], cpu: [null, 'inquisitore'], seed }), 400, 850), 1); let over = false; tap(s, RUNS); all += 1;
+    for (let t = 0; t < 70; t++) { step(s, [0, cpuInput(s, 1)]); over ||= s.bodies.length > 0 && s.fighters[1].y > 0; taken += hits(s.events).some((h) => h.move === 'runs' && !h.blocked); } jumped += over;
+  }
+  assert.ok(taken < all / 3, `${taken} of ${all} struck`); assert.ok(jumped > all / 4, `${jumped} of ${all} in the air`);
+  let struck = 0; for (let seed = 1; seed <= 60; seed++) {
+    const s = run(place(newFight({ chars: ['babbo', 'gesu'], cpu: [null, 'inquisitore'], seed }), 500, 600), 1); tap(s, LATE); for (let t = 0; t < 50; t++) { step(s, [0, cpuInput(s, 1)]); struck += hits(s.events).some((e) => e.move === 'late' && !e.blocked); }
+  }
+  assert.ok(struck < all / 4, `${struck} of ${all}`);
+});

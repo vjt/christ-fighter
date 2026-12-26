@@ -24,7 +24,7 @@ export function rowsOf(id, hands, motions = false) {
   add(big, [...hands.how('super'), T.guide.superHow]);
   rows.push([T.combo, inTurn(comboOf(id), hands), null]);
   const flurry = flurryOf(id); if (flurry) rows.push([T.flurry, inTurn(flurry, hands), null]);
-  for (const [m, { kind }] of Object.entries(moves)) if (!['normal', 'special', 'super', 'glory'].includes(kind)) add(m, [...hands.how(kind), T.about[kind]]); // the throw
+  for (const [m, { kind }] of Object.entries(moves)) if (kind === 'throw') add(m, [...hands.how(kind), T.about[kind]]);
   const ends = FATALITIES.filter((f) => f.performer === id), called = (f) => T.fatalities[f.id].name; // one line, also for who has one more that is only for one opponent
   rows.push([called(ends.find((f) => f.victim === '*')), [...hands.how('L'), [T.ring, ...ends.filter((f) => f.victim !== '*').map((f) => `${T.against} ${T.chars[f.victim].name}: ${called(f)}`)].join('; ')], null]);
   return rows;
