@@ -12,7 +12,7 @@ import { boot, endMatch, press, sb, shot } from './helpers.js';
 // behind. Who is new there is tried here by that alone. What a body looks like in every move is for test/unit/model.test.js, and what is round it for solid.phone.spec.js.
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, deviceScaleFactor: 1 });
 const READY = ALL.filter((id) => ROSTER_ORDER.includes(id));
-const SIZE = { width: 844, height: 390 }, after = (id) => READY[(READY.indexOf(id) + 1) % READY.length];
+const SIZE = { width: 844, height: 390 }, after = (id) => { const all = READY.filter((x) => x === id || !ROSTER[x].carisma.params?.paw); return all[(all.indexOf(id) + 1) % all.length]; }; // the next one, but not her whose cat strikes who stands near by itself
 const inFight = (page) => page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 60_000 });
 
 // A tick, and then how far under the line of the floor the first of the two goes on the sheet of the bodies, in units of the game. With the light graphics there are no shadows on it.
