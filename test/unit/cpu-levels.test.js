@@ -242,6 +242,13 @@ test('and on his way he is struck by few of them: he guards what gets to him', (
   let guarded = 0, struck = 0; for (const him of WITHOUT) for (const by of THROWERS) { const n = closes('inquisitore', him, by); guarded += n.guarded; struck += n.struck; }
   assert.ok(struck < 0.4 * (struck + guarded), `struck by ${struck}, guarded ${guarded}`);
 });
+test('there his quick punch is for what has not left the hands of the thrower: it lands, and he is not struck in the middle of it', () => {
+  let landed = 0, traded = 0; for (const him of WITHOUT) for (const by of THROWERS) for (let seed = 1; seed <= 10; seed++) {
+    const s = place(newFight({ chars: [by, him], cpu: [null, 'inquisitore'], seed }), 500, 760), [a, b] = s.fighters, quick = getChar(him).commands.stand.light;
+    for (let t = 0; t < 600; t++) { const was = b.moveId; step(s, [t % 6 ? 0 : IN.SPECIAL, cpuInput(s, 1)]); a.hp = HP(s, 0); b.hp = HP(s, 1); for (const e of s.events) if (e.type === 'hit' && !e.blocked) { if (e.attacker === 1 && e.move === quick) landed += 1; else if (e.attacker === 0 && was === quick) traded += 1; } }
+  }
+  assert.ok(landed > 300 && traded < 0.2 * landed, `${landed} land, ${traded} traded`);
+});
 test('on the levels below nobody does: it takes no roll, and they play as they did', () => {
   for (const level of ['chierichetto', 'parroco']) {
     const s = place(newFight({ chars: ['giuseppe', 'gesu'], cpu: [null, level], seed: 3 }), 500, 800); cpuInput(s, 1); s.fighters[1].ai.until = 1e9; tap(s, IN.SPECIAL); // nothing but the guard to roll for

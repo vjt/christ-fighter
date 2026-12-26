@@ -1,7 +1,8 @@
 # The balance: who wins, and how often
 
-Measured on 2026-12-25, with the data and the computer of the commit that adds this page. Whoever changes a blow, a life or how the
-computer plays measures again and writes the new numbers here.
+Measured on 2026-12-25, with the data and the computer of the commit that adds this page; what is played at INQUISITORE again on 2026-12-26,
+when the computer changed there and nowhere else. Whoever changes a blow, a life or how the computer plays measures again and writes the new
+numbers here.
 
 ## Every pair
 
@@ -35,13 +36,13 @@ program. The number is how often the program wins, out of 100. For each opponent
 | opponent | CHIERICHETTO | PARROCO | INQUISITORE |
 |----------|-------------:|--------:|------------:|
 | Asinello |          100 |    98   |         1   |
-| Gesù     |          100 |    94.5 |         1.5 |
+| Gesù     |          100 |    94.5 |         1   |
 | Babbo    |          100 |    83.5 |         1.5 |
-| Giuseppe |          100 |    86.5 |         3   |
+| Giuseppe |          100 |    86.5 |         2.5 |
 | Mario    |          100 |    79   |         1.5 |
 | Bue      |          100 |    76   |         0   |
-| Madonna  |          100 |    80   |         2   |
-| Germano  |          100 |    76   |         1.5 |
+| Madonna  |          100 |    80   |         1.5 |
+| Germano  |          100 |    76   |         1   |
 
 The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least (`LADDER_ORDER` in `src/data/roster.js`), and who has a place on it keeps it: Babbo Natale before San Giuseppe,
 Il Bue before La Madonna, Germano last. Mario came when these had theirs. He loses less than San Giuseppe and more than Il Bue, and stands between them; La Madonna is one point from him.
@@ -54,7 +55,7 @@ the two ways; "before" is the computer that guarded late, did not see a long blo
 
 | input again and again                        | before | now |
 |----------------------------------------------|-------:|----:|
-| San Giuseppe, the hammer                     |     40 |  37 |
+| San Giuseppe, the hammer                     |     40 |  21 |
 | Il Bue, his breath                           |     41 |  33 |
 | L'Asinello, Raglio                           |    100 |  27 |
 | L'Asinello, Rotolata                         |    100 |  11 |
@@ -67,16 +68,17 @@ the two ways; "before" is the computer that guarded late, did not see a long blo
 | San Giuseppe, the special forward            |     62 |   0 |
 | Il Bue, Scornata                             |     60 |   1 |
 | Il Bue, Zoccolata                            |     71 |  11 |
-| Babbo Natale, the present                    |      – |  41 |
-| Germano, the shout                           |      – |  25 |
+| Babbo Natale, the present                    |      – |  19 |
+| Germano, the shout                           |      – |  12 |
 | Germano, the fist on the table               |      – |  13 |
-| Gesù, the fishes                             |      – |  20 |
-| Mario, the clog                              |      – |  37 |
+| Gesù, the fishes                             |      – |   8 |
+| Mario, the clog                              |      – |  20 |
 | Mario, the washing machine                   |      – |  28 |
 
 No other input gets beyond 8. The rule: none beyond 50, and it is a mean of eight: some of them lose nearly every match to one thing thrown again and again, and the others
 none. Gesù, San Giuseppe and Germano have no move of their own against what flies high: on INQUISITORE they walk at who throws it, and guard when it gets to them (`closesPct` in
-`src/ai/levels.js`). Gesù, who walks 11 a tick, loses to none of these more than 35 times. San Giuseppe and Germano walk 7: both still lose nearly every match to presents, and San
-Giuseppe to the shout and to the clog, too. The breath of Il Bue is a cloud that stays where it is, and this is not for it: L'Asinello loses every match to it, and San Giuseppe nearly every one.
+`src/ai/levels.js`). Near him they strike only while it is still in his hands, if their quick punch gets there first. So Gesù and Germano lose no more than 3 matches of 100 to
+presents, hammers, fishes, the shout or the clog. San Giuseppe, whose quick punch is the slowest of the three, loses up to half of them to presents, and no more than 3 to the others.
+The breath of Il Bue is a cloud that stays where it is, and this is not for it: L'Asinello loses every match to it, and San Giuseppe nearly every one.
 Mario goes on as if nothing flew at him, because his Carisma takes half of it away and he does not flinch: he loses nearly every match to presents, hammers, the shout, and his own clog.
 La Madonna loses every match to the washing machine.

@@ -88,6 +88,12 @@ function getsTo(p, f, level) {
   return gap < (Math.sign(p.vx) === Math.sign(f.x - p.x) ? (Math.abs(p.vx) + walkF) * ticks : 0) && p.y + Math.min(0, p.vy) * ticks < h;
 }
 
+// What `o` winds up to throw, as it will be when it leaves his hands, and `left`: in how many ticks it does. Null: he throws nothing, or has thrown it.
+function windsUp(o) {
+  const m = attackOf(o), p = m?.projectile; if (!p || movePhase(o, m) !== 'startup') return null;
+  return { ...p, x: o.x + o.facing * p.x, vx: o.facing * p.vx, vy: p.vy ?? 0, left: m.startup - o.actionTick, armor: !!m.armor };
+}
+
 // For how many ticks more he can do nothing: his move is over, but for the end of it.
 function spentFor(o) {
   const m = attackOf(o); if (!m || movePhase(o, m) !== 'recovery') return 0;
@@ -188,8 +194,9 @@ export function cpuInput(state, idx) {
     const answer = answerTo(state, f, plan.vsProjectile, th.proj, th.low && !gives); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
   }
   // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step
-  const warned = ai.blockUntil > state.tick, on = ai.goes && state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)), nears = warned && ai.goes && !on && !gives;
-  if (nears && isActionable(f) && !trap?.near) { ai.until = state.tick; ai.hold = 0; return way < 0 ? IN.LIGHT : forwardBit(f); }
+  const warned = ai.blockUntil > state.tick, hands = windsUp(o), on = ai.goes && (state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)) || (hands?.left <= 1 + lateOf(level) && getsTo(hands, f, level))), nears = warned && ai.goes && !on && !gives;
+  // His quick punch is for what is still in the hands of the other one, and only if it strikes before it leaves them: what is in the air gets to him in the middle of it
+  if (nears && isActionable(f) && !trap?.near) { ai.until = state.tick; ai.hold = 0; return way < 0 && hands && !hands.armor && jab.startup + 1 < hands.left ? IN.LIGHT : forwardBit(f); }
   if ((on || warned) && !nears && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 
