@@ -31,3 +31,5 @@ export const DYES = {
   margherita: [null, // jacket, trousers, shoes; the stars on the jacket
     ['#1f8f6a', '#b9b2cc', null], ['#2b3a86', '#a9b2ca', null, '#ffe9a0'], ['#7440a4', '#c3bccb', null]],
 };
+// Painted, the lamp shines straight on the leg that is nearer, and a pale cloth is white there: what takes the place of a colour of DYES on the flat figure alone. Here her trousers, less than half as light.
+export const FLAT = { margherita: [null, { 1: '#817c8e' }, { 1: '#757c8d' }, { 1: '#88838e' }] };

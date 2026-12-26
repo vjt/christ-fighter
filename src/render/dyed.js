@@ -1,4 +1,4 @@
-import { DYES } from './dyes.js';
+import { DYES, FLAT } from './dyes.js';
 
 // A flat picture of somebody in one of his other sets, painted once: the same sums as those of the bodies in 3D (figures/solid/scene.js), there for each point of each frame. This file is asked for
 // when somebody is in one, and not before.
@@ -38,12 +38,12 @@ async function pointsOf(img) {
   await img.decode?.().catch(() => {}); const cv = document.createElement('canvas'), w = cv.width = img.naturalWidth, h = cv.height = img.naturalHeight, g = cv.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0); const all = g.getImageData(0, 0, w, h); cv.width = 0; await rest(); return all;
 }
-async function changed(all, id, set, share) { await slowly(dye(all.data, DYES[id][set], share)); const cv = document.createElement('canvas'); cv.width = all.width; cv.height = all.height; cv.getContext('2d').putImageData(all, 0, 0); return cv; }
+async function changed(all, id, set, share, flat) { await slowly(dye(all.data, DYES[id][set].map((color, part) => flat?.[set]?.[part] ?? color), share)); const cv = document.createElement('canvas'); cv.width = all.width; cv.height = all.height; cv.getContext('2d').putImageData(all, 0, 0); return cv; }
 
 // The sheet of his pieces. `where`: which part each point of it is of (tools/art/cut.py): red, green and blue are the first three, and under them, as high again, is what lies over them.
 export async function coatOf(img, id, set, where) {
   const { data: of } = await pointsOf(where), low = of.length / 2;
-  return changed(await pointsOf(img), id, set, (i, w) => { const at = 4 * i, more = of[low + at] / 255; for (let k = 0; k < 3; k++) w[k] = of[at + k] / 255; w[3] = more * w[0]; w[4] = more * (1 - w[0]); });
+  return changed(await pointsOf(img), id, set, (i, w) => { const at = 4 * i, more = of[low + at] / 255; for (let k = 0; k < 3; k++) w[k] = of[at + k] / 255; w[3] = more * w[0]; w[4] = more * (1 - w[0]); }, FLAT[id]);
 }
 // The coils of la Madonna: her scales are what is blue there, the rest is their belly. `wide`: how much of the picture is of her, from its left.
 export async function coilsOf(img, set, wide = img.naturalWidth) {
