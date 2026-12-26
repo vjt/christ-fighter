@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { cpuInput } from '../../src/ai/cpu.js';
 import { IN, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
-import { createCamera, floorShift } from '../../src/render/camera.js';
-import { getChar, ROSTER_ORDER } from '../../src/data/roster.js';
+import { createCamera, floorShift, HIGHEST } from '../../src/render/camera.js';
+import { getChar, ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { computeLayout, coveredBy, VIEWPORTS } from '../../src/input/touch-layout.js';
 import { topsOf } from '../../src/render/crown.js';
 import { BARS_END } from '../../src/render/hud.js';
@@ -12,7 +12,7 @@ import { computeView } from '../../src/render/view.js';
 import { newFight, place, run, tap } from '../helpers/sim.js';
 
 const DESKTOP = [1280, 720], PHONE = [844, 390], SMALL = [568, 320];
-const camera = (size, more) => { const c = createCamera(more); c.resize(...size); return c; };
+const camera = (size, more) => { const c = createCamera({ tops: topsOf, ...more }); c.resize(...size); return c; };
 const settle = (c, s, n = 200) => { for (let i = 0; i < n; i++) c.tick(s); return c; };
 const apart = (d, mid = 800) => place(newFight({ chars: ['babbo', 'babbo'] }), mid - d / 2, mid + d / 2);
 // Where a point of the stage is on the screen, and how far, in units, each of the two is from the nearer side of it.
@@ -44,6 +44,9 @@ test('in the jump of each of them the head stays under the bars, on every screen
     } while (f.y > 0 || f.action === 'jumpsquat');
     assert.equal(top, apex); assert.ok(Math.abs(last - floor) < 1e-6);
   }
+});
+test('nobody gets higher in a jump than a place is painted for', () => {
+  for (const c of Object.values(ROSTER)) { const { apex, crown } = topsOf(c); assert.ok(apex + crown <= HIGHEST, `${c.id}: ${apex + crown}`); }
 });
 test('one of whom there is no picture yet is as high as his mannequin, and the camera knows him', () => {
   const babbo = getChar('babbo'), { apex, crown } = topsOf({ ...babbo, id: 'nobody' }); assert.equal(apex, topsOf(babbo).apex);

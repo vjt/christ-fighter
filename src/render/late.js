@@ -1,23 +1,27 @@
-const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => ([THREE, 'props'].includes(name) ? name : `${SOLID}/${name}`);
+const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => (name.startsWith('../') || ['body', 'props', 'rig', 'tail'].includes(name) ? name : `${SOLID}/${name}`);
 
 // What a fight has and the title has not is not in the first page: it comes when the title stands, and a fight waits for the part of it that it cannot be without (renderer.js). Nor is what only some pages need.
 // Each file of it, by its name from here, with those that it cannot start without and that are not in the first page either. One more is one more line.
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
-  lighting: [], blood: [], props: [], effects: ['blood', 'props'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: [], 'in-croce': ['lighting', 'props'], rosary: [], stars: [],
-  'own/poses': [], 'own/germano': ['props', 'tools'], 'own/mario': ['props', 'tools'], 'own/index': ['own/germano', 'own/mario', 'own/poses', 'props'],
-  tools: ['props'], 'figures/cutout': ['props'], 'skin-dummy': ['figures/cutout', 'props', 'tools'], 'figures/shadows': ['lighting'], loose: [], 'figures/painted': ['figures/shadows', 'loose', 'skin-dummy'],
-  fight: ['chimney', 'effects', 'figures/painted', 'glory', 'grab', 'in-croce', 'own/index', 'props', 'rosary', 'stars'],
+  lighting: [], blood: [], props: [], effects: ['blood', 'props', 'rig', '../data/rigs/index'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: ['../data/rigs/index', 'poses', 'rig'], 'in-croce': ['../data/rigs/index', 'body', 'lighting', 'props'], rosary: [], stars: ['../data/rigs/index', 'poses', 'rig'],
+  'own/poses': [], 'own/germano': ['props', 'tools'], 'own/mario': ['props', 'tools'], 'own/index': ['../data/rigs/humanoid', 'own/germano', 'own/mario', 'own/poses', 'props'],
+  tools: ['props'], 'figures/cutout': ['../data/rigs/index', 'props'], 'skin-dummy': ['../data/rigs/index', '../sim/boxes', 'body', 'figures/cutout', 'props', 'rig', 'tools'], 'figures/shadows': ['body', 'lighting'], loose: [], 'figures/painted': ['figures/shadows', 'loose', 'skin-dummy'],
+  fight: ['chimney', 'crown', 'effects', 'figures/cast', 'figures/painted', 'glory', 'grab', 'in-croce', 'motion', 'own/index', 'props', 'rosary', 'stars'],
+  // the bodies: their skeletons, how they stand and move, and where they are struck. The title has a picture of the two (figures/still.js)
+  '../data/rigs/poses': [], '../data/rigs/serpent-poses': [], '../data/rigs/humanoid': ['../data/rigs/poses'], '../data/rigs/serpent': ['../data/rigs/humanoid', '../data/rigs/serpent-poses'], '../data/rigs/index': ['../data/rigs/humanoid', '../data/rigs/serpent'],
+  rig: [], tail: ['../data/rigs/serpent-poses'], rigs: ['rig', 'tail'], body: ['../data/rigs/index', 'rig', 'rigs'], poses: ['../data/rigs/index', 'body', 'rig', 'rigs', 'tail'], motion: ['../data/rigs/index', 'poses', 'rigs'],
+  '../sim/rng': [], '../sim/boxes': [], '../sim/doubles': ['../sim/boxes', '../sim/rng'], 'figures/cast': ['../data/rigs/index', '../sim/doubles', 'body'], crown: ['../data/rigs/index', 'poses', 'rig'],
   // what moves a match and who plays it, which no fight begins without either (main.js)
-  '../sim/step': ['../sim/combat', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/fighter', '../sim/hazards', '../sim/projectiles'],
-  '../sim/round': ['../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': [], '../sim/fighter': [], '../sim/finish': [], '../sim/projectiles': ['../sim/hazards'], '../ai/cpu': ['../sim/fighter', '../sim/hazards'],
+  '../sim/step': ['../sim/combat', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/projectiles', '../sim/round'], '../sim/combat': ['../sim/boxes', '../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/projectiles'],
+  '../sim/round': ['../sim/doubles', '../sim/fighter', '../sim/finish', '../sim/hazards', '../sim/projectiles'], '../sim/hazards': ['../sim/boxes'], '../sim/fighter': ['../sim/boxes'], '../sim/finish': [], '../sim/projectiles': ['../sim/boxes', '../sim/hazards'], '../ai/cpu': ['../sim/doubles', '../sim/fighter', '../sim/hazards', '../sim/rng'],
   // and who keeps what is played, for the board
   '../app/tape': ['../sim/score', '../sim/words'], '../sim/score': [], '../sim/words': [],
   // its look, which is ornament (look.js)
   impact: [], supers: ['props'], words: [], comic: ['words'], director: ['grab', 'words'], loaves: ['effects', 'props'], arts: ['props', 'supers', 'tools'], wares: ['props', 'supers'],
   look: ['arts', 'comic', 'director', 'finishers', 'impact', 'loaves', 'supers', 'wares'],
   // the finishers that are a scene (finishers.js)
-  'finisher-kit': ['supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'], porta: ['finisher-kit', 'props', 'words'], centrifuga: ['finisher-kit'],
+  'finisher-kit': ['../data/rigs/index', 'poses', 'rig', 'rigs', 'supers', 'words'], conversione: ['finisher-kit', 'supers'], 'fuga-egitto': ['finisher-kit', 'supers'], 'pacco-regalo': ['finisher-kit', 'lighting', 'words'], porta: ['finisher-kit', 'props', 'words'], centrifuga: ['finisher-kit'],
   'regola-arte': ['finisher-kit'], seminatore: ['finisher-kit', 'supers'], 'ultima-cena': ['finisher-kit', 'props', 'supers'],
   finishers: ['../sim/finish', 'centrifuga', 'conversione', 'fuga-egitto', 'pacco-regalo', 'porta', 'regola-arte', 'seminatore', 'ultima-cena'],
   // the other clothes, which who wears them asks for
@@ -28,8 +32,8 @@ export const LATE = {
   // the bodies in 3D (figures/solid.js), asked for when the page opens: no fight waits for them, but for the models that they read
   [THREE]: [], [SOLID]: ['models/index', 'scene'].map(solid),
   ...Object.fromEntries(Object.entries({
-    mesh: [THREE], drape: [THREE], things: [THREE, 'props'], search: [], serpent: [], head: [THREE, 'mesh', 'search'], skirt: [THREE, 'mesh'], springs: [THREE, 'drape', 'mesh', 'skirt'],
-    puppet: [THREE, 'head', 'mesh', 'search', 'serpent'], scene: [THREE, 'mesh', 'props', 'puppet', 'springs', 'things'], 'models/parts': [],
+    mesh: [THREE], drape: [THREE], things: [THREE, 'props'], search: [], serpent: ['../data/rigs/serpent', '../data/rigs/serpent-poses', 'tail'], head: [THREE, 'mesh', 'search'], skirt: [THREE, 'mesh'], springs: [THREE, 'drape', 'mesh', 'skirt'],
+    puppet: [THREE, '../data/rigs/humanoid', 'head', 'mesh', 'rig', 'search', 'serpent'], scene: [THREE, '../data/rigs/index', 'body', 'mesh', 'props', 'puppet', 'springs', 'things'], 'models/parts': [],
     'models/babbo': ['models/parts'], 'models/gesu': ['models/parts'], 'models/bue': ['models/parts'], 'models/asinello': ['models/parts'], 'models/giuseppe': ['models/parts'], 'models/madonna': ['models/parts'], 'models/germano': ['models/parts'], 'models/mario': ['models/parts'],
     'models/index': ['models/babbo', 'models/gesu', 'models/bue', 'models/asinello', 'models/giuseppe', 'models/madonna', 'models/germano', 'models/mario'],
   }).map(([name, needs]) => [solid(name), needs.map(solid)])),

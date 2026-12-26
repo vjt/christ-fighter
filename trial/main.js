@@ -22,6 +22,7 @@ import { createInputManager } from '../src/input/manager.js';
 import { attachTouch } from '../src/input/touch.js';
 import { computeLayout } from '../src/input/touch-layout.js';
 import { createCamera } from '../src/render/camera.js';
+import { topsOf } from '../src/render/crown.js';
 import { createEffects } from '../src/render/effects.js';
 import { createLook } from '../src/render/look.js';
 import { castOf } from '../src/render/figures/cast.js';
@@ -49,7 +50,7 @@ const mode = { view: VIEWS.includes(flags.view) ? flags.view : flags.full ? 'mod
 const wide = () => mode.two && mode.view !== 'both', whole = () => mode.full && wide();
 const far = Number(flags.zoom) >= 0.6 && Number(flags.zoom) <= 1 ? Number(flags.zoom) : 0.75, stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
 const where = Object.values(HOME).includes(flags.place) ? flags.place : 'stable';
-const calm = () => stillness.matches, camera = createCamera({ far, calm }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), feel = createLook({ calm, solid: () => mode.view === 'model' }), combo = createComboTracker(), art = createArt(), painted = createPainted({ calm, art });
+const calm = () => stillness.matches, camera = createCamera({ far, calm, tops: topsOf }), stage = createStage({ calm, camera }), effects = createEffects({ calm, longDrops: flags.blood !== 'painted' }), feel = createLook({ calm, solid: () => mode.view === 'model' }), combo = createComboTracker(), art = createArt(), painted = createPainted({ calm, art });
 stage.enter((await import(`../src/render/arenas/${where}.js`)).default);
 let state, motion, poses;
 function begin() {

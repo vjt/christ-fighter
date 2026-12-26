@@ -1,6 +1,5 @@
-import { getChar, ROSTER } from '../data/roster.js';
+import { getChar } from '../data/roster.js';
 import { STAGE } from '../sim/constants.js';
-import { topsOf } from './crown.js';
 import { createCut } from './cut.js';
 import { BARS_END } from './hud.js';
 import { FRAME } from './view.js';
@@ -20,19 +19,22 @@ const EDGE = 65;    // units between each of them and the side of the screen, at
 const SKY = { ends: 880, goes: 0.85 }; // where the pictures of a place end, in units from the middle of the stage, less what the shake moves them: the farthest of them ends first; and how much of the camera's way it goes
 const between = (low, x, high) => Math.max(low, Math.min(high, x));
 
-// How far up the camera looks at the top of somebody's jump, for a picture of this size: as much as his head needs to be under the bars.
-const needOf = (char, size) => { const { apex, crown } = topsOf(char); return Math.max(0, apex + crown - (STAGE.FLOOR_Y - BARS_END) / size); };
-// It leaves the floor and comes back to it softly, and gets there with him: nothing is late.
-const riseOf = ({ charId, y }, size) => { if (!(y > 0)) return 0; const char = getChar(charId); return needOf(char, size) * Math.min(1, y / topsOf(char).apex) ** 2; };
+export const HIGHEST = 414; // units over the floor: in no jump does a head get higher (test/unit/camera.test.js). So far up a place is painted, before anybody has jumped
+
+// How far up the camera looks when the top of somebody is so high, for a picture of this size: as much as his head needs to be under the bars.
+const needOf = (top, size) => Math.max(0, top - (STAGE.FLOOR_Y - BARS_END) / size);
 
 // The camera that moves away as the two do. It reads the match and never touches it; it is moved by the tick, so the frame rate does not matter.
 // `far`: the size at the greatest distance, where the screen is not so wide that it would show the end of the pictures: there it is nearer. `calm`: one size, the one that holds them at any distance; only the pan is left.
-export function createCamera({ far = 0.75, calm = () => false } = {}) {
+// `tops(char)`: how high he gets in a jump (topsOf, crown.js), which comes with a fight: it is asked only of who is in the air.
+export function createCamera({ far = 0.75, calm = () => false, tops } = {}) {
   const cut = createCut();
   let w = FRAME.W, h = FRAME.H, full = 1, zoom = 1, least = far, x = STAGE.W / 2, up = 0, fresh = true, last = 0, side = { left: 0, right: 0 }, held = null;
   const holds = (d) => w / full / (d + 2 * EDGE); // the size at which two so far apart are inside
   // As near to `at` as it may look, at this size, with both of them inside.
   const holding = (size, at, left, right) => { const half = w / full / size / 2; return between(right + EDGE - half, at, left - EDGE + half); };
+  // It leaves the floor and comes back to it softly, and gets there with him: nothing is late.
+  const riseOf = ({ charId, y }, size) => { if (!(y > 0)) return 0; const { apex, crown } = tops(getChar(charId)); return needOf(apex + crown, size) * Math.min(1, y / apex) ** 2; };
   const still = () => Math.max(least, Math.min(1, holds(STAGE.APART))), sizeOf = (shot) => Math.max(least, shot.zoom);
   // The ends of the stage win: they come in as far as the picture at its full size does, or as the controls that are over them, so that who fights in a corner is not under a thumb.
   const middle = (size, at) => {
@@ -78,7 +80,7 @@ export function createCamera({ far = 0.75, calm = () => false } = {}) {
     // For the painted stable: how far it is from the middle of the stage, and the views at the ends of its way.
     look: () => (held ? middle(sizeOf(held), held.x) : x) - STAGE.W / 2,
     sights() {
-      return [Math.max(1, least), least].flatMap((size) => [0, Math.max(...Object.values(ROSTER).map((c) => needOf(c, size)))].flatMap((rise) => [0, STAGE.W].map((end) => {
+      return [Math.max(1, least), least].flatMap((size) => [0, needOf(HIGHEST, size)].flatMap((rise) => [0, STAGE.W].map((end) => {
         const at = middle(size, end); return { view: viewOf(size, at, rise), at: at - STAGE.W / 2 };
       })));
     },

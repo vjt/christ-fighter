@@ -1,22 +1,19 @@
 import { createCamera } from './camera.js';
 import { computeView } from './view.js';
-import { castDoubles, castOf } from './figures/cast.js';
 import { createStill } from './figures/still.js';
 import { drawFps, drawHud, hudMetrics, createComboTracker, createFinishSign, ringAt } from './hud.js';
 import { drawTouchOverlay } from './touch-overlay.js';
 import { late, PICTURES, placeOf } from './late.js';
-import { createMotion } from './motion.js';
 import { loadFaces } from './face.js';
 import { loadAhead } from './picture.js';
 import stable from './arenas/stable.js';
 import { createStage } from './arenas/stage.js';
-import { getChar } from '../data/roster.js';
 import { dressed, pickedOf, settle } from './palette.js';
 import { createArt } from './skin-cutout.js';
 
 // What a fight has and the title has not is not in the first page: late.js has its files, and here are its doors, the files that are asked for and give the rest.
-// The things of a fight (fight.js) hold it: until they are here the scene is at rest, and no match begins. Its look (look.js) is ornament.
-const REST = { watch() {}, note() {}, bleed() {}, placed: (state) => state.fighters, held: (state, placed) => placed, floor() {}, behind() {}, front() {}, over() {} };
+// The things of a fight (fight.js) hold it, the bodies and how they move with them: until they are here the scene is at rest, with nobody in it but the picture of the title, and no match begins. Its look (look.js) is ornament.
+const REST = { watch() {}, note() {}, bleed() {}, placed: (state) => state.fighters, held: (state, placed) => placed, cast: () => NONE, doubles: () => NONE, tops: () => ({ apex: 0, crown: 0 }), floor() {}, behind() {}, front() {}, over() {} };
 // A fight without its look: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow, and a double is gone at once; the big words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 }, NONE = [];
 const PLAIN = { note() {}, shake: () => STILL, blows: () => NONE, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
@@ -30,9 +27,8 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
   let cssW = 0, cssH = 0, dpr = 1;
   let view = computeView(1, 1), sight = view; // of the screen, where the bars are; and of the stage
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const calm = () => lessMotion.matches, camera = createCamera({ calm });
+  const calm = () => lessMotion.matches, camera = createCamera({ calm, tops: (char) => things.tops(char) });
   let stage = createStage({ calm, camera, blows: (state) => look.blows(state) }); stage.enter(stable); // where they fight, one place at a time: the stable, where the title is. When the door of the places is here it is that, which has this
-  const motion = createMotion();
   let things = REST, look = PLAIN;
   // One more door is one more line. `holds`: no match begins without it; `early`: none waits for it, but it is of a match, and asked for when one is made;
   // `open(file)`: what is made of the file, when it is here with all that it needs.
@@ -154,14 +150,13 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     const winner = ['matchEnd', 'finish', 'fatality', 'finishFail'].includes(state.phase)
       ? (state.finish ? state.finish.winner : (state.result ? state.result.winner : null)) : null;
     const actors = look.struck(state, things.held(state, placed)); // who is drawn: the fighters, but for one who is held, one who trembles under a blow, and for a scene of their own
-    const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, poses = actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) }));
-    const cast = castOf(state, actors, poses, { wins, flash: look.flash }), lamps = stage.lamps();
+    const wins = (f) => winner === f.idx && f.action === 'idle' && !f.waits, cast = things.cast(state, actors, { wins, flash: look.flash }), lamps = stage.lamps();
     const shown = figures !== painted || art.has(charsOf(state), pickedOf(state)); // no mannequin in a match, which waits: the stage is empty
     if (first()) still?.draw(ctx, scene);
     else if (shown) figures.floor(back, scene, cast, lamps);
     things.floor(back, scene, state);
     things.behind(back, scene, state, cast, lamps);
-    if (shown && !first()) figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: castDoubles(state, cast) });
+    if (shown && !first()) figures.draw(ctx, scene, cast, lamps, state, { debug: !!flags.debug, doubles: things.doubles(state, cast) });
     things.front(ctx, scene, state, cast, winner);
     look.over(ctx, scene, state, cast, view);
     things.over(ctx, scene, state); stage.front?.(ctx, scene);

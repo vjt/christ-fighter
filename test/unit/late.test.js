@@ -6,6 +6,8 @@ import { createMatch } from '../../src/sim/match.js';
 import { createFight } from '../../src/render/fight.js';
 import { createLate, LATE, PICTURES } from '../../src/render/late.js';
 import { createLook } from '../../src/render/look.js';
+import { computeView } from '../../src/render/view.js';
+import { recorder } from '../helpers/dom.js';
 
 const fileOf = (name) => path.join('src', 'render', `${name}.js`), nameOf = (file) => path.relative(path.join('src', 'render'), file).replace(/\.js$/, ''); // from late.js, which asks for it by that
 const needs = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/^(?:import|export)\b[^;'"]*['"](\.[^'"]+)['"]/gm)].map(([, to]) => path.join(path.dirname(file), to));
@@ -62,8 +64,10 @@ test('a file and all that it needs are on their way at once, and each is run whe
 
 test('a scene at rest is asked the same things as a fight, and answers as one that has not begun; a fight without its look, the same as one with it', () => {
   const names = (what) => [...renderer.match(new RegExp(`^const ${what} = \\{ (.*) \\};$`, 'm'))[1].matchAll(/(\w+)(?:\(\) \{\}|: \()/g)].map((m) => m[1]).sort();
-  const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'gesu'], seed: 1 });
-  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 9);
+  const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'bue'], seed: 1 });
+  assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 12);
   assert.equal(fight.placed(state), state.fighters); assert.deepEqual(fight.held(state, state.fighters).map((f, i) => f === state.fighters[i]), [true, true]);
-  assert.deepEqual(names('PLAIN'), Object.keys(createLook({ calm: () => false })).sort()); assert.equal(names('PLAIN').length, 10);
+  const look = createLook({ calm: () => false }); assert.deepEqual(names('PLAIN'), Object.keys(look).sort()); assert.equal(names('PLAIN').length, 10);
+  // the look may be here before the bodies are: then it is asked to draw a scene with nobody in it
+  const drawn = [], ctx = recorder(null, drawn), view = computeView(844, 390); look.behind(ctx, view, state); look.over(ctx, view, state, [], view); look.front(ctx, view, state); assert.deepEqual(drawn.filter(([what]) => /^(fill|stroke|draw)/.test(what)), []);
 });

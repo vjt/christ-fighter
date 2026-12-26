@@ -5,6 +5,7 @@ import { step } from '../../src/sim/step.js';
 import { forceOf } from '../../src/sim/moves.js';
 import { createAccumulator } from '../../src/app/loop.js';
 import { createCamera } from '../../src/render/camera.js';
+import { topsOf } from '../../src/render/crown.js';
 import { createLook } from '../../src/render/look.js';
 import { KO_SLOW, paceOf } from '../../src/render/pace.js';
 import { bannerAge, bannerText, createComboTracker, drawHud } from '../../src/render/hud.js';
@@ -25,7 +26,7 @@ const PHONE = [844, 390], view = computeView(...PHONE);
 // Babbo, at 420, ends the round with a strong blow on who is at 510 with a breath of life left. Gives what is seen at each tick of the phase `ko`.
 // `both`: he too has a breath left, and takes the same blow in the same tick.
 function watch({ calm = false, both = false, press = IN.HEAVY } = {}) {
-  const s = place(newFight({ chars: ['babbo', both ? 'babbo' : 'gesu'] }), 420, 510), look = createLook({ calm: () => calm }), camera = createCamera(); camera.resize(...PHONE);
+  const s = place(newFight({ chars: ['babbo', both ? 'babbo' : 'gesu'] }), 420, 510), look = createLook({ calm: () => calm }), camera = createCamera({ tops: topsOf }); camera.resize(...PHONE);
   s.fighters[1].hp = 5; if (both) s.fighters[0].hp = 5; else s.fighters[1].carisma.used = true;
   step(s, [0, 0]); camera.follow(s);
   const seen = []; let stop = 0;

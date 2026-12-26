@@ -46,7 +46,7 @@ function covers([w, h], { stage, view, state, light, dark }, name) {
 test('the stable fills every screen, from one wall to the other and at every size of the picture; it has a lantern in each opening, and the dark stays on the screen', () => {
   let lights = 0;
   for (const [w, h] of SCREENS) for (const calm of [false, true]) for (const thumbs of [false, true]) for (const high of [0, 1]) {
-    const first = made.length, camera = createCamera({ calm: () => calm }), stage = createStage({ camera }), [light, shadow] = made.slice(first);
+    const first = made.length, camera = createCamera({ calm: () => calm, tops: topsOf }), stage = createStage({ camera }), [light, shadow] = made.slice(first);
     stage.enter(stable); camera.resize(w, h, thumbs ? coveredBy(computeLayout({ w, h })) : undefined); stage.resize(w, h, 1, computeView(w, h));
     let dark = null;
     for (const [a, b] of [[715, 885], [50, 1200], [400, 1550], [50, 220], [1380, 1550], [50, 700], [900, 1550]]) {
