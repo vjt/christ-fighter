@@ -301,6 +301,20 @@ test('what moves is told the middle of the two and the last blow that shook the 
     assert.ok(one.log.some(([k, v]) => k === '=globalAlpha' && v === 0.5));
   }
 });
+test('the observatory: two of its cats walk, never both at once, and rest for as long as it takes to forget them; on the ledge no paw slides; the others stay; the nearest of those at rest starts at a blow; no two ends of the round are different', () => {
+  const p = places.observatory, of = (id) => p.planes.find((x) => x.id === id).moves, ROUND = 9000, QUIET = { x: 800, since: Infinity, at: 0 }, ginger = (t, seen = QUIET) => of('ginger')(t, seen) ?? of('ginger-up')(t, seen).with(6, of('ginger-up')(t, seen)[6] + 100);
+  const spans = (cat) => { const all = []; let was = cat(0).join(); for (let t = 1; t < ROUND; t++) { const is = cat(t).join(); if (is !== was) { if (t - (all.at(-1)?.[1] ?? -Infinity) > 250) all.push([t, t]); else all.at(-1)[1] = t; } was = is; } return all; };
+  const walks = [(t) => of('tux')(t, QUIET), ginger].map(spans), all = walks.flat().sort((a, b) => a[0] - b[0]); for (const own of walks) assert.equal(own.length, 4);
+  all.slice(1).forEach(([from], i) => assert.ok(from > all[i][1] + 60, `one goes at ${from}, the other has stood since ${all[i][1]}`));
+  for (const own of walks) assert.equal(new Set(own.slice(1).map(([from], i) => Math.round((from - own[i][1]) / 200))).size, 3, 'no two rests are as long');
+  assert.deepEqual(of('tux')(ROUND, QUIET), of('tux')(0, QUIET)); assert.deepEqual(ginger(ROUND), ginger(0)); // and so it goes round
+  const way = Array.from({ length: ROUND }, (_, t) => of('tux')(t, QUIET)); way.slice(1).forEach((is, t) => { const far = Math.abs(is[4] - way[t][4]); assert.ok(far < 2.31 && is[5] === way[0][5], `${far} units at ${t}`); const [from, to] = [way[t], is].map((v) => v[6] - (v[0] > 0 ? 0 : 31)); if (far && from < 20 && to < 20) assert.ok(Math.abs(far - 31.2 / 20) < 1e-9 && to === (from + 1) % 20, `at ${t} a paw slides`); }); // he is painted twice: 31 poses for each way
+  const deepest = Math.max(...Array.from({ length: ROUND }, (_, t) => ginger(t)[5])); assert.ok(deepest < FAR - 30, 'none of them comes to the floor');
+  for (const [at, who] of [[540, 'tux'], [330, 'ginger'], [900, 'black'], [1230, 'white'], [1340, 'calico'], [1470, 'cream'], [0, 'tortie']]) {
+    const start = Object.fromEntries(['tux', 'ginger', 'black', 'white', 'calico', 'cream', 'tortie'].map((id) => { const cat = id === 'ginger' ? ginger : of(id); return [id, cat(100, { ...QUIET, since: 5, at })[5] - cat(100, QUIET)[5]]; }));
+    assert.deepEqual(Object.keys(start).filter((id) => start[id]), [who], `a blow at ${at}`); assert.ok(start[who] < 0, 'up, not down');
+  }
+});
 test('the school: they ring him in turn, and a van goes by; it comes from behind the wall and goes behind it, stops with all of its name in one casement, and no more of it is drawn than the windows show', async () => {
   const p = places.school, van = p.planes.find(({ id }) => id === 'van'), [L, , R] = van.box, [from, to] = van.through, way = Array.from({ length: 4 * 3600 }, (_, t) => van.moves(t)?.[4] ?? null), calls = way.map((_, t) => callAt(t)), begins = (all) => all.flatMap((x, t) => (x !== null && (all[t - 1] ?? null) === null ? [t] : []));
   assert.deepEqual(begins(calls).map((t) => calls[t].who), [0, 1, 0, 1, 0, 1]); assert.ok(calls.every((c) => c === null || (c.since >= 0 && c.since < 300)));
