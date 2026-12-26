@@ -243,7 +243,7 @@ export function cpuInput(state, idx) {
     return press(state, f, plan.antiAir);
   }
   // 3. a full FEDE bar in range
-  if (!gives && f.meter >= RULES.METER_MAX && dist < 200 && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
+  if (!gives && f.meter >= RULES.METER_MAX && dist < plan.superWithin && !isOutOfReach(o) && chance(state, level.superPct)) return IN.SUPER;
   // 4. our attack connected: the next press of the route
   if (landed && chance(state, level.chainPct)) {
     const { chain, height } = getMove(f), own = plan.flurry && chain && (height === 'low' ? 'K' : 'L') === plan.flurry;
