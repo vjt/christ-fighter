@@ -13,6 +13,7 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 export const easeOut = (t) => 1 - (1 - t) * (1 - t);
 const easeInOut = (t) => t * t * (3 - 2 * t);
+const bump = (t) => 16 * t * t * (1 - t) * (1 - t); // 0 at both ends, where it stands still, and 1 in the middle
 // Goes below 0 first (the wind-up), then arrives at 1 at full speed. `s` is how far back it goes.
 const windUp = (t, s) => t * t * ((s + 1) * t - s);
 
@@ -45,6 +46,14 @@ export function blendPlanted(rig, a, b, t, over) {
   if (t === 0) return a;
   if (t === 1) return b;
   return settle(rig, blend(rig, a, b, t, over), { floor: 0 });
+}
+
+// He flies: up, gathered at the top, and down as he will stand, by the speed he has; and all of him leans to where he goes, LEAN degrees for each unit of a tick, least at both ends.
+const LEAN = 2;
+function flying(rig, { vx = 0, vy, facing }, { jumpVy }) {
+  const { jumpUp, jumpTop, idle } = rig.poses, t = clamp01((jumpVy - vy) / (2 * jumpVy)), top = bump(t), lean = LEAN * vx * (facing ?? 1) * top;
+  const pose = blend(rig, blend(rig, jumpUp, idle, easeInOut(t)), jumpTop, top);
+  return { ...pose, angles: Object.fromEntries(Object.entries(pose.angles).map(([id, v]) => [id, v - lean])) };
 }
 
 const ballX = (rig, pose, foot) => soleOf(rig, solve(rig, pose).find((s) => s.id === foot)).ball.x;
@@ -142,8 +151,7 @@ const PROPPED = 0.3, KNEEL = 0.6;
 // `cowers`, he is hit there and guards, `lies`, he is on the floor.
 export function poseFor(f, char, tick, from = null) {
   const { jumpVy, jumpSquat, h } = char.stats, rig = rigOf(char), POSES = rig.poses, ducked = POSES[char.ducks ?? 'crouch'];
-  const air = () => blend(rig, POSES.jumpUp, POSES.jumpDown, easeInOut(clamp01((jumpVy - f.vy) / (2 * jumpVy))));
-  const stance = f.action === 'jump' || f.y > 0 ? air() : f.crouching ? ducked : POSES.idle;
+  const stance = f.action === 'jump' || f.y > 0 ? flying(rig, f, char.stats) : f.crouching ? ducked : POSES.idle;
   switch (f.action) {
     case 'idle': return blendPlanted(rig, POSES.idle, POSES.breath, (1 - Math.cos(tick / 11)) / 2);
     case 'walkF': case 'walkB': return walkPose(rig, f, h / 200);
