@@ -30,7 +30,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
       for (const [k, v] of numbers(m)) assert.ok(Number.isInteger(v), `${mid}.${k} ${v}`);
       if (m.chain) assert.ok(c.moves[m.chain], `${mid} chains into ${m.chain}`);
       // everything that hits gives either a stun or a fall
-      for (const hit of [m.hitbox && m, m.projectile, ...Object.values(m.projectile?.forms ?? {}).map((form) => ({ ...m.projectile, ...form })), m.hazard, m.helper].filter(Boolean)) {
+      for (const hit of [m.hitbox && m, m.projectile, ...Object.values(m.projectile?.forms ?? {}).map((form) => ({ ...m.projectile, ...form })), m.hazard?.damage && m.hazard, m.helper].filter(Boolean)) {
         assert.ok((hit.hitstun !== undefined) !== (hit.knockdown === true), `${mid}: one of hitstun and knockdown`);
         if (hit.launch) assert.ok(hit.knockdown, `${mid}: launch without knockdown`);
         if (hit.status) assert.equal(hit.status.id, 'poison', mid);

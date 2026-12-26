@@ -3,7 +3,7 @@ import { RULES } from './constants.js';
 import { worldBox, hurtbox, overlap } from './boxes.js';
 import { attackOf, getMove, movePhase, inActive, isFallen, isInvulnerable, ignoresProjectiles, spendPair } from './moves.js';
 import { formOf, isHeavy, projectileBox } from './projectiles.js';
-import { hazardBox, hazardOf } from './hazards.js';
+import { hazardBox, hazardOf, strikesNow } from './hazards.js';
 import { bodyBox, dropBody, isStriking } from './bodies.js';
 import { dropDoubles, strikeDoubles } from './doubles.js';
 import { dealsOf, endByBlow, setStatus } from './status.js';
@@ -90,7 +90,7 @@ function collectHits(state) {
   const flown = touching(state.projectiles, 'projectile', projectileBox, ignoresProjectiles);
   if (flown.length) state.projectiles = state.projectiles.filter((p) => !flown.includes(p));
   state.projectiles = state.projectiles.filter((p) => { const def = state.fighters[1 - p.owner]; return ignoresProjectiles(def) || !strikeDoubles(state, def, projectileBox(p)) || isHeavy(state, p); });
-  const sprung = touching(state.hazards, 'hazard', hazardBox, (def, h) => def.safe > 0 && hazardOf(state, h).unblockable);
+  const sprung = touching(state.hazards.filter((h) => strikesNow(state, h)), 'hazard', hazardBox, (def, h) => def.safe > 0 && hazardOf(state, h).unblockable);
   if (sprung.length) state.hazards = state.hazards.filter((h) => !sprung.includes(h));
   const out = state.bodies.filter((b) => isStriking(state, b)); for (const b of out) strikeDoubles(state, state.fighters[1 - b.owner], bodyBox(state, b)); // and it goes on
   const struck = touching(out, 'helper', (b) => bodyBox(state, b), () => false);

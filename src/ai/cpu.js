@@ -3,7 +3,7 @@ import { IN, RULES, STAGE } from '../sim/constants.js';
 import { chance, randInt } from '../sim/rng.js';
 import { attackOf, getMove, hasLiveProjectile, isAway, isFallen, isGone, isOutOfReach, movePhase, strikes } from '../sim/moves.js';
 import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js';
-import { hazardOf } from '../sim/hazards.js';
+import { hazardOf, strikesNow } from '../sim/hazards.js';
 import { bodyOf, helperOf } from '../sim/bodies.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
 import { AI_DEFAULT, CPU_LEVELS } from './levels.js';
@@ -33,7 +33,7 @@ function isOut(state, f, token) {
 // The next trap of the other fighter ahead of `f`, or null: is it a cloud (`thin`), `near`: where his quick punch gets to it, or for a nail where he jumps it, and `at`: how far he may walk before it has him.
 function trapAhead(state, f) {
   const { stats: { w }, moves, commands: { stand } } = getChar(f.charId), { hitbox } = moves[stand.light], away = (h) => (h.x - f.x) * f.facing;
-  const [next] = state.hazards.filter((h) => h.owner !== f.idx && away(h) > 0).sort((a, b) => away(a) - away(b)); if (!next) return null;
+  const [next] = state.hazards.filter((h) => h.owner !== f.idx && away(h) > 0 && strikesNow(state, h)).sort((a, b) => away(a) - away(b)); if (!next) return null;
   const { thin } = hazardOf(state, next);
   return { thin, at: away(next) - (next.w + w) / 2, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
@@ -65,7 +65,7 @@ function threatOf(state, f, o, level) {
   if (o.action === 'attack' && !isOpen(o)) {
     const m = getMove(o), { projectile: p } = m;
     if (p && movePhase(o, m) === 'startup' && dist - p.x <= PROJ_RANGE) return { key: `proj@${o.moveId}`, at: o.actionTick, low: m.guard === 'low', thrown: true, great: m.kind === 'super' };
-    const lays = !p && m.hazard; // of a move that throws, it is not at his feet
+    const lays = !p && m.hazard?.damage && m.hazard; // of a move that throws, it is not at his feet
     if (m.kind !== 'throw' && (m.hitbox || lays) && (lays ? inReach(dist - TRAP_RANGE, f, lays) : dist < dangerOf(o, m, f, level))) {
       return { key: m.grab ? 'grab' : o.moveId, at: o.actionTick, low: m.guard === 'low', jump: m.grab || lays?.unblockable };
     }
@@ -79,7 +79,7 @@ function threatOf(state, f, o, level) {
   }
   const body = bodyAt(state, f, o); if (body) return body;
   if (f.action === 'getup') {
-    const trap = state.hazards.find((h) => h.owner !== f.idx && inReach(Math.abs(h.x - f.x), f, { x: 0, w: h.w }));
+    const trap = state.hazards.find((h) => h.owner !== f.idx && strikesNow(state, h) && inReach(Math.abs(h.x - f.x), f, { x: 0, w: h.w }));
     if (trap) return { key: trap.move, at: 0, jump: hazardOf(state, trap).unblockable };
     if (isActionable(o) && Object.values(getChar(o.charId).moves).some((m) => m.grab && m.kind !== 'throw' && inReach(dist, f, m.hitbox))) return { key: 'grab', at: 0, jump: true };
   }

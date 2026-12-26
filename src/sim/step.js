@@ -2,7 +2,7 @@ import { IN, IN_ACTIONS, IN_DIRS, RULES } from './constants.js';
 import { updateBreakers, updateFighters, updateHold, physics, places } from './fighter.js';
 import { resolveCombat } from './combat.js';
 import { updateProjectiles } from './projectiles.js';
-import { updateHazards } from './hazards.js';
+import { pull, updateHazards } from './hazards.js';
 import { updateDoubles } from './doubles.js';
 import { updateBodies } from './bodies.js';
 import { tickStatus } from './status.js';
@@ -41,6 +41,7 @@ export function step(state, inputs) {
   updateBreakers(state);
   updateHold(state);
   updateFighters(state);
+  pull(state);
   physics(state, from);
   updateProjectiles(state);
   updateHazards(state);

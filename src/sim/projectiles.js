@@ -3,7 +3,7 @@ import { STAGE } from './constants.js';
 import { hurtbox, overlap, thingBox } from './boxes.js';
 import { attackOf } from './moves.js';
 import { callCarisma } from './carismi/index.js';
-import { spawnHazard } from './hazards.js';
+import { hazardBox, hazardOf, spawnHazard } from './hazards.js';
 
 // A projectile is {owner, move, x, y, vx, vy, g, w, h, life}: x is the box centre, y its bottom, g what vy loses
 // on each tick. `form`, if it has one: which of the `forms` of its move it is; `back`: it is on its way home.
@@ -39,6 +39,8 @@ function goesOn(state, p) {
 export function updateProjectiles(state) {
   for (const p of state.projectiles) { p.x += p.vx; p.y += p.vy; p.vy -= p.g; p.life -= 1; }
   state.projectiles = state.projectiles.filter((p) => goesOn(state, p) && p.life > 0 && p.x >= 0 && p.x <= STAGE.W && p.y >= 0);
+  const holes = state.hazards.filter((h) => hazardOf(state, h).eats); // what the other one throws into them is gone, if it is not heavy
+  if (holes.length) state.projectiles = state.projectiles.filter((p) => isHeavy(state, p) || !holes.some((h) => h.owner !== p.owner && overlap(projectileBox(p), hazardBox(h))));
   const dead = new Set();
   const list = state.projectiles;
   for (let i = 0; i < list.length; i++) {

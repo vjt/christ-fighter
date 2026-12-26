@@ -13,7 +13,7 @@ export const attackOf = (f) => (f.action === 'attack' ? getMove(f) : null);
 // What a move hits with: itself, what it throws, what it leaves on the floor, or a second body. Damage, hitstop and the rest are there.
 export const strikeOf = (move) => move.projectile || move.hazard || move.helper || move;
 // Whether it can hit anybody at all: not the chimney, the Moltiplicazione or the Trasfigurazione.
-export const strikes = (move) => !!(move.hitbox || move.projectile || move.hazard || move.helper);
+export const strikes = (move) => !!(move.hitbox || move.projectile || move.hazard?.damage || move.helper);
 // How hard a hit lands, for who draws it and who plays it: the hitstop of the move, from 4 (a jab) to 20 (the coils).
 export const forceOf = (hit, state) => strikeOf(getChar(state.fighters[hit.attacker].charId).moves[hit.move]).hitstop;
 
