@@ -12,7 +12,7 @@ const lerp = (a, b, t) => a * (1 - t) + b * t; // exact at both ends, unlike a +
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 export const easeOut = (t) => 1 - (1 - t) * (1 - t);
-const easeInOut = (t) => t * t * (3 - 2 * t);
+export const easeInOut = (t) => t * t * (3 - 2 * t);
 const bump = (t) => 16 * t * t * (1 - t) * (1 - t); // 0 at both ends, where it stands still, and 1 in the middle
 // Goes below 0 first (the wind-up), then arrives at 1 at full speed. `s` is how far back it goes.
 const windUp = (t, s) => t * t * ((s + 1) * t - s);
@@ -48,12 +48,34 @@ export function blendPlanted(rig, a, b, t, over) {
   return settle(rig, blend(rig, a, b, t, over), { floor: 0 });
 }
 
+// The same, with his hips `down` units lower: he bends his legs and his back as on the way to `ducked`, and no farther. His arms do what they did.
+export function sunk(rig, pose, ducked, down) {
+  let bent = pose, low = 0, high = 1, least = 0, most = pose.root.dy - ducked.root.dy;
+  for (let n = 0; n < 4 && down > 0; n++) { // the share of the way, nearer each time: it is almost straight
+    const t = most > down ? low + ((high - low) * (down - least)) / (most - least) : high, angles = { ...(bent = blendPlanted(rig, pose, ducked, t)).angles }, fell = pose.root.dy - bent.root.dy;
+    for (const id in angles) if (id.startsWith('arm')) angles[id] = pose.angles[id];
+    bent = { ...bent, angles }; if (fell < down) { low = t; least = fell; } else { high = t; most = fell; }
+  }
+  return bent;
+}
+
 // He flies: up, gathered at the top, and down as he will stand, by the speed he has; and all of him leans to where he goes, LEAN degrees for each unit of a tick, least at both ends.
 const LEAN = 2;
 function flying(rig, { vx = 0, vy, facing }, { jumpVy }) {
   const { jumpUp, jumpTop, idle } = rig.poses, t = clamp01((jumpVy - vy) / (2 * jumpVy)), top = bump(t), lean = LEAN * vx * (facing ?? 1) * top;
   const pose = blend(rig, blend(rig, jumpUp, idle, easeInOut(t)), jumpTop, top);
   return { ...pose, angles: Object.fromEntries(Object.entries(pose.angles).map(([id, v]) => [id, v - lean])) };
+}
+// From the floor into the flight, `t` ticks after he began to bend. His hips go down from where they were, and up: PUSH ticks after the floor has let him go they are where the flight has them, as fast as it is.
+// Until his legs are straight his feet stay on the floor. How deep he goes comes from how long he may: SQUAT is what the bend would be without the way up.
+const PUSH = 3, SQUAT = 32;
+function leaping(rig, char, f, from, ducked, t) {
+  const { jumpVy, jumpSquat, gravity, h } = char.stats, k = (h / 200) * (f.scale ?? 1), all = jumpSquat + PUSH, s = t / all, up = Math.max(0, f.y) / k;
+  const there = ((PUSH + 1) * (jumpVy - (gravity * PUSH) / 2)) / k, speed = (jumpVy - gravity * (PUSH + 0.5)) / k;
+  const hips = lerp(from.root.dy, there, easeInOut(s)) - all * speed * s * s * (1 - s) - SQUAT * bump(s);
+  const free = blend(rig, from, flying(rig, up ? f : { ...f, vy: jumpVy }, char.stats), easeInOut(s)), stands = settle(rig, free, { floor: 0 }), down = stands.root.dy - hips;
+  const pose = down > 0 ? sunk(rig, stands, ducked, down) : free;
+  return { ...pose, root: { dx: pose.root.dx, dy: (down > 0 ? pose.root.dy : hips) - up } };
 }
 
 const ballX = (rig, pose, foot) => soleOf(rig, solve(rig, pose).find((s) => s.id === foot)).ball.x;
@@ -150,14 +172,17 @@ const PROPPED = 0.3, KNEEL = 0.6;
 // current action started in (the stance if unknown). Of a fighter, if they are poses of his own: `ducks`, he is crouched,
 // `cowers`, he is hit there and guards, `lies`, he is on the floor.
 export function poseFor(f, char, tick, from = null) {
-  const { jumpVy, jumpSquat, h } = char.stats, rig = rigOf(char), POSES = rig.poses, ducked = POSES[char.ducks ?? 'crouch'];
+  const { jumpVy, jumpSquat, gravity, h } = char.stats, rig = rigOf(char), POSES = rig.poses, ducked = POSES[char.ducks ?? 'crouch'];
   const stance = f.action === 'jump' || f.y > 0 ? flying(rig, f, char.stats) : f.crouching ? ducked : POSES.idle;
   switch (f.action) {
     case 'idle': return blendPlanted(rig, POSES.idle, POSES.breath, (1 - Math.cos(tick / 11)) / 2);
     case 'walkF': case 'walkB': return walkPose(rig, f, h / 200);
     case 'crouch': return ducked;
-    case 'jumpsquat': return blendPlanted(rig, from || POSES.idle, ducked, easeOut(clamp01(f.actionTick / Math.max(1, jumpSquat))));
-    case 'jump': return stance;
+    case 'jumpsquat': return leaping(rig, char, f, from || POSES.idle, ducked, f.actionTick);
+    case 'jump': {
+      const t = jumpSquat + (jumpVy - f.vy) / gravity - 1; // by his speed: after a blow in the air his ticks are counted again
+      return from && t < jumpSquat + PUSH ? leaping(rig, char, f, from, ducked, t) : stance;
+    }
     case 'attack': {
       const m = getMove(f);
       return m ? attackPose(char, f, m, from || stance, stance) : stance;
