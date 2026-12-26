@@ -12,6 +12,8 @@ import { AI_DEFAULT, CPU_LEVELS } from './levels.js';
 const STEP_BACK = 60, STILL_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
 
 const PLANS = Object.fromEntries(Object.values(ROSTER).map((c) => [c.id, { ...AI_DEFAULT, ...c.ai }]));
+// `stays` and `throws` of a fighter may be a list, one for each level, from the easiest to the hardest: he who is far and throws often is hard for who does not know yet how to get near.
+const RANKS = new Map(Object.values(CPU_LEVELS).map((level, i) => [level, i])), forLevel = (x, level) => (Array.isArray(x) ? x[RANKS.get(level)] : x);
 
 // L, H: the quick punch and the strong one; K, KH: the kicks; cU: the rising blow; n, f, u, b: the four specials.
 export function press(state, f, token) {
@@ -175,7 +177,7 @@ export function cpuInput(state, idx) {
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
   if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answers: false, goes: false, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
-  const ai = f.ai, plan = PLANS[f.charId];
+  const ai = f.ai, plan = PLANS[f.charId], stays = forLevel(plan.stays, level), throws = forLevel(plan.throws, level);
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
 
@@ -267,11 +269,11 @@ export function cpuInput(state, idx) {
   // 5. far
   if (dist > plan.melee) {
     if (!trap?.thin && chance(state, level.jumpPct)) { ai.hold = fwd; return IN.UP | fwd; }
-    if (chance(state, level.specialPct * plan.throws)) {
+    if (chance(state, level.specialPct * throws)) {
       const special = pick(state, plan.far);
       if (!isOut(state, f, special)) return press(state, f, special);
     }
-    if (dist <= plan.stays && !easy) return goes(dist <= plan.stays - STEP_BACK ? back : 0);
+    if (dist <= stays && !easy) return goes(dist <= stays - STEP_BACK ? back : 0);
     ai.hold = fwd;
     return fwd;
   }

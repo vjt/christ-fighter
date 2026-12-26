@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ROSTER, ROSTER_ORDER } from '../../src/data/roster.js';
 import { RIGS } from '../../src/data/rigs/index.js';
 import { T } from '../../src/data/strings.js';
+import { CPU_LEVELS } from '../../src/ai/levels.js';
 import '../../src/render/own/index.js'; // the poses that are one fighter's own
 
 // The contract of a character file. ROSTER holds every fighter, also the ones not released yet; what only a
@@ -51,6 +52,7 @@ for (const [id, c] of Object.entries(ROSTER)) {
         if (token !== undefined) assert.ok(TOKENS.includes(token) || (token === 'go' && token === vsProjectile), token);
       }
       if (near.length) assert.equal(near.reduce((sum, [, weight]) => sum + weight, 0), 100);
+      for (const how of ['stays', 'throws']) if (Array.isArray(c.ai[how])) { assert.equal(c.ai[how].length, Object.keys(CPU_LEVELS).length, how); assert.ok(c.ai[how].every((x, i, all) => x >= (all[i - 1] ?? 0)), `${how}: ${c.ai[how]}`); }
     });
   }
 }
