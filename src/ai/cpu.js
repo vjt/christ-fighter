@@ -39,12 +39,12 @@ function trapAhead(state, f) {
   return { thin, at: away(next) - (next.w + w) / 2, near: away(next) < next.w / 2 + (thin ? hitbox.x + hitbox.w / 2 : w / 2 + TRAP_RANGE) };
 }
 
-// A second body of `o` that has still to strike, as threatOf gives it, or null: one that runs, when it comes at `f`, is as what is thrown along the floor (`runs`: but what goes through a projectile does not go through it); one that stands is seen where it gets to him.
+// A second body of `o` that has still to strike, as threatOf gives it, or null: one that runs, when it comes at `f`, is as what is thrown along the floor (`runs`: but what goes through a projectile does not go through it); one that stands is seen where it gets to him (`stands`: where, how near to that he has to be for it, and in how many ticks it strikes).
 function bodyAt(state, f, o) {
   const b = bodyOf(state, o.idx); if (!b) return null;
   const { startup, active, vx, hitbox: { x, y, w, h } } = helperOf(state, b), at = b.x + b.facing * x; if (b.tick >= startup + active) return null;
   const seen = { key: `body@${b.move}`, at: b.tick, low: getChar(o.charId).moves[b.move].guard === 'low' };
-  if (!vx) return inReach(Math.abs(at - f.x), f, { x: 0, w }) ? seen : null;
+  if (!vx) return inReach(Math.abs(at - f.x), f, { x: 0, w }) ? { ...seen, stands: { x: at, near: (w + getChar(f.charId).stats.w) / 2, ticks: startup - b.tick } } : null;
   return Math.abs(at - f.x) <= PROJ_RANGE && Math.sign(f.x - at) === b.facing ? { ...seen, proj: { x: at, y, w, h, vx: b.facing * vx, vy: 0, g: 0, life: startup + active - b.tick, move: b.move, runs: true } } : null;
 }
 
@@ -114,6 +114,9 @@ function windsUp(o) {
   const m = attackOf(o), p = m?.projectile; if (!p || movePhase(o, m) !== 'startup') return null;
   return { ...p, x: o.x + o.facing * p.x, vx: o.facing * p.vx, vy: p.vy ?? 0, left: m.startup - o.actionTick, safe: m.armor ? Infinity : m.invuln ? m.invuln[1] - o.actionTick : 0 };
 }
+
+// Whether he who walks at the other one is out of the way of what `stands` there before it strikes.
+const getsOut = ({ x, near, ticks }, f) => near - (f.x - x) * f.facing <= getChar(f.charId).stats.walkF * ticks;
 
 // For how many ticks more he can do nothing: his move is over, but for the end of it.
 function spentFor(o) {
@@ -191,7 +194,7 @@ export function cpuInput(state, idx) {
     ai.seenAt = th.at;
     if (isNew) {
       ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!(th.thrown || th.proj);
-      ai.goes = ai.answers && (sinks || !th.low) && level.closesPct > 0 && chance(state, level.closesPct);
+      ai.goes = (ai.answers ? (sinks || !th.low) : !ai.caught && !!th.stands) && level.closesPct > 0 && chance(state, level.closesPct);
       if (!ai.caught) {
         ai.blockFrom = state.tick + lateOf(level);
         ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low || ai.goes ? IN.DOWN : 0);
@@ -214,10 +217,10 @@ export function cpuInput(state, idx) {
   if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) {
     const answer = answerTo(state, f, o, plan.vsProjectile, th, th.low && !gives, level); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
   }
-  // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step; or he walks on, if it sinks into him: it does as long as he walks, and in no move or jump of his
-  const warned = ai.blockUntil > state.tick, hands = windsUp(o), on = ai.goes && !sinks && (state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)) || (hands?.left <= 1 + lateOf(level) && getsTo(hands, f, level))), nears = warned && ai.goes && !on && !gives;
+  // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step; or he walks on, if it sinks into him: it does as long as he walks, and in no move or jump of his. Who walks away from a body that stands behind him guards too, if he would not be out of its way in time
+  const warned = ai.blockUntil > state.tick, hands = windsUp(o), on = ai.goes && (th?.stands ? !getsOut(th.stands, f) : !sinks && (state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)) || (hands?.left <= 1 + lateOf(level) && getsTo(hands, f, level)))), nears = warned && ai.goes && !on && !gives;
   // His quick punch is for what is still in the hands of the other one, and only if it strikes before it leaves them: what is in the air gets to him in the middle of it. In his glory he goes too: a step ends it
-  if (nears && (isActionable(f) || isStill(f)) && !trap?.near) { ai.until = state.tick; ai.hold = 0; return way < 0 && hands && jab.startup + 1 > hands.safe && jab.startup + 1 < hands.left ? IN.LIGHT : forwardBit(f); }
+  if (nears && (isActionable(f) || isStill(f)) && !trap?.near) { ai.until = state.tick; ai.hold = 0; return way < 0 && (th?.stands || (hands && jab.startup + 1 > hands.safe && jab.startup + 1 < hands.left)) ? IN.LIGHT : forwardBit(f); }
   if ((on || warned) && !nears && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
   if (!th && ai.blockUntil <= state.tick) ai.blockUntil = 0;
 

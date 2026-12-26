@@ -102,3 +102,10 @@ test('one that runs is an own thing for the hardest computer: who hides from wha
 test('and it does not sink into the belly of Mario, as what is thrown does: he jumps over it, or guards it low, and does not walk into it', () => {
   for (const apart of [200, 280, 360, 440]) assert.equal(answers('mario', apart).struck, 0, `from ${apart}`);
 });
+test('the strongest computer walks out of the way of one that comes behind it, and does not wait for it on its guard', () => {
+  let out = 0; const all = 60; for (let seed = 1; seed <= all; seed++) {
+    const s = run(place(newFight({ chars: ['babbo', 'gesu'], cpu: [null, 'inquisitore'], seed }), 500, 1000), 1); tap(s, BACK); until(s, () => s.bodies.length); let hit = false;
+    for (let t = 0; t < 45; t++) { step(s, [0, cpuInput(s, 1)]); hit ||= hits(s.events).some((e) => e.move === 'back'); } out += !hit;
+  }
+  assert.ok(out > (3 * all) / 4, `${out} of ${all}`);
+});
