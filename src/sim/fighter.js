@@ -4,6 +4,7 @@ import { become } from './state.js';
 import { clampToWalls, keepWithin, separate } from './boxes.js';
 import { isShaken, setStatus } from './status.js';
 import { callCarisma } from './carismi/index.js';
+import { paceAt } from './hazards.js';
 import { attackOf, becomesPair, getMove, isOutOfReach, pairPressed, spendPair, tryCommands, tryCancel, trySpecial, trySuper, trySwipeCancel, outcomeOpen } from './moves.js';
 
 export const isActionable = (f) => ['idle', 'walkF', 'walkB', 'crouch'].includes(f.action);
@@ -111,8 +112,8 @@ const turn = (state, f) => { f.facing = state.left === f.idx ? 1 : -1; };
 // What cuts a blow short is turned too, the blow is not.
 function cutShort(state, f, m) { const was = f.facing; turn(state, f); if (!(f.moveConnect !== null ? tryCancel(state, f, m) : trySwipeCancel(state, f, m))) f.facing = was; }
 
-// How far he walks in a tick: some Carisma makes it more.
-const walkOf = (state, f, units) => units + (callCarisma(state, f, 'hurry') ?? 0);
+// How far he walks in a tick: some Carisma makes it more, and what lies there may make it less.
+const walkOf = (state, f, units) => Math.floor(((units + (callCarisma(state, f, 'hurry') ?? 0)) * paceAt(state, f)) / 100);
 
 function act(state, f) {
   const stats = getChar(f.charId).stats;

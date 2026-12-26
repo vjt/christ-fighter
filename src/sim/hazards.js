@@ -25,6 +25,9 @@ export function pull(state) {
   for (const f of state.fighters) if (!isGone(f) && f.action !== 'held' && f.action !== 'risorge') for (const h of theirs(state, f, 'pulls')) { const { pulls } = hazardOf(state, h); f.x += Math.max(-pulls, Math.min(pulls, h.x - f.x)); }
 }
 
+// `slows`: how fast he walks with his feet in it, in per cent; the slowest of those he is in.
+export const paceAt = (state, f) => Math.min(100, ...theirs(state, f, 'slows').filter((h) => Math.abs(h.x - f.x) <= h.w / 2).map((h) => hazardOf(state, h).slows));
+
 // Every hazard gets older and the old ones go; then the ones left on this tick appear.
 export function updateHazards(state) {
   for (const h of state.hazards) h.life -= 1;
