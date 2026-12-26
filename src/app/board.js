@@ -5,7 +5,7 @@ import { figures } from '../render/hud.js';
 import { button, el, face, fadesOf } from './elements.js';
 import { createTries } from './tries.js';
 
-// The board of everybody, and the page where who has just played writes his name for it. It is not in the first page: main.js asks for it at the press that opens it, or when a match is about to begin.
+// The board of everybody, and the page where who has just played writes his name for it: asked for once, and from then on what he plays goes there by itself, and the board opens. It is not in the first page: main.js asks for it at the press that opens it, or when a match is about to begin.
 // What goes to the server is what he has pressed (tape.js), never his points: they are counted there. What comes from it are the names of strangers: they are put on the page as text, and nothing else.
 //   GET  /scores   { ladder: { <level>: list }, duel: { <level>: { <who was beaten>: list } } }    list: { lines: [[name, saint, points], ...], from }   ten of them, and the points of the hundredth: 0 while there is room
 //   POST /scores   { build, name, mode, saint, level, from or rival, matches }   200 { name, place, points, board }: his name as it is written there, and the best of that name, which may be an older one; `place`: null if it is not among the hundred; and all of the board as it is now
@@ -17,7 +17,7 @@ export const WORDS = {
   ladder: 'SCALA SANTA', duel: 'SFIDE', all: 'TUTTI', with: 'con', beaten: 'Chi ha battuto',
   saints: { babbo: 'Babbo Natale', gesu: 'Gesù', giuseppe: 'San Giuseppe', asinello: 'L’Asinello', bue: 'Il Bue', madonna: 'La Madonna', germano: 'Germano', mario: 'Mario' },
   coming: 'Arriva…', lost: 'Il tabellone non arriva.', again: 'RIPROVA', nobody: 'Ancora nessuno. Il primo posto è libero.', out: 'Fuori dai primi cento.', best: 'Il tuo meglio resta quello di prima.',
-  name: 'Il tuo nome', read: 'Il nome lo leggono tutti. Con i punti non salviamo altro di te.', send: 'INVIA', sending: 'PARTE…', random: 'A CASO',
+  name: 'Il tuo nome', read: 'Il nome lo leggono tutti. Con i punti non salviamo altro di te.', send: 'INVIA', keep: 'VA BENE', sending: 'PARTE…', random: 'A CASO',
   waits: 'Non c’è rete: parte da solo appena torna, se non chiudi la pagina.', refused: 'Il tabellone non ci crede.', badName: 'Questo nome non va: cambialo.', old: 'È uscita una versione nuova: questa partita non conta più.',
   some: ['Pastore', 'Pecorella', 'Zampognaro', 'Lavandaia', 'Centurione', 'Locandiere', 'Pescatore', 'Cammelliere', 'Fariseo', 'Arrotino', 'Re Magio', 'Lazzaro'],
 };
@@ -70,10 +70,11 @@ export const fit = (text) => lettersOf(text.trimStart()).slice(0, NAME).join('')
 const saintOf = (id) => WORDS.saints[id] ?? T.chars[id]?.name ?? id, known = (id) => ROSTER_ORDER.includes(id); // a page that is older than the board may not know somebody
 const same = (a, b) => a.mode === b.mode && a.level === b.level && (a.mode === 'ladder' || a.rival === b.rival);
 
-// `changed()`: the page of the board is to be made again, if it is open. `store`: what lasts on the device, or null. `ask`: fetch.
+// `changed(to)`: the page of the board is to be made again, if it is open, or gives its place to that other one. `store`: what lasts on the device, or null. `ask`: fetch.
 export function createBoard({ store, build, changed = () => {}, ask = (...a) => fetch(...a) }) {
-  let all = null, at = '', since = -Infinity, busy = false, mine = null, tell = () => {}; const queue = [], view = { mode: 'ladder', level: null, rival: null };
+  let all = null, at = '', since = -Infinity, busy = false, mine = null, last = null; const queue = [], view = { mode: 'ladder', level: null, rival: null };
   let strip = null; const stood = { top: 0, rival: null }; // the faces of who was beaten, while they are on the page; and how far they were scrolled, with whom chosen: the page is made again at every press
+  const says = () => ({ sending: WORDS.sending, waits: WORDS.waits, old: WORDS.old, refused: WORDS.refused, none: WORDS.lost })[last?.how]; // `last`: what he has sent last, { run, how }: how it went
   let name = ''; try { name = fit(store?.getItem(KEY) ?? ''); } catch { /* the browser keeps nothing */ }
   const request = async (more) => {
     const stop = new AbortController(), late = setTimeout(() => stop.abort(), WAIT);
@@ -82,19 +83,25 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
   // The board, asked for if what is here is not fresh.
   async function look() {
     if (at === 'coming' || performance.now() - since < FRESH) return;
-    at = 'coming'; const { body } = await request(); if (body) all = body; since = performance.now(); at = all ? 'here' : 'lost'; changed(); // from when it came: on a slow line it would be old already
+    at = 'coming'; const { status, body } = await request(); if (at !== 'coming') return; // what he has sent has brought a newer one
+    if (body) all = body; since = performance.now(); at = all ? 'here' : GONE[status] === 'none' ? 'none' : 'lost'; changed(); // from when it came: on a slow line it would be old already
   }
   const tries = createTries(() => send());
+  // What he has played, with his name.
+  function put(run) {
+    run.sent = true; Object.assign(view, { mode: run.mode, level: run.level, rival: run.rival ?? null }); mine = null; last = { run, how: 'sending' }; queue.push({ run, name }); send();
+  }
   // One after the other. What does not reach the server stays, and is sent again as long as the page is open.
   async function send() {
     const [one] = queue; if (busy || !one) return;
     busy = true; const { mode, saint, level, from, rival, matches, points } = one.run, { status, body } = await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ build, name: one.name, mode, saint, level, from, rival, matches }) });
     busy = false; const how = body ? 'sent' : GONE[status] ?? 'waits';
-    if (how === 'waits') { tries.failed(); for (const { run } of queue) tell(run, how); } // those behind it wait as well
+    if (how === 'waits') { tries.failed(); last.how = how; changed(); } // the last one waits behind it, if it is not the same
     else {
       queue.shift(); tries.end(); if (how === 'name') one.run.sent = false;
       if (body) { ({ board: all } = body); at = 'here'; since = performance.now(); mine = { mode, level, rival, saint, name: body.name, place: body.place, points: body.points, older: body.points > points }; }
-      tell(one.run, how); if (body) changed(); send();
+      if (last.run === one.run) last.how = how;
+      changed(how === 'name' && last.run === one.run ? 'name' : ''); send();
     }
   }
   const listOf = ({ mode, level, rival }) => {
@@ -110,10 +117,11 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
   }
   function list() {
     const box = el('div', `list ${view.mode === 'duel' ? 'duels' : ''}`);
-    if (!all) { box.append(el('p', '', at === 'lost' ? WORDS.lost : WORDS.coming)); if (at === 'lost') { const p = el('p'); p.append(button(WORDS.again, () => { since = -Infinity; look(); changed(); })); box.append(p); } return box; }
+    const news = last && same(last.run, view) ? says() : '', gone = at !== 'coming';
+    if (!all) { box.append(el('p', '', news || (gone ? WORDS.lost : WORDS.coming))); if (gone) { const p = el('p'); p.append(button(WORDS.again, () => { since = -Infinity; look(); changed(); })); box.append(p); } return box; }
     const lines = listOf(view), ol = el('ol'), his = mine && view.mode === mine.mode && view.level === mine.level && (view.mode === 'ladder' || !view.rival || view.rival === mine.rival) ? mine : null, whole = his && same(his, view);
     const lit = (l, i) => !!his && (whole ? i === his.place - 1 : l[0] === his.name && l[3] === his.rival);
-    const more = !whole ? '' : !his.place ? WORDS.out : his.older ? WORDS.best : '', under = whole && his.place > lines.length; if (more && under) lines.length = Math.min(lines.length, LINES - 1); // all of it is eleven lines high
+    const more = news || (!whole ? '' : !his.place ? WORDS.out : his.older ? WORDS.best : ''), under = whole && his.place > lines.length; if (more && under) lines.length = Math.min(lines.length, LINES - 1); // all of it is eleven lines high
     lines.forEach((l, i) => ol.append(row(i + 1, l, lit(l, i))));
     if (under) ol.append(row(his.place, [his.name, his.saint, his.points, his.rival], true));
     if (lines.length || whole) box.append(ol); else box.append(el('p', '', WORDS.nobody));
@@ -125,10 +133,11 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
   return {
     look,
     get waits() { return queue.length > 0; }, // something of his has not arrived yet: the page is not to be loaded again
-    // Whether who has just climbed is asked for his name, unasked: once for each climb, and not if one knows that the hundred are all better.
-    asks(run) {
-      if (!run || run.mode !== 'ladder' || run.asked) return false;
-      run.asked = true; return run.points > (all?.ladder?.[run.level]?.from ?? 0);
+    // What opens by itself when a match, or a climb, is over, once for each: the page that asks for his name, until there is one, and then the board, with what he has played on its way there. Null: it has no points for it, or there is no board here.
+    after(run) {
+      if (!run || run.seen || at === 'none') return null;
+      run.seen = true; if (!name) return 'name';
+      put(run); return 'board';
     },
     page(s, { open, game }) {
       strip = null; view.level ??= game.config.cpu[1] in CPU_LEVELS ? game.config.cpu[1] : 'parroco'; look(); s.className += ' board';
@@ -147,28 +156,27 @@ export function createBoard({ store, build, changed = () => {}, ask = (...a) => 
       const { faces, on } = strip; if (strip.fresh) { strip.fresh = false; faces.scrollTop = stood.top; if (view.rival !== stood.rival) { stood.rival = view.rival; on?.scrollIntoView({ block: 'nearest' }); } }
       stood.top = faces.scrollTop; const fades = fadesOf(faces); if (fades !== strip.faded) faces.style.maskImage = strip.faded = fades;
     },
-    // For the climb or the duel that has just ended, `done`. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
-    sign(s, { open, done, fine }) {
+    // For the climb or the duel that has just ended, `done`; or, if that has gone already, for the next ones. On a phone the keyboard takes more than half of the screen: what is needed stands at the top.
+    sign(s, { open, done: now, fine }) {
+      const badName = last?.how === 'name', done = badName ? last.run : now; // whose name was refused may have gone on: it is asked for that one
       const field = el('input'), sign = el('div', 'sign'), others = el('div', 'row'), said = el('p', 'said'), back = button(T.back, () => open(null));
       Object.assign(field, { value: name, placeholder: WORDS.name }); field.setAttribute('aria-label', WORDS.name); field.setAttribute('autocomplete', 'nickname'); field.setAttribute('enterkeyhint', 'send');
-      const go = button(WORDS.send, () => {
+      const gone = !!done?.sent, go = button(gone ? WORDS.keep : WORDS.send, () => {
         const his = fit(field.value).trim(); field.value = his; if (!his) { field.focus(); return; } // a keyboard that is still composing has cut nothing yet
-        if (!done || done.sent) return;
-        done.sent = true; name = his; try { store?.setItem(KEY, his); } catch { /* it is asked for the next time */ }
-        go.focus(); go.textContent = WORDS.sending; said.textContent = ''; Object.assign(view, { mode: done.mode, level: done.level, rival: done.rival ?? null }); queue.push({ run: done, name: his }); send();
+        if (!done) return;
+        name = his; try { store?.setItem(KEY, his); } catch { /* it is asked for the next time */ }
+        if (gone) { open(null); return; }
+        if (!done.sent) put(done);
+        open('board');
       });
-      tell = (run, how) => {
-        if (run !== done || !s.isConnected) return;
-        if (how === 'sent') { open('board'); return; }
-        said.textContent = { waits: WORDS.waits, name: WORDS.badName, old: WORDS.old, refused: WORDS.refused, none: WORDS.lost }[how]; go.textContent = WORDS.send; go.disabled = how !== 'name'; if (go.disabled) back.focus(); else field.focus();
-      };
+      if (badName) said.textContent = WORDS.badName;
       // what is typed is no command; a key that comes up is let through, it may have gone down in the fight
       field.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) go.click(); });
       const cut = (e) => { if (e.isComposing) return; const all = fit(field.value); if (all !== field.value) field.value = all; }; for (const type of ['input', 'compositionend']) field.addEventListener(type, cut);
       const random = button(WORDS.random, () => { field.value = `${WORDS.some[Math.floor(Math.random() * WORDS.some.length)]} ${2 + Math.floor(Math.random() * 98)}`; }); // for who has only a pad in his hands, too
       said.setAttribute('role', 'status'); others.append(random, back); sign.append(field, go, others); s.className += ' name';
       s.append(el('style', '', STYLE), el('h1', 'compact', `${figures(done?.points ?? 0)} ${T.points}`), sign, said, el('p', 'hint', WORDS.read));
-      if (fine && !name) field.dataset.first = '1';
+      if ((fine && !name) || badName) field.dataset.first = '1';
       return go;
     },
   };

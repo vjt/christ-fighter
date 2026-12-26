@@ -40,8 +40,8 @@ const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
 // The buttons that more than one screen has.
 const letter = ({ mail, want }) => (mail ? button(T.feedback, () => want('feedback')) : '');
-// What has just been played, if it may go on the board and has not gone yet (tape.js).
-const toBoard = ({ writes, want, done }) => (writes && done && !done.sent ? button(T.toBoard, () => want('board', 'name')) : '');
+// For what has just been played, if it may go on the board (tape.js); once it has gone there, another name for the next ones.
+const toBoard = ({ writes, want, done }) => (writes && done ? button(done.sent ? T.rename : T.toBoard, () => want('board', 'name')) : '');
 const noise = ({ options }) => choice(T.sound, 'sound', options, (i) => T.sounds[i]);
 // 3D or painted counts from the next match: while what is chosen is not what the match behind the page has, the button says so.
 const detail = ({ renderer, options, solid }) => (renderer.able ? choice(T.detail, 'detail', options, (i) => [T.high, T.low, T.painted][i] + (solid === (options.value('detail') === 'painted') ? ` ${T.fromNext}` : '')) : '');

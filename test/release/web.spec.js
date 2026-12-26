@@ -32,6 +32,7 @@ for (const [name, url, board] of PLACES) {
     const tick = () => sb(page, () => window.__sb.state.tick), from = await tick(); await expect.poll(tick).toBeGreaterThan(from + 60);
     // he wins as one wins, or there would be no points for the board: the other one is hurt, and then has nothing left
     await sb(page, () => { const s = window.__sb.state, [, him] = s.fighters; him.carisma.used = true; s.wins = [1, 0]; him.hp -= 300; }); const hurt = await tick(); await expect.poll(tick).toBeGreaterThan(hurt); await sb(page, () => { window.__sb.state.fighters[1].hp = 0; });
+    if (board) { await expect(page.getByRole('textbox', { name: 'Il tuo nome' })).toBeVisible({ timeout: 60_000 }); await button(page, 'INDIETRO').click(); } // where there is a board he is asked for his name
     await expect(button(page, 'RIVINCITA')).toBeVisible({ timeout: 60_000 }); await expect(button(page, 'FEEDBACK')).toHaveCount(0);
     if (!board) { // he sends his name: it is said that there is no board, and it is not tried again
       const sent = () => seen.asked.filter((u) => u.startsWith('POST ')).length; await button(page, 'SUL TABELLONE').click(); await page.getByRole('textbox', { name: 'Il tuo nome' }).fill('Gino'); await button(page, 'INVIA').click();

@@ -200,6 +200,7 @@ export const T = {
   feedback: 'FEEDBACK',
   board: 'TABELLONE', // what is said in it: board.js
   toBoard: 'SUL TABELLONE',
+  rename: 'CAMBIA NOME',
   points: 'PUNTI',
   resume: 'RIPRENDI',
   creditsHeader: 'Riconoscimenti',

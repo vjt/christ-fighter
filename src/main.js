@@ -156,7 +156,7 @@ const { ask } = createLate(), pages = {}, MAKES = {
   feedback: (file) => file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }),
   lessons: (file) => file.createLessons({ store: kept, hands: () => hands, glass: () => showTouch && layout, act }),
   radio: (file) => file.createRadio(sound),
-  board: (file) => file.createBoard({ store: kept, build: version, changed: () => { if (sheet === 'board') anew(); } }),
+  board: (file) => file.createBoard({ store: kept, build: version, changed: (to) => { if (sheet !== 'board') return; if (to) open(to); else anew(); } }),
 };
 const bring = (name) => ask(`../app/${name}`).then((file) => (pages[name] ??= MAKES[name](file)));
 function want(name, page = name) { // `page`: the one of its pages that is to be opened
@@ -222,7 +222,7 @@ function act(type, extra = {}) {
   halt();
   const next = SCREENS[game.screen].wants?.(game); if (next) renderer.load(next, null, game.config.clothes);
   sheet = null; if (extra.lost && game.screen === 'summit') note = T.notComing;
-  if (game.screen !== from && ['result', 'summit'].includes(game.screen) && pages.board?.asks(tape.done)) sheet = 'name'; // the climb is over: his name, as in an arcade
+  if (game.screen !== from && ['result', 'summit'].includes(game.screen)) sheet = pages.board?.after(tape.done) ?? null; // it is over: his name and the board, as in an arcade
   anew(); // the screen may have changed, or only a selection
   if ((ended && !game.result) || game.screen === 'ending') sound.farewell();
   if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
