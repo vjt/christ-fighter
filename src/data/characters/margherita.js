@@ -4,6 +4,7 @@ export default {
   stats: { hp: 1030, walkF: 7, walkB: 6, jumpVy: 16, jumpVx: 6, gravity: 1,
            jumpSquat: 4, w: 72, h: 195, crouchH: 130 },
   carisma: { id: 'gatti', label: 'Gatti', params: { within: 115, patience: 30, back: 300, paw: 'graffio' } },
+  wins: 'skyward',   // one fist up: the pose of her victory and of her glory
   hold: { pose: 'collars', lift: 'dangles', then: 'tosses', by: 'collar' }, // with one hand, and away over the shoulder
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },

@@ -29,7 +29,7 @@ function paintCat(g, color, { limbs, stripes, head: [hx, hy, tilt], angry = fals
 const RUNS = 6; // pictures of a step
 const CATS = {
   sits: { limbs: [[5.4, true, [5, -20], [9, -10], [9.4, -2]], [5, false, [-13, -5], [-24, -6], [-27, 6], [-23, 17]], [19, false, [-9, -11], [-5, -21], [2, -27]], [15, false, [-8, -8], [-5, -7]], [5.8, false, [1, -21], [4, -11], [4.6, -2.2]], [5, false, [-7, -2], [0, -2]]], stripes: [[[-17, -15], [-12, -16], [-9, -13]], [[-14, -22], [-9, -22], [-6, -18]], [[-9, -29], [-4, -28], [-2, -24]], [[-26, 0], [-23, 1]], [[-26, 8], [-22, 8]]], head: [8, -37, 0] },
-  bristles: { limbs: [[5, true, [10, -14], [13, -7], [12, -1]], [5, true, [-8, -14], [-5, -7], [-6, -1]], [8, false, [-13, -20], [-22, -30], [-16, -46]], [17, false, [-10, -15], [-1, -32], [9, -17]], [5.4, false, [7, -14], [8, -7], [7, -1]], [5.4, false, [-12, -14], [-13, -7], [-12, -1]]], stripes: [[[-9, -28], [-6, -22]], [[-2, -32], [-1, -25]], [[6, -29], [4, -23]], [[-20, -30], [-15, -29]], [[-20, -38], [-14, -37]]], head: [18, -20, 0.2], angry: true },
+  bristles: { limbs: [[5, true, [6, -15], [9, -8], [7, -1]], [5, true, [-6, -15], [-3, -8], [-4, -1]], [8, false, [-11, -20], [-20, -30], [-14, -46]], [17, false, [-8, -16], [-2, -34], [7, -19]], [5.4, false, [4, -15], [5, -8], [3, -1]], [5.4, false, [-10, -15], [-11, -8], [-8, -1]]], stripes: [[[-8, -29], [-5, -23]], [[-2, -33], [-1, -26]], [[5, -30], [3, -24]], [[-18, -30], [-13, -29]], [[-18, -38], [-12, -37]]], head: [11, -30, 0.1], angry: true },
   leaps: { limbs: [[5, true, [12, -22], [22, -17], [27, -10]], [5, true, [-18, -16], [-28, -14], [-36, -8]], [5, false, [-20, -18], [-32, -24], [-43, -20]], [15, false, [-18, -17], [-2, -24], [13, -25]], [5.6, false, [13, -27], [24, -33], [36, -30]], [5.6, false, [-17, -13], [-26, -8], [-33, 0]]], stripes: [[[-12, -26], [-10, -18]], [[-4, -29], [-3, -21]], [[5, -31], [5, -23]], [[-34, -25], [-32, -20]]], head: [22, -40, -0.15], angry: true },
 };
 const running = (n) => { // the front feet go together, and the hind ones after them; the back bends as they come under it
@@ -37,17 +37,27 @@ const running = (n) => { // the front feet go together, and the hind ones after 
   return { limbs: [foot(15, 0.5, true), foot(-15, 3.5, true), [5, false, [-20, -21], [-32, -28 - bend], [-43, -23 + bend]], [15, false, [-15, -20], [0, -23 - bend], [15, -21]], foot(13, 0, false), foot(-17, 3, false)], stripes: [[[-10, -28], [-8, -20]], [[-2, -29], [-1, -21]], [[6, -29], [6, -21]], [[-33, -27], [-31, -22]]], head: [26, -28, 0.1] };
 };
 const cat = (color, how) => painted(`cat ${color} ${how}`, 104, 84, (g) => paintCat(g, color, typeof how === 'number' ? running(how) : how === 'blinks' ? { ...CATS.sits, shut: true } : CATS[how]));
-const putCat = (ctx, view, color, how, x, y, dir, a = 0) => put(ctx, view, cat(color, how), x, y + FLOOR, 1, a, dir); // its feet are at `x`, `y`
+const putCat = (ctx, view, color, how, x, y, dir, a = 0, k = 1) => put(ctx, view, cat(color, how), x, y + FLOOR * k, k, a, dir); // its feet are at `x`, `y`; `k`: how large it is of itself
 const step = (x) => ((Math.floor(x / 13) % RUNS) + RUNS) % RUNS;
 
 const LEAP = { back: 40, on: 14, wild: 0.35 }; // ticks: before it may strike again it runs to her, and jumps on her shoulder; of its patience, when its back goes up
-const BEHIND = 34; // units
+const SEAT = { behind: 11, down: 11, wary: -5, beyond: 62 }; // units: behind the shoulder that is farther back, and lower than her neck; with its back up it stands nearer; and past her head when she lies
 const THROWN = [7, 20, 33]; // ticks after she let go of who she throws: it is on the floor, it jumps, it sits again
-// Where it sits: on her back, behind her neck, however far she leans.
-const seatOf = ({ f, body, bones, size }) => { const { x1, y1, x2, y2 } = boneOf(bones, 'torso'), far = (BEHIND * size) / Math.hypot(x2 - x1, y2 - y1); return [f.x + body.facing * (x2 - (y2 - y1) * far), Math.max(0, f.y + y2 + (x2 - x1) * far - 4 * size)]; };
+const isWary = (f) => f.carisma.near / params.patience > LEAP.wild || /hitstun|knockdown|held|dizzy/.test(f.action);
+// A point of her as she is drawn, from the point of a bone: a finisher may have her flat, or turned about the middle of her body (cast.js).
+function drawnAt({ f, body, size }, x, y) {
+  const [wide, tall] = f.pressed ?? [1, 1], a = (f.turn ?? 0) * f.facing * body.facing, mid = 100 * size * tall, dx = x * wide, up = y * tall - mid;
+  return [dx * Math.cos(a) + up * Math.sin(a), up * Math.cos(a) - dx * Math.sin(a) + mid];
+}
+// Where it sits: on the shoulder that is behind, however far she leans and turns; when she lies, on the floor by her head; and on the floor when she is as flat as paper, which has no shoulder.
+function seatOf(one) {
+  const { f, body, bones, size } = one, at = (id, end) => { const b = boneOf(bones, id); return drawnAt(one, b[`x${end}`], b[`y${end}`]); }, [x1, y1] = at('torso', 1), [x2, y2] = at('torso', 2), long = Math.hypot(x2 - x1, y2 - y1), up = [(x2 - x1) / long, (y2 - y1) / long];
+  const shoulder = Math.max(...['armF_u', 'armB_u'].map((id) => { const [x, y] = at(id, 1); return (y - y2) * up[0] - (x - x2) * up[1]; })), far = shoulder + (SEAT.behind + (isWary(f) ? SEAT.wary : 0)) * size, past = SEAT.beyond * size * part(1 - 2 * up[1]);
+  return [f.x + body.facing * (x2 - up[1] * far + up[0] * past), f.pressed ? 0 : Math.max(0, f.y + y2 + up[0] * far + up[1] * past - SEAT.down * size)];
+}
 const arc = (from, to, high, u) => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 4 * high * u * (1 - u)];
 function drawCat(ctx, view, state, one, color, calm) {
-  const { body } = one, f = state.fighters[one.f.idx], dir = body.facing, seat = seatOf(one), out = state.bodies.find((b) => b.owner === f.idx), { away, near } = f.carisma;
+  const { f, body } = one, dir = body.facing, seat = seatOf(one), out = state.bodies.find((b) => b.owner === f.idx), { away, near } = f.carisma;
   if (out) { (out.move === params.paw ? drawPaw : drawRun)(ctx, view, seat, out, color, calm); return; }
   if (away > 0) { // it comes back from behind her
     const t = LEAP.back - away, runs = LEAP.back - LEAP.on, foot = [f.x - 46 * dir, 0]; if (t < 0) return;
@@ -57,7 +67,8 @@ function drawCat(ctx, view, state, one, color, calm) {
   const m = f.action === 'attack' ? getMove(f) : null; if (m === getChar('margherita').moves.zampata && f.actionTick < m.startup) { const u = f.actionTick / m.startup; putCat(ctx, view, color, u < 0.3 ? 'bristles' : 'leaps', ...arc(seat, [f.x + m.helper.x * dir, 0], 16, u), dir, 0.7 * u); return; }
   if (m?.kind === 'throw' && f.moveConnect === 'hit') { const spot = [f.x - 54 * f.facing, 0], t = m.hitstop - state.hitstop + Math.max(0, f.actionTick - m.startup - m.active), [lands, goes, sits] = THROWN; // it gets out of the way, looks, and comes back
     if (t >= sits) putCat(ctx, view, color, 'sits', ...seat, dir); else if (t >= lands && t < goes) putCat(ctx, view, color, 'sits', ...spot, f.facing); else { const u = t < lands ? t / lands : (sits - t) / (sits - goes); putCat(ctx, view, color, 'leaps', ...arc(seat, spot, 22, u), t < lands ? -f.facing : f.facing, t < lands ? 0.5 * u : -0.4); } return; }
-  const wild = near / params.patience, wary = wild > LEAP.wild || /hitstun|knockdown|held|dizzy/.test(f.action), shakes = calm || !wary ? 0 : (0.5 + 1.5 * wild) * Math.sin(1.9 * state.tick); putCat(ctx, view, color, wary ? 'bristles' : state.tick % 190 < 8 ? 'blinks' : 'sits', seat[0] + shakes, seat[1], dir);
+  if (f.pressed && f.y > 0) { putCat(ctx, view, color, step(seat[0] * dir), ...seat, dir); return; } // flat, and something carries her: it runs along
+  const wild = near / params.patience, wary = isWary(f), shakes = calm || !wary ? 0 : (0.5 + 1.5 * wild) * Math.sin(1.9 * state.tick); putCat(ctx, view, color, wary ? 'bristles' : state.tick % 190 < 8 ? 'blinks' : 'sits', seat[0] + shakes, seat[1], dir, 0, f.scale ?? 1);
 }
 function drawRun(ctx, view, seat, b, color, calm) {
   if (!calm) for (const i of [0, 1, 2]) { const u = ((b.tick + 4 * i) % 12) / 12; ctx.save(); ctx.globalAlpha = 0.6 * (1 - u); putTuft(ctx, tuft('dust', '214, 190, 156', '150, 122, 90'), worldToScreen(view, b.x - b.facing * (30 + 40 * u), 5 + 9 * u), (6 + 9 * u) * view.scale, i + u); ctx.restore(); }
@@ -117,9 +128,9 @@ const swirl = (color) => painted(`swirl ${color}`, 132, 132, (g) => { for (let i
 const hazy = (z, whole) => part((whole - z.life + 2) / 6) * part(z.life / 6);
 function drawHole(ctx, view, z, color, { calm }) {
   const { life, h } = numbers(z.move), y = z.y + h / 2, open = smooth(hazy(z, life)), age = calm ? 0 : life - z.life, k = view.scale, tall = z.h / z.w;
-  if (!calm) { ctx.save(); ctx.lineCap = 'round'; for (let i = 0; i < 18; i++) { // what is round it goes in, and bends on the way
-    const u = ((age * 1.4 + 34 * noise(i)) % 34) / 34, from = (i % 2 ? 0 : Math.PI) + 1.1 * (noise(i + 40) - 0.5), at = (v) => { const r = 40 + 190 * (1 - v) ** 1.5, a = from + 1.5 * v * v; return worldToScreen(view, z.x + r * Math.cos(a), Math.max(4, y + 0.55 * r * Math.sin(a))); }; const [a, b, c] = [u, Math.min(1, u + 0.09), Math.min(1, u + 0.18)].map(at);
-    ctx.globalAlpha = 0.75 * open * Math.sin(Math.PI * u); ctx.strokeStyle = i % 3 ? '#fff0c0' : color; ctx.lineWidth = (1.2 + 1.6 * u) * k; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.quadraticCurveTo(b.sx, b.sy, c.sx, c.sy); ctx.stroke(); } ctx.restore(); }
+  const bend = calm ? 0 : 1.5; ctx.save(); ctx.lineCap = 'round'; for (let i = 0; i < 18; i++) { // what is round it goes in, and bends on the way; with less motion the lines are straight, and stay
+    const u = ((age * 1.4 + 34 * noise(i)) % 34) / 34, from = (i % 2 ? 0 : Math.PI) + 1.1 * (noise(i + 40) - 0.5), at = (v) => { const r = 40 + 190 * (1 - v) ** 1.5, a = from + bend * v * v; return worldToScreen(view, z.x + r * Math.cos(a), Math.max(4, y + 0.55 * r * Math.sin(a))); }; const [a, b, c] = [u, Math.min(1, u + 0.09), Math.min(1, u + 0.18)].map(at);
+    ctx.globalAlpha = 0.75 * open * Math.sin(Math.PI * u); ctx.strokeStyle = i % 3 ? '#fff0c0' : color; ctx.lineWidth = (1.2 + 1.6 * u) * k; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.quadraticCurveTo(b.sx, b.sy, c.sx, c.sy); ctx.stroke(); } ctx.restore();
   const c = worldToScreen(view, z.x, y), layer = (img, s, a) => { const [w, high] = img.units; ctx.save(); ctx.translate(c.sx, c.sy); ctx.scale(s * k * open, s * k * open); if (img === hole()) ctx.drawImage(img, -w / 2, -high / 2, w, high); else { ctx.scale(1, tall); ctx.rotate(a); ctx.drawImage(img, -w / 2, -high / 2, w, high); } ctx.restore(); };
   layer(hole(), 1, 0); layer(swirl(color), 0.93 + 0.03 * Math.sin(0.4 * age), 0.17 * age);
 }

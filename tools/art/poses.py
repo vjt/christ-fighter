@@ -220,25 +220,26 @@ OWN = {
     'pressed':     ((18, 80), 54, 50, (110, 126), (-2, 102), (-42, 0, -40), (51, 0), {'arms': -0.5}),
     # Margherita, who stands with her feet apart. `panBack`, `panHits`, `panOn`: a pan, swung with both hands, the end of her combo; `legBack`, `atBall`, `legHigh`: her kick, as at a ball;
     # `collars`, `dangles`, `tosses`: her throw, with one hand; `calls`, `pointUp`: she looks up, and it comes; `turns`, `openHole`: a wheel in the air; `dips`, `flings`: from below, and up;
-    # `sendCat`: there he is; `folds`, `burst`: all of it, on all sides
-    'panBack':     ((-10, 90), 100, 84, (-66, 126), (42, 138), (-40, 0), (28, 0)),
+    # `sendCat`: there he is; `folds`, `burst`: all of it, on all sides; `skyward`: she has won, one fist up and her eyes after it, and the shoulder where the cat sits is still
+    'panBack':     ((-10, 90), 100, 84, (-76, 103), (42, 138), (-40, 0), (28, 0)),
     'panHits':     ((14, 86), 68, 78, (66, 126), (58, 116), (-42, 0, -40), (48, 0)),
     'panOn':       ((18, 83), 60, 70, (68, 92), (60, 84), (-42, 0, -45), (52, 0)),
     'legBack':     ((4, 91), 68, 80, (56, 140), (-40, 128), (-60, 40, -95), (4, 0)),
-    'atBall':      ((32, 90), 116, 94, (-26, 118), (46, 160), (133, 94, 55), (4, 0)),
-    'legHigh':     ((16, 93), 108, 92, (-34, 134), (52, 152), (110, 142, 78), (0, 0, -25)),
+    'atBall':      ((32, 90), 116, 94, (-52, 90), (46, 160), (133, 94, 55), (4, 0)),
+    'legHigh':     ((16, 93), 108, 92, (-59, 106), (52, 152), (110, 142, 78), (0, 0, -25)),
     'collars':     ((8, 90), 82, 84, (-28, 106), (64, 172), (-36, 0), (40, 0)),
     'dangles':     ((0, 93), 94, 98, (-34, 106), (44, 206), (-34, 0), (34, 0)),
     'tosses':      ((2, 92), 84, 108, (-16, 104), (-50, 186), (-34, 0), (38, 0), {'over': True}),
     'calls':       ((-4, 82), 76, 66, (34, 78), (30, 92), (-38, 0), (30, 0)),
     'pointUp':     ((0, 94), 98, 118, (16, 220), (-34, 104), (-34, 0), (32, 0)),
     'turns':       ((4, 90), 82, 84, (58, 108), (56, 178), (-36, 0), (36, 0)),
-    'openHole':    ((8, 89), 78, 82, (60, 176), (72, 108), (-36, 0), (40, 0)),
+    'openHole':    ((8, 89), 78, 82, (68, 166), (72, 108), (-36, 0), (40, 0)),
     'dips':        ((-4, 72), 62, 76, (10, 68), (-30, 100), (-38, 0), (30, 0)),
     'flings':      ((8, 97), 88, 104, (46, 180), (-28, 108), (-26, 0, -30), (30, 0)),
     'sendCat':     ((16, 72), 48, 74, (86, 74), (8, 92), (-46, 0, -52), (50, 0)),
     'folds':       ((-2, 70), 60, 48, (24, 100), (18, 88), (-34, 0), (32, 0)),
-    'burst':       ((0, 88), 92, 102, (-62, 176), (66, 178), (-38, 0), (38, 0)),
+    'burst':       ((0, 88), 92, 102, (-64, 141), (66, 178), (-38, 0), (38, 0)),
+    'skyward':     ((-2, 95), 91, 106, (11, 107), (42, 211), (-28, 0), (26, 0)),
 }
 
 # The tail: bones of the same length, and how thick it is at the hip and at the end of each, as in her picture.
