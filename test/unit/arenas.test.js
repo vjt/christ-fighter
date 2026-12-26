@@ -115,8 +115,9 @@ for (const [id, p] of Object.entries(places)) {
       if (x.paint) assert.ok(Number.isInteger(x.seed), `${x.id} has its dice`);
       if (!x.picture) continue;
       assert.equal(x.box?.filter(Number.isFinite).length, 4, `${x.id}: where the picture is`);
-      const { w, h } = sizeOf(fileOf(id, x.picture)), [l, t, r, b] = x.box;
-      assert.ok(Math.abs(w / h / ((r - l) / (b - t)) - 1) < 0.01, `${x.id}: the picture is ${w}x${h}, its place ${r - l}x${b - t}`);
+      const { w, h } = sizeOf(fileOf(id, x.picture)), [l, t, r, b] = x.box, [cols, rows] = x.poses ?? [1, 1];
+      assert.ok(Math.abs(w / cols / (h / rows) / ((r - l) / (b - t)) - 1) < 0.01, `${x.id}: the picture is ${w}x${h}, its place ${r - l}x${b - t}`);
+      if (x.poses) assert.ok(x.moves && w % cols === 0 && h % rows === 0, `${x.id}: a pose is a whole number of pixels, and what moves says which one is shown`);
     }
     for (const name of new Set(picturesOf(p))) bytes += fs.statSync(fileOf(id, name)).size;
     assert.ok(bytes <= KB * 1024, `${bytes} bytes of pictures`);
@@ -281,6 +282,23 @@ test('the clock of what comes and goes in a place stands still during a super an
     assert.deepEqual(asked, calm ? Array(8).fill(0) : [10, 20, 20, 20, 20, 20, 30, 35]); assert.deepEqual(drawn, calm ? Array(8).fill(0) : [0, 1, 1, 1, 1, 1, 1, 1]);
     if (!calm) assert.ok(one.log.some(([k, ...m]) => k === 'transform' && String(m) === '1,0,0,1,35,0'), 'and it is where it says');
     asked.length = 0; const other = newFight({ chars: ['babbo', 'babbo'] }); other.tick = 5; one.stage.draw(one.ctx, one.camera.view(), other); assert.deepEqual(asked, [calm ? 0 : 5], 'another match');
+  }
+});
+// What lives in a place knows where the fight is, and hears a blow.
+test('what moves is told the middle of the two and the last blow that shook the stage; not a new one during a super; with less motion it hears nothing; a pose is a cell of its sheet, and as much of it is laid as it says', async () => {
+  const asked = [], it = { id: 'it', far: BACK, clear: true, picture: 'sheet', box: [-10, -20, 10, 0], poses: [4, 2], moves: (t, seen) => { asked.push([t, { ...seen }]); return [1, 0, 0, 1, 800, 300, 6, 0.5]; } };
+  const p = { ...places.stable, id: 'lives', planes: [...places.stable.planes.filter((x) => !x.front), it] }, [SUPER] = Object.entries(getChar('babbo').moves).find(([, m]) => m.kind === 'super');
+  const blows = [], get = () => ({ naturalWidth: 80, naturalHeight: 40, complete: true, decode: async () => {} });
+  for (const calm of [false, true]) {
+    const one = onPaper(p, PHONE, { calm, blows: () => blows, get }); await settle(); one.fit(); asked.length = 0; blows.length = 0;
+    const state = put(newFight({ chars: ['babbo', 'babbo'] }), 600, 800), at = (tick, who = {}) => { Object.assign(state, { tick, phase: 'fight', freeze: 0 }); Object.assign(state.fighters[0], { action: 'idle', moveId: null }, who); one.log.length = 0; one.stage.draw(one.ctx, one.camera.view(), state); return asked.at(-1); };
+    const [, first] = at(10); assert.equal(first.since, Infinity, 'no blow yet'); if (!calm) assert.equal(first.x, 700);
+    blows.push({ ...BLOW, born: 12, at: 650 }); const [, then] = at(20); if (!calm) { assert.equal(then.at, 650); assert.ok(then.since >= 0 && then.since <= 10, `${then.since} ticks ago`); }
+    blows.push({ ...BLOW, born: 25, at: 900 }); const [t, during] = at(30, { action: 'attack', moveId: SUPER }); if (!calm) { assert.equal(t, 20); assert.deepEqual(during, then, 'during a super nothing new is told'); }
+    put(state, 900, 1000); for (let tick = 31; tick < 130; tick++) at(tick); if (!calm) assert.ok(Math.abs(asked.at(-1)[1].x - 950) < 1, `it looks after them: ${asked.at(-1)[1].x}`);
+    if (calm) assert.ok(asked.every(([tick, seen]) => tick === 0 && seen.since === Infinity && seen.x === 800), 'with less motion the fight does not turn its head');
+    const [, cv, x, y, w, h] = one.log.find((e) => e[0] === 'drawImage' && e.length === 10); assert.deepEqual([x, y, w, h], [2 * cv.width / 4, cv.height / 2, cv.width / 4, cv.height / 2], 'the seventh of eight');
+    assert.ok(one.log.some(([k, v]) => k === '=globalAlpha' && v === 0.5));
   }
 });
 test('the school: they ring him in turn, and a van goes by; it comes from behind the wall and goes behind it, stops with all of its name in one casement, and no more of it is drawn than the windows show', async () => {

@@ -17,6 +17,7 @@ const SHARP = 2;      // pixels to a unit, at most, of what is painted: it is al
 const EDGE = 4;       // units drawn beyond the edge of an opening: a pixel at the edge of what is drawn is made of less than its neighbours
 const TRIES = 3;      // a picture that fails so many times does not come
 const NONE = [];      // no blow
+const QUIET = { x: 800, since: Infinity, at: 0 }; // what `moves` is told when nobody is looked at: the middle of the stage, and no blow
 // A super or a finisher is on: nothing of the place may take the eye from it.
 const taken = ({ phase, freeze, fighters }) => phase === 'finish' || phase === 'fatality' || freeze > 0 || fighters.some((f) => attackOf(f)?.kind === 'super');
 const SHADE = [[0, 'rgba(4, 3, 10, 1)'], [0.45, 'rgba(4, 3, 10, 0.72)'], [1, 'rgba(4, 3, 10, 0)']]; // the dark that lies on a flame a blow blew at, from its middle out
@@ -42,7 +43,8 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
   const held = () => [...planes.flatMap((p) => p.bits), ...hung.filter(Boolean)].map((x) => x.cv); // the canvases of the place
   const picturesOf = (p) => Object.fromEntries([...p.planes, p.lamp].filter((x) => x.picture).map((x) => [x.picture, get(`assets/arenas/${p.id}/${x.picture}.webp`)]));
   const quit = (all) => { for (const img of all) img.onerror = null; }; // one that has not come is not asked for again
-  let key = null, all = null, still = null, at = 0, tick = 0, struck = NONE, match = null, last = 0, own = 0; // `all`: what the screen shows at the full size, `still`: that view; `struck`: the blows of the frame that is drawn; `own`: the ticks of `match` up to `last` that no super and no finisher took
+  let key = null, all = null, still = null, at = 0, tick = 0, struck = NONE, match = null, last = 0, own = 0, born = -Infinity, came = -Infinity; // `all`: what the screen shows at the full size, `still`: that view; `struck`: the blows of the frame that is drawn; `own`: the ticks of `match` up to `last` that no super and no finisher took; `seen`: what who lives there sees of them; `born`: when the last blow landed that shook the stage, and `came`, when that was by `own`
+  const seen = { ...QUIET };
   const range = ({ offX, offY, scale }, cssW, cssH) => {
     const l = -offX / scale - MARGIN, t = -offY / scale - MARGIN;
     return { l, t, r: l + cssW / scale + 2 * MARGIN, b: t + cssH / scale + 2 * MARGIN };
@@ -59,22 +61,24 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
   const lightOf = (lamp) => { if (!lamp.hook) return lamp; const [x, y] = lamp.hook, a = angle(x); return { x: x + lamp.cord * Math.sin(a), y: y + lamp.cord * Math.cos(a) }; };
   // The planes on one side of the bodies, each moved by its distance. From here on, view units.
   function show(ctx, scene, t, front) {
-    const k = scene.scale;
+    const k = scene.scale, l = -scene.offX / k, r = (screen[0] - scene.offX) / k; // the screen from side to side
     ctx.save();
     ctx.translate(scene.offX, scene.offY); ctx.scale(k, k);
     for (const p of planes) {
       if (!p.cut || !!p.front !== front) continue;
-      const goes = p.moves?.(own); // where it is now, if it is not always there
+      const goes = p.moves?.(own, seen); // where it is now, if it is not always there
       if (goes === null) continue;
+      const x0 = p.poses ? goes[4] + at * p.far : 0; if (p.poses && (x0 + p.reach < l || x0 - p.reach > r)) continue; // it is beside the screen
       ctx.save();
       if (p.far === null) ctx.transform(1, 0, -floorShift(at, STAGE.FLOOR_Y - 1), 1, floorShift(at, 0), 0);
-      else ctx.translate(at * p.far, 0);
-      if (goes) ctx.transform(...goes);
+      else if (p.poses) ctx.transform(goes[0], goes[1], goes[2], goes[3], x0, goes[5]);
+      else { ctx.translate(at * p.far, 0); if (goes) ctx.transform(...goes); }
       const out = p.swings ? angle(p.swings[0]) * p.swings[1] : 0; // a leaf goes with the lamps: as much narrower or wider as it is more or less open
       if (out) ctx.transform(1 - out, 0, 0, 1, p.swings[0] * out, 0);
       let lean = 0;
       for (const { cv, x, y, w, h } of p.bits) {
         if (p.sways && t) { const to = p.sways[0] * Math.sin((t + x) / p.sways[1]), by = to - lean; ctx.transform(1, 0, by, 1, -by * p.box[1], 0); lean = to; } // each part leans from the top of the plane, by so much more than the one before
+        if (p.poses) { const n = goes[6] ?? 0, much = goes[7] ?? 1, [cols, rows] = p.poses, a = cv.width / cols, b = cv.height / rows; if (much < 1) ctx.globalAlpha = much; ctx.drawImage(cv, (n % cols) * a, Math.floor(n / cols) * b, a, b, x, y, w, h); continue; }
         if (!p.sealed) { ctx.drawImage(cv, x, y, w, h); continue; }
         // behind a sealed opening: the whole columns of it that the opening shows now
         const px = w / cv.width, from = at * (back() - p.far) - (goes?.[4] ?? 0) - x, c0 = Math.max(0, Math.floor((p.through[0] + from - EDGE) / px)), c1 = Math.min(cv.width, Math.ceil((p.through[1] + from + EDGE) / px));
@@ -140,7 +144,7 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
         for (const { cv } of p.bits) cv.width = cv.height = 0;
         p.bits = []; p.cut = null;
         if (!(b.r > b.l && b.b > b.t)) continue; // none of it is ever seen on this screen
-        const k = p.k = sharp(img, R - L), W = Math.ceil((b.r - b.l) * k), H = Math.ceil((b.b - b.t) * k);
+        const k = p.k = sharp(img, (R - L) * (p.poses?.[0] ?? 1)), W = Math.ceil((b.r - b.l) * k), H = Math.ceil((b.b - b.t) * k);
         p.cut = b; p.px = (b.r - b.l) / W; p.py = (b.b - b.t) / H; // a pixel of it on the screen: a little smaller than it was painted
         // one canvas of `w` x `h` pixels, which begins `col` and `row` pixels into the plane, and all of the plane painted on it; and where it is drawn
         const sheet = (col, row, w, h) => {
@@ -150,6 +154,11 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
           if (img) g.drawImage(img, L, T, R - L, B - T); else p.paint(g, b, dice(p.seed));
           return { cv, x: b.l + col * p.px, y: b.t + row * p.py, w: w * p.px, h: h * p.py };
         };
+        if (p.poses) { // its box is that of one pose: all of them are kept, one beside the other
+          p.reach = Math.hypot(Math.max(-L, R), Math.max(-T, B));
+          const [cols, rows] = p.poses, cv = canvas(); cv.width = cols * W; cv.height = rows * H;
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); p.bits = [{ cv, x: L, y: T, w: R - L, h: B - T }]; continue;
+        }
         if (!p.parts) { p.bits = [{ ...sheet(0, 0, W, H), x: b.l, y: b.t, w: b.r - b.l, h: b.b - b.t }]; continue; }
         const whole = img ? null : sheet(0, 0, W, H).cv; // what is painted is painted once, and its parts taken from it
         for (const [l0, t0, r0, b0] of p.parts) {
@@ -188,8 +197,12 @@ export function createStage({ calm = () => false, camera, get = loadPicture, blo
     draw(ctx, scene, state) {
       if (!key) return;
       at = camera.look(); tick = calm() ? 0 : state.tick; struck = calm() ? NONE : blows(state);
-      if (state !== match || state.tick < last) { match = state; last = own = 0; }
-      if (calm()) own = 0; else if (!taken(state)) own += state.tick - last;
+      if (state !== match || state.tick < last) { match = state; last = own = 0; Object.assign(seen, QUIET); born = came = -Infinity; }
+      if (calm()) { own = 0; Object.assign(seen, QUIET); } else if (!taken(state)) {
+        own += state.tick - last;
+        for (const b of struck) if (b.born > born && b.born <= state.tick && b.born >= 0) { born = b.born; came = own; seen.at = b.at; }
+        seen.x += ((state.fighters[0].x + state.fighters[1].x) / 2 - seen.x) * (last === 0 ? 1 : 1 - 0.9 ** (state.tick - last)); seen.since = own - came;
+      }
       last = state.tick;
       const k = scene.scale, l = -scene.offX / k, r = (screen[0] - scene.offX) / k, shift = at * back(); // the screen from side to side; where the wall is
       show(ctx, scene, tick, false);
