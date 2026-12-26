@@ -7,7 +7,7 @@ import { drawFigure } from './skin-dummy.js';
 // To look at, with `#poses`: in no page of the game, and not in what the first page loads.
 // The poses to look at for a fighter: all, but those that only the moves of somebody else use.
 export function posesOnSheet(c) {
-  const usedBy = (d) => Object.values(d.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then, m.falls, m.sits].flat()).concat(d.ducks ?? [], d.cowers ?? [], d.lies ?? [], d.wins ?? []), mine = new Set(usedBy(c)), theirs = new Set(Object.values(ROSTER).flatMap(usedBy));
+  const usedBy = (d) => Object.values(d.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then, m.falls, m.sits, m.helper?.pose, m.helper?.via].flat()).concat(d.ducks ?? [], d.cowers ?? [], d.lies ?? [], d.wins ?? []), mine = new Set(usedBy(c)), theirs = new Set(Object.values(ROSTER).flatMap(usedBy));
   return Object.keys(rigOf(c).poses).filter((name) => mine.has(name) || !theirs.has(name));
 }
 export const SHEET = { cols: 14, cw: 68, ch: 132, t: 0.5 }; // fifty-six poses

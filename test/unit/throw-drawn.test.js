@@ -7,6 +7,7 @@ import { bonesOf } from '../../src/render/body.js';
 import { createHands, WAYS, whereHit } from '../../src/render/grab.js';
 import { createMotion } from '../../src/render/motion.js';
 import { lowestSupport } from '../../src/render/rig.js';
+import { headTop } from '../../src/render/skin-cutout.js';
 import { lowestOf, tailOf } from '../../src/render/tail.js';
 import { IN, RULES, STAGE } from '../../src/sim/constants.js';
 import { step } from '../../src/sim/step.js';
@@ -38,6 +39,14 @@ for (const a of THROW) test(`${a} takes and throws each of the others, on either
     if (free) { const { real, seen } = shots.at(-1); assert.deepEqual(seen.map((f) => [f.x, f.y]), real.map((f) => [f.x, f.y]), name); continue; }
     const { seen, bones, one } = held.at(-1), f = seen[one], o = seen[1 - one], apart = (o.x - f.x) * f.facing, near = (wide(a) + wide(b)) / 2;
     assert.equal(f.action, 'attack');
+    if (way?.kneels) { // the hand is on the top of his head, and he on the floor, lower and lower
+      const was = shots.map(({ seen, bones, one, letGo }) => ({ o: seen[1 - one], f: seen[one], his: bones[1 - one], hand: Object.values(bones[one]).find((x) => way.by.test(x.id)), letGo })).filter(({ o }) => o.held); let low = Infinity;
+      for (const [i, { o, f, his, hand, letGo }] of was.entries()) {
+        const top = Math.max(his.head.y1, his.head.y2) + headTop(b) * (getChar(b).stats.h / 200); assert.ok(o.y === 0 && f.y === 0 && !letGo, name); if (i < way.ticks[0]) continue;
+        assert.ok(Math.hypot(f.x + f.facing * hand.x2 - o.x - o.facing * his.head.x2, hand.y2 - top) < 1.5, `${name}, ${i}: the hand is at ${f.x + f.facing * hand.x2}, ${hand.y2}, the top of his head at ${o.x + o.facing * his.head.x2}, ${top}`); assert.ok(top <= low + 1e-6, name); low = top;
+      }
+      const stands = shots[0].bones[1 - one].head; assert.ok(low < Math.max(stands.y1, stands.y2) + headTop(b) * (getChar(b).stats.h / 200) - 20, `${name}: ${low}`); continue;
+    }
     if (way) { // the ends of what holds him are at one point of him all the time that he is held, whichever way he is turned, and as they go round (`beside`: how much of it is towards us)
       for (const { seen, bones, letGo } of shots.filter((x) => x.seen[1 - one].held).slice(way.ticks[0])) {
         const [f, o] = [seen[one], seen[1 - one]], ends = Object.values(bones[one]).filter((x) => way.by.test(x.id)), mean = (k) => ends.reduce((sum, x) => sum + x[k], 0) / ends.length, { h } = getChar(b).stats, [up, behind] = way.at.map((v) => v * h), t = o.turn;

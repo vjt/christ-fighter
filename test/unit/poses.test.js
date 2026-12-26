@@ -98,7 +98,7 @@ test('the limb that strikes, or its tool, ends where the hitbox ends', () => {
       if (m.kind !== 'normal' && !m.prop || !m.hitbox) continue;
       const { [m.pose]: pose } = rig.poses, way = pose.flip ? -1 : 1, segs = solve(rig, pose, k), e = Object.fromEntries(segs.map((s) => [s.id, s])), h = m.hitbox;
       const limbs = [e.armF_l, e.armB_l].map((s) => ({ x: s.x2, y: s.y2 })).concat([e.footF, e.footB].map((s) => soleOf(rig, s).ball)).map(({ x, y }) => ({ x: way * x, y })); // who turns his back strikes behind him
-      const tip = (m.prop ? [tipOfTool(segs, m, k)] : limbs).sort((a, b) => b.x - a.x)[0], short = h.x + h.w / 2 - tip.x;
+      const whip = m.whips ?? 0, tip = (m.prop ? [tipOfTool(segs, m, k)] : limbs).map(({ x, y }) => ({ x: x + whip, y })).sort((a, b) => b.x - a.x)[0], short = h.x + h.w / 2 - tip.x;
       const why = `${id} ${mid} ${m.pose}: the tip is at ${tip.x.toFixed(1)}, ${tip.y.toFixed(1)}`;
       assert.ok(Math.abs(short) <= R, `${why}, ${short.toFixed(1)} from the front of the box`);
       assert.ok(tip.y >= h.y - R && tip.y <= h.y + h.h + R, `${why}, the box from ${h.y} to ${h.y + h.h}`);
@@ -117,7 +117,7 @@ test('the pose sheet has room for every pose of a fighter', () => {
 const HER = getChar('madonna'), K = HER.stats.h / 200;
 const hers = (name, up = 0) => Object.fromEntries(solve(SERPENT, lay(SERPENT, SERPENT.poses[name], { floor: -up / K }), K).map((s) => [s.id, s]));
 test('the serpent has every pose the game asks a skeleton for', () => {
-  const moves = new Set(Object.values(ROSTER).flatMap((c) => [c.ducks, c.cowers, c.lies, c.wins, ...Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then, m.falls, m.sits].flat())]));
+  const moves = new Set(Object.values(ROSTER).flatMap((c) => [c.ducks, c.cowers, c.lies, c.wins, ...Object.values(c.moves).flatMap((m) => [m.pose, m.via, m.lift, m.then, m.falls, m.sits, m.helper?.pose, m.helper?.via].flat())]));
   const nails = ['nail1', 'nail2', 'onCross']; // In Croce is done to Gesù alone
   for (const name of KEY_POSES) if (!moves.has(name) && !nails.includes(name)) assert.ok(SERPENT.poses[name], name);
 });

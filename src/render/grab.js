@@ -3,8 +3,9 @@ import { getMove } from '../sim/moves.js';
 import { getChar } from '../data/roster.js';
 import { rigOf } from '../data/rigs/index.js';
 import { createCut } from './cut.js';
-import { easeOut, lifting } from './poses.js';
+import { blendPlanted, easeOut, lifting } from './poses.js';
 import { solve } from './rig.js';
+import { headTop } from './skin-cutout.js';
 
 // While the game stands still for a command grab, the one who is taken is drawn in the hands of the other, off the
 // floor, or in her coils, where he stands (`held`: he is drawn between the parts of her tail). The simulation knows nothing of it: he stays where he was, and flies from there when time goes on.
@@ -32,11 +33,13 @@ function reach(att, f, move) {
 // is in it when he lets go (lifting() of poses.js). `leaps`: who throws goes to him, and not he to who throws. `shakes`: how many times he is let down before the throw, by how much of the way up, and how many
 // radians he swings, back the first time and forward the next. `whirls`: the ticks in which the two turn once round each other; at the blow, HOLD_TICKS, they have hardly begun, and the star is before who throws.
 // `spins`: she turns her back to him under the hand that has him, and he goes over her shoulder.
+// `kneels`: he stays on the floor, and the hand, on his head, bows him down as low as he gets.
 export const WAYS = {
   sack: { by: /^arm._l$/, at: [-0.5, 0], turn: [1.85, 1.6], ticks: [10, 13], off: 1.35 },           // by the feet: on the back, as the sack is carried, and over the head
   lapels: { by: /^arm._l$/, at: [0.2, -0.13], turn: [-0.14, -0.55], ticks: [5, 16], off: 1.4, shakes: [2, 0.85, 0.55] }, // by the chest, off the floor, and shaken
   hug: { by: /^arm._l$/, at: [0.02, 0.02], turn: [-0.1, 0.35], ticks: [4, 17], off: 1.4, whirls: [8, 20] }, // round his waist, for who throws is the shortest, and they go round
   collar: { by: /^armB_l$/, at: [0.26, 0.09], turn: [0.33, -0.7], ticks: [6, 8], off: 1.9, spins: true }, // by the collar, over the shoulder, without a look
+  blessing: { by: /^armF_l$/, ticks: [10, 10], off: 1, kneels: true }, // a hand on his head
   legs: { by: /^leg._l$/, at: [0.29, 0.12], turn: [-0.2, -0.5], ticks: [8, 12], off: 1.6, leaps: true }, // two legs round the neck
 };
 const AFTER = 6, FALLS = 12; // ticks in which he ends it, once he let go; ticks in which who leaped and took nobody is on the floor again
@@ -58,8 +61,23 @@ function leap(att, f, move, way) {
   const has = clasp(getChar(att.charId), move, way, 0), neck = point(getChar(f.charId), way, 0);
   const { x, w } = move.hitbox, far = x + (w + getChar(f.charId).stats.w) / 2; return { x: Math.max(0, Math.min(far, (f.x - att.x) * att.facing) + neck.x - has.x), y: neck.y - has.y };
 }
+// The top of the head of `f`, ahead of his feet and up, when he is bowed down by so much: 0, he stands, 1, he is in a crouch.
+function crown(f, much) {
+  const rig = rigOf(f), { idle, crouch } = rig.poses, k = f.stats.h / 200, head = solve(rig, blendPlanted(rig, idle, crouch, much), k).find(({ id }) => id === 'head');
+  return { x: head.x2, y: Math.max(head.y1, head.y2) + headTop(f.id) * k };
+}
+// The part of the way from 0 to 1 at which `high(part)`, which only falls, is down at `y`.
+function downTo(high, y) { let [a, b] = [0, 1]; if (high(b) >= y) return b; if (high(a) <= y) return a; for (let i = 0; i < 12; i++) { const mid = (a + b) / 2; if (high(mid) > y) a = mid; else b = mid; } return b; }
+// How far who throws gets in it, with the hand on the head of `f`, who gets no lower than his crouch.
+const lowest = (own, move, way, f) => downTo((much) => clasp(own, move, way, much).y, crown(f, 1).y);
+
 // The two of such a throw. `att`: who throws, `f`: the other one, `t`: ticks since he has him. `one`: which of them is asked for.
 function carried(att, f, move, way, t, one) {
+  if (way.kneels) {
+    const own = getChar(att.charId), his = getChar(f.charId), up = smooth(Math.min(1, t / way.ticks[0])), much = up * lowest(own, move, way, his); if (one === att) return { x: att.x, y: 0, lifted: much };
+    const bowed = up * downTo((part) => crown(his, part).y, clasp(own, move, way, much).y), feet = inside(att.x + att.facing * (clasp(own, move, way, much).x + crown(his, bowed).x));
+    return { x: f.x + (feet - f.x) * up, y: 0, action: 'kneels', bowed };
+  }
   const much = muchOf(way, move, t), up = smooth(Math.min(1, t / way.ticks[0])), off = Math.max(0, much - 1) / (way.off - 1), { x, y: high } = leap(att, f, move, way);
   const turn = way.turn[0] * up + (way.turn[1] - way.turn[0]) * off - (way.shakes?.[2] ?? 0) * shaken(way, t), has = clasp(getChar(att.charId), move, way, much), at = point(getChar(f.charId), way, turn), y = Math.max(high * (1 - off), at.y - has.y); // the feet of the other one are not under the floor
   const [starts, ends] = way.whirls ?? [Infinity, Infinity], round = t > starts ? 2 * Math.PI * smooth(Math.min(1, (t - starts) / (ends - starts))) : 0, along = Math.cos(round), looks = along < 0 ? { facing: -one.facing } : {}, far = way.spins ? Math.abs(has.x) : has.x; // seen from the side, he goes past him before him and comes back behind him
@@ -75,7 +93,7 @@ function inWay(state, f, other, way, throws) {
   const since = f.actionTick - startup - active; if (!throws) return f;
   if (f.moveConnect === 'hit') {
     if (since >= AFTER && !way.spins) return f;
-    const lifted = since < AFTER ? way.off + (2 - way.off) * easeOut(Math.max(0, since) / AFTER) : 2 - smooth((since - AFTER) / (recovery - AFTER)); return { ...f, lifted, ...looking(f, move, way, lifted) }; // and she turns round again
+    const from = way.kneels ? lowest(getChar(f.charId), move, way, getChar(other.charId)) : way.off, lifted = since < AFTER ? from + (2 - from) * easeOut(Math.max(0, since) / AFTER) : 2 - smooth((since - AFTER) / (recovery - AFTER)); return { ...f, lifted, ...looking(f, move, way, lifted) }; // and she turns round again
   }
   if (!way.leaps) return f;
   const { x, y } = leap(att, def, move, way), much = smooth(Math.min(1, f.actionTick / startup)) * (1 - Math.min(1, Math.max(0, since) / FALLS) ** 2);

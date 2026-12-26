@@ -75,7 +75,7 @@ export function createArt(then = () => {}) {
         const his = pairs.filter((ids) => ids.includes(id)), art = kept.get(id) ?? { coats: [coat(loadPicture(atlas.image, first))], sewn: [], light: loadPicture(atlas.light.image, first), where: null, sewing: new Set() }; kept.set(id, art); art.bare = bare;
         art.sets = [...new Set(pairs.flatMap((ids, n) => ids.flatMap((one, i) => (one === id ? [worn[n]?.[i] ?? 0] : []))))]; strip(art, [0, ...art.sets]);
         if (art.sets.some(Boolean)) { art.where ??= loadPicture(`assets/clothes/${id}-painted.webp`, first); if (first) late.ask('dyed').catch(() => {}); } else if (art.where) { art.where.stop(); art.where = null; }
-        const wants = [BACK_TINT, ...his.flat().map((one) => [getChar(one).skin.fx, FLASH_ALPHA]), ...(Object.values(getChar(id).moves).some((m) => m.doubles) ? [[PALE, PALED]] : [])], keys = wants.map((w) => w.join(''));
+        const wants = [BACK_TINT, ...his.flat().map((one) => [getChar(one).skin.fx, FLASH_ALPHA]), ...(Object.values(getChar(id).moves).some((m) => m.doubles || m.helper?.pose) ? [[PALE, PALED]] : [])], keys = wants.map((w) => w.join(''));
         art.dress = () => { for (const set of art.sets) { bin(art.coats[set], keys); for (const w of wants) tinted(art.coats[set], ...w); } };
         const lacks = (set, again) => set && !art.sewn[set] && (!art.coats[set] || again) && !art.sewing.has(set) && (isHere(art.where) || art.where.fails > 0);
         const done = () => { if (kept.get(id) === art && whole(art)) { art.dress(); came += 1; then(); } };

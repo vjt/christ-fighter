@@ -84,7 +84,7 @@ export function createSolid({ quiet = async () => {}, shadows = () => {} } = {})
       const of = lamps.of ?? null; if (of !== lit) { lit = of; scene.light(of ?? undefined); }
       const fresh = cut(state), ticks = fresh ? 1 : state.tick - tick; tick = state.tick;
       cast.forEach((one, i) => { if (fresh || one.gone || !scene.cast[i].here) scene.cast[i].springs.reset(); scene.cast[i].here = !one.gone; scene.act(i, one, ticks); });
-      scene.double(doubles);
+      scene.double(doubles, ticks);
       scene.draw({
         view: { ...view, floor: STAGE.FLOOR_Y }, w, h, lamps: lamps.map(({ x, y }) => ({ x, y: STAGE.FLOOR_Y - y })), middle: (w / 2 - view.offX) / view.scale, shown: cast.length,
       });

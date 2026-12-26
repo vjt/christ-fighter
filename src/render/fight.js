@@ -31,7 +31,8 @@ export function createFight({ calm, reach }) {
     held: (state, placed) => hands(state, placed),
     // The bodies of `actors`, each in the pose of what he does, and the doubles of those (figures/cast.js); and how high somebody gets in a jump, for the camera.
     cast: (state, actors, { wins, flash }) => castOf(state, actors, actors.map((f) => motion.pose(state, f, getChar(f.charId), { win: wins(f) })), { wins, flash }),
-    doubles: castDoubles, tops: topsOf,
+    doubles: (state, cast) => castDoubles(state, cast, own.others(state)), // the second bodies that are drawn as he is, too
+    tops: topsOf,
     // What it draws, in the order of the scene: on the floor, behind the bodies, in front of them, and over all that is in the scene.
     floor(ctx, scene, state) { effects.drawFloor(ctx, scene, state.tick); },
     behind(ctx, scene, state, cast, lamps) { lying(ctx, scene, state, false); cross.behind(ctx, scene, state, lamps); glory.behind(ctx, scene, state, cast); drawHearths(ctx, scene, state, calm()); },

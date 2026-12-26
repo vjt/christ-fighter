@@ -139,6 +139,16 @@ export function dropModel(model, where = null) {
   });
 }
 
+// A puppet and what hangs from it, as `one` of the cast stands, `ticks` after the last time.
+function stands({ puppet, springs }, one, ticks) {
+  const { f, char, pose, size, wins, spins, beside = 0 } = one, segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = ((100 * size) / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
+  puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; scale.setScalar(size / M / puppet.size);
+  puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
+  for (let n = 0; n < ticks; n++) springs.tick();
+  if (pressed) { scale.set(scale.x * pressed[0], scale.y * pressed[1], scale.z * PAPER); puppet.root.updateMatrixWorld(true); } // after the springs, which hang from him as he is
+  return { segs, way };
+}
+
 export function createScene(canvas) {
   const gl = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   gl.toneMapping = NoToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.info.autoReset = false; gl.localClippingEnabled = true;
@@ -179,10 +189,23 @@ export function createScene(canvas) {
       scene.add(all); return all;
     };
     if (Object.values(char.moves).some((move) => move.doubles)) copies.push(copy()); // he can call them: the first is made with him, the others when they are first needed
+    // Him again, in the middle of something else (`other` of castDoubles): bones of its own, made with him if a move of his calls it.
+    const another = () => {
+      const body2 = cloneSkinned(model), all = createPuppet(body2, look, idle.turn.arms, body), hangs = createSprings(all, measured); all.root.visible = false;
+      const his = []; m.traverse((o) => { if (o.isMesh) his.push(o); }); let i = 0;
+      body2.traverse((o) => { if (!o.isMesh) return; o.material = paler(his[i++]); o.frustumCulled = false; if (o.skeleton) own.push(o.skeleton); });
+      scene.add(all.root); return { puppet: all, springs: hangs };
+    };
+    const other = Object.values(char.moves).some((move) => move.helper?.pose) ? another() : null;
     const me = {
-      puppet, springs, things, copies, buried, away: false, cut: false, front: false,
+      puppet, springs, things, copies, other, buried, away: false, cut: false, front: false,
       clip(on) { for (const s of skins) s.clippingPlanes = on ? [FLOOR] : null; }, // another shader of his: rehearse() has the chip make it
-      double(xs) { while (copies.length < xs.length) copies.push(copy()); copies.forEach((c, i) => { c.visible = i < xs.length; if (c.visible) c.position.set(xs[i], 0, BEHIND); }); },
+      double(those, ticks) {
+        const again = those.find((d) => d.other), all = those.filter((d) => !d.other), x = puppet.root.position.x;
+        if (other) { const { root } = other.puppet; if (again && !root.visible) other.springs.reset(); root.visible = !!again; if (again && ticks > 0) { stands(other, again, ticks); root.position.z = -BEHIND; } } // he strikes: he is nearer to us
+        while (copies.length < all.length) copies.push(copy());
+        copies.forEach((c, i) => { c.visible = i < all.length; if (c.visible) c.position.set(all[i].f.x / M - x, 0, BEHIND); });
+      },
       reach: { near: near * tall, far: far * tall },
       // What goes with the pose: the colour of a hit, and what he holds or has over his head. Who is gone has none of it, and is not there.
       dress(one, segs, way) {
@@ -191,7 +214,7 @@ export function createScene(canvas) {
         const bare = one.bare && way < 0 ? TWIN(one.bare) : one.bare; for (const [name, mesh] of parts) mesh.visible = name !== bare; clothes.wear(one.gold); flash.on.value = one.flash ? FLASH : 0; if (one.flash) flash.color.set(one.flash).convertLinearToSRGB(); // the numbers of the screen, as they are
         things.put(one, segs, way, one.size / M);
       },
-      leave() { scene.remove(puppet.root, ...copies); things.leave(); for (const x of own) x.dispose(); },
+      leave() { scene.remove(puppet.root, ...copies, ...(other ? [other.puppet.root] : [])); things.leave(); for (const x of own) x.dispose(); },
     };
     return me;
   }
@@ -219,7 +242,7 @@ export function createScene(canvas) {
   // two, whatever they hold: later matches add nothing to the chip.
   function rehearse() {
     const those = scene.children.filter((o) => !o.isLight), was = those.map((o) => o.visible), under = cast.filter((a) => a.buried);
-    const all = [...(shades ? [ground] : []), ...cast.flatMap(({ things, copies }) => [...Object.values(things.made), ...copies]), ...under.map((a) => a.puppet.root)];
+    const all = [...(shades ? [ground] : []), ...cast.flatMap(({ things, copies, other }) => [...Object.values(things.made), ...copies, ...(other ? [other.puppet.root] : [])]), ...under.map((a) => a.puppet.root)];
     const anywhere = (on) => { for (const o of all) o.traverse((x) => { if (x.isMesh && !x.isSkinnedMesh) x.frustumCulled = !on; }); }; // also where the camera does not look
     for (const o of those) o.visible = false; gl.render(scene, camera);
     for (const o of all) o.visible = true; for (const a of under) a.clip(true); ground.castShadow = true;
@@ -245,15 +268,10 @@ export function createScene(canvas) {
     // Number `i` in the pose of the cast (cast.js), `ticks` after the last one.
     act(i, one, ticks = 1) {
       if (ticks < 1) return;
-      const { f, char, pose, size, wins, spins, beside = 0 } = one, { puppet, springs } = cast[i], segs = bonesOf(char, pose, 1, Math.max(0, f.y) / size), way = pose.flip ? -f.facing : f.facing, over = -(f.turn ?? 0) * f.facing, { pressed } = f, half = ((100 * size) / M) * (pressed?.[1] ?? 1), { scale } = puppet.root;
-      puppet.root.position.set(f.x / M + half * Math.sin(over), f.y / M + half * (1 - Math.cos(over)), beside / M); puppet.root.rotation.z = over; scale.setScalar(size / M / puppet.size);
-      puppet.pose(segs, pose, way, { cut: !FREE.has(f.action), spins, held: wins ? null : guardOf(f.action), nailed: nailsOf(f.action), apart: f.astride ? ASTRIDE : 0, ticks });
-      for (let n = 0; n < ticks; n++) springs.tick();
-      if (pressed) { scale.set(scale.x * pressed[0], scale.y * pressed[1], scale.z * PAPER); puppet.root.updateMatrixWorld(true); } // after the springs, which hang from him as he is
-      cast[i].dress(one, segs, way);
+      const { segs, way } = stands(cast[i], one, ticks); cast[i].dress(one, segs, way);
     },
     // The doubles of those on the stage (castDoubles), after they have taken their poses.
-    double(all) { cast.forEach((a, i) => a.double(all.filter(({ of }) => of === i).map(({ f }) => f.x / M - a.puppet.root.position.x))); },
+    double(all, ticks = 1) { cast.forEach((a, i) => a.double(all.filter(({ of }) => of === i), ticks)); },
     // the pictures, the mesh, the shadow and the surface it draws on, four samples a pixel: counted, not measured
     get memory() { return bytes + (shades ? lit * MAP * MAP * 4 : 0) + wide * high * (4 + 4 * 8); },
     // Off: the light goes through him, his own shadow is neither made nor read; the page puts the flat one of the game under him.

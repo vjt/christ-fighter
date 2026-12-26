@@ -4,6 +4,7 @@ import { getChar } from '../../data/roster.js';
 import { doublesOf, doubleX } from '../../sim/doubles.js';
 import { getMove, isGone } from '../../sim/moves.js';
 import { bonesOf } from '../body.js';
+import { helperPose } from '../poses.js';
 import { setOf } from '../palette.js';
 
 // Who draws the bodies of a match. Each way of drawing them is a file here, and has the same three things; what is above does not know which one it is.
@@ -65,11 +66,18 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
 }
 
 // The doubles of those who are shown: each is its owner, as he is, somewhere else; it comes out of him. Pale and without light, a halo or a wound: the light is on the true one.
+// `others`, { owner, move, x, facing, tick }: second bodies that are him again, as pale, each in the middle of a blow of its own.
 const OUT = 14; // ticks
-export function castDoubles(state, cast) {
-  return state.doubles.flatMap((d) => {
+const PALER = { pale: true, halo: false, flash: null, gold: false, glow: 0 };
+export function castDoubles(state, cast, others = []) {
+  const more = others.flatMap(({ owner, move, x, facing, tick }) => {
+    const of = cast.findIndex(({ f }) => f.idx === owner), one = cast[of]; if (!one) return [];
+    const { char, size } = one, f = { ...one.f, action: 'attack', moveId: move, actionTick: tick, x, y: 0, facing, turn: 0 }, pose = helperPose(char, char.moves[move].helper, tick);
+    return [{ ...one, ...PALER, of, other: true, f, pose, bones: bonesOf(char, pose, size), body: pose.flip ? { ...f, facing: -facing } : f, gone: false, cut: false, wins: false, spins: false, beside: 0, tool: null }];
+  });
+  return more.concat(state.doubles.flatMap((d) => {
     const i = cast.findIndex(({ f }) => f.idx === d.owner), one = cast[i]; if (!one || one.gone) return [];
     const whole = Object.values(one.char.moves).find((m) => m.doubles)?.doubles.life ?? Infinity, t = Math.min(1, (whole - d.life) / OUT), x = one.f.x + (doubleX(state, d) - one.f.x) * t * (2 - t);
-    return [{ ...one, of: i, f: { ...one.f, x }, body: { ...one.body, x }, pale: true, halo: false, flash: null, gold: false, glow: 0 }];
-  });
+    return [{ ...one, ...PALER, of: i, f: { ...one.f, x }, body: { ...one.body, x } }];
+  }));
 }

@@ -8,6 +8,7 @@ import { createMotion } from '../../src/render/motion.js';
 import { tieOf } from '../../src/render/own/germano.js';
 import { createOwn, OWN } from '../../src/render/own/index.js';
 import { carried } from '../../src/render/own/mario.js';
+import { cordOf } from '../../src/render/own/padrepio.js';
 import { colorOf } from '../../src/render/palette.js';
 import { POSES } from '../../src/render/own/margherita.js';
 import { drawHazard, drawProjectile, GRIP, held, LIES, LOOK, picture, tool, TOOLS } from '../../src/render/props.js';
@@ -225,4 +226,55 @@ test('in a scene she only takes the pose of a move: what is seen with it in a fi
 });
 test('the supernova is as wide as its box on the first tick that it strikes', () => {
   const { startup, hitbox: { w } } = getChar('margherita').moves.supernova, seen = stars({ away: 700, ticks: startup + 1, set: blow('supernova') }), first = seen.find(({ s, one }) => s.fighters[one].actionTick >= startup), all = first.seen.find(({ name }) => name === 'nova'); assert.ok(Math.abs(all.size - 1) < 0.1 && w === 420, `${all.size}`);
+});
+// Which of Padre Pio's pictures are drawn, where and how large, in units: a list for each tick, with the match as it was.
+const LIGHTS = ['bright', 'flare', 'pale', 'golden', 'ghostly', 'beam', 'faint', 'flood', 'violet', 'stalk', 'sole'];
+function lights({ him = 'babbo', side = 1, away = 300, ticks, set = () => {}, calm = false }) {
+  const s = place(newFight({ chars: side > 0 ? ['padrepio', him] : [him, 'padrepio'] }), 480 - away / 2, 480 + away / 2), one = side > 0 ? 0 : 1, own = createOwn({ calm: () => calm }), motion = createMotion(), hands = createHands(), out = []; own.draw(paper().ctx, VIEW, s, []); set(s, s.fighters[one], s.fighters[1 - one]);
+  const names = new Map(LIGHTS.map((name) => [picture(name, () => assert.fail(name)), name]));
+  for (let i = 0; i < ticks; i++) {
+    step(s, [0, 0]); const actors = hands(s, s.fighters), cast = castOf(s, actors, actors.map((x) => motion.pose(s, x, getChar(x.charId)))), p = paper(); for (const e of s.events) own.note(e, s); own.draw(p.ctx, VIEW, s, cast); for (const x of s.projectiles) drawProjectile(p.ctx, VIEW, x, colorOf(s, x.owner)); for (const z of s.hazards) drawHazard(p.ctx, VIEW, z, colorOf(s, z.owner), { from: s.fighters[z.owner], calm });
+    out.push({ seen: where(p.said, names), cast, s: structuredClone(s), one, others: own.others(s).map((b) => ({ ...b, b: undefined })), events: s.events.map((e) => ({ ...e })) });
+  }
+  return out;
+}
+test('his palms shine while he has more than a light costs, the more the more he has, and when he has not they do not', () => {
+  const { hp } = getChar('padrepio').stats, { cost } = getChar('padrepio').moves.stimmate.projectile, shine = (left) => lights({ ticks: 3, set: (s, f) => { f.hp = left; } }).at(-1).seen.filter(({ name }) => name === 'bright');
+  const [full, half, last, none] = [hp, hp / 2, cost + 1, cost].map(shine); assert.deepEqual([full, half, last, none].map((x) => x.length), [2, 2, 2, 0]); assert.ok(full[0].size > half[0].size && half[0].size > last[0].size && last[0].size > 0.1);
+});
+test('the light he throws is as large as its box, and who cannot pay for it sees a small one', () => {
+  const { projectile } = getChar('padrepio').moves.stimmate, { forms, ...plain } = projectile, drawn = (form) => { const p = paper(); LOOK.stimmate(p.ctx, { ...VIEW, scale: 1 }, { ...plain, ...forms[form], x: 500, y: 125, move: 'stimmate', owner: 0, form, life: plain.life - 20 }, '#ff0000'); return where(p.said, new Map(LIGHTS.map((name) => [picture(name, () => assert.fail(name)), name])), 1); };
+  const strong = drawn(), weak = drawn('weak'); assert.deepEqual(weak.map(({ name }) => name), ['faint']); const core = strong.find(({ name }) => name === 'beam'); assert.ok(core && Math.abs(2 * 17 * core.size - plain.h) < 6 && Math.abs(core.y - 125 - plain.h / 2) < 1, JSON.stringify(core)); // its bright part is 17 units to each side
+  assert.ok(2 * 7 * weak[0].size < 0.7 * forms.weak.h);
+});
+test('all the light there is fills its box from his palms to its end, on either side, in every tick that it strikes', () => {
+  const { startup, active, hitbox: { x, w, h } } = getChar('padrepio').moves.miracolo;
+  for (const side of [1, -1]) {
+    const s = place(newFight({ chars: side > 0 ? ['padrepio', 'babbo'] : ['babbo', 'padrepio'] }), 300, 900), one = side > 0 ? 0 : 1, f = s.fighters[one], own = createOwn(), motion = createMotion(), flood = () => picture('flood', () => assert.fail('flood')); own.draw(paper().ctx, VIEW, s, []);
+    for (let t = startup - 1; t <= startup + active; t++) {
+      Object.assign(f, { action: 'attack', moveId: 'miracolo', actionTick: t, moveConnect: null }); const p = paper(); own.draw(p.ctx, VIEW, s, castOf(s, s.fighters, s.fighters.map((a) => motion.pose(s, a, getChar(a.charId))))); const it = p.said.find(([k, img]) => k === 'drawImage' && img === flood()); if (t < startup) { assert.equal(it, undefined); continue; }
+      const [, , left, , wide, high] = it, ends = [left, left + wide].map((v) => (v - VIEW.offX) / VIEW.scale), far = side > 0 ? ends[1] : ends[0], near = side > 0 ? ends[0] : ends[1]; assert.ok(Math.abs(far - f.x - side * (x + w / 2)) < 1e-6, `${far}`); const shine = p.said.filter(([k, img]) => k === 'drawImage' && img === picture('bright', () => assert.fail('bright'))).length; assert.ok(shine > 0 && (near - f.x) * side > 0 && (near - f.x) * side - 90 < x - w / 2, `${near}`); // round his palms there is a light of 90 to each side assert.ok(high / VIEW.scale > h && high / VIEW.scale < 1.25 * h, `${high}`);
+    }
+  }
+});
+test('the other one of him comes out of a light behind who he strikes, and is seen to the end of his blow, also when it has struck', () => {
+  const { bilocazione: { helper: { startup, active, recovery } } } = getChar('padrepio').moves;
+  for (const side of [1, -1]) for (const hits of [true, false]) {
+    const seen = lights({ side, him: 'gesu', away: 260, ticks: 60, set: (s, f, o) => { blow('bilocazione')(s, f); if (!hits) o.invuln = 99; } }), there = seen.map(({ others }) => others[0]), first = there.findIndex(Boolean), last = there.findLastIndex(Boolean), struck = seen.findIndex(({ events }) => events.some((e) => e.type === 'hit'));
+    assert.ok(seen.every(({ others }) => others.length <= 1)); const f = seen[first].s.fighters[seen[first].one], o = seen[first].s.fighters[1 - seen[first].one]; assert.ok((there[first].x - o.x) * side > 0 && there[first].facing === -f.facing, `${there[first].x}`);
+    if (hits) { assert.ok(struck > first && seen[struck + 1].s.bodies.length === 0); } const ticks = there.slice(first, last + 1).map(({ tick }) => tick); assert.ok(ticks.every((t, i) => i === 0 || t === ticks[i - 1] || t === ticks[i - 1] + 1), `${ticks}`); assert.equal(ticks.at(-1), startup + active + recovery - 1, `${side}, ${hits}`);
+    for (const i of [first, first + 4]) assert.ok(seen[i].seen.some(({ name, x }) => name === 'pale' && Math.abs(x - there[first].x) < 1), `${i}`); assert.ok(seen.slice(last + 1, last + 6).some(({ seen: all }) => all.some(({ name }) => name === 'pale')), 'and he goes in one');
+  }
+});
+test('his violets are as wide as the ground that is his, once they are open, and are there as long as it is', () => {
+  const { x, w, life } = getChar('padrepio').moves.viole.hazard, seen = lights({ away: 700, ticks: life + 40, set: blow('viole') }), born = seen.findIndex(({ s }) => s.hazards.length), z = seen[born].s.hazards[0], open = seen[born + 40].seen.filter(({ name }) => name === 'violet').map((v) => v.x);
+  assert.ok(Math.min(...open) < z.x - 0.36 * w && Math.min(...open) > z.x - w / 2 && Math.max(...open) > z.x + 0.36 * w && Math.max(...open) < z.x + w / 2, `${open}`); assert.equal(x, z.x - seen[born].s.fighters[0].x); assert.ok(seen.every(({ s, seen: all }) => s.hazards.length > 0 || all.every(({ name }) => name !== 'violet')));
+});
+test('the end of his cord is at the end of its box when it strikes, and never far beyond him before; it goes round over his head', () => {
+  const m = getChar('padrepio').moves.H, { x, w, h, y } = m.hitbox, k = getChar('padrepio').stats.h / 200, s = place(newFight({ chars: ['padrepio', 'babbo'] }), 300, 800), motion = createMotion(), f = s.fighters[0];
+  for (let t = 0; t <= m.startup + m.active; t++) {
+    Object.assign(f, { action: 'attack', moveId: 'H', actionTick: t, moveConnect: null }); const { bones, f: he } = castOf(s, s.fighters, s.fighters.map((a) => motion.pose(s, a, getChar(a.charId))))[0], hand = bones.find((b) => b.id === 'armB_l'), all = cordOf(t, m).map((p) => ({ x: hand.x2 + p.x, y: he.y + hand.y2 + p.y })), tip = all.at(-1);
+    if (t < m.startup) { assert.ok(all.every((p) => p.x < x + w / 2 + 12), `${t}`); continue; } if (t < m.startup + m.active) assert.ok(Math.abs(tip.x - x - w / 2) < 14 && tip.y > y && tip.y < y + h, `${t}: ${tip.x}, ${tip.y}`);
+  }
+  assert.ok(k > 0.9);
 });

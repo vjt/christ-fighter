@@ -4,6 +4,7 @@ export default {
   stats: { hp: 900, walkF: 7, walkB: 5, jumpVy: 16, jumpVx: 6, gravity: 1,
            jumpSquat: 4, w: 66, h: 200, crouchH: 132 },
   carisma: { id: 'stimmate', label: 'Stimmate', params: {} },
+  hold: { pose: 'lays', lift: 'presses', then: 'absolves', by: 'blessing' }, // a hand on the head, and down
   commands: {
     stand:   { light: 'L1', heavy: 'H', kickLight: 'K1', kickHeavy: 'K2' },
     crouch:  { light: 'cL', heavy: 'cU', kickLight: 'cK', kickHeavy: 'cH' },
@@ -29,7 +30,7 @@ export default {
     H: { kind: 'normal', startup: 10, active: 4, recovery: 19, damage: 80, chip: 0,
           hitstun: 23, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 82, y: 100, w: 86, h: 46 },
-          cancel: ['special', 'super'], pose: 'straight' },
+          cancel: ['special', 'super'], pose: 'lashes', via: 'lasso', then: 'yanks', whips: 54 }, // with the cord of his habit: units that it goes past his hand
     cL: { kind: 'normal', startup: 5, active: 3, recovery: 9, damage: 24, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'mid',
           hitbox: { x: 70, y: 48, w: 68, h: 30 },
@@ -45,7 +46,7 @@ export default {
     K2: { kind: 'normal', height: 'low', startup: 11, active: 4, recovery: 20, damage: 80, chip: 0,
           hitstun: 22, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 78, y: 55, w: 96, h: 70 },
-          cancel: ['special', 'super'], pose: 'kickH' },
+          cancel: ['special', 'super'], pose: 'sandal', via: 'hitches' }, // the sole of it
     cK: { kind: 'normal', height: 'low', startup: 6, active: 3, recovery: 9, damage: 27, chip: 0,
           hitstun: 14, blockstun: 9, hitstop: 5, push: 4, guard: 'low',
           hitbox: { x: 72, y: 10, w: 72, h: 30 },
@@ -65,26 +66,26 @@ export default {
 
     miracolo: { kind: 'super', startup: 12, active: 14, recovery: 36, damage: 300, chip: 36,
                 knockdown: true, blockstun: 20, hitstop: 14, push: 10, guard: 'mid',
-                hitbox: { x: 625, y: 60, w: 1150, h: 110 }, cancel: [], pose: 'cast' },
+                hitbox: { x: 625, y: 60, w: 1150, h: 110 }, cancel: [], pose: 'miracle', via: 'hoards' },
 
     // `cost`: what it takes from him when it leaves
     stimmate: { kind: 'special', startup: 14, recovery: 22, guard: 'mid',
                 projectile: { x: 60, y: 125, w: 36, h: 36, vx: 8, life: 130, cost: 10, damage: 90, chip: 9,
                               hitstun: 20, blockstun: 16, hitstop: 10, push: 8,
                               forms: { weak: { w: 26, h: 26, damage: 35, chip: 4, hitstop: 6 } } },
-                cancel: ['super'], pose: 'cast' },
+                cancel: ['super'], pose: 'palms', via: 'prays' },
     bilocazione: { kind: 'special', startup: 1, recovery: 28, guard: 'mid',
                    helper: { from: 'behind', x: 45, startup: 20, active: 5, recovery: 14,
                              hitbox: { x: 30, y: 60, w: 90, h: 100 }, damage: 70, chip: 8,
-                             hitstun: 24, blockstun: 14, hitstop: 10, push: 8 },
-                   cancel: [], pose: 'offer' },
+                             hitstun: 24, blockstun: 14, hitstop: 10, push: 8, pose: 'cuffs', via: 'cuffBack' },
+                   cancel: [], pose: 'splits' },
     levitazione: { kind: 'special', startup: 5, active: 12, recovery: 0, damage: 100, chip: 10,
                    knockdown: true, blockstun: 16, hitstop: 10, push: 8, guard: 'mid',
                    hitbox: { x: 34, y: 100, w: 72, h: 120 }, rise: 15, landRecovery: 14, invuln: [1, 6],
-                   cancel: ['super'], pose: 'rise' },
+                   cancel: ['super'], pose: 'ascend', falls: 'descends' },
     viole: { kind: 'special', startup: 12, recovery: 18, guard: 'mid',
              hazard: { x: 150, y: 0, w: 140, h: 60, life: 180, max: 1, slows: 50 },
-             cancel: [], pose: 'blow' },
+             cancel: [], pose: 'sows', via: 'sleeveBack' },
   },
   skin: { type: 'dummy', color: '#5a3d28', accent: '#cfc6b8', fx: '#ffe08a', alt: '#6d6a66', hat: 'none', bulk: 1.05, body: 'cloth' },
   rig: 'humanoid',

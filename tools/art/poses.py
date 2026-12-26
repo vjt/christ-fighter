@@ -240,6 +240,28 @@ OWN = {
     'folds':       ((-2, 70), 60, 48, (24, 100), (18, 88), (-34, 0), (32, 0)),
     'burst':       ((0, 88), 92, 102, (-64, 141), (66, 178), (-38, 0), (38, 0)),
     'skyward':     ((-2, 95), 91, 106, (11, 107), (42, 211), (-28, 0), (26, 0)),
+    # Padre Pio, old and heavy, who is in no hurry. `prays`, `palms`: hands joined, and the light out of them; `splits`: he is one, and then he is two; `cuffBack`, `cuffs`: what the other one does, a slap
+    # on the neck; `ascend`, `descends`: feet together, as he was painted; `sleeveBack`, `sows`: violets, out of a sleeve; `hoards`, `miracle`: all the light there is. His kick, for which he
+    # lifts his habit (`hitches`, `sandal`); his throw, a hand on the head (`lays`, `presses`, `absolves`); the end of his combo, with the cord of his habit (`lasso`, `lashes`, `yanks`)
+    'prays':       ((-4, 90), 92, 74, (30, 148), (36, 150), (-30, 0), (20, 0), {'arms': 0.2}),
+    'palms':       ((12, 87), 74, 82, (80, 138), (84, 150), (-32, 0), (40, 0), {'arms': 0}),
+    'splits':      ((0, 93), 94, 98, (-56, 132), (64, 146), (-34, 0), (34, 0)),
+    'cuffBack':    ((-8, 90), 98, 88, (34, 122), (-46, 180), (-42, 0), (24, 0)),
+    'cuffs':       ((6, 86), 76, 82, (-14, 108), (68, 148), (-42, 0, -34), (42, 0)),
+    'ascend':      ((0, 100), 92, 104, (-64, 138), (66, 146), (-3, 6, -45), (4, 6, -45)),
+    'descends':    ((0, 100), 90, 80, (-38, 122), (42, 126), (-3, 8, -40), (4, 8, -40)),
+    'sleeveBack':  ((-6, 88), 86, 70, (-42, 112), (26, 112), (-34, 0), (22, 0)),
+    'sows':        ((12, 84), 62, 58, (84, 100), (-14, 104), (-38, 0, -35), (46, 0)),
+    'hoards':      ((-10, 80), 86, 82, (-46, 104), (-34, 110), (-44, 0), (28, 0)),
+    'miracle':     ((18, 82), 68, 76, (98, 114), (101, 128), (-44, 0, -35), (52, 0), {'arms': 0}),
+    'hitches':     ((-4, 92), 88, 76, (20, 104), (30, 110), (24, 62, -25), (-6, 0)),
+    'sandal':      ((34, 89), 112, 96, (6, 106), (30, 112), (126, 90, 84), (4, 0)),
+    'lays':        ((6, 92), 82, 92, (66, 196), (30, 146), (-32, 0), (38, 0)),
+    'presses':     ((16, 80), 56, 58, (78, 98), (-2, 160), (-42, 0, -40), (50, 0)),
+    'absolves':    ((0, 94), 94, 86, (48, 190), (20, 116), (-26, 0), (24, 0)),
+    'lasso':       ((-6, 92), 96, 92, (34, 118), (2, 212), (-36, 0), (24, 0)),
+    'lashes':      ((14, 86), 70, 80, (-14, 108), (72, 136), (-42, 0, -35), (48, 0)),
+    'yanks':       ((-12, 88), 104, 92, (26, 116), (10, 126), (-44, 0), (20, 0)),
 }
 
 # What one of them does as all do, but with his hands somewhere else: name of the pose, the near hand and the far one, None where everybody has it. Trunk, legs and the turn of the shoulders are those of the pose.

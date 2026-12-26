@@ -3,7 +3,7 @@ import { getMove, movePhase, strikeOf } from '../sim/moves.js';
 import { RULES } from '../sim/constants.js';
 import { girthOf } from './body.js';
 import { lowestSole, soleOf, solve } from './rig.js';
-import { settle } from './rigs.js';
+import { lay, settle } from './rigs.js';
 import { mixTails } from './tail.js';
 
 const MAX_FOLD = 160; // degrees
@@ -164,6 +164,9 @@ function attackPose(char, f, m, from, stance) {
   return mix(rig, pose, stance, easeInOut(clamp01((since - last) / (active + m.recovery - last))), m.via);
 }
 
+// A second body that is him again (`helper` with a `pose`): what it does is a move of its own, from the stance and back.
+export const helperPose = (char, helper, tick) => { const rig = rigOf(char), { idle } = rig.poses; return lay(rig, attackPose(char, { y: 0, actionTick: tick }, helper, idle, idle), { floor: 0 }); };
+
 // The getting up goes through two poses, at these shares of its time: on one hand, then on one knee. Straight from the back to the
 // knee the near leg, which goes from before him to behind him, would pass through the floor.
 const PROPPED = 0.3, KNEEL = 0.6;
@@ -187,6 +190,7 @@ export function poseFor(f, char, tick, from = null) {
       const m = getMove(f);
       return m ? attackPose(char, f, m, from || stance, stance) : stance;
     }
+    case 'kneels': return blendPlanted(rig, from || POSES.idle, POSES.crouch, f.bowed); // under a hand (grab.js); the match has no such thing
     case 'hitstun': return POSES.hit;
     case 'blockstun': return f.crouching ? POSES[char.cowers ?? 'crouchBlock'] : POSES.block;
     case 'knockdown': return POSES.fall;
