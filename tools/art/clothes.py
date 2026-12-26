@@ -14,7 +14,7 @@ from PIL import Image, ImageFilter
 ROOT, SIDE, KEPT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')), 1024, 512
 NUMBER = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 MOST, MANY = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}, {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano', 'mario']
+IDS = ['babbo', 'gesu', 'giuseppe', 'madonna', 'bue', 'asinello', 'germano', 'mario', 'margherita']
 
 class Model:
     """The mesh of a glb as it stands, all its parts, and its pictures."""
@@ -132,6 +132,20 @@ def mario(p):
     trousers = p.piece_at((0.3, 0.6, 0)) & (p.s < 0.3); tie = p.piece == p.piece[p.of('tie')][0] # and not his ankles
     shirt = (p.piece == p.piece[p.of('torso')][0]) & (p.dyed < 0.5) & (p.s < 0.3) & (p.v > 0.5) & ~p.of('head')
     return trousers | tie, shirt, tie # the tie goes by how light the trousers are, and is as dark as they are
+
+def falling(x, y, way, *stars):
+    """Falling stars: for each its place, how long its tail is and how large it is; the tails go up and `way`."""
+    out = np.zeros(x.shape, bool)
+    for x0, y0, tail, size in stars:
+        dx, dy = x - x0, y - y0; along, across = (dx * way * 0.8 + dy * 0.6), np.abs(dy * 0.8 - dx * way * 0.6)
+        out |= (along > 0) & (along < tail) & (across < 0.34 * size * (1 - along / tail)) | (np.sqrt(np.abs(dx)) + np.sqrt(np.abs(dy)) < np.sqrt(size))
+    return out
+
+def margherita(p):
+    legs, grey = p.piece == p.piece[p.of('footF')][0], p.s < 0.2; arms = p.of('armF', 'armB', 'twistF', 'twistB', 'swingF', 'swingB', 'handF', 'handB') # the cloth is under 0.06, the skin of her ankles over 0.25
+    front = falling(p.x, p.y, 1, (-0.13, 1.42, 0.17, 0.045), (0.09, 1.26, 0.19, 0.05), (-0.1, 1.1, 0.16, 0.04)); behind = falling(p.x, p.y, -1, (0.12, 1.46, 0.17, 0.045), (-0.06, 1.3, 0.2, 0.052), (0.1, 1.12, 0.17, 0.042))
+    sleeves = falling(np.abs(p.x), p.y, 1, (0.33, 1.4, 0.1, 0.038), (0.5, 1.22, 0.1, 0.034))
+    return legs & grey & (p.y > 0.125), legs & (p.v < 0.55) & (p.y <= 0.125), np.where(arms, sleeves, np.where(p.z > 0, front, behind)) & (p.dyed > 0.5)
 
 def parts(p, i):
     out = np.stack([np.asarray(x, np.float32) * p.on for x in globals()[i](p)], -1); known = p.on.copy()
