@@ -7,6 +7,7 @@ import madonna from './characters/madonna.js';
 import germano from './characters/germano.js';
 import mario from './characters/mario.js';
 import margherita from './characters/margherita.js';
+import padrepio from './characters/padrepio.js';
 import { GLORY } from './glory.js';
 import { throwOf } from './throw.js';
 
@@ -21,7 +22,7 @@ function deepFreeze(o) {
 const withAll = (c) => ({ ...c, moves: { ...c.moves, throw: throwOf(c.stats.w, c.hold), glory: { ...GLORY, pose: c.wins ?? GLORY.pose } } }); // the moves that everybody has
 
 // Every fighter; ROSTER_ORDER is who the player can meet.
-export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna, germano, mario, margherita }).map(([id, c]) => [id, withAll(c)])));
+export const ROSTER = deepFreeze(Object.fromEntries(Object.entries({ babbo, gesu, giuseppe, asinello, bue, madonna, germano, mario, margherita, padrepio }).map(([id, c]) => [id, withAll(c)])));
 export const ROSTER_ORDER = ['babbo', 'gesu', 'giuseppe', 'asinello', 'bue', 'madonna', 'germano', 'mario', 'margherita'];
 // Scala Santa: from who loses most to a person to who loses least, as measured on PARROCO (docs/balance.md). Who comes new and is level there
 // with another goes after him if he is harder on INQUISITORE; who has a place keeps it. Who is not in ROSTER_ORDER yet is not on it.
