@@ -41,8 +41,8 @@ for (const a of THROW) test(`${a} takes and throws each of the others, on either
     if (way) { // the ends of what holds him are at one point of him all the time that he is held, whichever way he is turned, and as they go round (`beside`: how much of it is towards us)
       for (const { seen, bones, letGo } of shots.filter((x) => x.seen[1 - one].held).slice(way.ticks[0])) {
         const [f, o] = [seen[one], seen[1 - one]], ends = Object.values(bones[one]).filter((x) => way.by.test(x.id)), mean = (k) => ends.reduce((sum, x) => sum + x[k], 0) / ends.length, { h } = getChar(b).stats, [up, behind] = way.at.map((v) => v * h), t = o.turn;
-        const far = o.x - f.x, x = f.facing * mean('x2') - (o.beside ? Math.sign(far) * Math.hypot(far, o.beside) : far), y = f.y + mean('y2') - o.y - h / 2; assert.ok(o.held && !letGo && ends.length === 2, name);
-        const off = Math.hypot(f.facing * x - (behind * Math.cos(t) - up * Math.sin(t)), y - (up * Math.cos(t) + behind * Math.sin(t))); assert.ok(off < 1, `${name}: ${off.toFixed(1)} from where he is held`);
+        const far = o.x - f.x, x = f.facing * mean('x2') - (way.whirls ? Math.sign(far) * Math.hypot(far, o.beside) : far), y = f.y + mean('y2') - o.y - h / 2; assert.ok(o.held && !letGo && ends.length === (way.spins ? 1 : 2), name);
+        const off = Math.hypot(-o.facing * x - (behind * Math.cos(t) - up * Math.sin(t)), y - (up * Math.cos(t) + behind * Math.sin(t))); assert.ok(off < 1, `${name}: ${off.toFixed(1)} from where he is held`);
       }
       continue;
     }
@@ -83,6 +83,13 @@ test('who is shaken before he is thrown is swung back, and then forward, and one
   for (const a of THROW.filter((id) => WAYS[getChar(id).moves.throw.by]?.shakes)) for (const side of [1, -1]) {
     const { shakes: [often, , far], ticks: [, from] } = WAYS[getChar(a).moves.throw.by], turns = film(a, 'gesu', { side, free: 0 }).map(({ seen, one }) => seen[1 - one]).filter((o) => o.held).slice(0, from).map((o) => o.turn);
     const back = turns.indexOf(Math.min(...turns)), forth = turns.indexOf(Math.max(...turns)); assert.ok(often === 2 && back < forth && turns[forth] - turns[back] > 1.5 * far, `${a}: ${turns.map((x) => x.toFixed(2))}`);
+  }
+});
+test('who throws over the shoulder turns her back to him before she lets go, when the hand is over her head, and has turned round again when she stands', () => {
+  for (const a of THROW.filter((id) => WAYS[getChar(id).moves.throw.by]?.spins)) for (const side of [1, -1]) for (const free of [0, 4]) {
+    const shots = film(a, 'bue', { side, free }), { by } = WAYS[getChar(a).moves.throw.by], away = shots.map(({ real, seen, one }) => seen[one].facing !== real[one].facing), first = away.indexOf(true), last = away.lastIndexOf(true); if (free) { assert.equal(first, -1); continue; }
+    const thrown = shots.findIndex(({ real, one }) => real[1 - one].y > 0); assert.ok(first > 0 && first < thrown && last > thrown && last < shots.length - 1 && away.slice(first, last + 1).every(Boolean), `${first} to ${last}, ${thrown}`);
+    for (const i of [first, last + 1]) { const at = Object.values(shots[i].bones[shots[i].one]).find((x) => by.test(x.id)); assert.ok(Math.abs(at.x2) < 25 && at.y2 > 190, `${i}: ${at.x2}, ${at.y2}`); }
   }
 });
 test('at the walls he is not held behind them', () => {

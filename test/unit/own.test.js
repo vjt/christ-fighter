@@ -12,6 +12,7 @@ import { colorOf } from '../../src/render/palette.js';
 import { drawHazard, drawProjectile, GRIP, held, LIES, LOOK, picture, tool, TOOLS } from '../../src/render/props.js';
 import { HELD } from '../../src/render/tools.js';
 import { worldToScreen } from '../../src/render/view.js';
+import { IN } from '../../src/sim/constants.js';
 import { movePhase } from '../../src/sim/moves.js';
 import { step } from '../../src/sim/step.js';
 import { newFight, place } from '../helpers/sim.js';
@@ -145,4 +146,65 @@ test('what is thrown at him sinks in his belly; a blow does not, nor what strike
 test('he comes down on his seat, and gets up from there', () => {
   const { landRecovery } = getChar('mario').moves.sederata, { sat, idle } = HUMANOID.poses, seen = played({ at: [200, 900], move: 'sederata', ticks: 70 }), down = seen.findIndex((x, i) => i > 12 && x.y === 0);
   assert.ok(Math.abs(seen[down].arms - sat.angles.armF_u) < 1 && Math.abs(seen[down].hip - sat.root.dy) < 1, `${JSON.stringify(seen[down])}`); assert.ok(Math.abs(seen[down + landRecovery + 6].hip - idle.root.dy) < 6);
+});
+// The pictures that are drawn, by their names, and where, in units.
+function where(said, names, scale = VIEW.scale) {
+  const stack = [], seen = []; let at = { x: 0, y: 0, k: 1 }; // where the canvas is, turned or not
+  for (const [k, a, b] of said) {
+    if (k === 'save') stack.push({ ...at }); else if (k === 'restore') at = stack.pop(); else if (k === 'scale') at.k *= a; else if (k === 'translate') { at.x += a * Math.abs(at.k); at.y += b * Math.abs(at.k); }
+    else if (k === 'drawImage') seen.push({ name: names.get(a) ?? 'other', x: (at.x - VIEW.offX) / scale, y: (worldToScreen({ ...VIEW, scale }, 0, 0).sy - at.y) / scale, dir: Math.sign(at.k), size: Math.abs(at.k) / scale });
+  }
+  return seen;
+}
+// Which of Margherita's pictures are drawn, and where, in units: `film` gives a list for each tick, with the match as it was.
+const PICTURES = (color) => ({ ...Object.fromEntries(['sits', 'blinks', 'bristles', 'leaps', 0, 1, 2, 3, 4, 5].map((how) => [`cat ${how}`, `cat ${color} ${how}`])), hole: 'hole', nova: `nova ${color}`, ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`planet ${i}`, `planet ${i}`])) });
+function stars({ him = 'babbo', side = 1, away = 300, ticks, set = () => {}, bits = () => [0, 0] }) {
+  const s = place(newFight({ chars: side > 0 ? ['margherita', him] : [him, 'margherita'] }), 480 - away / 2, 480 + away / 2), one = side > 0 ? 0 : 1, own = createOwn(), motion = createMotion(), hands = createHands(), out = []; own.draw(paper().ctx, VIEW, s, []); set(s, s.fighters[one], s.fighters[1 - one]);
+  const names = new Map(Object.entries(PICTURES(colorOf(s, one))).map(([name, key]) => [picture(key, () => assert.fail(key)), name]));
+  for (let i = 0; i < ticks; i++) {
+    const [mine, his] = bits(i); step(s, side > 0 ? [mine, his] : [his, mine]); const actors = hands(s, s.fighters), cast = castOf(s, actors, actors.map((x) => motion.pose(s, x, getChar(x.charId)))), p = paper(); for (const e of s.events) own.note(e, s); own.draw(p.ctx, VIEW, s, cast); const seen = where(p.said, names);
+    out.push({ seen, cats: seen.filter(({ name }) => name.startsWith('cat')), cast, s: structuredClone(s), one, events: s.events.map((e) => ({ ...e })) });
+  }
+  return out;
+}
+const blow = (move) => (s, f) => { Object.assign(f, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null }); f.carisma.near = 0; };
+test('there is one cat: on her shoulder, where the match has it while it runs or strikes, and nowhere while it is away', () => {
+  const { back } = getChar('margherita').carisma.params;
+  for (const side of [1, -1]) for (const move of ['zampata', null]) {
+    const seen = stars({ side, him: 'gesu', away: move ? 420 : 110, ticks: 470, set: (s, f, o) => { o.hp = 1e6; if (move) blow(move)(s, f); } }); let ran = 0, sat = 0, none = 0;
+    for (const [i, { cats, s, one }] of seen.entries()) {
+      const f = s.fighters[one], b = s.bodies.find((x) => x.owner === one), why = `${move}, side ${side}, tick ${i}`; assert.ok(cats.length <= 1, why);
+      if (b && move) { ran += 1; assert.ok(cats[0].x === b.x && cats[0].dir === f.facing, `${why}: ${cats[0]?.x} for ${b.x}`); } else if (!b && f.carisma.away === 0) { sat += 1; assert.ok(cats.length === 1 && Math.abs(cats[0].x - f.x) < 110 && (f.action === 'attack' || (cats[0].y > 110 && (cats[0].x - f.x) * f.facing < 0)), `${why}: ${JSON.stringify(cats)}`); }
+      else if (!b && !cats.length) none += 1;
+    }
+    assert.ok(sat > 5 && none > back - 100 && (!move || ran > 20), `${move}: sat ${sat}, away ${none}, ran ${ran}`);
+  }
+});
+test('the cat gets out of the way when she throws, and is back on her shoulder when she stands again', () => {
+  const seen = stars({ away: 100, ticks: 70, set: (s, f) => { f.carisma.near = 0; f.carisma.away = 0; }, bits: (i) => [i === 0 ? IN.LIGHT | IN.LOW_LIGHT : 0, 0] }), hit = seen.findIndex(({ events }) => events.some((e) => e.type === 'hit')), floor = seen.findIndex(({ cats }) => cats[0]?.name === 'cat sits' && cats[0].y < 30);
+  assert.ok(hit > 0 && floor > hit && floor < hit + 12, `${hit}, ${floor}`); for (const { cats, s } of seen) if (!s.bodies.length) assert.equal(cats.length, 1); const last = seen.findLast(({ s }) => s.fighters[0].action === 'attack'); assert.ok(last.cats[0].y > 110, JSON.stringify(last.cats));
+});
+test('what is thrown into the hole goes round in it and is gone, and what is heavy does not', () => {
+  const { life } = getChar('margherita').moves.buco.hazard, eats = (him, move) => stars({ him, away: 420, ticks: life + 30, set: (s, f, o) => { blow('buco')(s, f); Object.assign(o, { action: 'attack', moveId: move, actionTick: 0, moveConnect: null }); } }), has = ({ s }) => s.projectiles.length > 0;
+  const seen = eats('babbo', getChar('babbo').commands.special.n), gone = seen.findIndex((x, i) => i > 0 && !has(x) && has(seen[i - 1])), others = (x) => x.seen.filter(({ name, size }) => name === 'other' && size > 0).length;
+  assert.ok(gone > 0 && seen[gone].s.hazards.length === 1 && !seen[gone].events.length && others(seen[gone]) > 0, `${gone}`); assert.equal(others(seen[gone + 20]), 0); assert.equal(others(seen[gone - 1]), 0); // until then it is drawn with all that flies
+});
+test('the hole is as large as what it swallows, soon after it opens', () => {
+  const { w, h, life } = getChar('margherita').moves.buco.hazard, wide = (age) => { const p = paper(); LIES.buco.draw(p.ctx, { ...VIEW, scale: 1 }, { move: 'buco', owner: 0, x: 500, y: 65, w, h, life: life - age }, '#ff0000', { calm: true }); const at = p.said.findIndex(([k]) => k === 'drawImage'), [, , , , iw, ih] = p.said[at], [, k] = p.said.slice(0, at).findLast(([x]) => x === 'scale'); return [iw * k, ih * k]; };
+  for (const age of [4, 30, life - 7]) { const [a, b] = wide(age); assert.ok(a > 1.2 * w && a < 1.6 * w && b > 1.2 * h && b < 1.6 * h, `${age}: ${a}, ${b}`); } assert.ok(wide(0)[0] < 0.5 * w && wide(life - 1)[0] < 0.5 * w); // two thirds of the picture are black
+});
+test('little planets go round the head of who had the pan on it, and not of who guards', () => {
+  for (const guards of [false, true]) {
+    const seen = stars({ away: 120, ticks: 90, set: blow('H'), bits: (i) => [0, guards && i < 40 ? IN.RIGHT : 0] }), hit = seen.findIndex(({ events }) => events.some((e) => e.type === 'hit' && e.move === 'H')), planets = seen.map(({ seen: all }) => all.filter(({ name }) => name.startsWith('planet')));
+    assert.equal(!!seen[hit].events.find((e) => e.move === 'H').blocked, guards); if (guards) { assert.ok(planets.every((all) => !all.length)); continue; }
+    for (const i of [hit + 8, hit + 20, hit + 35]) { const { cast, s } = seen[i], him = s.fighters[1], head = cast[1].bones.find((b) => b.id === 'head'), at = [him.x + him.facing * head.x2, him.y + head.y2]; assert.ok(planets[i].length >= 3); for (const { x, y } of planets[i]) assert.ok(Math.hypot(x - at[0], y - at[1]) < 60, `${i}: ${x}, ${y}; ${at}`); }
+    assert.equal(planets.at(-1).length, 0);
+  }
+});
+test('in a scene she only takes the pose of a move: what is seen with it in a fight is not there', () => {
+  const { startup } = getChar('margherita').moves.meteora, much = (plain) => { const s = place(newFight({ chars: ['margherita', 'babbo'] }), 300, 700), own = createOwn(), p = paper(); own.draw(paper().ctx, VIEW, s, []); blow('meteora')(s, s.fighters[0]); s.fighters[0].actionTick = startup - 2; const actors = s.fighters.map((f) => ({ ...f, ...(plain && { plain }) })), motion = createMotion(); own.draw(p.ctx, VIEW, s, castOf(s, actors, actors.map((x) => motion.pose(s, x, getChar(x.charId))))); return p.said.length; };
+  assert.ok(much(false) > much(true));
+});
+test('the supernova is as wide as its box on the first tick that it strikes', () => {
+  const { startup, hitbox: { w } } = getChar('margherita').moves.supernova, seen = stars({ away: 700, ticks: startup + 1, set: blow('supernova') }), first = seen.find(({ s, one }) => s.fighters[one].actionTick >= startup), all = first.seen.find(({ name }) => name === 'nova'); assert.ok(Math.abs(all.size - 1) < 0.1 && w === 420, `${all.size}`);
 });

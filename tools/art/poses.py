@@ -13,7 +13,8 @@ Shoulders and hips stand apart: F behind the spine, B before it, when the chest 
 (turn 1). As the body turns to show its side they close in (turn 0), and then cross (below 0): this is how
 a punch gets its reach. A pose takes the most open turn from which hands and feet get where they must; a
 last item {'arms': t, 'legs': t} asks for less. {'flip': True}: he turns his back. The points are then those of a man who
-faces the other way: x forward is away from the opponent.
+faces the other way: x forward is away from the opponent. {'over': True}: the far hand is behind him because it went over his
+head, and it comes back the same way.
 
 The serpent has arms and no legs. Where a foot would be, a pose of hers says what the tail does: a number, she stands on
 her coil, and it is how much its column leans (-1 to 1); a point, the tail goes to it as a rod of her thickness would, with
@@ -217,6 +218,27 @@ OWN = {
     'raised':      ((-8, 90), 98, 90, (-20, 206), (42, 142), (-42, 0), (24, 0)),
     'swat':        ((17, 85), 58, 60, (106, 142), (-14, 108), (-42, 0, -35), (48, 0)),
     'pressed':     ((18, 80), 54, 50, (110, 126), (-2, 102), (-42, 0, -40), (51, 0), {'arms': -0.5}),
+    # Margherita, who stands with her feet apart. `panBack`, `panHits`, `panOn`: a pan, swung with both hands, the end of her combo; `legBack`, `atBall`, `legHigh`: her kick, as at a ball;
+    # `collars`, `dangles`, `tosses`: her throw, with one hand; `calls`, `pointUp`: she looks up, and it comes; `turns`, `openHole`: a wheel in the air; `dips`, `flings`: from below, and up;
+    # `sendCat`: there he is; `folds`, `burst`: all of it, on all sides
+    'panBack':     ((-10, 90), 100, 84, (-66, 126), (42, 138), (-40, 0), (28, 0)),
+    'panHits':     ((14, 86), 68, 78, (66, 126), (58, 116), (-42, 0, -40), (48, 0)),
+    'panOn':       ((18, 83), 60, 70, (68, 92), (60, 84), (-42, 0, -45), (52, 0)),
+    'legBack':     ((4, 91), 68, 80, (56, 140), (-40, 128), (-60, 40, -95), (4, 0)),
+    'atBall':      ((32, 90), 116, 94, (-26, 118), (46, 160), (133, 94, 55), (4, 0)),
+    'legHigh':     ((16, 93), 108, 92, (-34, 134), (52, 152), (110, 142, 78), (0, 0, -25)),
+    'collars':     ((8, 90), 82, 84, (-28, 106), (64, 172), (-36, 0), (40, 0)),
+    'dangles':     ((0, 93), 94, 98, (-34, 106), (44, 206), (-34, 0), (34, 0)),
+    'tosses':      ((2, 92), 84, 108, (-16, 104), (-50, 186), (-34, 0), (38, 0), {'over': True}),
+    'calls':       ((-4, 82), 76, 66, (34, 78), (30, 92), (-38, 0), (30, 0)),
+    'pointUp':     ((0, 94), 98, 118, (16, 220), (-34, 104), (-34, 0), (32, 0)),
+    'turns':       ((4, 90), 82, 84, (58, 108), (56, 178), (-36, 0), (36, 0)),
+    'openHole':    ((8, 89), 78, 82, (60, 176), (72, 108), (-36, 0), (40, 0)),
+    'dips':        ((-4, 72), 62, 76, (10, 68), (-30, 100), (-38, 0), (30, 0)),
+    'flings':      ((8, 97), 88, 104, (46, 180), (-28, 108), (-26, 0, -30), (30, 0)),
+    'sendCat':     ((16, 72), 48, 74, (86, 74), (8, 92), (-46, 0, -52), (50, 0)),
+    'folds':       ((-2, 70), 60, 48, (24, 100), (18, 88), (-34, 0), (32, 0)),
+    'burst':       ((0, 88), 92, 102, (-62, 176), (66, 178), (-38, 0), (38, 0)),
 }
 
 # The tail: bones of the same length, and how thick it is at the hip and at the end of each, as in her picture.
@@ -448,8 +470,8 @@ def solve(name, hip, torso, head, hf, hb, ff, fb, asked={}):
             f, b = (sum(r is not None for r in side) for side in zip(*map(both, turns)))
             raise ValueError(f'{name}: no turn of the {what} lets both get there (F alone {f}, B alone {b} of {len(turns)})')
         out[what] = good
-        for side in both(good):
-            angles += side
+        for i, side in enumerate(both(good)):
+            angles += [a + 360 for a in side] if what == 'arms' and i and asked.get('over') else side
     out['angles'] = [round(a, 1) for a in angles]
     out['flip'] = asked.get('flip', False)
     return out

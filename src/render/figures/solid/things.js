@@ -9,6 +9,8 @@ const FISH = [[-1, 2.2, 1.6], [6, 5, 3], [16, 8.6, 4.8], [27, 9.4, 5.4], [37, 7.
 const BRASS = { color: 0xe0a63a, roughness: 0.35, metalness: 0.25 }, LEATHER = { color: 0x7a4a2a, roughness: 0.8 };
 const NAVY = { color: 0x3a4c98, roughness: 0.8 }, CREAM = { color: 0xe6dabc, roughness: 0.85 }, SHADE = { color: 0x1c2550, roughness: 1 }, DOME = [[17, 52, 52], [30, 46, 46], [40, 35, 35], [47, 19, 19], [50, 0.5, 0.5]]; // of an umbrella, from its hem to its point
 const CROOK = [[WOOD, 'bar', [13, 2], [-1, 0, 0], 0], [WOOD, 'bar', [7, 2], [-9.6, -2.4, 0], 45], [WOOD, 'bar', [6, 2], [-11.4, -7, 0], -70]];
+const DISC = (r, deep) => [-1, -0.85, -0.5, 0, 0.5, 0.85, 1].map((u) => [r * u, Math.max(0.4, r * Math.sqrt(1 - u * u)), deep]); // its round side to us
+const PAN = [[WOOD, 'bar', [24, 2.8], [5, 0, 0], 0], [STEEL, 'bar', [14, 1.6], [22, 0, 0], 0], [IRON, 'round', [DISC(18, 3), 0, 2], [45, 0, 0], 0], [DARK, 'round', [DISC(14, 3.6), 0, 2], [45, 0, 0], 0]];
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
     [WOOD, 'bar', [46, 2.2], [15, 0, 0], 0],
@@ -41,6 +43,7 @@ const PARTS = { // [what of, shape, its size, where its middle is, degrees it is
     [LEATHER, 'box', [11, 21, 21], [-1, 0, 0], 0], [STEEL, 'bar', [6, 4], [16, -17, 0], 90], // the strap, and the clapper
   ],
   umbrella: [...CROOK, [NAVY, 'round', [[[6, 4, 4], [12, 8.6, 8.6], [21, 7.6, 7.6], [36, 5.4, 5.4], [49, 2.2, 2.2]], 0, 2], [0, 0, 0], 0], [GOLD, 'bar', [2.6, 8.8], [16, 0, 0], 0], [STEEL, 'bar', [9, 0.5, 1.6], [51.5, 0, 0], 0]],
+  pan: PAN, dented: [...PAN, [STEEL, 'round', [DISC(10, 5), 0, 2], [45, 0, 0], 0], [STEEL, 'box', [7, 3.6, 13], [47, 0, 0], 0], ...[-4.4, 4.4].map((y) => [DARK, 'box', [3.4, 3.4, 11], [41, y, 0], 0]), [DARK, 'box', [2, 8, 10.4], [51.6, 0, 0], 0]], // his face is in it
   opened: [...CROOK, [STEEL, 'bar', [50, 1.4], [30, 0, 0], 0], ...[...Array(8).keys()].map((i) => [i % 2 ? CREAM : NAVY, 'round', [DOME, i / 4, (i + 1) / 4], [0, 0, 0], 0]), [SHADE, 'round', [DOME.map(([x, r]) => [x - 0.8, r, r]).reverse(), 0, 2], [0, 0, 0], 0]], // and from inside
 };
 const AROUND = 10; // corners of what is round
