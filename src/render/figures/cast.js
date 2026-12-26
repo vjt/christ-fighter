@@ -43,6 +43,7 @@ const sooty = (f, move) => !!move?.gone && f.actionTick > move.gone[0] / 2 && f.
 //   pressed  [wide, tall]: he is as flat as paper, and so many times as wide and as tall as he is, over his feet
 //   plain    he only takes the pose of his move: what is seen with it in a fight (own/) is not there
 //   on       how high what he stands on is, if it is not the floor: a tail lies on it (motion.js), and so does what hangs from him (solid/springs.js)
+//   twin     where one more of him stands and does the same, the other way round: a double (castDoubles)
 //   y        less than zero: he is under the floor (below)
 // `poses`: from motion.js; `wins(f)`: he is in the pose of who has won; `flash(f, i)`: the colour of a fresh hit over his body, or null (impact.js).
 export function castOf(state, actors, poses, { wins = () => false, flash = () => null } = {}) {
@@ -68,6 +69,7 @@ export function castOf(state, actors, poses, { wins = () => false, flash = () =>
 
 // The doubles of those who are shown: each is its owner, as he is, somewhere else; it comes out of him. Pale and without light, a halo or a wound: the light is on the true one.
 // `others`, { owner, move, x, facing, tick }: second bodies that are him again, as pale, each in the middle of a blow of its own.
+// The one that a scene asks for (`twin`) is drawn as they are, in his own pose: who has it has a move that calls such a second body.
 const OUT = 14; // ticks
 const PALER = { pale: true, halo: false, flash: null, gold: false, glow: 0 };
 export function castDoubles(state, cast, others = []) {
@@ -76,7 +78,11 @@ export function castDoubles(state, cast, others = []) {
     const { char, size } = one, f = { ...one.f, action: 'attack', moveId: move, actionTick: tick, x, y: 0, facing, turn: 0 }, pose = helperPose(char, char.moves[move].helper, tick);
     return [{ ...one, ...PALER, of, other: true, f, pose, bones: bonesOf(char, pose, size), body: pose.flip ? { ...f, facing: -facing } : f, gone: false, cut: false, wins: false, spins: false, beside: 0, tool: null }];
   });
-  return more.concat(state.doubles.flatMap((d) => {
+  const twins = cast.flatMap((one, of) => {
+    if (one.f.twin == null || one.gone) return []; const { f, body } = one, there = (g) => ({ ...g, x: f.twin, facing: -g.facing });
+    return [{ ...one, ...PALER, of, other: true, f: there(f), body: there(body), tool: null }];
+  });
+  return more.concat(twins, state.doubles.flatMap((d) => {
     const i = cast.findIndex(({ f }) => f.idx === d.owner), one = cast[i]; if (!one || one.gone) return [];
     const whole = Object.values(one.char.moves).find((m) => m.doubles)?.doubles.life ?? Infinity, t = Math.min(1, (whole - d.life) / OUT), x = one.f.x + (doubleX(state, d) - one.f.x) * t * (2 - t);
     return [{ ...one, ...PALER, of: i, f: { ...one.f, x }, body: { ...one.body, x } }];

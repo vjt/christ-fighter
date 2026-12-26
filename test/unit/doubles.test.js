@@ -53,6 +53,11 @@ test('the light over his head is on the true one, also after his Resurrezione; t
   assert.equal(cast[0].halo, true); assert.equal(two.length, 2); for (const one of two) { assert.deepEqual([one.halo, one.gold, one.glow, one.flash, one.pale, one.of], [false, false, 0, null, true, 0]); assert.equal(one.bones, cast[0].bones); assert.equal(one.body.x, one.f.x); }
   assert.deepEqual(two.map((one) => one.f.x), [400, 400], 'they come out of him'); for (const d of s.doubles) d.life -= 30; assert.deepEqual(castDoubles(s, cast).map((one) => one.f.x), [295, 505]); s.doubles = []; assert.equal(castOf(s, s.fighters, poses)[0].halo, false);
 });
+test('a scene of a finisher asks for one more of him: it is there at once, the other way round, pale, and has nothing in its hand; who is not drawn has none', () => {
+  const s = newFight({ chars: ['gesu', 'babbo'] }), motion = createMotion(), actors = s.fighters.map((f) => ({ ...f, twin: f.idx ? null : 900 })), poses = actors.map((f) => motion.pose(s, f, getChar(f.charId))), cast = castOf(s, actors, poses), [one, ...more] = castDoubles(s, cast);
+  assert.deepEqual([more.length, one.of, one.other, one.f.x, one.body.x, one.f.facing, one.body.facing, one.pale, one.halo, one.tool], [0, 0, true, 900, 900, -actors[0].facing, -cast[0].body.facing, true, false, null]); assert.equal(one.bones, cast[0].bones); assert.equal(cast[0].f.x, actors[0].x, 'he is where he was');
+  actors[0].hidden = true; assert.deepEqual(castDoubles(s, castOf(s, actors, poses)), []);
+});
 test('the computer calls them from afar, and never while they are there', () => {
   let n = 0; for (let seed = 1; seed <= 12; seed++) { const s = place(newFight({ chars: ['gesu', 'babbo'], cpu: ['inquisitore', null], seed }), 300, 1300); for (let i = 0; i < 500; i++) { const there = doublesOf(s, 0).length; step(s, [cpuInput(s, 0), 0]); if (s.events.some((e) => e.type === 'swing' && e.move === 'moltiplica')) { n += 1; assert.equal(there, 0); } } }
   assert.ok(n >= 3, String(n));
