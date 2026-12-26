@@ -41,7 +41,7 @@ const putCat = (ctx, view, color, how, x, y, dir, a = 0, k = 1) => put(ctx, view
 const step = (x) => ((Math.floor(x / 13) % RUNS) + RUNS) % RUNS;
 
 const LEAP = { back: 40, on: 14, wild: 0.35 }; // ticks: before it may strike again it runs to her, and jumps on her shoulder; of its patience, when its back goes up
-const SEAT = { behind: 11, down: 11, wary: -5, beyond: 62 }; // units: behind the shoulder that is farther back, and lower than her neck; with its back up it stands nearer; and past her head when she lies
+const SEAT = { behind: 11, wide: 39, deep: 8, down: 11, wary: -5, beyond: 62 }; // units: behind the shoulder that is farther back; from one shoulder to the other, and how far back her back is when she stands sideways and they are one before the other; lower than her neck; with its back up it stands nearer; and past her head when she lies
 const THROWN = [7, 20, 33]; // ticks after she let go of who she throws: it is on the floor, it jumps, it sits again
 const isWary = (f) => f.carisma.near / params.patience > LEAP.wild || /hitstun|knockdown|held|dizzy/.test(f.action);
 // A point of her as she is drawn, from the point of a bone: a finisher may have her flat, or turned about the middle of her body (cast.js).
@@ -52,7 +52,7 @@ function drawnAt({ f, body, size }, x, y) {
 // Where it sits: on the shoulder that is behind, however far she leans and turns; when she lies, on the floor by her head; and on the floor when she is as flat as paper, which has no shoulder.
 function seatOf(one) {
   const { f, body, bones, size } = one, at = (id, end) => { const b = boneOf(bones, id); return drawnAt(one, b[`x${end}`], b[`y${end}`]); }, [x1, y1] = at('torso', 1), [x2, y2] = at('torso', 2), long = Math.hypot(x2 - x1, y2 - y1), up = [(x2 - x1) / long, (y2 - y1) / long];
-  const shoulder = Math.max(...['armF_u', 'armB_u'].map((id) => { const [x, y] = at(id, 1); return (y - y2) * up[0] - (x - x2) * up[1]; })), far = shoulder + (SEAT.behind + (isWary(f) ? SEAT.wary : 0)) * size, past = SEAT.beyond * size * part(1 - 2 * up[1]);
+  const both = ['armF_u', 'armB_u'].map((id) => { const [x, y] = at(id, 1); return (y - y2) * up[0] - (x - x2) * up[1]; }), turned = part(1 - ((both[0] - both[1]) / (SEAT.wide * size)) ** 2), far = Math.hypot(Math.max(...both), SEAT.deep * size * Math.sqrt(turned)) + (SEAT.behind + (isWary(f) ? SEAT.wary : 0)) * size, past = SEAT.beyond * size * part(1 - 2 * up[1]);
   return [f.x + body.facing * (x2 - up[1] * far + up[0] * past), f.pressed ? 0 : Math.max(0, f.y + y2 + up[0] * far + up[1] * past - SEAT.down * size)];
 }
 const arc = (from, to, high, u) => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u + 4 * high * u * (1 - u)];
@@ -158,8 +158,8 @@ function drawNova(ctx, view, { f, bones }, m, { color, calm }) {
 // --- The pan, and the stars ----------------------------------------------------------------------------------------------------------------------------------------
 function pan(g, dented) {
   timber(g, -7, -2.8, 24, 5.6, 2.6); inked(g, 1); g.fillStyle = shades(g, 0, -2, 0, 2, STEEL); g.fillRect(15, -2, 14, 4); g.strokeRect(15, -2, 14, 4);
-  disc(g, 45, 0, 18, shades(g, 30, -16, 58, 18, [[0, '#7c848c'], [1, '#2b2f36']])); inked(g, 2.2); disc(g, 45, 0, 13.6, shades(g, 34, -12, 56, 14, [[0, '#23262c'], [1, '#4a5058']])); g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 1.6; g.beginPath(); g.arc(45, 0, 15.8, 3.4, 4.9); g.stroke();
-  if (!dented) return; g.fillStyle = '#8d959e'; g.beginPath(); g.ellipse(45, 0, 9.4, 11, 0, 0, TAU); g.fill(); for (const y of [-4, 4]) { disc(g, 42, y, 2, '#23262c'); } g.fillStyle = '#c3cad0'; g.beginPath(); g.ellipse(47, 0, 3.6, 2, 0, 0, TAU); g.fill(); line(g, '#23262c', 1.8, 51, -4, 52.4, 0, 51, 4); // his face
+  disc(g, 45, 0, 18, shades(g, 30, -16, 58, 18, [[0, '#c3cad0'], [1, '#59616a']])); inked(g, 2.2); disc(g, 45, 0, 13.6, shades(g, 34, -12, 56, 14, [[0, '#565e67'], [1, '#868e97']])); g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 1.6; g.beginPath(); g.arc(45, 0, 15.8, 3.4, 4.9); g.stroke();
+  if (!dented) return; g.fillStyle = '#b4bcc4'; g.beginPath(); g.ellipse(45, 0, 9.4, 11, 0, 0, TAU); g.fill(); for (const y of [-4, 4]) { disc(g, 42, y, 2, '#23262c'); } g.fillStyle = '#dfe4e8'; g.beginPath(); g.ellipse(47, 0, 3.6, 2, 0, 0, TAU); g.fill(); line(g, '#23262c', 1.8, 51, -4, 52.4, 0, 51, 4); // his face
 }
 Object.assign(TOOLS, { pan: { box: [-8, -20, 72, 40], paint: (g) => pan(g, false) }, dented: { box: [-8, -20, 72, 40], paint: (g) => pan(g, true) } });
 HELD.push('pan', 'dented'); Object.assign(GRIP, { panHits: 0 });

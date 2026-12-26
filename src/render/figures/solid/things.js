@@ -10,7 +10,7 @@ const BRASS = { color: 0xe0a63a, roughness: 0.35, metalness: 0.25 }, LEATHER = {
 const NAVY = { color: 0x3a4c98, roughness: 0.8 }, CREAM = { color: 0xe6dabc, roughness: 0.85 }, SHADE = { color: 0x1c2550, roughness: 1 }, DOME = [[17, 52, 52], [30, 46, 46], [40, 35, 35], [47, 19, 19], [50, 0.5, 0.5]]; // of an umbrella, from its hem to its point
 const CROOK = [[WOOD, 'bar', [13, 2], [-1, 0, 0], 0], [WOOD, 'bar', [7, 2], [-9.6, -2.4, 0], 45], [WOOD, 'bar', [6, 2], [-11.4, -7, 0], -70]];
 const DISC = (r, deep) => [-1, -0.85, -0.5, 0, 0.5, 0.85, 1].map((u) => [r * u, Math.max(0.4, r * Math.sqrt(1 - u * u)), deep]); // its round side to us
-const PAN = [[WOOD, 'bar', [24, 2.8], [5, 0, 0], 0], [STEEL, 'bar', [14, 1.6], [22, 0, 0], 0], [IRON, 'round', [DISC(18, 3), 0, 2], [45, 0, 0], 0], [DARK, 'round', [DISC(14, 3.6), 0, 2], [45, 0, 0], 0]];
+const WORN = { color: 0x7b858f, roughness: 0.5, metalness: 0.25 }, PAN = [[WOOD, 'bar', [24, 2.8], [5, 0, 0], 0], [STEEL, 'bar', [14, 1.6], [22, 0, 0], 0], [STEEL, 'round', [DISC(18, 3), 0, 2], [45, 0, 0], 0], [WORN, 'round', [DISC(14, 3.6), 0, 2], [45, 0, 0], 0]];
 const PARTS = { // [what of, shape, its size, where its middle is, degrees it is turned in the plane]
   hammer: [
     [WOOD, 'bar', [46, 2.2], [15, 0, 0], 0],
