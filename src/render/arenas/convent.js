@@ -58,7 +58,7 @@ export default {
     { id: 'sweeps', far: WALL, clear: true, picture: 'sweeps', box: [-43, -134, 88.25, 4.125], poses: [5, 4], through: ARCHES, moves: with_(false) },
     { id: 'turns', far: WALL, clear: true, picture: 'turns', box: [-39, -137, 82.875, 4.25], poses: [3, 3], through: ARCHES, moves: with_(true) },
     { id: 'wall', far: WALL, clear: true, picture: 'wall', box: [-440, -280, 2040, 425] }, // before him: he goes behind its pillars
-    { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[-678, 458, -666, 482], [252, 458, 258, 482], [1926, 458, 1932, 482], [1290, 470, 1350, 542], [36, 476, 84, 542], [1488, 476, 1554, 542], [2130, 476, 2172, 542], [-198, 482, -144, 542], [-678, 488, -606, 542], [-438, 488, -360, 542], [252, 488, 318, 542], [1692, 488, 1788, 542], [1926, 488, 1998, 542]] },
+    { id: 'front', far: -0.7, clear: true, front: true, picture: 'front', box: [-900, 452, 2414, 548], parts: [[1290, 470, 1350, 542], [36, 476, 84, 542], [1488, 476, 1554, 542], [2130, 476, 2172, 542], [-198, 482, -144, 542], [-678, 488, -606, 542], [-438, 488, -360, 542], [252, 488, 318, 542], [1692, 488, 1788, 542], [1926, 488, 1998, 542]] },
   ],
   lamps: [423, 1177].map((x) => ({ hook: [x, -40], cord: 156 })),
   lamp: { color: 0xd1b8a8, glow: [[0, 'rgba(255, 214, 150, 0.5)'], [0.25, 'rgba(255, 180, 100, 0.18)'], [1, 'rgba(255, 150, 70, 0)']], reach: 170, steady: 0.8, waves: [[0.05, 6], [0.03, 2.3]], picture: 'lamp', box: [-15.3, 0, 15.3, 178], sway: [0.1, 78, 150], gutter: [0.8, 36, 64] },
