@@ -167,7 +167,7 @@ test('the page under the poster of a phone held upright is not there for who hea
   assert.match(fs.readFileSync('index.html', 'utf8'), /<canvas id="game" role="img" aria-label="[^"]+">/);
 });
 
-test('in the row of the faces who has the focus is chosen, with the keys and with the pad; up and down leave the row, and one comes back on him', async () => {
+test('in the row of the faces who has the focus is chosen, with the keys and with the pad; up and down leave the row, and one comes back on him', () => crowded(8, async () => { // more stand in two rows
   const pad = newPad(), e = await boot({ hash: 'seed=1', coarse: false, pads: () => [pad] }), who = () => e.doc.activeElement.getAttribute('aria-label'), chosen = () => e.sb.game.config.chars[0];
   const push1 = (i) => { push(pad, i, true); e.frame(2); push(pad, i, false); e.frame(2); };
   e.frame(2); e.key('Enter'); while (focus(e) !== 'MOSSE') e.key('ArrowUp');
@@ -175,7 +175,7 @@ test('in the row of the faces who has the focus is chosen, with the keys and wit
   e.key('ArrowRight'); assert.deepEqual([who(), chosen()], ['GESÙ', 'gesu']); push1(15); assert.deepEqual([who(), chosen()], ['SAN GIUSEPPE', 'giuseppe']); push1(14); assert.deepEqual([who(), chosen()], ['GESÙ', 'gesu']);
   push1(13); assert.deepEqual([focus(e), chosen()], ['MOSSE', 'gesu']); push1(12); assert.equal(who(), 'GESÙ'); e.key('ArrowUp'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu']);
   e.key('ArrowDown'); assert.equal(who(), 'GESÙ'); e.key('Enter'); assert.deepEqual([focus(e), chosen()], ['SFIDA', 'gesu'], 'and he goes on');
-});
+}));
 
 // So many saints are on the page, those who can be met over and over.
 async function crowded(n, does) { const all = [...ROSTER_ORDER], put = (list) => ROSTER_ORDER.splice(0, Infinity, ...list); put(Array.from({ length: n }, (_, i) => all[i % all.length])); try { await does(); } finally { put(all); } }
