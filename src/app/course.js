@@ -1,6 +1,7 @@
 import { getChar } from '../data/roster.js';
 import { LESSONS, WORDS } from '../data/lessons.js';
 import { IN, RULES } from '../sim/constants.js';
+import { initCarisma } from '../sim/carismi/index.js';
 import { backBit, forwardBit } from '../sim/fighter.js';
 import { startRound } from '../sim/match.js';
 import { isFallen } from '../sim/moves.js';
@@ -51,6 +52,7 @@ const LESSON = {
       const { commands: { special } } = getChar(me.charId), did = events.find((e) => e.type === 'swing' && e.idx === me.idx && Object.values(special).includes(e.move));
       return did ? (did.move === special[asked] ? 1 : -1) : 0;
     },
+    set({ me }) { if (me.action !== 'attack') initCarisma(me); }, // the cat of Margherita is back at once, or what is asked for could not come out; and it strikes nobody by itself
   },
   super: { own: true, saw: ({ events, me }) => +events.some((e) => e.type === 'superflash' && e.idx === me.idx), set: faith },
   fatality: {
