@@ -356,3 +356,26 @@ test('the candles of the grotto gutter one after the other, as the blow comes to
   assert.equal(down(at[0]), 0, 'before the blow'); assert.ok(down(at[1]) < down(at[2]) && down(at[2]) < down(at[3]), `more of them at each tick: ${[1, 2, 3].map((i) => down(at[i]))}`);
   assert.ok(Math.min(...at[1]) > 0 && Math.min(...at[1]) < 0.45, `the one it has come to is nearly out: ${Math.min(...at[1])}`); assert.equal(down(at[4]), 0, 'and they all burn as before');
 });
+test('the convent: one old friar in two places at once, always at work: he sweeps to and fro at the left, no foot slides, and he turns only at the ends of his way; at the right the rope ends in his fists and the bell goes with it; neither comes between the two who fight', () => {
+  const p = places.convent, of = (id) => p.planes.find((x) => x.id === id).moves, ONCE = 99 * 7, WAY = ONCE + 18 * 8;
+  const broom = (t) => { const both = ['sweeps', 'turns'].map((id) => of(id)(t)), at = both.findIndex(Boolean); assert.equal(both.filter(Boolean).length, 1, `one friar with a broom at ${t}`); return { turns: at === 1, is: both[at] }; };
+  const way = Array.from({ length: 2 * WAY + 1 }, (_, t) => broom(t)); assert.deepEqual(way.at(-1), way[0], 'and so it goes round');
+  const xs = way.map(({ is }) => is[4]); assert.ok(Math.min(...xs) > 320 && Math.max(...xs) < 600, `from ${Math.min(...xs)} to ${Math.max(...xs)}`);
+  for (const { is } of way) assert.ok(is[5] > FAR && is[5] < STAGE.FLOOR_Y - 140 * p.back, 'behind the wall');
+  way.slice(1).forEach((now, i) => {
+    const was = way[i], far = (now.is[4] - was.is[4]) * now.is[0];
+    if (now.turns && was.turns) assert.ok(now.is[0] === was.is[0] ? far === 0 : now.is[6] === 8 && was.is[6] === 8, `at ${i} he looks the other way before his back is to us`);
+    else if (!now.turns && !was.turns) assert.ok(now.is[6] === was.is[6] ? far === 0 : now.is[6] === (was.is[6] + 1) % 20 && Math.abs(far - 2.2331) < 1e-3, `at ${i} a foot slides by ${far}`);
+    else assert.ok(Math.abs(far) < 2.24 + 4 && now.is[0] === was.is[0], `a leap of ${far} at ${i}`); // a step, and what lies between the two pictures of the same pose
+  });
+  assert.equal(way.slice(1).filter((now, i) => now.turns && !way[i].turns).length, 2, 'he turns twice, once at each end');
+  assert.ok(xs[0] > 480 && xs[0] < 540 && !way[0].turns, 'with less motion he stands in his arch');
+  const rope = p.planes.find((x) => x.id === 'rope'), PEAL = 6 * 20 * 8 + 260, seen = new Set(), angles = [];
+  for (let t = 0; t < 2 * PEAL; t++) {
+    const he = of('rings')(t), [, , a, b, x, y] = rope.moves(t), [c, s, , , bx, by] = of('bell')(t), long = rope.box[3]; seen.add(he[6]); angles.push(Math.atan2(s, c));
+    assert.ok(Math.abs(x - bx - 40 * c) < 1e-9 && Math.abs(y - by - 40 * s) < 1e-9, 'the rope begins at the end of the arm of the bell');
+    assert.ok(x + a * long > he[4] && x + a * long < he[4] + 32 && y + b * long > he[5] - 145 && y + b * long < he[5] - 65, `and ends in his fists at ${t}`);
+  }
+  assert.equal(seen.size, 10, 'he pulls it all the way'); assert.ok(Math.max(...angles) > 0.6 && Math.min(...angles) < -0.05, 'the bell swings to both sides'); angles.slice(1).forEach((a, i) => assert.ok(Math.abs(a - angles[i]) < 0.12, `the bell jumps at ${i}`));
+  assert.ok(Math.abs(angles[0]) < 1e-9, 'with less motion it hangs still'); assert.ok(of('rings')(0)[4] - 40 > 960 && of('rings')(0)[4] + 40 < 1142, 'in the arch of the bell');
+});
