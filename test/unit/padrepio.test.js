@@ -27,7 +27,7 @@ test('the Miracolo crosses the stage; who jumps it is not struck', () => {
   for (const held of [0, IN.DOWN]) { const s = near(['padrepio', 'babbo'], 900); s.fighters[0].meter = RULES.METER_MAX; run(s, 1, IN.SUPER, held); assert.equal(hits(runCollect(s, 90, 0, held)).filter((e) => !e.blocked).length, 1); }
   const s = near(['padrepio', 'babbo'], 900), [p, o] = s.fighters; p.meter = RULES.METER_MAX; run(s, 1, IN.SUPER); while (s.freeze) run(s, 1); run(s, 4); o.action = 'jump'; o.y = 200; o.vy = 15; assert.equal(hits(runCollect(s, 30)).length, 0);
 });
-test('the computer that plays him keeps away, and steps back from who comes', () => {
-  const { stays } = getChar('padrepio').ai; let [closer, all] = [0, 0]; for (let seed = 1; seed <= 10; seed++) { const s = place(newFight({ chars: ['padrepio', 'babbo'], cpu: ['inquisitore', null], seed }), 400, 400 + stays); for (let t = 0; t < 200; t++) { step(s, [cpuInput(s, 0), 0]); all += 1; closer += Math.abs(s.fighters[1].x - s.fighters[0].x) < stays - 100; } }
-  assert.ok(closer < 0.3 * all, `${closer} of ${all}`);
+test('the computer that plays him keeps away, and steps back from who comes; less so where the level is for who is still learning', () => {
+  const stays = getChar('padrepio').ai.stays.at(-1), all = 2000, from = (level, x) => { let closer = 0; for (let seed = 1; seed <= 10; seed++) { const s = place(newFight({ chars: ['padrepio', 'babbo'], cpu: [level, null], seed }), 400, 400 + stays); for (let t = 0; t < 200; t++) { step(s, [cpuInput(s, 0), 0]); closer += Math.abs(s.fighters[1].x - s.fighters[0].x) < x; } } return closer; };
+  const best = from('inquisitore', stays - 100), plain = from('parroco', stays - 100); assert.ok(best < 0.3 * all, `${best} of ${all}`); assert.ok(plain > 1.5 * best, `${plain} after ${best}`);
 });

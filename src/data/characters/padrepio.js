@@ -1,7 +1,7 @@
 export default {
   id: 'padrepio',
   name: 'Padre Pio',
-  stats: { hp: 900, walkF: 7, walkB: 5, jumpVy: 16, jumpVx: 6, gravity: 1,
+  stats: { hp: 950, walkF: 7, walkB: 5, jumpVy: 16, jumpVx: 6, gravity: 1,
            jumpSquat: 4, w: 66, h: 200, crouchH: 132 },
   carisma: { id: 'stimmate', label: 'Stimmate', params: {} },
   hold: { pose: 'lays', lift: 'presses', then: 'absolves', by: 'blessing' }, // a hand on the head, and down
@@ -13,10 +13,10 @@ export default {
     special: { n: 'stimmate', f: 'bilocazione', u: 'levitazione', b: 'viole' },
     super:   'miracolo',
   },
-  ai: { melee: 160, stays: 420, throws: 4, antiAir: 'u', far: ['n', 'n', 'f', 'b'], route: ['L', 'H', 'n'],
-        near: [['L', 50], ['H', 25], ['KH', 25]], nearSpecial: ['f', 'b'], superWithin: 1000 },
+  ai: { melee: 160, stays: [0, 210, 420], throws: [1, 2.5, 4], antiAir: 'u', far: ['n', 'n', 'f', 'b'], route: ['L', 'H', 'n'],
+        near: [['L', 50], ['H', 25], ['KH', 25]], nearSpecial: ['u', 'f'], superWithin: 1000 },
   moves: {
-    L1: { kind: 'normal', startup: 5, active: 3, recovery: 8, damage: 29, chip: 0,
+    L1: { kind: 'normal', startup: 4, active: 3, recovery: 8, damage: 29, chip: 0,
           hitstun: 16, blockstun: 10, hitstop: 5, push: 5, guard: 'mid',
           hitbox: { x: 68, y: 108, w: 62, h: 50 }, chain: 'L2',
           cancel: ['heavy', 'special', 'super'], pose: 'jab' },
@@ -28,7 +28,7 @@ export default {
           knockdown: true, blockstun: 14, hitstop: 8, push: 8, guard: 'mid',
           hitbox: { x: 78, y: 120, w: 78, h: 44 },
           cancel: ['special', 'super'], pose: 'straight' },
-    H: { kind: 'normal', startup: 10, active: 4, recovery: 19, damage: 80, chip: 0,
+    H: { kind: 'normal', startup: 10, active: 4, recovery: 19, damage: 85, chip: 0,
           hitstun: 23, blockstun: 16, hitstop: 9, push: 9, guard: 'mid',
           hitbox: { x: 82, y: 100, w: 86, h: 46 },
           cancel: ['special', 'super'], pose: 'lashes', via: 'lasso', then: 'yanks', whips: 54 }, // with the cord of his habit: units that it goes past his hand
