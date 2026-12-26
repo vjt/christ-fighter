@@ -4,17 +4,18 @@ import { IN, STAGE } from '../../src/sim/constants.js';
 import pacco from '../../src/sim/carismi/pacco.js';
 import { lend } from '../helpers/lend.js';
 
-// A second body, on numbers lent to Babbo Natale: `runs`, a thing that goes along the floor; `late`, one that stands before him and takes its time; `paw`, that only his Carisma calls.
+// A second body, on numbers lent to Babbo Natale: `runs`, a thing that goes along the floor; `late`, one that stands before him and takes its time; `back`, one that comes out behind the other one; `paw`, that only his Carisma calls.
 const blow = { damage: 40, chip: 4, hitstun: 20, blockstun: 16, hitstop: 8, push: 4 };
 const { newFight, place, run, runCollect, tap, HP, cpuInput, step } = await lend({ babbo: {
   moves: {
     runs: { kind: 'special', only: true, startup: 8, recovery: 10, guard: 'low', helper: { x: 40, vx: 11, startup: 0, active: 70, recovery: 0, hitbox: { x: 10, y: 0, w: 56, h: 36 }, ...blow }, cancel: [], pose: 'cjab' },
     late: { kind: 'special', startup: 4, recovery: 20, guard: 'mid', helper: { x: 60, startup: 20, active: 5, recovery: 14, hitbox: { x: 30, y: 60, w: 90, h: 100 }, ...blow }, cancel: [], pose: 'offer' },
+    back: { kind: 'special', startup: 4, recovery: 20, guard: 'mid', helper: { from: 'behind', x: 45, startup: 20, active: 5, recovery: 14, hitbox: { x: 30, y: 60, w: 90, h: 100 }, ...blow }, cancel: [], pose: 'offer' },
     paw: { kind: 'helper', guard: 'mid', startup: 0, active: 0, recovery: 0, cancel: [], pose: 'idle', helper: { x: 10, startup: 8, active: 4, recovery: 10, hitbox: { x: 60, y: 100, w: 110, h: 50 }, ...blow, damage: 35 } },
   },
-  commands: { special: { n: 'regalo', f: 'runs', u: 'late', b: 'runs' } },
+  commands: { special: { n: 'regalo', f: 'runs', u: 'late', b: 'back' } },
 }, germano: { moves: { hides: { kind: 'special', startup: 6, active: 24, recovery: 22, guard: 'mid', hitbox: null, gone: [6, 29], cancel: [], pose: 'crouch' } }, commands: { special: { n: 'hides', f: 'hides', u: 'hides', b: 'hides' } }, ai: { vsProjectile: 'n' } } });
-const RUNS = IN.SPECIAL | IN.SW_RIGHT, LATE = IN.SPECIAL | IN.SW_UP;
+const RUNS = IN.SPECIAL | IN.SW_RIGHT, LATE = IN.SPECIAL | IN.SW_UP, BACK = IN.SPECIAL | IN.SW_LEFT;
 const fight = (x0 = 500, x1 = 900, chars = ['babbo', 'gesu']) => run(place(newFight({ chars }), x0, x1), 1);
 const hits = (ev) => ev.filter((e) => e.type === 'hit');
 const until = (s, f, ...bits) => { let n = 0; while (!f()) { run(s, 1, ...bits); n += 1; assert.ok(n < 300, 'it never comes'); } return n; };
@@ -55,6 +56,17 @@ test('his Carisma calls one by itself, and may keep one away from him', () => {
 test('what it strikes with is a blow like the others: the armor of the other one takes it, and a move that has struck with it is one that has connected', () => {
   const s = fight(500, 610, ['babbo', 'giuseppe']); tap(s, RUNS, IN.SPECIAL); const [e] = hits(runCollect(s, 40)); assert.ok(e.armored);
   const t = fight(500, 610); tap(t, RUNS); until(t, () => hits(t.events).length); assert.equal(t.fighters[0].moveConnect, 'hit');
+});
+test('one comes out behind the other one, turned to him who sent it, and strikes him toward him; at the wall too, and from both sides', () => {
+  for (const [x0, x1] of [[500, 900], [900, 500], [STAGE.WALL_R - 300, STAGE.WALL_R], [STAGE.WALL_L + 300, STAGE.WALL_L]]) {
+    const s = fight(x0, x1, ['babbo', 'babbo']), [f, o] = s.fighters, to = Math.sign(x1 - x0); tap(s, to > 0 ? BACK : IN.SPECIAL | IN.SW_RIGHT); until(s, () => s.bodies.length);
+    const [b] = s.bodies; assert.equal(b.x, Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, o.x + 45 * to))); assert.equal(b.facing, -to);
+    const { x } = o, [e, ...more] = hits(runCollect(s, 45)); assert.deepEqual([e.move, e.blocked, e.dir, more.length], ['back', false, -to, 0]); assert.ok((o.x - x) * to < 0, `${x} ${o.x}`); assert.equal(f.x, x0);
+  }
+});
+test('its blow is guarded away from him who sent it, not from it; who walks at him is out of it', () => {
+  const at = (held) => { const s = fight(500, 900, ['babbo', 'babbo']); tap(s, BACK, held); return hits(runCollect(s, 45, 0, held)); };
+  assert.deepEqual(at(IN.RIGHT).map((e) => e.blocked), [true]); assert.deepEqual(at(0).map((e) => e.blocked), [false]); assert.deepEqual(at(IN.LEFT), []);
 });
 test('when the round is over what is there goes on and strikes nobody, none comes, and the next round begins with none', () => {
   const s = fight(500, 1500, ['babbo', 'babbo']); tap(s, LATE); s.fighters[1].hp = 0; run(s, 1); assert.equal(s.phase, 'ko'); run(s, 20); assert.deepEqual(s.bodies, []);

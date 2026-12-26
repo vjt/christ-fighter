@@ -3,7 +3,7 @@ import { STAGE } from './constants.js';
 import { attackOf } from './moves.js';
 import { callCarisma } from './carismi/index.js';
 
-// A second body: { owner, move, x, facing, tick }. A move of its owner calls it (`helper` in its data), or his Carisma does, and it comes out `x` before him. It has a startup, active ticks and a recovery of its own, strikes once, and
+// A second body: { owner, move, x, facing, tick }. A move of its owner calls it (`helper` in its data), or his Carisma does, and it comes out `x` before him; `from: 'behind'`, `x` behind the other one, turned to him. It has a startup, active ticks and a recovery of its own, strikes once, and
 // goes. Nobody touches it and it is in nobody's way. One at a time for each fighter.
 export const bodyOf = (state, idx) => state.bodies.find((b) => b.owner === idx);
 export const helperOf = (state, { owner, move }) => getChar(state.fighters[owner].charId).moves[move].helper;
@@ -15,8 +15,8 @@ export function bodyBox(state, b) {
 
 function callBody(state, f, move) {
   if (bodyOf(state, f.idx)) return;
-  const { facing } = f, x = f.x + facing * getChar(f.charId).moves[move].helper.x;
-  state.bodies.push({ owner: f.idx, move, x: Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, x)), facing, tick: 0 });
+  const { from, x } = getChar(f.charId).moves[move].helper, behind = from === 'behind', at = (behind ? state.fighters[1 - f.idx].x : f.x) + f.facing * x;
+  state.bodies.push({ owner: f.idx, move, x: Math.max(STAGE.WALL_L, Math.min(STAGE.WALL_R, at)), facing: behind ? -f.facing : f.facing, tick: 0 });
   state.events.push({ type: 'body', idx: f.idx, move });
 }
 // Its owner has been struck: it goes, if it has not begun to strike.
