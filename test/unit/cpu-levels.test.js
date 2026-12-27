@@ -280,6 +280,14 @@ const THROWN = () => IN.SPECIAL, FORWARD = (right) => IN.SPECIAL | (right ? IN.S
 test('and so one thing after another does not beat the hardest computer, whoever it has in its hands: Babbo Natale the hammer, La Madonna the washing machine', () => {
   assert.ok(wins('giuseppe', 'babbo', THROWN) <= 2); assert.ok(wins('mario', 'madonna', FORWARD) <= 2);
 });
+test('Mario walks through what flies at him, on the hardest level: he begins nothing in which it would not sink into his belly, and one thing after another does not beat him', () => {
+  let through = 0; for (const by of ['babbo', 'gesu', 'germano']) for (let seed = 1; seed <= 20; seed++) {
+    const s = place(newFight({ chars: [by, 'mario'], cpu: [null, 'inquisitore'], seed }), 400, 640), [, b] = s.fighters; tap(s, IN.SPECIAL); cpuInput(s, 1); if (b.ai.caught) continue; // he has not seen it
+    for (let hit = null; !hit;) { tap(s, 0, cpuInput(s, 1)); assert.equal(b.action, 'walkF', `${by}, seed ${seed}`); hit = s.events.find((e) => e.type === 'hit'); if (hit) assert.ok(hit.armored); }
+    through += 1;
+  }
+  assert.ok(through >= 36, `${through} of 60`); assert.ok(wins('babbo', 'mario', THROWN) <= 2); assert.ok(wins('mario', 'mario', THROWN) <= 2);
+});
 test('on the levels below nobody does: it takes no roll, and they play as they did', () => {
   for (const level of ['chierichetto', 'parroco']) {
     const s = place(newFight({ chars: ['giuseppe', 'gesu'], cpu: [null, level], seed: 3 }), 500, 800); cpuInput(s, 1); s.fighters[1].ai.until = 1e9; tap(s, IN.SPECIAL); // nothing but the guard to roll for

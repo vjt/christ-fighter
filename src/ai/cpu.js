@@ -164,13 +164,13 @@ export function cpuInput(state, idx) {
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. What gets by a projectile is
   // pressed once, as soon as he is free to: until then he guards
-  const coming = threatOf(state, f, o, level), th = coming?.thrown && !coming.great && plan.vsProjectile === 'go' ? null : coming;
+  const coming = threatOf(state, f, o, level), sinks = plan.vsProjectile === 'go' && !coming?.great, th = coming?.thrown && sinks && !level.closesPct ? null : coming;
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;
     if (isNew) {
       ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!th.thrown;
-      ai.goes = ai.answers && !th.low && level.closesPct > 0 && chance(state, level.closesPct);
+      ai.goes = ai.answers && (sinks || !th.low) && level.closesPct > 0 && chance(state, level.closesPct);
       if (!ai.caught) {
         ai.blockFrom = state.tick + lateOf(level);
         ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low || ai.goes ? IN.DOWN : 0);
@@ -193,8 +193,8 @@ export function cpuInput(state, idx) {
   if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) {
     const answer = answerTo(state, f, plan.vsProjectile, th.proj, th.low && !gives); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
   }
-  // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step
-  const warned = ai.blockUntil > state.tick, hands = windsUp(o), on = ai.goes && (state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)) || (hands?.left <= 1 + lateOf(level) && getsTo(hands, f, level))), nears = warned && ai.goes && !on && !gives;
+  // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step; or he walks on, if it sinks into him: it does as long as he walks, and in no move or jump of his
+  const warned = ai.blockUntil > state.tick, hands = windsUp(o), on = ai.goes && !sinks && (state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)) || (hands?.left <= 1 + lateOf(level) && getsTo(hands, f, level))), nears = warned && ai.goes && !on && !gives;
   // His quick punch is for what is still in the hands of the other one, and only if it strikes before it leaves them: what is in the air gets to him in the middle of it. In his glory he goes too: a step ends it
   if (nears && (isActionable(f) || isStill(f)) && !trap?.near) { ai.until = state.tick; ai.hold = 0; return way < 0 && hands && !hands.armor && jab.startup + 1 < hands.left ? IN.LIGHT : forwardBit(f); }
   if ((on || warned) && !nears && state.tick >= ai.blockFrom && (f.y === 0)) return ai.blockHold;
