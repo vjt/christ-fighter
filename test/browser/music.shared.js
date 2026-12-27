@@ -115,7 +115,7 @@ export async function theSite(page) {
   const at = fs.mkdtempSync(path.join(os.tmpdir(), 'site-')), him = path.join(at, 'from/germano'), made = Object.values(VOICES.germano).flatMap((x) => Object.entries(x).flatMap(([f, n]) => (typeof n === 'number' ? [f] : Object.keys(n)))); fs.mkdirSync(him, { recursive: true });
   for (const n of ['ko', 'super', 'win']) fs.cpSync(here(`../../assets/voices/babbo/babbo_${n}.m4a`), path.join(him, `germano_${n}.m4a`));
   try {
-    const [table, ...files] = lay(path.join(at, 'from'), path.join(at, 'm')), asked = []; expect(files.length).toBe(3);
+    const [table, ...files] = lay(path.join(at, 'from'), path.join(at, 'm')).filter((f) => !f.endsWith('/voices.txt')), asked = []; /* their list is for who plays without a network */ expect(files.length).toBe(3);
     await page.route((u) => u.pathname === '/', async (r) => { const got = await r.fetch(), html = await got.text(); await r.fulfill({ response: got, body: html.replace(/<meta name="sb-build".*\n/, (m) => `${m}<meta name="sb-voices" content="m/${table}">\n`) }); });
     await page.route((u) => u.pathname.startsWith('/m/'), (r) => { const f = new URL(r.request().url()).pathname.slice(3); asked.push(f); return f.endsWith('germano_win.m4a') ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: f.endsWith('.json') ? 'application/json' : 'audio/mp4', body: fs.readFileSync(path.join(at, 'm', f)) }); });
     await boot(page, 'seed=1,cpu=off,p1=germano,p2=babbo'); for (let i = 0; i < 3; i++) await page.keyboard.press('Enter'); await expect(page.locator('.guide')).toBeVisible();

@@ -82,6 +82,7 @@ declare -A KEPT=()
 # The style names its letters and its poster where they are kept.
 sed -i -f <(for F in "${!KEPT[@]}"; do echo "s|\\.\\./${F//./\\.}|../../../m/${KEPT[$F]}|g"; done) "$DEST/b/$BUILD/css/"*.css
 ! grep -qE "url\\([\"']?\\.\\./assets/" "$DEST/b/$BUILD/css/"*.css || { echo "the style names a file of assets/ that is not there" >&2; exit 2; }
+node tools/files.mjs "$DEST" "$BUILD" > "$DEST/b/$BUILD/files.txt" # all that this build may ask for: who plays without a network has all of it (src/app/offline.js)
 touch "$DEST/b/$BUILD" # published now, also when it was published before: step 4 goes by this date
 chmod -R u=rwX,go=rX "$DEST"
 N=$(find "$DEST/b/$BUILD" -type f | wc -l)
@@ -96,6 +97,7 @@ BARE=$(sed -e "s|href=\"css/style.css\"|href=\"b/$BUILD/css/style.css\"|" \
     -e "s|src=\"src/main.js\"|src=\"b/$BUILD/src/main.js\"|" \
     -f <(for F in "${!KEPT[@]}"; do echo "s|href=\"${F//./\\.}\"|href=\"m/${KEPT[$F]}\"|"; done) \
     -e "s|name=\"sb-build\" content=\"dev\"|name=\"sb-build\" content=\"$BUILD\"|" \
+    -e "$(node tools/files.mjs --alone sw.js)" \
     -e "s|rel=\"canonical\" href=\"./\"|rel=\"canonical\" href=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:url\" content=\"./\"|property=\"og:url\" content=\"$SB_PUBLIC_URL/\"|" \
     -e "s|property=\"og:image\" content=\"share.jpg\"|property=\"og:image\" content=\"$SB_PUBLIC_URL/share.jpg\"|" \
@@ -123,8 +125,9 @@ if [ -n "$TRIAL" ]; then
   wait_for "the pages of the trial" $SB_REMOTE "test \"\$(cd '$RDEST/b/$BUILD/trial' && cat plain.html named.html | cksum)\" = '$(cd "$DEST/b/$BUILD/trial" && cat plain.html named.html | cksum)'"
 fi
 # The pictures go before the page that names them, and outside the builds: who shows a link keeps their address.
-cp share.jpg icon.png "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png}
-wait_for "share.jpg and icon.png" $SB_REMOTE "test \"\$(cat '$RDEST/share.jpg' '$RDEST/icon.png' | cksum)\" = '$(cat share.jpg icon.png | cksum)'"
+# So does the worker of who plays without a network: his page asks for it. It must stay there for as long as somebody may have it, also when it only takes itself away (sw.js, ON).
+cp share.jpg icon.png sw.js "$DEST/"; chmod go=r "$DEST/"{share.jpg,icon.png,sw.js}
+wait_for "share.jpg, icon.png and sw.js" $SB_REMOTE "test \"\$(cat '$RDEST/share.jpg' '$RDEST/icon.png' '$RDEST/sw.js' | cksum)\" = '$(cat share.jpg icon.png sw.js | cksum)'"
 # The board plays again what was played, by the rules of this build. If it says that it has not got them, what the players send would be lost: nobody gets the page.
 # If it says nothing, it is down, or not there yet: that stops nothing, what they send waits.
 KNOWN=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$SB_PUBLIC_URL/scores/$BUILD") || true
@@ -135,8 +138,8 @@ cp manifest.webmanifest "$DEST/"
 chmod -R u=rwX,go=rX "$DEST"
 wait_for "index.html of $BUILD" $SB_REMOTE "grep -q '$BUILD' '$RDEST/index.html'"
 
-# 3. Purge the five URLs that never change, then check what is really served.
-$SB_PURGE "$URL/" "$URL/index.html" "$URL/manifest.webmanifest" "$URL/share.jpg" "$URL/icon.png"
+# 3. Purge the URLs that never change, then check what is really served.
+$SB_PURGE "$URL/" "$URL/index.html" "$URL/manifest.webmanifest" "$URL/share.jpg" "$URL/icon.png" "$SB_PUBLIC_URL/sw.js"
 # It must be this build, and a page that browsers ask for again every time: no purge reaches a phone.
 # What comes is read whole before it is looked at: `grep -q` leaves at the first match, curl then fails on the closed pipe, and with pipefail a good page is refused.
 PAGE=$(curl -fsS -D - "$SB_PUBLIC_URL/") || { echo "the public address does not answer" >&2; exit 1; }
@@ -144,6 +147,9 @@ grep -q "content=\"$BUILD\"" <<< "$PAGE" || { echo "the public address does not 
 grep -qiE '^cache-control:.*no-(cache|store)' <<< "$PAGE" || { echo "the public page may be kept by browsers: they will keep old builds" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/b/$BUILD/src/main.js") && grep -qi '^content-type:.*javascript' <<< "$HEAD" || { echo "main.js is not served as JavaScript" >&2; exit 1; }
 HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image/jpeg' <<< "$HEAD" || { echo "the public address does not serve the picture of the previews" >&2; exit 1; }
+# A worker that is old, or that is not taken for one, would leave whoever has it with the old one: no other file has to be right as this one.
+HEAD=$(curl -fsSI "$SB_PUBLIC_URL/sw.js") && grep -qi '^content-type:.*javascript' <<< "$HEAD" || { echo "sw.js is not served as JavaScript" >&2; exit 1; }
+[ "$(curl -fsS "$SB_PUBLIC_URL/sw.js")" = "$(cat sw.js)" ] || { echo "the public address does not serve the sw.js of this build" >&2; exit 1; }
 [ -z "$REAL" ] || curl -fsSI "$SB_PUBLIC_URL/m/${REAL%%$'\n'*}" > /dev/null || { echo "the public address does not serve the table of the voices" >&2; exit 1; }
 
 # 4. A tab stays open for hours and loads its files when it needs them: remove only what was replaced more than

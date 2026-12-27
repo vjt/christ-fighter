@@ -15,9 +15,9 @@ test('the game for a server of one\'s own: all that is committed of it, no film,
   try {
     const { status, stderr } = pack(at, 'v2026.12.25-1'); assert.equal(status, 0, stderr);
     assert.deepEqual(fs.readdirSync(all).sort(), ['INSTALL.md', 'LICENSE', 'server', 'web']); assert.deepEqual(fs.readdirSync(path.join(all, 'server')), ['scores.mjs']);
-    assert.deepEqual(fs.readdirSync(path.join(all, 'web')).sort(), ['b', 'icon.png', 'index.html', 'manifest.webmanifest', 'share.jpg']); assert.deepEqual(fs.readdirSync(its).sort(), ['assets', 'css', 'src']);
+    assert.deepEqual(fs.readdirSync(path.join(all, 'web')).sort(), ['b', 'icon.png', 'index.html', 'manifest.webmanifest', 'share.jpg', 'sw.js']); assert.deepEqual(fs.readdirSync(its).sort(), ['assets', 'css', 'files.txt', 'src']);
     const files = fs.readdirSync(its, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.relative(its, path.join(f.parentPath, f.name))).sort();
-    assert.deepEqual(files, [...git('ls-tree', '-r', '-z', '--name-only', 'HEAD', 'src', 'css', 'assets').split('\0').filter(Boolean), 'src/package.json'].sort()); assert.ok(!files.some((f) => f.endsWith('.mp4')));
+    assert.deepEqual(files, [...git('ls-tree', '-r', '-z', '--name-only', 'HEAD', 'src', 'css', 'assets').split('\0').filter(Boolean), 'files.txt', 'src/package.json'].sort()); assert.ok(!files.some((f) => f.endsWith('.mp4')));
     const data = (name) => import(path.join(its, `src/data/${name}.js`)); assert.equal((await data('film')).FILM, null); assert.deepEqual((await data('finals')).ENDINGS, {});
     assert.equal(typeof (await import(path.join(its, 'src/sim/judge.js'))).judge, 'function', 'the board plays by it');
     const page = fs.readFileSync(path.join(all, 'web/index.html'), 'utf8'); assert.ok(page.includes(`<meta name="sb-build" content="${build}">`)); assert.ok(page.includes('<meta name="sb-release" content="v2026.12.25-1">')); assert.ok(page.includes('rel="canonical" href="./"'));

@@ -13,7 +13,7 @@ To try it here:
   of Python 3 do it by themselves.
 - Give `index.html` for the address of the directory, and keep the `/` at the end of that address.
 - Tell browsers not to keep `index.html` (`Cache-Control: no-cache`), so that they see a new version. What is in `b/`
-  can be kept for as long as you like: every version has a directory of its own there.
+  can be kept for as long as you like: every version has a directory of its own there. `sw.js` is as `index.html`.
 
 With nginx, in a folder of a site:
 
@@ -22,6 +22,12 @@ With nginx, in a folder of a site:
       add_header Cache-Control no-cache;
       location /christ-fighter/b/ { alias /srv/christ-fighter/web/b/; add_header Cache-Control "public, max-age=31536000, immutable"; }
     }
+
+Over `https` (or on `localhost`) the title has a button more, SENZA RETE: who presses it takes all of the game with him, about
+35 MB, and plays without a network too. Browsers do not allow that without `https`, and then the button is not there. His game
+is asked for again at each visit, and what is new comes by itself; so `sw.js` must stay where it is. To take that way of playing
+back from everybody, write `false` in the place of `true` in its line `const ON = true;`, and take the line with `sb-offline` out
+of `index.html`: who has it loses it at his next visit, and plays as before.
 
 To update, unpack the new version over the old one. Old directories in `web/b/` can go after a day or so, when nobody
 has an old page open any more.

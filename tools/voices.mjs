@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PIECES } from '../src/audio/herald.js';
 import { CALLS, linesOf } from '../src/audio/shouts.js';
 import { getChar, ROSTER, ROSTER_ORDER } from '../src/data/roster.js';
+import { lineOf } from './files.mjs';
 import { framesOf } from './sounds.mjs';
 
 // Bytes: of the voices of two who fight. `made`: those of the repository. `real`: when the site has voices of its own, which say whole sentences; no match waits for them.
@@ -33,7 +34,7 @@ function saysOf(id, all, none = () => {}) {
 }
 
 // The voices that are not in the repository, in `from` as the others: <id>/<id>_ko_1.m4a. They go into `into`, which is m/ of the site, each in a folder that has the name of what is in it, and beside them voices.json, which says what
-// each line has: { id: { line (linesOf): { <folder>/<name>: frames } } }. src/audio/speech.js plays them in the place of the made ones, line by line, for a page that names that table. Only who is in the game is looked at. It gives the
+// each line has: { id: { line (linesOf): { <folder>/<name>: frames } } }, and voices.txt, the list of all of them (tools/files.mjs). src/audio/speech.js plays them in the place of the made ones, line by line, for a page that names that table. Only who is in the game is looked at. It gives the
 // address under `into` of all that it has put there, the table first; nothing, if there is nothing. If one of them is no file of ours, or two who fight would weigh more than they may, that is an error, and nothing is written.
 export function lay(from, into, tell = () => {}) {
   const real = {}, write = [], weighs = ROSTER_ORDER.map((id) => {
@@ -46,7 +47,8 @@ export function lay(from, into, tell = () => {}) {
   const strangers = fs.readdirSync(from, { withFileTypes: true }).filter((d) => d.isDirectory() && !ROSTER_ORDER.includes(d.name)).length; if (strangers) tell(`left out: ${strangers} who cannot be met in the game`); // how many, not who
   const two = weighs.sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); if (two > MOST.real) throw new Error(`${two} bytes for the two with most to say, more than ${MOST.real}`);
   if (!write.length) return [];
-  const table = Buffer.from(JSON.stringify(real)); write.unshift([`${folderOf(table)}/voices.json`, table]);
+  const table = Buffer.from(JSON.stringify(real)), at = folderOf(table); write.unshift([`${at}/voices.json`, table]);
+  write.push([`${at}/voices.txt`, Buffer.from(write.map(([f, data]) => `${lineOf(`m/${f}`, data)}\n`).join(''))]); // for who plays without a network (src/app/offline.js)
   for (const [at, data] of write) { const f = path.join(into, at); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); }
   return write.map(([at]) => at);
 }
