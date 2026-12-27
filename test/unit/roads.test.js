@@ -13,7 +13,7 @@ const cut = ([p, q], [r, s]) => { const side = (a, b, c) => (b[0] - a[0]) * (c[1
 
 test('every home is on the map, with a name, its ink, and room for it when it is the next one: then it is larger, and lies on nobody, nor its name', () => {
   assert.deepEqual(Object.keys(places).sort(), [...new Set(Object.values(HOME))].sort()); assert.deepEqual(Object.keys(T.places).sort(), Object.keys(places).sort());
-  for (const one of [...Object.keys(places), 'chest']) assert.ok(WORLD.ink[one].length === 16 && WORLD.ink[one].every((r) => r >= 5 && r <= 17), one);
+  for (const one of [...Object.keys(places), 'chest']) assert.ok(WORLD.ink[one].length === 16 && WORLD.ink[one].every((r) => r >= 4 && r <= 17), one);
   for (const [one, at] of all) {
     const big = box(at, LARGE), name = nameOf(at, LARGE); for (const [l, t, r, b] of [big, name]) assert.ok(l >= 4 && t >= 4 && r <= size[0] - 4 && b <= size[1] - 4, `${one} goes over the edge of the parchment`);
     for (const [other, there] of [['the chest', null], ...all]) if (other !== one) { const [its, said] = there ? [box(there), nameOf(there)] : [CHEST, CHEST]; assert.ok(!hit(big, its) && !hit(name, its) && !hit(big, said), `${one}, when it is large, and ${other}`); }

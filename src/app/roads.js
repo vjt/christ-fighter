@@ -3,8 +3,8 @@
 // In units: a drawing goes into a box of 27 by 18, and stands on its lower side. `places`: the middle of each box. `ink`: how far from there the drawing goes, with the face of who lives there: to the right first, then all round, in sixteen
 // directions (tools/art/map.py says it). To put a place on the map: docs/places.md.
 export const WORLD = {
-  size: [230, 120], chest: [150, 61],
-  places: { workshop: [46, 25], pole: [97, 25], golgotha: [151, 25], school: [31, 58], stable: [86, 57], grotto: [53, 92], newsroom: [100, 93], observatory: [186, 75] },
+  size: [256, 120], chest: [150, 61],
+  places: { workshop: [46, 25], pole: [97, 25], golgotha: [151, 25], school: [31, 58], stable: [86, 57], grotto: [53, 92], newsroom: [100, 93], observatory: [188, 79], convent: [214, 45] },
   ink: {
     workshop: [15, 15, 11, 9, 9, 10, 12, 10, 8, 7, 8, 9, 8, 8, 8, 10],
     pole: [15, 15, 13, 10, 9, 9, 12, 14, 13, 13, 11, 8, 8, 8, 9, 11],
@@ -14,6 +14,7 @@ export const WORLD = {
     grotto: [15, 15, 12, 10, 9, 10, 13, 12, 11, 12, 11, 10, 8, 8, 8, 10],
     newsroom: [15, 15, 11, 9, 9, 10, 12, 9, 7, 6, 7, 8, 9, 9, 9, 11],
     observatory: [15, 15, 13, 10, 9, 9, 12, 15, 12, 11, 10, 9, 8, 7, 8, 11],
+    convent: [15, 15, 12, 9, 9, 10, 13, 15, 10, 6, 5, 4, 4, 4, 5, 9],
     chest: [8, 9, 8, 7, 7, 7, 8, 9, 8, 7, 7, 7, 7, 7, 7, 7],
   },
 };

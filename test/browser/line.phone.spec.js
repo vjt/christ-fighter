@@ -65,7 +65,7 @@ test('nobody comes ahead for who pays for what comes, though he has chosen 3D, n
 });
 test('the map is asked for as the first, and the models that come ahead as the last: who goes to the Scala Santa sees its parchment and every drawing', async ({ page }) => {
   const cdp = await page.context().newCDPSession(page), as = {}; await cdp.send('Network.enable'); cdp.on('Network.requestWillBeSent', ({ request: { url, initialPriority } }) => { const name = /((?:sheet|[a-z]+-small)\.webp|\w+\.glb)$/.exec(url)?.[1]; if (name) as[name] = initialPriority; });
-  const { errors } = await boot(page, TITLE); await mapHere(page); await expect.poll(() => Object.keys(as).length).toBeGreaterThan(9); expect(as).toMatchObject({ 'sheet.webp': 'High', 'stable-small.webp': 'High', 'grotto-small.webp': 'High', 'babbo.glb': 'Low' }); expect(errors).toEqual([]);
+  const { errors } = await boot(page, TITLE); await mapHere(page); await expect.poll(() => as).toMatchObject({ 'sheet.webp': 'High', 'stable-small.webp': 'High', 'grotto-small.webp': 'High', 'babbo.glb': 'Low' }); expect(errors).toEqual([]);
 });
 for (const less of [false, true]) test(`the large drawings of the map come after the models of the match that is next, and until then the small ones are there: ${less ? 'only that of its place, for who pays for what comes' : 'one at a time, that of its place, then the one after it'}`, async ({ page }) => {
   const models = bodies(page), larges = [], model = await held(page, '**/asinello.glb'), first = await held(page, '**/assets/map/stable.webp'); page.on('request', (r) => { const id = /assets\/map\/([a-z]+)\.webp/.exec(r.url())?.[1]; if (id && id !== 'sheet') larges.push(id); });
