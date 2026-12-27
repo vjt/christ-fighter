@@ -6,6 +6,7 @@ import { forwardBit, backBit, isActionable, opponentOf } from '../sim/fighter.js
 import { hazardOf, strikesNow } from '../sim/hazards.js';
 import { bodyOf, helperOf } from '../sim/bodies.js';
 import { doublesOf, doubleX } from '../sim/doubles.js';
+import { callCarisma } from '../sim/carismi/index.js';
 import { AI_DEFAULT, CPU_LEVELS } from './levels.js';
 
 const STEP_BACK = 60, STILL_RANGE = 220, PROJ_RANGE = 250, TRAP_RANGE = 45, CALM_RANGE = 350;
@@ -44,7 +45,7 @@ function bodyAt(state, f, o) {
   const { startup, active, vx, hitbox: { x, y, w, h } } = helperOf(state, b), at = b.x + b.facing * x; if (b.tick >= startup + active) return null;
   const seen = { key: `body@${b.move}`, at: b.tick, low: getChar(o.charId).moves[b.move].guard === 'low' };
   if (!vx) return inReach(Math.abs(at - f.x), f, { x: 0, w }) ? seen : null;
-  return Math.abs(at - f.x) <= PROJ_RANGE && Math.sign(f.x - at) === b.facing ? { ...seen, proj: { x: at, y, w, h, vx: b.facing * vx, runs: true } } : null;
+  return Math.abs(at - f.x) <= PROJ_RANGE && Math.sign(f.x - at) === b.facing ? { ...seen, proj: { x: at, y, w, h, vx: b.facing * vx, vy: 0, g: 0, life: startup + active - b.tick, move: b.move, runs: true } } : null;
 }
 
 // How late he does what he has chosen to do about what he sees.
@@ -86,18 +87,19 @@ function threatOf(state, f, o, level) {
   return null;
 }
 
-// In how many ticks at the soonest `o`, who has thrown `p`, throws another: he has to be free, and this one gone.
-function nextFrom(o, p) {
+// In how many ticks at the soonest `o`, who has thrown `p`, throws another: he has to be free, and this one gone. Not soon, if his Carisma keeps it away from him then.
+function nextFrom(state, o, p) {
+  const { only, startup } = getChar(o.charId).moves[p.move]; if (only && callCarisma(state, o, 'lacks', p.move)) return Infinity;
   const over = p.vx > 0 ? STAGE.W - p.x : p.x; let { y, vy, life } = p, t = 0;
   for (; t < life && y >= 0 && Math.abs(p.vx) * t <= over; t++) { y += vy; vy -= p.g; }
-  return Math.max(t, spentFor(o)) + getChar(o.charId).moves[p.move].startup;
+  return Math.max(t, spentFor(o)) + startup;
 }
 
 // What gets by the thing `th` that flies at him, if it is still in time: his own answer, when nothing can touch him in it or he is lower than it flies; and over what runs along the floor a jump. Or nothing, and he guards.
 // Who looks further (`closesPct`) takes one that strikes nobody only if he is himself again before the next is thrown. After a super there is no next one: it has emptied the bar.
 function answerTo(state, f, o, token, { proj: p, great }, low, level) {
   const { stats: { w, jumpSquat, jumpVy }, commands: { special }, moves } = getChar(f.charId), m = moves[special[token]], inTime = (ticks) => Math.abs(p.x - f.x) - (p.w + w) / 2 > Math.abs(p.vx) * ticks;
-  if (m && ((m.projInvuln && !p.runs) || m.gone || m.hurtbox?.h <= p.y) && inTime(m.startup) && (!level.closesPct || great || strikes(m) || m.startup + m.active + m.recovery <= nextFrom(o, p))) return press(state, f, token);
+  if (m && ((m.projInvuln && !p.runs) || m.gone || m.hurtbox?.h <= p.y) && inTime(m.startup) && (!level.closesPct || great || strikes(m) || m.startup + m.active + m.recovery <= nextFrom(state, o, p))) return press(state, f, token);
   return low && inTime(jumpSquat + Math.floor((p.y + p.h) / jumpVy) + 2) ? IN.UP | forwardBit(f) : 0;
 }
 
@@ -183,7 +185,7 @@ export function cpuInput(state, idx) {
   // 1. blocking: roll once for each new threat, start after the reaction delay, keep it up until
   // the threat is over plus 4 ticks. What no guard stops is jumped, over the other one. What gets by a projectile is
   // pressed once, as soon as he is free to: until then he guards
-  const coming = threatOf(state, f, o, level), sinks = plan.vsProjectile === 'go' && !coming?.great, th = coming?.thrown && sinks && !level.closesPct ? null : coming;
+  const coming = threatOf(state, f, o, level), sinks = plan.vsProjectile === 'go' && !coming?.great && !coming?.proj?.runs, th = coming?.thrown && sinks && !level.closesPct ? null : coming;
   if (th) {
     const isNew = ai.seen !== th.key || th.at < ai.seenAt;
     ai.seenAt = th.at;

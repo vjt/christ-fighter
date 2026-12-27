@@ -13,7 +13,7 @@ const { newFight, place, run, runCollect, tap, HP, cpuInput, step } = await lend
     paw: { kind: 'helper', guard: 'mid', startup: 0, active: 0, recovery: 0, cancel: [], pose: 'idle', helper: { x: 10, startup: 8, active: 4, recovery: 10, hitbox: { x: 60, y: 100, w: 110, h: 50 }, ...blow, damage: 35 } },
   },
   commands: { special: { n: 'regalo', f: 'runs', u: 'late', b: 'runs' } },
-} });
+}, germano: { moves: { hides: { kind: 'special', startup: 6, active: 24, recovery: 22, guard: 'mid', hitbox: null, gone: [6, 29], cancel: [], pose: 'crouch' } }, commands: { special: { n: 'hides', f: 'hides', u: 'hides', b: 'hides' } }, ai: { vsProjectile: 'n' } } });
 const RUNS = IN.SPECIAL | IN.SW_RIGHT, LATE = IN.SPECIAL | IN.SW_UP;
 const fight = (x0 = 500, x1 = 900, chars = ['babbo', 'gesu']) => run(place(newFight({ chars }), x0, x1), 1);
 const hits = (ev) => ev.filter((e) => e.type === 'hit');
@@ -74,4 +74,19 @@ test('the computer jumps over one that runs at it, or guards it low; and one tha
     const s = run(place(newFight({ chars: ['babbo', 'gesu'], cpu: [null, 'inquisitore'], seed }), 500, 600), 1); tap(s, LATE); for (let t = 0; t < 50; t++) { step(s, [0, cpuInput(s, 1)]); struck += hits(s.events).some((e) => e.move === 'late' && !e.blocked); }
   }
   assert.ok(struck < all / 4, `${struck} of ${all}`);
+});
+// What the hardest computer does about one that runs at it from `apart` away, 40 times, if it sees it: it does nothing but guard and answer until then. How often it hides, how often it is struck.
+function answers(who, apart) {
+  let hides = 0, struck = 0; for (let seed = 1; seed <= 40; seed++) {
+    const s = run(place(newFight({ chars: ['babbo', who], cpu: [null, 'inquisitore'], seed }), 400, 400 + apart), 1), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; tap(s, RUNS); until(s, () => s.bodies.length);
+    while (s.bodies.length) { const his = cpuInput(s, 1); hides += !!(his & IN.SPECIAL); step(s, [0, his]); struck += !b.ai.caught && hits(s.events).some((e) => !e.blocked); if (his & IN.SPECIAL) break; }
+  }
+  return { hides, struck };
+}
+test('one that runs is an own thing for the hardest computer: who hides from what is thrown hides from it, if he is himself again before the next one can come, and always if the Carisma of the other one keeps that away', () => {
+  assert.ok(answers('germano', 480).hides >= 24); assert.equal(answers('germano', 900).hides, 0); // from there it has run for so long that the next one is near
+  const keeps = (what) => ({ lacks: (state, f, id) => id === what && state.bodies.length > 0 }); withHooks(keeps('runs'), () => assert.ok(answers('germano', 900).hides >= 24)); withHooks(keeps('regalo'), () => assert.equal(answers('germano', 900).hides, 0));
+});
+test('and it does not sink into the belly of Mario, as what is thrown does: he jumps over it, or guards it low, and does not walk into it', () => {
+  for (const apart of [200, 280, 360, 440]) assert.equal(answers('mario', apart).struck, 0, `from ${apart}`);
 });
