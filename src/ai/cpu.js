@@ -82,11 +82,11 @@ function nextFrom(o, p) {
   return Math.max(t, spentFor(o)) + getChar(o.charId).moves[p.move].startup;
 }
 
-// What gets by the thing `p` that flies at him, if it is still in time: his own answer, when nothing can touch him in it or he is lower than it flies; and over what runs along the floor a jump. Or nothing, and he guards.
-// Who looks further (`closesPct`) takes one that strikes nobody only if he is himself again before the next is thrown.
-function answerTo(state, f, o, token, p, low, level) {
+// What gets by the thing `th` that flies at him, if it is still in time: his own answer, when nothing can touch him in it or he is lower than it flies; and over what runs along the floor a jump. Or nothing, and he guards.
+// Who looks further (`closesPct`) takes one that strikes nobody only if he is himself again before the next is thrown. After a super there is no next one: it has emptied the bar.
+function answerTo(state, f, o, token, { proj: p, great }, low, level) {
   const { stats: { w, jumpSquat, jumpVy }, commands: { special }, moves } = getChar(f.charId), m = moves[special[token]], inTime = (ticks) => Math.abs(p.x - f.x) - (p.w + w) / 2 > Math.abs(p.vx) * ticks;
-  if (m && (m.projInvuln || m.gone || m.hurtbox?.h <= p.y) && inTime(m.startup) && (!level.closesPct || strikes(m) || m.startup + m.active + m.recovery <= nextFrom(o, p))) return press(state, f, token);
+  if (m && (m.projInvuln || m.gone || m.hurtbox?.h <= p.y) && inTime(m.startup) && (!level.closesPct || great || strikes(m) || m.startup + m.active + m.recovery <= nextFrom(o, p))) return press(state, f, token);
   return low && inTime(jumpSquat + Math.floor((p.y + p.h) / jumpVy) + 2) ? IN.UP | forwardBit(f) : 0;
 }
 
@@ -199,7 +199,7 @@ export function cpuInput(state, idx) {
     if (ai.takes) { ai.until = state.tick; ai.hold = 0; return way < 0 ? IN.LIGHT : forwardBit(f); }
   }
   if (ai.answers && th?.proj && state.tick >= ai.blockFrom && isActionable(f)) {
-    const answer = answerTo(state, f, o, plan.vsProjectile, th.proj, th.low && !gives, level); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
+    const answer = answerTo(state, f, o, plan.vsProjectile, th, th.low && !gives, level); if (answer) { ai.answers = false; ai.blockUntil = 0; return answer; }
   }
   // who guards from the wind-up until the thing is gone goes back all that time, and the next one is thrown before he is where he was. Who goes at the thrower guards while it is on him, and low, for there he goes back no step; or he walks on, if it sinks into him: it does as long as he walks, and in no move or jump of his
   const warned = ai.blockUntil > state.tick, hands = windsUp(o), on = ai.goes && !sinks && (state.projectiles.some((p) => p.owner === o.idx && getsTo(p, f, level)) || (hands?.left <= 1 + lateOf(level) && getsTo(hands, f, level))), nears = warned && ai.goes && !on && !gives;

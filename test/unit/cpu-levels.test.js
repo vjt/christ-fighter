@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IN, IN_DIRS } from '../../src/sim/constants.js';
+import { IN, IN_DIRS, RULES } from '../../src/sim/constants.js';
 import { createMatch } from '../../src/sim/match.js';
 import { step } from '../../src/sim/step.js';
 import { cpuInput } from '../../src/ai/cpu.js';
@@ -280,17 +280,21 @@ const THROWN = () => IN.SPECIAL, FORWARD = (right) => IN.SPECIAL | (right ? IN.S
 test('and so one thing after another does not beat the hardest computer, whoever it has in its hands: Babbo Natale the hammer, La Madonna the washing machine', () => {
   assert.ok(wins('giuseppe', 'babbo', THROWN) <= 2); assert.ok(wins('mario', 'madonna', FORWARD) <= 2);
 });
+// How many of 40 times Babbo Natale goes down his chimney for one thing thrown at him, from `apart` away: he does nothing but guard and answer.
+function gone(by, bits, level, apart = 320) {
+  let n = 0; for (let seed = 1; seed <= 40; seed++) {
+    const s = place(newFight({ chars: [by, 'babbo'], cpu: [null, level], seed }), 400, 400 + apart), [a, b] = s.fighters; if (bits & IN.SUPER) a.meter = RULES.METER_MAX; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0;
+    for (let t = 0; !t || a.action === 'attack' || s.projectiles.length; t++) { const his = cpuInput(s, 1); if (his & IN.SPECIAL) { n += 1; break; } step(s, [t ? 0 : bits, his]); }
+  }
+  return n;
+}
 test('nobody goes down a chimney to come up before the next one: Babbo Natale does it for a fish, and not for a hammer, a fist on the table or a hoof, that are there again before he is himself', () => {
-  const gone = (by, bits, level) => {
-    let n = 0; for (let seed = 1; seed <= 40; seed++) {
-      const s = place(newFight({ chars: [by, 'babbo'], cpu: [null, level], seed }), 400, 720), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; // nothing but the guard and the answer
-      for (let t = 0; t < 60; t++) { const his = cpuInput(s, 1); if (his & IN.SPECIAL) { n += 1; break; } step(s, [t ? 0 : bits, his]); }
-    }
-    return n;
-  };
   const QUICK = [['giuseppe', IN.SPECIAL], ['germano', IN.SPECIAL | IN.SW_LEFT], ['bue', IN.SPECIAL | IN.SW_UP]];
   assert.ok(gone('gesu', IN.SPECIAL, 'inquisitore') >= 24); for (const [by, bits] of QUICK) assert.equal(gone(by, bits, 'inquisitore'), 0, by);
   for (const [by, bits] of QUICK) assert.ok(gone(by, bits, 'parroco') > 0, by); // there he does not look so far
+});
+test('but a super is not thrown again and again: for that he goes down wherever it comes from', () => {
+  for (const apart of [320, 440, 480, 520]) assert.ok(gone('mario', IN.SUPER, 'inquisitore', apart) >= 24, `from ${apart}`);
 });
 test('Mario walks through what flies at him, on the hardest level: he begins nothing in which it would not sink into his belly, and one thing after another does not beat him', () => {
   let through = 0; for (const by of ['babbo', 'gesu', 'germano']) for (let seed = 1; seed <= 20; seed++) {

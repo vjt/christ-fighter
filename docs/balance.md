@@ -79,6 +79,6 @@ No other input gets beyond 8. The rule: none beyond 50, and it is a mean of eigh
 San Giuseppe lose to the breath of Il Bue, which is a cloud that stays where it is, San Giuseppe to Rotolata, and La Madonna to her own Spire.
 What is thrown is another matter. On INQUISITORE who has no move of his own against it, or is too late for it, walks at who throws it, and guards when it gets to him (`closesPct` in
 `src/ai/levels.js`). Near him he strikes only while it is still in his hands, if his quick punch gets there first. Mario guards nothing of it: his Carisma takes half of it away, and he does
-not flinch, as long as he stands or walks. So he walks through it, and begins nothing else. And nobody answers with a move that strikes nobody, as the chimney of Babbo Natale, if the next one
-can be there before he is himself again.
+not flinch, as long as he stands or walks. So he walks through it, or jumps over what runs along the floor if he is in time, and begins nothing else. And nobody answers with a move that
+strikes nobody, as the chimney of Babbo Natale, if the next one can be there before he is himself again. A super has no next one: it empties the bar.
 San Giuseppe, whose quick punch is the slowest, still loses up to half of the matches to presents. Nobody else loses more than one of ten to anything that is thrown.
