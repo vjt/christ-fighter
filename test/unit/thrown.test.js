@@ -9,8 +9,8 @@ const thing = { x: 60, y: 100, w: 40, h: 40, vx: 6, life: 100, damage: 50, chip:
 const cast = (projectile, more = {}) => ({ kind: 'special', startup: 5, recovery: 10, guard: 'mid', projectile: { ...thing, ...projectile }, cancel: [], pose: 'cast', ...more });
 const special = { n: 'plain', f: 'heavy', u: 'plain', b: 'plain' };
 const lies = { x: 0, y: 0, w: 60, h: 70, life: 50, max: 1, damage: 30, chip: 3, hitstun: 20, blockstun: 16, hitstop: 10, push: 8 };
-const { getChar, newFight, place, run, runCollect, tap } = await lend({
-  babbo: { moves: { plain: cast({ forms: { big: { y: 80, w: 90, h: 90, damage: 80 } } }), heavy: cast({ heavy: true }), all: { ...cast({ heavy: true, damage: 200 }), kind: 'super', startup: 1 } }, commands: { special, super: 'all' } },
+const { getChar, newFight, place, run, runCollect, tap, cpuInput, step } = await lend({
+  babbo: { moves: { plain: cast({ forms: { big: { y: 80, w: 90, h: 90, damage: 80 } } }), heavy: cast({ heavy: true }), all: { ...cast({ heavy: true, damage: 200 }), kind: 'super', startup: 1 }, shut: cast({}, { startup: 14, invuln: [1, 13] }), opens: cast({}, { startup: 14, invuln: [1, 3] }) }, commands: { special, super: 'all' } },
   giuseppe: { moves: { bastone: { kind: 'special', startup: 3, active: 30, recovery: 10, damage: 40, chip: 0, hitstun: 10, blockstun: 10, hitstop: 5, push: 5, guard: 'mid', armor: 1, hitbox: { x: 40, y: 100, w: 20, h: 20 }, cancel: [], pose: 'jab' } }, commands: { special: { n: 'bastone', f: 'bastone', u: 'bastone', b: 'bastone' } } },
   asinello: { moves: { sasso: cast({}) } },
   gesu: { moves: { slipper: cast({ returns: 20 }), washer: cast({ vy: 6, g: 1, lands: true }, { hazard: lies, only: true }), leap: { kind: 'special', startup: 4, active: 30, recovery: 0, damage: 40, chip: 0, hitstun: 10, blockstun: 10, hitstop: 5, push: 5, guard: 'mid', hitbox: { x: 0, y: 0, w: 40, h: 40 }, rise: 10, hop: 5, landRecovery: 6, cancel: [], pose: 'jump' },
@@ -92,4 +92,15 @@ test('who is struck between two of them throws no more', () => {
 });
 test('he goes up and forward, on the side to which he looks, and comes down where that takes him', () => {
   for (const [x1, way] of [[1100, 1], [100, -1]]) { const s = thrower(IN.SPECIAL | IN.SW_UP, 600, x1), [f] = s.fighters; run(s, 4); let n = 0; while (f.y > 0 || n === 0) { run(s, 1); n += 1; } assert.ok(n > 15); assert.ok(Math.abs(f.x - 600 - way * 5 * n) <= 5, `${f.x} after ${n}`); assert.equal(f.vx, 0); }
+});
+test('the hardest computer does not give its quick punch to who winds up and cannot be touched before the thing has left his hands; who can sooner gets it', () => {
+  const punched = (move) => {
+    let seen = 0, begun = 0, landed = 0; for (let seed = 1; seed <= 40; seed++) {
+      const s = run(place(newFight({ chars: ['babbo', 'germano'], cpu: [null, 'inquisitore'], seed }), 400, 500), 1), [a, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; Object.assign(a, { action: 'attack', moveId: move, actionTick: 0 });
+      let did = false, hit = false; while (!s.projectiles.length && a.action === 'attack') { step(s, [0, cpuInput(s, 1)]); did ||= b.moveId === getChar('germano').commands.stand.light; hit ||= hits(s.events).some((e) => e.attacker === 1); }
+      if (!b.ai.caught) { seen += 1; begun += did; landed += hit; }
+    }
+    assert.ok(seen >= 24); return { begun: begun / seen, landed: landed / seen };
+  };
+  assert.deepEqual(punched('opens'), { begun: 1, landed: 1 }); assert.deepEqual(punched('shut'), { begun: 0, landed: 0 });
 });
