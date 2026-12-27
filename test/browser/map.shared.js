@@ -32,7 +32,7 @@ export async function clear(page, what) {
 export async function road(page, id, w, h) {
   await page.setViewportSize({ width: w, height: h }); const errors = await toRoad(page, `,p1=${id}`), rungs = ladderOf(id);
   for (const [i, foe] of rungs.entries()) {
-    await expect(page.getByText(`GRADINO ${i + 1} / ${rungs.length}`)).toBeVisible(); await seen(page, false); await inked(page);
+    await expect(page.getByText(`GRADINO ${i + 1} / ${rungs.length}`)).toBeVisible(); await seen(page, false); // the way is read while it is flown: the large drawing may come after its end
     const way = await page.evaluate(async () => {
       const r = (e) => e.getBoundingClientRect(), pic = document.querySelector('.next .pic'), faces = document.querySelector('.next .faces'), over = [], all = () => document.getAnimations().filter((a) => !a.animationName); await new Promise((go) => { requestAnimationFrame(() => requestAnimationFrame(go)); });
       const moves = all(); for (const a of moves) { a.pause(); a.currentTime = 0; } const first = r(document.querySelector('.world')), parchment = [first.left, first.top, first.right, first.bottom];
@@ -40,7 +40,7 @@ export async function road(page, id, w, h) {
       for (const a of moves) a.finish(); return { moves: moves.length, over, parchment };
     });
     expect(way.moves, 'the camera, the place, its name at least').toBeGreaterThan(3); expect(way.over, `on the next place, ${foe}`).toEqual([]); const [l, t, r, b] = way.parchment; expect(l >= 0 && t >= 0 && r <= w && b <= h, `it begins above all of it: ${way.parchment}`).toBe(true);
-    const { names, dashes } = await clear(page, `${foe}, ${w}x${h}`); expect(names.length).toBeGreaterThan(0); expect(dashes).toBeGreaterThan(20); await expect(page.locator('.next')).toHaveCount(1); await shot(page, `map-road-${id}-${i + 1}-${w}`);
+    await inked(page); const { names, dashes } = await clear(page, `${foe}, ${w}x${h}`); expect(names.length).toBeGreaterThan(0); expect(dashes).toBeGreaterThan(20); await expect(page.locator('.next')).toHaveCount(1); await shot(page, `map-road-${id}-${i + 1}-${w}`);
     await seen(page, true); await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight'); if (i < rungs.length - 1) { await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen === 'rung'); }
   }
   expect(errors).toEqual([]);
