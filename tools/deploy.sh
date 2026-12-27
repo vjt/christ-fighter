@@ -31,9 +31,10 @@ leave() { # $1 = stored.js or voices: what may name a file, beside stored.js; th
 }
 rules() { # $1 = the folder of a build that goes. Its rules stay, for good: what src/sim/judge.js imports, and package.json. The board plays again by them what was played on it and has waited on a phone since (server/scores.mjs, src/app/board.js), and refuses it without them
   [ -f "$1/src/sim/judge.js" ] || { rm -rf "$1"; return; } # from before the board
-  local stay; stay=$(node tools/modules.mjs src/sim/judge.js "$1") # it stops here, and nothing is gone, if one of them is missing
+  local stay when; when=$(stat -c %y "$1"); stay=$(node tools/modules.mjs src/sim/judge.js "$1") # it stops here, and nothing is gone, if one of them is missing
   rm -f "$1/src/main.js" # the first: without it this is no build any more, also if the rest is broken off
   (cd "$1" && comm -23 <(find . ! -type d -printf '%P\n' | LC_ALL=C sort) <(printf '%s\n' "$stay" src/package.json | LC_ALL=C sort) | xargs -r -d '\n' rm -f -- && find . -mindepth 1 -type d -empty -delete)
+  touch -d "$when" "$1" # what goes out of a folder gives it the date of now. The way back to an older version runs the deploy.sh of that version, for which this is a build, and by its date the newest: it would take away the one that is being replaced
 }
 # The way back from the voices that only the site has. The build that is out stays, and so does its page, but for the name of their table: who opens it hears the made ones, and who has it open does as soon as he loads it again.
 # Their folder is put aside, so that no later deploy brings them back: to have them again, give it its name back and deploy. What went wrong half way is done by doing it again: the lists of the builds go last.
@@ -165,7 +166,7 @@ HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image
 OLD=
 mapfile -t WERE < <(cat "$DEST"/b/*/voices 2>/dev/null | LC_ALL=C sort -u)
 for D in $(ls -1dt "$DEST"/b/*/); do
-  [ -f "$D/src/main.js" ] || continue # only its rules are left. Its date is that of the day when the rest went, and says nothing of when a build was replaced
+  [ -f "$D/src/main.js" ] || continue # only its rules are left: there is nothing more to take away
   if [ -n "$OLD" ]; then rules "$D"; elif [ -n "$(find "$D" -maxdepth 0 -mmin +1440)" ]; then OLD=1; fi
 done
 for D in "$DEST"/m/*/; do # and the models that no build names any more

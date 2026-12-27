@@ -46,7 +46,8 @@ test('of a build that goes the rules stay, and nothing else: the board still tak
   t.after(() => fs.rmSync(dest, { recursive: true }));
   publish('one'); const whole = files('one'); assert.ok(whole.length > 2 * RULES.length && whole.includes('files.txt')); age('one', 3); publish('two'); age('two', 2); publish('three');
   assert.deepEqual(files('one'), RULES); for (const f of RULES.filter((f) => f !== 'src/package.json')) assert.deepEqual(fs.readFileSync(at('one', f)), fs.readFileSync(f), f); assert.deepEqual(files('two'), whole, 'it was replaced now'); assert.ok(fs.readdirSync(at('one'), { recursive: true }).every((f) => !fs.statSync(at('one', f)).isDirectory() || fs.readdirSync(at('one', f)).length), 'no folder is empty');
-  // a day and a half later: the date of what is left of `one` is that of the last clean-up, a moment after `three`
+  assert.ok(Math.abs(Date.now() - 3 * 864e5 - fs.statSync(at('one')).mtimeMs) < 6e5, 'its date is that of the build: an older deploy.sh, on the way back, goes by it');
+  // a day and a half later. If the date of what is left of `one` were that of the last clean-up, a moment after `three`, nothing would change
   age('three', 1.5); age('one', 1.4); age('two', 3.5); publish('four');
   assert.deepEqual(files('three'), whole, 'replaced now, whatever the date of the rules'); assert.deepEqual([files('two'), files('one')], [RULES, RULES]);
   const s = createServer({ file: path.join(dest, 'scores.json'), builds: at() }); s.listen(0, '127.0.0.1'); await once(s, 'listening'); t.after(() => { s.closeAllConnections(); s.close(); });
