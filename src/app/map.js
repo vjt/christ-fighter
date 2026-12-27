@@ -106,7 +106,7 @@ export function createMap({ spare }) {
   for (const place of PLACES) drawing(place);
 
   // The large drawings are not waited for. They come one at a time, those of `wanted` in their order, and none sets out while something is on its way that the match cannot be without. Each goes on the page (`stops`) when it is here.
-  // With `spare` only the one that he looks at is wanted, and none for a page that is gone.
+  // With `spare` none is asked for that is not on the page: not that of the rung after this one, nor any when the page is gone.
   let wanted = [], stops = {};
   function ask(renderer, made = false) { // `made`: the page is being made, and is not there yet
     for (const place of wanted) {
@@ -166,7 +166,7 @@ export function createMap({ spare }) {
       const box = el('div'), chest = place(el('div'), WORLD.chest); box.innerHTML = `<svg class="roads" viewBox="0 0 ${WORLD.size.join(' ')}" aria-hidden="true">${both((dash) => !under(dash))}<g>${both(under)}</g></svg>`; chest.className = 'chest'; chest.innerHTML = CHEST; world.append(sheet, box, chest);
       for (const [[x1, y1], [x2, y2]] of of([last]).filter((dash) => !under(dash))) { const d = place(el('i', 'dash'), [x1 - 0.6, y1 - 0.6]); Object.assign(d.style, { width: `calc(${Math.hypot(x2 - x1, y2 - y1) + 1.2} * var(--u))`, transform: `rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)` }); dashes.push(d); world.append(d); }
       for (const one of PLACES) world.append(all[one] = place(fill(el('div', one === next ? 'stop next' : 'stop'), one, rungs.map((id, i) => ({ id, beaten: i < at })).filter(({ id }) => HOME[id] === one)), WORLD.places[one]));
-      s.append(world, head, feet(main)); stops = { [next]: all[next] }; want([next, !spare && homes[at + 1]].filter(Boolean), renderer); // and that of the rung after this one: it is here when he comes to it
+      s.append(world, head, feet(main)); stops = { [next]: all[next] }; want([next, homes[at + 1]].filter(Boolean), renderer); // and that of the rung after this one: it is here when he comes to it
 
       let begun = 0, moves = [];
       const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, put = ([x, y, z]) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${z.toFixed(5)})`, hide = (e, yes) => e.classList.toggle('none', yes);
