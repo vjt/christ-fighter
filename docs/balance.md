@@ -1,6 +1,6 @@
 # The balance: who wins, and how often
 
-Measured on 2026-12-25, with the data and the computer of the commit that adds this page; what is played at INQUISITORE again on 2026-12-26,
+Measured on 2026-12-25, with the data and the computer of the commit that adds this page; what is played at INQUISITORE again on 2026-12-27,
 when the computer changed there and nowhere else. Whoever changes a blow, a life or how the computer plays measures again and writes the new
 numbers here.
 
@@ -38,11 +38,11 @@ program. The number is how often the program wins, out of 100. For each opponent
 | Asinello |          100 |    98   |         1   |
 | Gesù     |          100 |    94.5 |         1   |
 | Babbo    |          100 |    83.5 |         1.5 |
-| Giuseppe |          100 |    86.5 |         2.5 |
+| Giuseppe |          100 |    86.5 |         2   |
 | Mario    |          100 |    79   |         1.5 |
 | Bue      |          100 |    76   |         0   |
 | Madonna  |          100 |    80   |         1.5 |
-| Germano  |          100 |    76   |         1   |
+| Germano  |          100 |    76   |         1.5 |
 
 The *Scala Santa* follows the column of PARROCO, from who loses most to who loses least (`LADDER_ORDER` in `src/data/roster.js`), and who has a place on it keeps it: Babbo Natale before San Giuseppe,
 Il Bue before La Madonna, Germano last. Mario came when these had theirs. He loses less than San Giuseppe and more than Il Bue, and stands between them; La Madonna is one point from him.

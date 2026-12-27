@@ -249,6 +249,13 @@ test('there his quick punch is for what has not left the hands of the thrower: i
   }
   assert.ok(landed > 300 && traded < 0.2 * landed, `${landed} land, ${traded} traded`);
 });
+test('nobody stays in his glory while a thing that he has seen flies at him, on the hardest level', () => {
+  for (const him of ['babbo', 'gesu', 'giuseppe', 'madonna']) for (let seed = 1; seed <= 20; seed++) {
+    const s = place(newFight({ chars: ['germano', him], cpu: [null, 'inquisitore'], seed }), 400, 800), [, b] = s.fighters; tap(s, IN.SPECIAL); while (!s.projectiles.length) tap(s);
+    tap(s, 0, IN.HEAVY | IN.LOW_HEAVY); assert.equal(b.moveId, 'glory'); while (!b.ai?.seen) tap(s, 0, cpuInput(s, 1)); if (b.ai.caught) continue;
+    for (let t = 0; t < 3; t++) tap(s, 0, cpuInput(s, 1)); assert.notEqual(b.moveId, 'glory', `${him}, seed ${seed}`);
+  }
+});
 test('on the levels below nobody does: it takes no roll, and they play as they did', () => {
   for (const level of ['chierichetto', 'parroco']) {
     const s = place(newFight({ chars: ['giuseppe', 'gesu'], cpu: [null, level], seed: 3 }), 500, 800); cpuInput(s, 1); s.fighters[1].ai.until = 1e9; tap(s, IN.SPECIAL); // nothing but the guard to roll for
