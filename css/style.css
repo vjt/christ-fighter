@@ -159,6 +159,7 @@ html, body {
 }
 .panel .row { gap: 0.5rem 1rem; flex-wrap: wrap; }
 .panel .row[hidden] { display: none; }
+.panel[data-screen="title"] .row { max-width: min(var(--broad), 48rem); } /* two lines of buttons, three on the smallest screens */
 .panel progress { width: min(70vw, 26.25rem); height: 0.875rem; accent-color: #f2e6c0; }
 .panel .tile {
   width: clamp(3.75rem, min(13vw, 24vh), 9.375rem); aspect-ratio: 1;

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { WORDS } from '../../src/app/offline.js';
 import { endMatch, press, sb } from '../browser/helpers.js';
 
 // The game out of a release, where somebody else may put it: at the root, in a folder, on a server that knows nothing of it.
@@ -47,4 +48,15 @@ test('the top of the Scala Santa without a film: he is there at once, with the s
   const rungs = await sb(page, () => window.__sb.game.ladder.rungs.length);
   for (let i = 0; i < rungs; i++) { await press(page, 'AVANTI', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight'); await endMatch(page, 0); await page.waitForFunction(() => window.__sb.screen !== 'fight'); }
   expect(await sb(page, () => window.__sb.screen)).toBe('summit'); await expect(page.getByText('Il presepe è tuo. Per ora.')).toBeVisible(); clean(seen, url, board);
+});
+
+test('a folder of nginx: all of it brought into the browser, and a match without the server; the other two have the button too, as they are on this machine', async ({ context, page }) => {
+  const [, url] = PLACES[1], root = new URL(url).pathname, seen = await open(page, url), text = (what) => expect(page.locator('.offline [role=status]')).toHaveText(what, { timeout: 120_000 });
+  await button(page, 'SENZA RETE').click(); await text(WORDS.none); await page.locator('.offline [data-main]').click(); await text(WORDS.ready); clean(seen, url, true);
+  const kept = await page.evaluate(async () => { const [name] = await caches.keys(); return [name, (await (await caches.open(name)).keys()).length]; }); expect(kept[0]).toBe(`christ-fighter ${root}`); expect(kept[1]).toBeGreaterThan(500);
+  // the page comes from the cache, and so does all that it asks for: nothing goes to the server any more, which is as good as not there
+  const asked = []; await context.setOffline(true); page.on('requestfailed', (r) => asked.push(new URL(r.url()).pathname)); await page.reload(); await page.waitForFunction(() => window.__sb?.artReady);
+  await press(page, 'PREMI UN TASTO', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 180_000 }); expect(await sb(page, () => window.__sb.solid?.on)).toBe(true);
+  expect(asked.filter((f) => f.startsWith(`${root}b/`) || f.startsWith(`${root}m/`))).toEqual([]); await context.setOffline(false);
+  for (const [, there] of [PLACES[0], PLACES[2]]) { await page.goto(there); await expect(button(page, 'ACCETTO')).toBeVisible(); await button(page, 'ACCETTO').click(); await expect(button(page, 'SENZA RETE')).toBeVisible(); }
 });

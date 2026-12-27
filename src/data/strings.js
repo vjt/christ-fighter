@@ -13,6 +13,7 @@ export const T = {
   film: 'VIDEO',
   lessons: 'CATECHISMO', // what is said in it: lessons.js
   radio: 'RADIO',
+  offline: 'SENZA RETE',
   skipTouch: 'TOCCA PER SALTARE',
   forSound: 'TOCCA PER L’AUDIO',
   skipKey: 'UN TASTO PER SALTARE',

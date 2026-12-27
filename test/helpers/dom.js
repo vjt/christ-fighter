@@ -31,10 +31,10 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, release = null, audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
+  local = new Map(), film = '', canonical = null, release = null, offline = false, alone = {}, pointer = 'auto', audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `pointer`: the style of it, everywhere; `offline`: the page says that one may have all of it; `alone`: { caches, workers } of the browser (test/helpers/shelf.js), if it has them; `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], coming: new Set(), videos: [], errors: [] };
   const win = new Target(), doc = new Target();
-  env.win = win; env.doc = doc;
+  env.win = win; env.doc = doc; doc.baseURI = 'http://x/';
   class El extends Target {
     constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = {}; this.hidden = false; this.textContent = ''; }
     before() {}
@@ -81,7 +81,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   env.notice = make('section'); env.notice.append(...['ACCETTO', 'NO GRAZIE'].map((textContent) => Object.assign(make('button'), { textContent }))); env.notice.children[0].dataset.main = '1';
   const ids = { game: env.game, ui: env.ui, rotate: env.rotate, notice: env.notice, 'safe-probe': probe };
   doc.getElementById = (id) => ids[id]; doc.createElement = make; doc.visibilityState = 'visible'; doc.activeElement = null; doc.fonts = { load: fonts };
-  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('sb-release') && release ? { content: release } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); if (!asked) doc.documentElement.dataset.notice = 'yes'; doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
+  doc.querySelector = (s) => (s.includes('sb-build') ? { content: build } : s.includes('sb-release') && release ? { content: release } : s.includes('sb-offline') && offline ? { content: 'yes' } : s.includes('canonical') && canonical ? { href: canonical } : null); doc.documentElement = make('html'); if (!asked) doc.documentElement.dataset.notice = 'yes'; doc.head = make('head'); env.wholes = 0; doc.documentElement.requestFullscreen = async () => { env.wholes += 1; };
   win.matchMedia = (q) => ({ get matches() { return q.includes('coarse') ? env.coarse : q.includes('fullscreen') ? env.full : false; } });
   Object.defineProperties(win, { innerWidth: { get: () => env.w }, innerHeight: { get: () => env.h }, devicePixelRatio: { get: () => env.dpr } });
   win.visualViewport = new Target();
@@ -108,9 +108,9 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   if (!/figures=/.test(hash)) hash += `${hash && ','}figures=painted`; // there is no graphics chip here: a test that wants to see what the game does then says `figures=3d`, which the game itself does not read
   set('location', { hash: '#' + hash, href: 'http://x/', reload() { env.reloads += 1; } });
   set('performance', { now: () => env.now, getEntriesByType: () => [{ transferSize: line, requestStart: 0, responseEnd: 1000 }] });
-  set('navigator', { getGamepads: () => pads(), standalone: false, connection });
+  set('navigator', { getGamepads: () => pads(), standalone: false, connection, ...(alone.workers && { serviceWorker: alone.workers }) }); set('caches', alone.caches); win.caches = alone.caches;
   set('matchMedia', win.matchMedia);
-  set('getComputedStyle', () => ({ paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));
+  set('getComputedStyle', () => ({ cursor: pointer, paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));
   set('requestAnimationFrame', (fn) => { env.frames.push(fn); return env.frames.length; });
   set('cancelAnimationFrame', () => {});
   set('AudioContext', audio);

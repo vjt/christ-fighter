@@ -122,7 +122,7 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => (asks() ? {} : pageOf(game, sheet)), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
-  game, act, open, lookForNew, writes, mail, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
+  game, act, open, lookForNew, writes, mail, alone, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
 let store = null;
@@ -144,6 +144,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const writes = document.querySelector('link[rel="canonical"]')?.href === location.href.split(/[?#]/)[0];
 // Out of a release (tools/release/pack.sh), on the server of somebody else, there may be a board; nobody reads letters there, and nobody counts the matches.
 const mail = writes && !document.querySelector('meta[name="sb-release"]');
+// Whether he may have all of it here, to play without a network (offline.js): the page of a build says so, and the browser has what it takes, only with https.
+// Not on a TV with Batocera, which has a network: only its page has no pointer anywhere (tools/batocera/kiosk.py).
+const alone = !!document.querySelector('meta[name="sb-offline"]') && !!navigator.serviceWorker && !!window.caches && getComputedStyle(document.documentElement).cursor !== 'none';
 const count = createCount({ on: mail && version !== 'dev' && !flags.poses });
 // All that goes with it: WORDS.what (feedback.js) says so to who writes.
 function about() {
@@ -156,6 +159,7 @@ const { ask } = createLate(), pages = {}, MAKES = {
   feedback: (file) => file.createFeedback({ about, gone: (say) => { if (sheet === 'feedback') open(null, say); } }),
   lessons: (file) => file.createLessons({ store: kept, hands: () => hands, glass: () => showTouch && layout, act }),
   radio: (file) => file.createRadio(sound),
+  offline: (file) => file.createOffline({ free: () => !renderer.needs() && !watched(), changed: () => { if (sheet === 'offline') anew(); } }),
   board: (file) => file.createBoard({ store: kept, build: version, changed: (to) => { if (sheet !== 'board') return; if (to) open(to); else anew(); } }),
 };
 const bring = (name) => ask(`../app/${name}`).then((file) => (pages[name] ??= MAKES[name](file)));
@@ -206,6 +210,7 @@ function askMap(again = false) {
   if (mapAt && !again) return;
   if (!wardrobe) ask('../app/wardrobe').then((file) => { wardrobe ??= file.createWardrobe({ game, ui, store: kept, spare, said: flags.clothes }); }, () => {});
   if (mapAt && mapAt !== 'lost') return;
+  if (alone && navigator.serviceWorker.controller) bring('offline').then((page) => page.goOn()).catch(() => {}); // he has asked for it once
   mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || watched() || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them

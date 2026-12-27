@@ -94,7 +94,7 @@ export const SCREENS = {
     page(s, app) {
       const { fine, film, open, want, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
       s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
-        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys'))), row(app.writes ? button(T.board, () => want('board')) : '', button(T.credits_btn, () => open('credits')), noise(app), letter(app)));
+        row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys')), app.writes ? button(T.board, () => want('board')) : '', button(T.credits_btn, () => open('credits')), noise(app), app.alone ? button(T.offline, () => want('offline')) : '', letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
     },
@@ -212,6 +212,7 @@ export const SHEETS = {
   feedback: { back: close, page: (s, app) => app.pages.feedback.page(s, app) },
   board: { back: close, page(s, app) { app.pages.board.page(s, app); }, frame: (app) => app.pages.board.frame() },
   name: { back: close, page: (s, app) => app.pages.board.sign(s, app) },
+  offline: { back: close, page: (s, app) => app.pages.offline.page(s, app), frame: (app) => app.pages.offline.frame() },
 };
 // What is on the page now.
 export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page]);
