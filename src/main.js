@@ -211,7 +211,7 @@ function askMap(again = false) {
   if (!wardrobe) ask('../app/wardrobe').then((file) => { wardrobe ??= file.createWardrobe({ game, ui, store: kept, spare, said: flags.clothes }); }, () => {});
   if (mapAt && mapAt !== 'lost') return;
   if (alone && navigator.serviceWorker.controller) bring('offline').then((page) => page.goOn()).catch(() => {}); // he has asked for it once
-  mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
+  mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap({ spare }); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || watched() || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;
@@ -395,7 +395,7 @@ function onFrame() {
   if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') { film.leave(); poster = false; }
-  ending?.frame();
+  ending?.frame(); map?.frame(renderer);
   if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);
   const gv = gestures.view();

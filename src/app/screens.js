@@ -55,7 +55,7 @@ function commands(s, { hands, layout, open, game }, label, onward) {
 }
 const card = (s, app, id, first) => { s.className += ' about'; s.append(...cardPage({ id, hands: app.hands, options: app.options, first, back: button(T.back, () => app.open(null)) })); };
 const skipGuide = ({ act }) => act('guided'), climb = ({ act }) => act('climb');
-const STAY = 4000; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed
+const STAY = 4700; // milliseconds: how long the road of the Scala Santa is looked at, if nothing is pressed: the way of the camera (FLIGHT, flight.js) and two seconds of where it ends
 const leave = ({ renderer, act }) => { renderer.leave(); act('back'); }; // the match that waits
 const PATIENCE = 1000; // milliseconds: who waits for less is not told that he may go on painted
 // What the page that waits says now, and how much is here.
