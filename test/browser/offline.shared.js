@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test as plain } from '@playwright/test';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { mb, WORDS } from '../../src/app/offline.js';
 import { WORLD } from '../../src/app/roads.js';
@@ -55,7 +55,8 @@ async function visit(context, s, was = null, flags = 'touch,seed=1') {
 const open = async (page) => { await button(page, 'SENZA RETE').click(); await expect(page.locator('.offline')).toBeVisible(); };
 const whole = (s) => s.list().map(({ file }) => `${new URL(s.url).pathname}${file}`);
 
-export function offlineTests(name, at) {
+// `test`: with a context of its own, for a browser that needs one (offline.webkit.spec.js).
+export function offlineTests(name, at, test = plain) {
   let s = null; const from = async (which) => { s = await serve(versions()[which], at); return s; }; test.afterEach(() => { s?.end(); s = null; }); test.describe.configure({ timeout: 240_000 });
 
   test(`who does not ask for it has no worker and nothing is kept; who does has all of it, and plays without a network: ${name}`, async ({ context }) => {
