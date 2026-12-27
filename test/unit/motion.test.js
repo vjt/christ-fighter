@@ -56,7 +56,7 @@ test('every move is in its key pose on the first active tick, whatever it starts
   assert.equal(shots[5].at, 5); assert.deepEqual(shots[5].pose, POSES.uppercut);
 });
 test('no foot goes under the floor in a move, from the wind-up to the stance', () => {
-  for (const id of ROSTER_ORDER.filter((id) => rigOf(getChar(id)) === HUMANOID)) {
+  for (const id of ROSTER_ORDER.filter((id) => rigOf(getChar(id)).foot)) {
     const c = getChar(id), k = c.stats.h / 200;
     for (const [mid, m] of Object.entries(c.moves)) {
       const s = place(newFight({ chars: [id, 'gesu'] }), 300, 800), [f] = s.fighters, motion = createMotion();
@@ -82,7 +82,7 @@ test('who turns round in a kick turns on one leg: the one that is up stays up, o
   for (const i of [turns - 1, turns, back, back + 1]) { const [up, stands] = low(shots[i]); assert.ok(up > 10 && stands < 1, `tick ${i}: ${up}, ${stands}`); }
 });
 test('the foot on the floor does not slide in the walk, forward and back', () => {
-  for (const chars of ROSTER_ORDER.filter((id) => rigOf(getChar(id)) === HUMANOID).map((id) => [id, id === 'babbo' ? 'gesu' : 'babbo'])) {
+  for (const chars of ROSTER_ORDER.filter((id) => rigOf(getChar(id)).foot).map((id) => [id, id === 'babbo' ? 'gesu' : 'babbo'])) {
     for (const dir of [IN.RIGHT, IN.LEFT]) {
       const s = place(newFight({ chars }), dir === IN.RIGHT ? 100 : 500, 850), k = getChar(chars[0]).stats.h / 200;
       const shots = film(s, Array(36).fill(dir)).slice(8);

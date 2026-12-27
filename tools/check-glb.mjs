@@ -18,6 +18,7 @@ export const parentsOf = ({ chains, tail }) => ({
 // The bones that keep the shoulders from being wrung, and those that keep them from falling in when an arm is up, which go with the first: a model has all of a kind, or none.
 const TWIST = Object.fromEntries(['F', 'B'].flatMap((s) => [1, 2].map((i) => [`twist${s}_${i}`, `arm${s}_u`]))), SWING = { swingF: 'torso', swingB: 'torso' };
 const EMPTY = ['head_top', 'toeF', 'toeB', 'handF', 'handB']; // the others must carry something
+const LIMB = /^(arm|leg)[FB]_[ul]$|^(hand|foot)[FB]$/;
 const ARM = 0.64, LEG = 0.86, SOLE = 0.02; // of the height of the hips: a limb that is shorter ends a blow before its hitbox; how far from the floor the ball of the foot may be
 const LONG = (TAIL.bone * (TAIL.thick.length - 1)) / SERPENT.root.y; // and a tail: as long as the game lays it
 
@@ -26,6 +27,15 @@ function local({ matrix, translation: [x, y, z] = [0, 0, 0], rotation: [a, b, c,
   return matrix || [(1 - 2 * (b * b + c * c)) * i, 2 * (a * b + c * d) * i, 2 * (a * c - b * d) * i, 0, 2 * (a * b - c * d) * j, (1 - 2 * (a * a + c * c)) * j, 2 * (b * c + a * d) * j, 0,
     2 * (a * c + b * d) * k, 2 * (b * c - a * d) * k, (1 - 2 * (a * a + b * b)) * k, 0, x, y, z, 1];
 }
+
+// How much of what is seen from a point is the inner side of these triangles: 1 from within a body, 0 from without, whatever is open in it.
+const less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const roundOf = (at, triangles) => triangles.reduce((sum, corners) => {
+  const [a, b, c] = corners.map((p) => less(p, at)), [x, y, z] = [a, b, c].map((p) => Math.hypot(...p));
+  return sum + Math.atan2(dot(a, cross(b, c)), x * y * z + dot(a, b) * z + dot(b, c) * x + dot(c, a) * y);
+}, 0) / (2 * Math.PI);
+// Where a joint is among the points of the mesh, before any bone moves: what its inverse bind matrix takes to 0.
+export function boundAt(m) { const [x, y, z, t] = [0, 4, 8, 12].map((i) => m.slice(i, i + 3)), all = dot(x, cross(y, z)); return [cross(y, z), cross(z, x), cross(x, y)].map((row) => -dot(row, t) / all); }
 
 // `look`: the file of the character in src/render/figures/solid/models/. His chains are all there, whole, and no other bone is but those of the shoulders.
 export function checkGlb(bytes, look) {
@@ -42,7 +52,7 @@ export function checkGlb(bytes, look) {
 
   for (const id of new Set((json.skins || []).flatMap((s) => s.joints.map((j) => nodes[j].name)))) say(id in parents, `a bone he does not have: ${id}`);
 
-  const skinned = nodes.filter((n) => n.mesh !== undefined), carried = new Map(), last = look.tail?.at(-1); let tip = Infinity; // the lowest point of the last bone of a tail
+  const skinned = nodes.filter((n) => n.mesh !== undefined), carried = new Map(), last = look.tail?.at(-1); let tip = Infinity; const skin = []; // the lowest point of the last bone of a tail; the triangles of all of him
   say(skinned.length > 0 && skinned.length <= LIMIT.meshes, `${skinned.length} meshes`);
   let triangles = 0;
   for (const n of skinned) {
@@ -53,6 +63,7 @@ export function checkGlb(bytes, look) {
       triangles += (p.indices === undefined ? json.accessors[p.attributes.POSITION].count : json.accessors[p.indices].count) / 3;
       const { count } = json.accessors[p.attributes.POSITION];
       if (p.indices !== undefined) say(rows(p.indices).every(([i]) => i < count), `a triangle with a point over the ${count} there are`);
+      const places = rows(p.attributes.POSITION), order = p.indices === undefined ? places.map((_, i) => i) : rows(p.indices).flat(); for (let i = 0; i + 2 < order.length; i += 3) skin.push([places[order[i]], places[order[i + 1]], places[order[i + 2]]]);
       if (n.skin === undefined || p.attributes.WEIGHTS_0 === undefined) continue;
       const joints = rows(p.attributes.JOINTS_0), { joints: bones } = json.skins[n.skin], where = last ? rows(p.attributes.POSITION) : null; let bad = 0;
       rows(p.attributes.WEIGHTS_0).forEach((w, i) => {
@@ -64,6 +75,10 @@ export function checkGlb(bytes, look) {
   }
   say(triangles <= LIMIT.triangles, `${triangles} triangles, at most ${LIMIT.triangles}`);
   for (const id of Object.keys(parents)) if (at[id] && !EMPTY.includes(id)) say(carried.get(id) > 0, `no point follows ${id}`);
+  // A limb folds round its joint, so that is in the limb. Round a point before the crook of the elbow all of the sleeve swings, and is a hose on a drum.
+  for (const { joints, inverseBindMatrices } of (json.skins || []).slice(0, 1)) for (const [i, bound] of (inverseBindMatrices === undefined ? [] : rows(inverseBindMatrices)).entries()) {
+    const { name } = nodes[joints[i]]; if (LIMB.test(name)) say(roundOf(boundAt(bound), skin) > 0.5, `${name} is not in the body: what follows it would swing round a point outside`);
+  }
   const sizes = (json.images || []).map((_, i) => sizeOf(image(i)));
   sizes.forEach((s, i) => say(s && Math.max(...s) <= LIMIT.side, `picture ${i}: ${s ? s.join(' x ') : 'not a PNG, a JPEG or a WebP'}`));
 

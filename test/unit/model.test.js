@@ -36,7 +36,7 @@ const FILES = ['assets/models', 'trial'].flatMap((dir) => fs.readdirSync(dir).fi
 // and an arm that goes up or comes down in front of him passes there. What is not named here is free, to 5 in 100.
 const COVERS = {
   babbo: { idle: [15, 5], crouch: [65], blockstun: [95], L3: [30, 15], H: [55, 1], cL: [20, 10], cH: [95, 5], K1: [10, 5], K2: [10, 10], cK: [10, 5], cU: [75, 30], jL: [35, 5], jH: [85, 5], tormenta: [85, 20], regalo: [20, 15], slitta: [20, 10], camino: [95, 20], comignolo: [95, 50], throw: [20, 30], glory: [100, 15], L1: [10, 1] },
-  gesu: { H: [20, 5], cacciata: [100, 5], glory: [95, 5], moltiplica: [20, 10], ascensione: [100, 1] },
+  gesu: { H: [40, 5], cacciata: [100, 10], glory: [100, 5], moltiplica: [20, 10], ascensione: [100, 1] },
   bue: { cH: [20, 5], cU: [10, 5], glory: [85, 10], blockstun: [10] },
   asinello: { crouch: [45], blockstun: [50], H: [40, 1], cH: [20, 5], K2: [65, 5], cU: [35, 10], jH: [20, 5], rotolata: [25, 20], impennata: [15, 10], doppio: [65, 5], glory: [75, 10] },
   giuseppe: { H: [85, 5], blockstun: [25], cU: [15, 10], bottega: [85, 5], glory: [90, 5] },
@@ -592,6 +592,27 @@ test('the check says what is wrong', () => {
 });
 
 
+test('no arm of Gesù is the jib of a crane: when he stands, walks, ducks, blocks, jumps or kicks, his elbows are under his shoulders and his hands ahead of his elbows, both ways', async () => {
+  const { c, actor, scene } = stageOf('gesu', MODELS.gesu), a = await actor('assets/models/gesu.glb'), kicks = ['K1', 'K2', 'cK', 'cH', 'jL', 'jH', 'acque'], does = { idle: 0, walkF: IN.RIGHT, walkB: IN.LEFT, crouch: IN.DOWN, jump: IN.UP, blockstun: 0, crouchBlock: IN.DOWN };
+  for (const facing of [1, -1]) for (const what of [...Object.keys(does), ...kicks]) {
+    const { s, f, show, next } = scene(a, facing), key = facing < 0 ? { [IN.RIGHT]: IN.LEFT, [IN.LEFT]: IN.RIGHT }[does[what]] ?? does[what] : does[what]; next(20);
+    if (what === 'crouchBlock') for (let i = 0; i < 10; i++) { run(s, 1, IN.DOWN); show(); }
+    if (kicks.includes(what)) Object.assign(f, { action: 'attack', moveId: what, actionTick: 0, y: c.moves[what].air ? 90 : 0 });
+    for (let i = 0; i < 50; i++) {
+      if (/block/i.test(what)) Object.assign(f, { action: 'blockstun', stun: 60 }); run(s, 1, key ?? 0); show(); if (kicks.includes(what) && f.action !== 'attack') break;
+      for (const arm of ['F', 'B']) {
+        const [shoulder, elbow, hand] = [`arm${arm}_u`, `arm${arm}_l`, `hand${arm}`].map((id) => a.at(id).multiplyScalar(M)), why = `${what}, facing ${facing}, tick ${i}, arm${arm}`;
+        assert.ok(elbow.y < shoulder.y, `${why}: the elbow is ${(elbow.y - shoulder.y).toFixed(1)} over the shoulder`); assert.ok((hand.x - elbow.x) * facing > 0, `${why}: the hand is ${((elbow.x - hand.x) * facing).toFixed(1)} behind the elbow`);
+      }
+    }
+  }
+});
+test('the check says which joint is outside of the limb that folds round it', () => {
+  const file = fs.readFileSync('assets/models/gesu.glb'), { json } = readGlb(file), { joints, inverseBindMatrices } = json.skins[0], { bufferView, byteOffset = 0 } = json.accessors[inverseBindMatrices];
+  const at = 28 + file.readUInt32LE(12) + (json.bufferViews[bufferView].byteOffset ?? 0) + byteOffset + 64 * joints.findIndex((i) => json.nodes[i].name === 'armF_l') + 56;
+  assert.deepEqual(checkGlb(file, MODELS.gesu).wrong, []); file.writeFloatLE(file.readFloatLE(at) - 0.13, at); // 13 units nearer to who looks at him: before the crook of his elbow
+  assert.deepEqual(checkGlb(file, MODELS.gesu).wrong, ['armF_l is not in the body: what follows it would swing round a point outside']);
+});
 test('what the lanterns ask of the skin is read when the model comes, with what the springs read: the first lantern that looks at him reads no point of it', async () => {
   const model = await loadBare('assets/models/babbo.glb'), look = MODELS.babbo; readModel(model, look);
   const body = createPuppet(cloneSkinned(model), look).root, count = reads(body);

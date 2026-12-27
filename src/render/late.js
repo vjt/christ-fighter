@@ -5,7 +5,7 @@ const THREE = '../vendor/three', SOLID = 'figures/solid', solid = (name) => (nam
 export const LATE = {
   // the things of a fight, which no fight begins without (fight.js)
   lighting: [], blood: [], props: [], effects: ['blood', 'props', 'rig', '../data/rigs/index'], chimney: ['../sim/fighter', 'effects', 'props'], glory: ['effects'], grab: ['../data/rigs/index', 'poses', 'rig'], 'in-croce': ['../data/rigs/index', 'body', 'lighting', 'props'], rosary: [], stars: ['../data/rigs/index', 'poses', 'rig'],
-  'own/poses': [], 'own/germano': ['props', 'tools'], 'own/mario': ['props', 'tools'], 'own/kit': ['props'], 'own/margherita': ['own/kit', 'props', 'tools'], 'own/index': ['../data/rigs/humanoid', '../sim/boxes', '../sim/hazards', '../sim/projectiles', 'own/germano', 'own/margherita', 'own/mario', 'own/poses', 'props'],
+  'own/poses': [], 'own/germano': ['props', 'tools'], 'own/mario': ['props', 'tools'], 'own/kit': ['props'], 'own/margherita': ['own/kit', 'props', 'tools'], 'own/index': ['../data/rigs/humanoid', '../data/rigs/index', '../sim/boxes', '../sim/hazards', '../sim/projectiles', 'own/germano', 'own/margherita', 'own/mario', 'own/poses', 'props'],
   tools: ['props'], 'figures/cutout': ['../data/rigs/index', 'props'], 'skin-dummy': ['../data/rigs/index', '../sim/boxes', 'body', 'figures/cutout', 'props', 'rig', 'tools'], 'figures/shadows': ['body', 'lighting'], loose: [], 'figures/painted': ['figures/shadows', 'loose', 'skin-dummy'],
   fight: ['chimney', 'crown', 'effects', 'figures/cast', 'figures/painted', 'glory', 'grab', 'in-croce', 'motion', 'own/index', 'props', 'rosary', 'stars'],
   // the bodies: their skeletons, how they stand and move, and where they are struck. The title has a picture of the two (figures/still.js)

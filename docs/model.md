@@ -84,6 +84,8 @@ that is not his. If a lock of hair comes out fused with the head, its bones go a
   the game says how tall he is (`stats.h`).
 - **How long a limb must be**, measured on every pose of all six: at least 0.64 m from the shoulder to the middle of the fist, and the ankle must get 0.86 under the hips. Shorter,
   and a blow ends before its hitbox. The checker measures both, against the height of the hips.
+- **An elbow, a knee, a wrist or an ankle is in the limb**: the checker looks from the joint whether there is skin all round. The elbows of the first Gesù were before the upper edge of his wide sleeves, outside of him: the
+  whole sleeve swung round them, and the arm was a hose on a drum, without an elbow. A wide sleeve hangs from the arm, so the elbow is over its middle: his is where the arm is as long as that of the others of plain build.
 - **Where the joints are** otherwise follows the body. For a man of plain build, in the proportions of the game: shoulder ∓0.24, 1.615; elbow ∓0.45, 1.40; fist ∓0.69, 1.16;
   hip ∓0.14, 1.00; knee ∓0.24, 0.51; ankle ∓0.31, 0.15; neck 1.70; top of the skull 2.00.
 - **What hangs:** chains, `<what>_1`, `_2` ... from the root to the tip, each the child of the one before. More than one of a kind: `F` his right, `B` his left, `N` the nape, as in
@@ -140,6 +142,8 @@ match may be in 3D, and a test follows the imports.
   all stretched, flat before the face, and no elbow can hang. So standing, walking and crouched the arms are bent three quarters of what the game's are, from the shoulders he has, and
   the hands are 8 units lower: elbows down, face and beard in sight. Who blocks keeps his fists high. A blow takes the hands to where the game says in 3 ticks, less than the
   quickest start-up: the reach is the one of the game.
+- **Gesù's guard is his own** (`WAYS` in `tools/art/poses.py`, painted and in 3D): Wing Chun, the far hand ahead at the height of the chin, the near one by its elbow, both elbows down. The poses of all put an elbow up behind the back
+  in a jump, a kick or a blow in the air, with the hand hanging from it, and the forearm of the block straight up: on his wide sleeves that was the jib of a crane. Only the angles of his arms are his; trunk and legs are those of all.
 - **Who is hit** holds his belly: the arms bent 0.6 of what the game's are. Where the game has the near hand, on the buckle, no arm of his gets but through the belly.
 - **The waist** turns by 50 degrees at most (`waist`): the poses turn the shoulders of a cross by 112 over still hips, and the back was wrung like a rag. Past that the hips go with the
   shoulders, only as far as both feet still reach their place.

@@ -1,4 +1,5 @@
 import { HUMANOID, poseOf } from '../../data/rigs/humanoid.js';
+import { RIGS } from '../../data/rigs/index.js';
 import { getChar } from '../../data/roster.js';
 import { overlap } from '../../sim/boxes.js';
 import { hazardBox, hazardOf } from '../../sim/hazards.js';
@@ -9,7 +10,7 @@ import { tool } from '../props.js';
 import germano from './germano.js';
 import margherita from './margherita.js';
 import mario from './mario.js';
-import { ownPoses } from './poses.js';
+import { ownPoses, WAYS } from './poses.js';
 
 // What a fighter has of his own, in a file of his: his tools, what he throws and what he leaves on the floor go into the tables of props.js, where the others are. All of it comes with a fight,
 // his poses too (late.js). A file gives, if there is any:
@@ -20,6 +21,9 @@ import { ownPoses } from './poses.js';
 //   ends(p, state)                      what is left of a thing of his that flew, lay or ran there and is gone, but has struck nobody, or null
 //   eats(p, hole, color)                what one sees of a thing of the other one, `p`, that has gone into what he left there; `color`: that of who threw it
 Object.assign(HUMANOID.poses, ownPoses(poseOf));
+// Gesù has the bones and the poses of all, and his own way to hold his arms in them: his guard is that of Wing Chun, and no elbow of his is ever up with the hand hanging from it.
+const armed = (pose, [armF_u, armF_l, armB_u, armB_l]) => ({ ...pose, angles: { ...pose.angles, armF_u, armF_l, armB_u, armB_l } });
+for (const [id, ways] of Object.entries(WAYS)) RIGS[id] = { ...HUMANOID, poses: { ...HUMANOID.poses, ...Object.fromEntries(Object.entries(ways).map(([name, arms]) => [name, armed(HUMANOID.poses[name], arms)])) } };
 export const OWN = { germano, margherita, mario };
 
 export function createOwn({ calm = () => false } = {}) {
