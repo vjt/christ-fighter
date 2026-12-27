@@ -206,7 +206,7 @@ function askMap(again = false) {
   if (mapAt && !again) return;
   if (!wardrobe) ask('../app/wardrobe').then((file) => { wardrobe ??= file.createWardrobe({ game, ui, store: kept, spare, said: flags.clothes }); }, () => {});
   if (mapAt && mapAt !== 'lost') return;
-  mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap(); mapAt = 'here'; }, () => { mapAt = 'lost'; });
+  mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap({ spare }); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || watched() || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them
 let bout = game.bout;

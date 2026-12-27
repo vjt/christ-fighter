@@ -85,7 +85,8 @@ const STYLE = `
 #ui:is([data-way="pad"], [data-way="keys"]) .stop:focus { box-shadow: 0 0 0 max(0.625rem, 1.5vmin) #1c0f08; }
 `;
 
-export function createMap() {
+// `spare`: nothing is asked for that he may not need.
+export function createMap({ spare }) {
   // The drawing of a place, for who looks from near (`large`) or not. The picture is asked for once; the canvas is there at once, and has its ink when that has come.
   const files = new Map(), drawn = new Map();
   function picture(file, first) { if (!files.has(file)) files.set(file, loadPicture(file, first)); return files.get(file); }
@@ -105,12 +106,13 @@ export function createMap() {
   for (const place of PLACES) drawing(place);
 
   // The large drawings are not waited for. They come one at a time, those of `wanted` in their order, and none sets out while something is on its way that the match cannot be without. Each goes on the page (`stops`) when it is here.
+  // With `spare` only the one that he looks at is wanted, and none for a page that is gone.
   let wanted = [], stops = {};
   function ask(renderer, made = false) { // `made`: the page is being made, and is not there yet
     for (const place of wanted) {
-      const file = fileOf(place, true), img = files.get(file), pic = stops[place]?.children[0];
-      if (img && isHere(img)) { if (pic && (made || pic.isConnected) && !pic.contains(drawing(place, true))) pic.prepend(drawing(place, true)); continue; } // to give it its ink takes a moment, which a fight has not
-      if (img?.fails) continue; if (!img && !renderer.needs()) picture(file); return;
+      const file = fileOf(place, true), img = files.get(file), pic = stops[place]?.children[0], there = !!pic && (made || pic.isConnected);
+      if (img && isHere(img)) { if (there && !pic.contains(drawing(place, true))) pic.prepend(drawing(place, true)); continue; } // to give it its ink takes a moment, which a fight has not
+      if (img?.fails) continue; if (!img && (there || !spare) && !renderer.needs()) picture(file); return;
     }
   }
   const want = (places, renderer) => { wanted = places; ask(renderer, true); };
@@ -141,7 +143,7 @@ export function createMap() {
         const step = pitch(); at = row.scrollLeft / step;
         for (const [i, place] of PLACES.entries()) { const [pic, name] = all[place].children, off = Math.abs(i - at); pic.style.transform = `scale(${(1 - 0.3 * Math.min(1, off) ** 1.2).toFixed(4)})`; name.classList.toggle('none', off * step + name.offsetWidth / 2 > row.clientWidth * 0.475); }
         const here = PLACES[Math.max(0, Math.min(PLACES.length - 1, Math.round(at)))]; if (aim === here) aim = null; if (!aim && here !== chosen()) choose(here);
-        want(PLACES.filter((_, i) => Math.abs(i - at) < 1.6), renderer);
+        want(spare ? [chosen()] : PLACES.filter((_, i) => Math.abs(i - at) < 1.6), renderer);
       }
       row.addEventListener('scroll', look, { passive: true });
       // the mouse: the wheel goes one on at a notch, and it can take hold of the row
@@ -164,7 +166,7 @@ export function createMap() {
       const box = el('div'), chest = place(el('div'), WORLD.chest); box.innerHTML = `<svg class="roads" viewBox="0 0 ${WORLD.size.join(' ')}" aria-hidden="true">${both((dash) => !under(dash))}<g>${both(under)}</g></svg>`; chest.className = 'chest'; chest.innerHTML = CHEST; world.append(sheet, box, chest);
       for (const [[x1, y1], [x2, y2]] of of([last]).filter((dash) => !under(dash))) { const d = place(el('i', 'dash'), [x1 - 0.6, y1 - 0.6]); Object.assign(d.style, { width: `calc(${Math.hypot(x2 - x1, y2 - y1) + 1.2} * var(--u))`, transform: `rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)` }); dashes.push(d); world.append(d); }
       for (const one of PLACES) world.append(all[one] = place(fill(el('div', one === next ? 'stop next' : 'stop'), one, rungs.map((id, i) => ({ id, beaten: i < at })).filter(({ id }) => HOME[id] === one)), WORLD.places[one]));
-      s.append(world, head, feet(main)); stops = { [next]: all[next] }; want([next, homes[at + 1]].filter(Boolean), renderer); // and that of the rung after this one: it is here when he comes to it
+      s.append(world, head, feet(main)); stops = { [next]: all[next] }; want([next, !spare && homes[at + 1]].filter(Boolean), renderer); // and that of the rung after this one: it is here when he comes to it
 
       let begun = 0, moves = [];
       const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, put = ([x, y, z]) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${z.toFixed(5)})`, hide = (e, yes) => e.classList.toggle('none', yes);

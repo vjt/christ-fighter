@@ -48,6 +48,31 @@ test('as long as the map is not here no page speaks of it, and the ladder goes o
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }); e.key('Enter'); assert.notEqual(e.sb.map, 'here'); e.button('SFIDA').click(); assert.ok(!e.buttons().includes(T.place)); e.key('Escape'); e.button('SCALA SANTA').click(); assert.equal(e.sb.screen, 'guide');
   const bare = await toFoe({ image: (url) => (url.includes('assets/map/') ? 'never' : 'load') }); bare.button(T.place).click(); assert.equal(stops(bare).length, PLACES.length); assert.ok(bare.ui.all().some((x) => x === bare.images.find((i) => i.src.includes('sheet')) && x.className.includes('plain'))); bare.button(T.places.pole).click(); assert.equal(bare.sb.screen, 'guide');
 });
+const larges = (e) => e.images.map((i) => /assets\/map\/([a-z]+)\.webp/.exec(i.src)?.[1]).filter((id) => id && id !== 'sheet'), less = { connection: { saveData: true } };
+test('on the road the large drawing of the next place is asked for, and that of the rung after it; for who saves data only the first, and none any more once the page is gone', async () => {
+  for (const saves of [false, true]) {
+    // the pictures of who is fought come when the page of the road is there, or when it is gone
+    for (const gone of [false, true]) {
+      let free = false; const late = [], e = await boot({ hash: 'seed=1,cpu=off,p1=babbo', coarse: false, ...(saves && less), image: (url, img) => { if (free || !/\/asinello(-light)?\.webp/.test(url)) return 'load'; late.push(img); return 'never'; } });
+      await e.map(); e.key('Enter'); e.button('SCALA SANTA').click(); const { rungs } = e.sb.game.ladder; assert.deepEqual([rungs[0], HOME[rungs[0]] === HOME[rungs[1]]], ['asinello', false]);
+      await e.comes('his pictures are asked for', () => late.length); e.frame(20); await e.settle(); assert.deepEqual(larges(e), [], 'the match goes first'); assert.equal(e.sb.screen, 'rung');
+      if (gone) { e.button(T.next).click(); e.button(T.go).click(); } free = true; for (const img of late) { img.complete = true; img.naturalWidth = img.naturalHeight = 1000; img.onload?.(); img.fire('load'); }
+      if (gone) await e.comes('the match', () => e.sb.screen === 'fight' && e.sb.state.tick > 1); const wanted = [HOME[rungs[0]], HOME[rungs[1]]].slice(0, saves ? 1 - gone : 2);
+      await e.comes('the large drawings', () => larges(e).length >= wanted.length); for (let i = 0; i < 20; i++) { e.frame(); await e.settle(); } assert.deepEqual(larges(e), wanted, `saves ${saves}, gone ${gone}`);
+    }
+  }
+});
+test('in the row the large drawings of the place in the middle and of those beside it are asked for; for who saves data only that of the middle, and when the row moves on that of the new one', async () => {
+  for (const saves of [false, true]) {
+    const e = await toFoe(saves ? less : {}); e.button(T.place).click(); const row = e.ui.querySelector('.choice'), home = PLACES.indexOf(HOME[e.sb.game.config.chars[1]]), next = home ? home - 1 : 1, wanted = new Set();
+    stops(e).forEach((s, i) => { s.getBoundingClientRect = () => ({ left: 100 * i }); });
+    for (const at of [home, next]) {
+      for (const [i, place] of PLACES.entries()) if (Math.abs(i - at) < (saves ? 1 : 2)) wanted.add(place);
+      row.scrollLeft = 100 * at; row.fire('scroll'); await e.comes('the large drawings', () => larges(e).length >= wanted.size); for (let i = 0; i < 20; i++) { e.frame(); await e.settle(); }
+      assert.deepEqual(larges(e).sort(), [...wanted].sort(), `saves ${saves}, ${PLACES[at]} in the middle`); assert.deepEqual(chosen(e), [T.places[PLACES[at]]]);
+    }
+  }
+});
 test('while the large drawings are on their way nobody but the game asks for frames, on the road or in the match', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false, image: (url) => (/assets\/map\/[a-z]+\.webp/.test(url) && !url.includes('sheet') ? 'never' : 'load') }); await e.map(); e.key('Enter'); e.button('SCALA SANTA').click();
   await e.comes('the first of them', () => e.images.some((i) => i.src.includes(`assets/map/${HOME[e.sb.game.ladder.rungs[0]]}.webp`)));
