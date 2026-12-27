@@ -109,6 +109,18 @@ export const VOICES = {
     win: { margherita_win: 94 },
     moves: { meteora: { margherita_sp_neutral: 52 }, buco: { margherita_sp_forward: 55 }, cometa: { margherita_sp_up: 41 }, zampata: { margherita_sp_back: 41 } },
   },
+  padrepio: {
+    attackLight: { padrepio_atk_light_1: 11, padrepio_atk_light_2: 14 },
+    attackHeavy: { padrepio_atk_heavy_1: 35, padrepio_atk_heavy_2: 34 },
+    painLight: { padrepio_hurt_light_1: 24, padrepio_hurt_light_2: 21 },
+    painHeavy: { padrepio_hurt_heavy_1: 34, padrepio_hurt_heavy_2: 33 },
+    ko: { padrepio_ko: 62 },
+    super: { padrepio_super: 85 },
+    strong: { padrepio_taunt: 44 },
+    hurt: { padrepio_ouch: 78 },
+    win: { padrepio_win: 126 },
+    moves: { stimmate: { padrepio_sp_neutral: 56 }, bilocazione: { padrepio_sp_forward: 52 }, levitazione: { padrepio_sp_up: 45 }, viole: { padrepio_sp_back: 51 } },
+  },
 };
 // The pieces of the announcer (src/audio/herald.js), in assets/voices/prete/.
-export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 71, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116, prete_name_germano: 73, prete_name_mario: 43, prete_name_margherita: 72 };
+export const HERALD = { prete_brothers: 58, prete_versus: 41, prete_round_1: 44, prete_round_2: 43, prete_round_3: 38, prete_round_4: 43, prete_round_5: 45, prete_round_final: 46, prete_fight: 50, prete_warn_time: 179, prete_warn_idle: 145, prete_warn_run: 203, prete_finish: 74, prete_ko: 79, prete_draw: 66, prete_you_win: 70, prete_you_lose: 68, prete_has_won: 110, prete_go: 86, prete_perfect: 110, prete_name_babbo: 71, prete_name_gesu: 47, prete_name_giuseppe: 80, prete_name_asinello: 82, prete_name_bue: 64, prete_name_madonna: 116, prete_name_germano: 73, prete_name_mario: 43, prete_name_margherita: 72, prete_name_padrepio: 73 };
