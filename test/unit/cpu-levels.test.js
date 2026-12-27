@@ -205,9 +205,9 @@ test('his own answer is for what it gets by: La Madonna slides under a present, 
     }
     return n;
   };
-  const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP;
+  const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP; // and the fish, too
   assert.ok(answered(['babbo', 'madonna'], PRESENT, 420) >= 24); assert.equal(answered(['bue', 'madonna'], ZOCCOLATA, 300), 0);
-  assert.ok(answered(['bue', 'babbo'], ZOCCOLATA, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
+  assert.ok(answered(['gesu', 'babbo'], PRESENT, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
 });
 test('what runs along the floor is jumped over by who has no move against it, forwards, in time, and not while he gives room', () => {
   const fate = (apart, room, by = 'gesu') => {
@@ -241,6 +241,64 @@ test('who has no answer of his own to one thing after another gets to who throws
 test('and on his way he is struck by few of them: he guards what gets to him', () => {
   let guarded = 0, struck = 0; for (const him of WITHOUT) for (const by of THROWERS) { const n = closes('inquisitore', him, by); guarded += n.guarded; struck += n.struck; }
   assert.ok(struck < 0.4 * (struck + guarded), `struck by ${struck}, guarded ${guarded}`);
+});
+test('there his quick punch is for what has not left the hands of the thrower: it lands, and he is not struck in the middle of it', () => {
+  let landed = 0, traded = 0; for (const him of WITHOUT) for (const by of THROWERS) for (let seed = 1; seed <= 10; seed++) {
+    const s = place(newFight({ chars: [by, him], cpu: [null, 'inquisitore'], seed }), 500, 760), [a, b] = s.fighters, quick = getChar(him).commands.stand.light;
+    for (let t = 0; t < 600; t++) { const was = b.moveId; step(s, [t % 6 ? 0 : IN.SPECIAL, cpuInput(s, 1)]); a.hp = HP(s, 0); b.hp = HP(s, 1); for (const e of s.events) if (e.type === 'hit' && !e.blocked) { if (e.attacker === 1 && e.move === quick) landed += 1; else if (e.attacker === 0 && was === quick) traded += 1; } }
+  }
+  assert.ok(landed > 300 && traded < 0.2 * landed, `${landed} land, ${traded} traded`);
+});
+test('nobody stays in his glory while a thing that he has seen flies at him, on the hardest level', () => {
+  for (const him of ['babbo', 'gesu', 'giuseppe', 'madonna']) for (let seed = 1; seed <= 20; seed++) {
+    const s = place(newFight({ chars: ['germano', him], cpu: [null, 'inquisitore'], seed }), 400, 800), [, b] = s.fighters; tap(s, IN.SPECIAL); while (!s.projectiles.length) tap(s);
+    tap(s, 0, IN.HEAVY | IN.LOW_HEAVY); assert.equal(b.moveId, 'glory'); while (!b.ai?.seen) tap(s, 0, cpuInput(s, 1)); if (b.ai.caught) continue;
+    for (let t = 0; t < 3; t++) tap(s, 0, cpuInput(s, 1)); assert.notEqual(b.moveId, 'glory', `${him}, seed ${seed}`);
+  }
+});
+test('who has an answer of his own, and is too late for it, does not go back before the thing that flies at him: he goes to meet it, and guards it', () => {
+  for (const him of ['babbo', 'asinello', 'bue', 'madonna']) {
+    const { stats: { w }, commands: { special }, moves, ai } = getChar(him); let unhurt = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars: ['germano', him], cpu: [null, 'inquisitore'], seed }), 400, 800), [, b] = s.fighters; tap(s, IN.SPECIAL); while (!s.projectiles.length) tap(s);
+      const [p] = s.projectiles; p.x = b.x - (p.w + w) / 2 - p.vx * moves[special[ai.vsProjectile]].startup; // one tick too near
+      let struck = false; while (s.projectiles.some((q) => q === p && q.x < b.x)) {
+        tap(s, 0, cpuInput(s, 1)); struck ||= s.events.some((e) => e.type === 'hit' && !e.blocked);
+        if (!b.ai.caught) assert.ok(b.x <= 800 || b.action === 'blockstun', `${him}, seed ${seed}: back to ${b.x}`);
+      }
+      assert.ok(!struck || b.ai.caught, `${him}, seed ${seed}`); if (!struck) unhurt += 1; // who has not seen it may be
+    }
+    assert.ok(unhurt >= 24, `${him}: ${unhurt} of 40`); // guarded, or gone over who is so low
+  }
+});
+// How many of 6 matches one thing thrown again and again wins.
+function wins(by, him, bits) {
+  let n = 0; for (let seed = 1; seed <= 6; seed++) { const s = newFight({ chars: [by, him], cpu: [null, 'inquisitore'], seed }), [a, b] = s.fighters; for (let t = 0; s.phase !== 'matchEnd'; t++) step(s, [t % 6 ? 0 : bits(a.x < b.x), cpuInput(s, 1)]); n += s.result.winner === 0; }
+  return n;
+}
+const THROWN = () => IN.SPECIAL, FORWARD = (right) => IN.SPECIAL | (right ? IN.SW_RIGHT : IN.SW_LEFT);
+test('and so one thing after another does not beat the hardest computer, whoever it has in its hands: Babbo Natale the hammer, La Madonna the washing machine', () => {
+  assert.ok(wins('giuseppe', 'babbo', THROWN) <= 2); assert.ok(wins('mario', 'madonna', FORWARD) <= 2);
+});
+test('nobody goes down a chimney to come up before the next one: Babbo Natale does it for a fish, and not for a hammer, a fist on the table or a hoof, that are there again before he is himself', () => {
+  const gone = (by, bits, level) => {
+    let n = 0; for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars: [by, 'babbo'], cpu: [null, level], seed }), 400, 720), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; // nothing but the guard and the answer
+      for (let t = 0; t < 60; t++) { const his = cpuInput(s, 1); if (his & IN.SPECIAL) { n += 1; break; } step(s, [t ? 0 : bits, his]); }
+    }
+    return n;
+  };
+  const QUICK = [['giuseppe', IN.SPECIAL], ['germano', IN.SPECIAL | IN.SW_LEFT], ['bue', IN.SPECIAL | IN.SW_UP]];
+  assert.ok(gone('gesu', IN.SPECIAL, 'inquisitore') >= 24); for (const [by, bits] of QUICK) assert.equal(gone(by, bits, 'inquisitore'), 0, by);
+  for (const [by, bits] of QUICK) assert.ok(gone(by, bits, 'parroco') > 0, by); // there he does not look so far
+});
+test('Mario walks through what flies at him, on the hardest level: he begins nothing in which it would not sink into his belly, and one thing after another does not beat him', () => {
+  let through = 0; for (const by of ['babbo', 'gesu', 'germano']) for (let seed = 1; seed <= 20; seed++) {
+    const s = place(newFight({ chars: [by, 'mario'], cpu: [null, 'inquisitore'], seed }), 400, 640), [, b] = s.fighters; tap(s, IN.SPECIAL); cpuInput(s, 1); if (b.ai.caught) continue; // he has not seen it
+    for (let hit = null; !hit;) { tap(s, 0, cpuInput(s, 1)); assert.equal(b.action, 'walkF', `${by}, seed ${seed}`); hit = s.events.find((e) => e.type === 'hit'); if (hit) assert.ok(hit.armored); }
+    through += 1;
+  }
+  assert.ok(through >= 36, `${through} of 60`); assert.ok(wins('babbo', 'mario', THROWN) <= 2); assert.ok(wins('mario', 'mario', THROWN) <= 2);
 });
 test('on the levels below nobody does: it takes no roll, and they play as they did', () => {
   for (const level of ['chierichetto', 'parroco']) {
