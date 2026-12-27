@@ -468,6 +468,28 @@ for (const file of FILES) {
     hem.forEach((r, i) => { const by = (r.b.quaternion.angleTo(was[i]) * 180) / Math.PI; assert.ok(by < 20, `${r.id} is left behind: ${by.toFixed(0)} degrees`); });
   });
 
+  // Weight takes him and his clothes alike, the floor stops only him. He stands in one pose, falls twice as fast as at the end of a jump, and is stopped: seen from him nothing of the skirt stirs, nor what hangs over it, and
+  // then it goes down. So too on a phone that shows him once in two ticks, or in three, and when it is his pose that takes him down, as from flat in the air to flat on the floor.
+  if (skirt) for (const [ticks, how] of [[1, 'as the game moves him'], [2, 'two ticks at once'], [3, 'three at once'], [1, 'by his pose']]) test(`${file}: a fall by itself moves no cloth of the skirt, nor what hangs over it, and its end throws it down, ${how}`, async () => {
+    const a = await actor(file), { root } = a.puppet, { s, f, next } = scene(a), { jumpVy, gravity } = c.stats, wrong = []; next(5); a.springs.reset();
+    const cloth = a.measured.chains.filter((x) => x.skirt || x.drape).flatMap((x) => x.rods.map((r) => r.id)), rods = a.springs.rods.filter((r) => cloth.includes(r.id)), hips = new Vector3(), seen = () => { hips.setFromMatrixPosition(a.puppet.bones.hips.matrixWorld); return rods.map((r) => r.at.clone().sub(hips).multiplyScalar(M)); };
+    const pose = createMotion().pose(s, f, c), stands = bonesOf(c, pose, 1, 0), fly = (y) => { const his = how === 'by his pose'; root.position.y = his ? 0 : y / M; a.puppet.pose(his ? stands.map((b) => ({ ...b, y1: b.y1 + y / size, y2: b.y2 + y / size })) : stands, pose, 1, { held: guardOf('idle'), ticks }); for (let n = 0; n < ticks; n++) a.springs.tick(); };
+    let y = 2000; for (let i = 0; i < 300; i++) fly(y); const still = seen(); assert.ok(rods.length > 7);
+    for (let vy = 0; vy >= -2 * jumpVy;) { for (let n = 0; n < ticks; n++) y += (vy -= gravity); fly(y); seen().forEach((p, i) => { const off = p.distanceTo(still[i]); if (!(off < 0.01)) wrong.push(`${rods[i].id}, ${vy} up a tick: ${off.toFixed(1)} units`); }); }
+    assert.deepEqual(wrong, []);
+    fly(y); const by = Math.min(...seen().map((p, i) => p.y - still[i].y)); assert.ok(by < -0.1, `the end of the fall takes them ${by.toFixed(2)} up`); // a short coat that hangs straight has less than a unit to go
+  });
+  // The long ones, that bend under the knee.
+  if (Object.values(look.chains).some((x) => x.ring && look.chains[x.from])) test(`${file}: in a jump, up, forward and back, the hem hangs down: no piece of it goes up from the knee`, async () => {
+    const a = await actor(file), wrong = [];
+    for (const facing of [1, -1]) for (const way of [0, IN.LEFT, IN.RIGHT]) {
+      const { s, f, show, next } = scene(a, facing); next(30); run(s, 1, IN.UP | way); show();
+      for (let i = 0; i < 70; i++) { next(); for (const r of a.springs.rods) if (/^hemL_/.test(r.id)) { const p = a.at(r.id); if (r.at.y > p.y) wrong.push(`${r.id}, facing ${facing}, way ${way}, ${f.action} at ${f.actionTick}: ${(((r.at.y - p.y) / r.at.distanceTo(p))).toFixed(2)}`); } }
+      assert.equal(f.y, 0);
+    }
+    assert.deepEqual(wrong, []);
+  });
+
   // by 10 degrees more than the back turns on the hips at most (`waist`, models/): that much the feet may ask of them
   test(`${file}: whatever hangs keeps some of its speed from one tick to the next, or it would turn round at every one`, async () => {
     for (const { rods } of (await actor(file)).measured.chains) for (const { id, damping, period } of rods) { const keeps = 1 - (4 * Math.PI * damping) / period; assert.ok(keeps > 0, `${id} keeps ${keeps}`); } // 1 - 2 damping w, as springs.js takes it away

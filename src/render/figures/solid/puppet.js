@@ -271,13 +271,13 @@ export function createPuppet(model, look, stands = 0.8, { feet, fists, body, arm
     if (ahead.copy(front).applyQuaternion(half).applyQuaternion(outerTurn).z < 0) half.set(a.x - d * b.x, a.y - d * b.y, a.z - d * b.z, a.w - d * b.w).normalize();
     return t < 0.5 ? a.slerp(half, 2 * t) : half.slerp(b, 2 * t - 1);
   }
-  let was = 0, since = TURN;
+  let was = 0, since = TURN; const time = { ticks: 1 };
   return {
-    root, bones, size, look, spread, fists,
+    root, bones, size, look, spread, fists, time, // how many ticks he stands so: the springs, that go tick by tick, read from it how fast he flies
     // `ticks` after the last pose. `facing`: the way the body is turned, `cut`: he is there at once, or in the middle of a blow, `spins`: but he turns round in it, on one leg, and the one that is up stays up, `held`: how he holds his hands (guardOf), `nailed`: how many are on the beam (nailsOf), `apart`: units each foot goes to its own side, one to the camera and one from it.
     pose(segs, pose, facing, { cut = false, spins = false, held = null, nailed = 0, apart = 0, ticks = 1 } = {}) {
       if (was && facing !== was) since = 0;
-      since = cut && !spins ? TURN : Math.min(TURN, since + ticks); was = facing;
+      since = cut && !spins ? TURN : Math.min(TURN, since + ticks); was = facing; time.ticks = ticks;
       lookAtBeard(); raise(look.holds[held] ?? null, ticks);
       ['handB', 'handF'].forEach((id, i) => { nails[id] = nailed > i ? Math.min(1, nails[id] + ticks / NAILED) : 0; });
       const now = solve(segs, pose, facing, apart);

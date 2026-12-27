@@ -70,7 +70,7 @@ export function measureSprings(model, look) {
 
 // `puppet`: from createPuppet, `measured`: from measureSprings; without it the puppet has to be in its rest pose. A tick makes nothing new: what it needs is made here. (Math.hypot does,
 // a list of what it is given at each call: of the files of the cloth, none has it where a tick goes through it many times.)
-export function createSprings({ root, bones, look }, measured = measureSprings(root, look)) {
+export function createSprings({ root, bones, look, size, time }, measured = measureSprings(root, look)) {
   const bars = Object.fromEntries(Object.entries(measured.bars).map(([a, bar]) => [a, onStage(bar)])), solid = Object.values(bars);
   const made = new Map(), hang = (skirt, above) => { made.set(skirt, createSkirt(skirt, bones, made.get(above))); return made.get(skirt); };
   const chains = measured.chains.map(({ rods, skirt, above, under, drape }) => ({
@@ -85,7 +85,20 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
     const thick = Math.min(most, bar.skin ? bar.skin(local.copy(p).applyMatrix4(bar.back)) : bar.r) * k; return n < thick ? thick : 0;
   }
 
-  let fresh = true;
+  // His flight, `flown`: how far up he went since the last tick. As the game moves him, by the middle of his height, for he is turned over about that one and does not rise for it; and as far as his pose takes all of him, his
+  // hips and the lowest of him, the same way: thrown down he is flat and a metre up when the game has him on the floor, and falls on. Who crouches or walks has a foot on the floor, and flies not at all.
+  // `speed`: how fast he goes up, a tick, `pushed`: how much faster than before. A slow phone poses him once for `time.ticks` ticks: he goes all of the way in the first one, `left` are those to come, and his speed is the
+  // same in all of them. After a reset nobody knows how fast he came.
+  const middle = new Vector3(), hung = new Set(measured.chains.flatMap(({ rods }) => rods.map(({ id }) => id))), flesh = Object.entries(bones).filter(([id, b]) => b.isBone && !hung.has(id)).map(([, b]) => b.matrixWorld.elements);
+  let fresh = true, height = 0, hips = 0, lowest = 0, flown = 0, speed = 0, pushed = 0, left = 0;
+  function fly() {
+    const was = height, hip = hips, low = lowest; height = middle.set(0, 100 * size, 0).applyMatrix4(root.matrixWorld).y; hips = bones.hips.matrixWorld.elements[13] - height;
+    lowest = Infinity; for (const m of flesh) lowest = Math.min(lowest, m[13] - height);
+    const a = hips - hip, b = lowest - low; flown = height - was + (a > 0 ? Math.max(0, Math.min(a, b)) : Math.min(0, Math.max(a, b))); pushed = 0;
+    if (fresh) { flown = 0; speed = Infinity; left = 0; }
+    if (!left) { left = time.ticks; if (!fresh) { pushed = Math.max(0, flown / left - speed); speed = flown / left; } }
+    left--;
+  }
   const from = new Vector3(), up = new Quaternion(), straight = new Vector3(), lean = new Quaternion(), rest = new Vector3(), goal = new Vector3(), was = new Vector3(), way = new Vector3(), free = new Vector3(), held = new Vector3();
   const world = new Quaternion(), spot = new Vector3(), off = new Vector3(), down = new Vector3(), hinge = new Vector3();
   const last = new Vector3(), roll = new Quaternion(), carried = new Quaternion();
@@ -109,7 +122,10 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
     if (flap) rest.copy(flap.rest);
     else { lean.setFromUnitVectors(down.copy(Y).applyQuaternion(up).normalize(), Y); rest.copy(straight).applyQuaternion(lean).lerp(straight, r.follow).normalize(); }
     goal.copy(from).addScaledVector(rest, long);
-    if (fresh) { at.copy(goal); v.set(0, 0, 0); } else if (skirt) skirt.carry(at, v);
+    // Weight takes him and what he wears alike, so a flight by itself moves no cloth on him: a skirt, and what hangs over it, go up and down with him, and swing by his pose and by the way he goes. With the flight in
+    // its speed what stops a swing would hold a skirt up in a fall, and from 8 units a tick on, half as fast as a jump comes down, more than its weight brings it down: it would turn over, up to its `limit`, and stand there.
+    // But his legs push him up and not his clothes, and the floor stops him and not them: what makes him go faster up leaves them the speed they had.
+    if (fresh) { at.copy(goal); v.set(0, 0, 0); } else { if (skirt || drape) { at.y += flown; v.y -= pushed; } if (skirt) skirt.carry(at, v); }
     const w = (2 * Math.PI) / r.period; was.copy(at);
     v.addScaledVector(off.subVectors(at, goal), -w * w).multiplyScalar(1 - 2 * r.damping * w);
     way.addVectors(at, v).sub(from).normalize();
@@ -161,6 +177,7 @@ export function createSprings({ root, bones, look }, measured = measureSprings(r
     tick() {
       const k = root.scale.x, floor = root.position.y < 0 ? root.position.y : 0;
       for (const bar of solid) place(bar, bones);
+      fly();
       for (const { rods, skirt, drape } of chains) { if (skirt) skirt.tell(floor, k); if (drape) drape.see(); for (let i = 0; i < rods.length; i++) swing(rods[i], skirt, skirt && skirt.flaps[i], drape, drape && drape.tries[i], k, floor); }
       fresh = false;
     },
