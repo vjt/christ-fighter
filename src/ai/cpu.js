@@ -170,7 +170,7 @@ export function cpuInput(state, idx) {
     ai.seenAt = th.at;
     if (isNew) {
       ai.seen = th.key; ai.caught = !chance(state, level.blockPct); ai.answers = !ai.caught && !!th.thrown;
-      ai.goes = ai.answers && !th.low && !plan.vsProjectile && level.closesPct > 0 && chance(state, level.closesPct);
+      ai.goes = ai.answers && !th.low && level.closesPct > 0 && chance(state, level.closesPct);
       if (!ai.caught) {
         ai.blockFrom = state.tick + lateOf(level);
         ai.blockHold = th.jump ? IN.UP | forwardBit(f) : backBit(state, f) | (th.low || ai.goes ? IN.DOWN : 0);

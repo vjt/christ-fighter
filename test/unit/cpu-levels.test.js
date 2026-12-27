@@ -256,6 +256,30 @@ test('nobody stays in his glory while a thing that he has seen flies at him, on 
     for (let t = 0; t < 3; t++) tap(s, 0, cpuInput(s, 1)); assert.notEqual(b.moveId, 'glory', `${him}, seed ${seed}`);
   }
 });
+test('who has an answer of his own, and is too late for it, does not go back before the thing that flies at him: he goes to meet it, and guards it', () => {
+  for (const him of ['babbo', 'asinello', 'bue', 'madonna']) {
+    const { stats: { w }, commands: { special }, moves, ai } = getChar(him); let unhurt = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars: ['germano', him], cpu: [null, 'inquisitore'], seed }), 400, 800), [, b] = s.fighters; tap(s, IN.SPECIAL); while (!s.projectiles.length) tap(s);
+      const [p] = s.projectiles; p.x = b.x - (p.w + w) / 2 - p.vx * moves[special[ai.vsProjectile]].startup; // one tick too near
+      let struck = false; while (s.projectiles.some((q) => q === p && q.x < b.x)) {
+        tap(s, 0, cpuInput(s, 1)); struck ||= s.events.some((e) => e.type === 'hit' && !e.blocked);
+        if (!b.ai.caught) assert.ok(b.x <= 800 || b.action === 'blockstun', `${him}, seed ${seed}: back to ${b.x}`);
+      }
+      assert.ok(!struck || b.ai.caught, `${him}, seed ${seed}`); if (!struck) unhurt += 1; // who has not seen it may be
+    }
+    assert.ok(unhurt >= 24, `${him}: ${unhurt} of 40`); // guarded, or gone over who is so low
+  }
+});
+// How many of 6 matches one thing thrown again and again wins.
+function wins(by, him, bits) {
+  let n = 0; for (let seed = 1; seed <= 6; seed++) { const s = newFight({ chars: [by, him], cpu: [null, 'inquisitore'], seed }), [a, b] = s.fighters; for (let t = 0; s.phase !== 'matchEnd'; t++) step(s, [t % 6 ? 0 : bits(a.x < b.x), cpuInput(s, 1)]); n += s.result.winner === 0; }
+  return n;
+}
+const THROWN = () => IN.SPECIAL, FORWARD = (right) => IN.SPECIAL | (right ? IN.SW_RIGHT : IN.SW_LEFT);
+test('and so one thing after another does not beat the hardest computer, whoever it has in its hands: Babbo Natale the hammer, La Madonna the washing machine', () => {
+  assert.ok(wins('giuseppe', 'babbo', THROWN) <= 2); assert.ok(wins('mario', 'madonna', FORWARD) <= 2);
+});
 test('on the levels below nobody does: it takes no roll, and they play as they did', () => {
   for (const level of ['chierichetto', 'parroco']) {
     const s = place(newFight({ chars: ['giuseppe', 'gesu'], cpu: [null, level], seed: 3 }), 500, 800); cpuInput(s, 1); s.fighters[1].ai.until = 1e9; tap(s, IN.SPECIAL); // nothing but the guard to roll for

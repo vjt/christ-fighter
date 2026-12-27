@@ -1,6 +1,6 @@
 // What the pages say of the computer that plays, and of how a fighter is played: the choice of the difficulty, and the combo of a card. Who plays by it is cpu.js, which comes late.
 
-// The parameters of each level. `punishPct`: how often he strikes who can do nothing at the end of a move. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one. `closesPct`: how often who has no answer to a thing thrown at him, neither a move of his own nor a jump, goes at who throws it, and guards only when it gets to him.
+// The parameters of each level. `punishPct`: how often he strikes who can do nothing at the end of a move. `room`: for how many ticks he gives room (roomOf), before he presses again. `wakePct`: how often he presses something, on each tick, while he is dizzy. `fooledPct`: how often he takes a double for the true one. `closesPct`: how often who has no answer to a thing thrown at him, neither a move of his own that is still in time nor a jump, goes at who throws it, and guards only when it gets to him.
 export const CPU_LEVELS = {
   chierichetto: { thinkEvery: 24, blockPct: 15, attackPct: 35, chainPct: 5, specialPct: 5,
                   antiAirPct: 0, superPct: 10, jumpPct: 5, finishPct: 60, punishPct: 0, throwPct: 2, techPct: 0, wakePct: 4, gloryPct: 3, fooledPct: 60, closesPct: 0, room: 120 },
