@@ -6,6 +6,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { mb, WORDS } from '../../src/app/offline.js';
+import { WORLD } from '../../src/app/roads.js';
 import { HERE } from '../helpers/here.js';
 import { press, sb, shot } from './helpers.js';
 import { oneMain } from './menus.shared.js';
@@ -69,6 +70,16 @@ export function offlineTests(name, at) {
     await press(page, 'TOCCA PER INIZIARE', 'SFIDA', 'BOTTE!', 'BOTTE!'); await page.waitForFunction(() => window.__sb.screen === 'fight' && window.__sb.state.phase === 'fight', null, { timeout: 120_000 }); expect(await sb(page, () => window.__sb.solid?.on), 'in 3D').toBe(true);
     const tick = () => sb(page, () => window.__sb.state.tick), t = await tick(); await expect.poll(tick, { timeout: 30_000 }).toBeGreaterThan(t + 60); await shot(page, `offline-fight-${name}`); expect(page.errors).toEqual([]);
     await s.back(); s.silent = true; const since = Date.now(); page = await visit(context, s, page); expect(await buildOf(page)).toBe('111111111111'); expect(Date.now() - since, 'it waits for a silent server, a little').toBeGreaterThan(4900);
+  });
+
+  test(`the map without a network: ${name}`, async ({ context }) => {
+    await from('one'); await context.addInitScript(() => { Element.prototype.requestFullscreen = undefined; }); let page = await visit(context, s); const listed = s.list().map(({ file }) => file);
+    await open(page); await says(page, 'none'); await page.locator('.offline [data-main]').click(); await says(page, 'ready'); await s.cut(); page = await visit(context, s, page); await page.waitForFunction(() => window.__sb.map === 'here'); await press(page, 'TOCCA PER INIZIARE', 'SCALA SANTA');
+    await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); // it does not go on by itself: the large drawing comes after the models, which a slow machine takes its time to read
+    await page.waitForFunction(() => document.querySelector('.next .large')?.width > 500, null, { timeout: 60_000 }); await shot(page, `offline-map-${name}`); expect(page.errors).toEqual([]);
+    // the parchment, and two drawings of each place: all in the list, and all there
+    const stored = fs.readFileSync(path.join(s.root, 'b/111111111111/src/data/stored.js'), 'utf8'), own = [...stored.matchAll(/'assets\/map\/[^']+': '([^']+)'/g)].map(([, to]) => `m/${to}`); expect(own).toHaveLength(1 + 2 * Object.keys(WORLD.places).length); expect(own.filter((f) => !listed.includes(f))).toEqual([]);
+    expect(await page.evaluate(async (files) => (await Promise.all(files.map((f) => fetch(f).then((r) => !r.ok, () => true)))).filter(Boolean).length, own), 'gone').toBe(0);
   });
 
   test(`the title has all its buttons on the screen, and the page of this one all that it says: ${name}`, async ({ context }) => {
