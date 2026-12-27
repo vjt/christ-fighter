@@ -205,9 +205,9 @@ test('his own answer is for what it gets by: La Madonna slides under a present, 
     }
     return n;
   };
-  const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP;
+  const PRESENT = IN.SPECIAL, ZOCCOLATA = IN.SPECIAL | IN.SW_UP; // and the fish, too
   assert.ok(answered(['babbo', 'madonna'], PRESENT, 420) >= 24); assert.equal(answered(['bue', 'madonna'], ZOCCOLATA, 300), 0);
-  assert.ok(answered(['bue', 'babbo'], ZOCCOLATA, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
+  assert.ok(answered(['gesu', 'babbo'], PRESENT, 320) >= 24); assert.ok(answered(['babbo', 'bue'], PRESENT, 420) >= 24); assert.equal(answered(['babbo', 'bue'], PRESENT, 110), 0);
 });
 test('what runs along the floor is jumped over by who has no move against it, forwards, in time, and not while he gives room', () => {
   const fate = (apart, room, by = 'gesu') => {
@@ -279,6 +279,18 @@ function wins(by, him, bits) {
 const THROWN = () => IN.SPECIAL, FORWARD = (right) => IN.SPECIAL | (right ? IN.SW_RIGHT : IN.SW_LEFT);
 test('and so one thing after another does not beat the hardest computer, whoever it has in its hands: Babbo Natale the hammer, La Madonna the washing machine', () => {
   assert.ok(wins('giuseppe', 'babbo', THROWN) <= 2); assert.ok(wins('mario', 'madonna', FORWARD) <= 2);
+});
+test('nobody goes down a chimney to come up before the next one: Babbo Natale does it for a fish, and not for a hammer, a fist on the table or a hoof, that are there again before he is himself', () => {
+  const gone = (by, bits, level) => {
+    let n = 0; for (let seed = 1; seed <= 40; seed++) {
+      const s = place(newFight({ chars: [by, 'babbo'], cpu: [null, level], seed }), 400, 720), [, b] = s.fighters; cpuInput(s, 1); b.ai.until = 1e9; b.ai.hold = 0; // nothing but the guard and the answer
+      for (let t = 0; t < 60; t++) { const his = cpuInput(s, 1); if (his & IN.SPECIAL) { n += 1; break; } step(s, [t ? 0 : bits, his]); }
+    }
+    return n;
+  };
+  const QUICK = [['giuseppe', IN.SPECIAL], ['germano', IN.SPECIAL | IN.SW_LEFT], ['bue', IN.SPECIAL | IN.SW_UP]];
+  assert.ok(gone('gesu', IN.SPECIAL, 'inquisitore') >= 24); for (const [by, bits] of QUICK) assert.equal(gone(by, bits, 'inquisitore'), 0, by);
+  for (const [by, bits] of QUICK) assert.ok(gone(by, bits, 'parroco') > 0, by); // there he does not look so far
 });
 test('Mario walks through what flies at him, on the hardest level: he begins nothing in which it would not sink into his belly, and one thing after another does not beat him', () => {
   let through = 0; for (const by of ['babbo', 'gesu', 'germano']) for (let seed = 1; seed <= 20; seed++) {
