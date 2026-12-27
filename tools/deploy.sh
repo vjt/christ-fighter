@@ -29,6 +29,12 @@ leave() { # $1 = stored.js or voices: what may name a file, beside stored.js; th
   wait_for "what is no more beside the builds" $SB_REMOTE "cd '$RDEST/m' && ! ls ${left[*]} 2>/dev/null | grep -q ."
   for f in "${left[@]}"; do printf '%s\n' "$URL/m/$f" "$SB_PUBLIC_URL/m/$f"; done | xargs -n 30 $SB_PURGE > /dev/null # no more than 30 at a time are taken
 }
+rules() { # $1 = the folder of a build that goes. Its rules stay, for good: what src/sim/judge.js imports, and package.json. The board plays again by them what was played on it and has waited on a phone since (server/scores.mjs, src/app/board.js), and refuses it without them
+  [ -f "$1/src/sim/judge.js" ] || { rm -rf "$1"; return; } # from before the board
+  local stay; stay=$(node tools/modules.mjs src/sim/judge.js "$1") # it stops here, and nothing is gone, if one of them is missing
+  rm -f "$1/src/main.js" # the first: without it this is no build any more, also if the rest is broken off
+  (cd "$1" && comm -23 <(find . ! -type d -printf '%P\n' | LC_ALL=C sort) <(printf '%s\n' "$stay" src/package.json | LC_ALL=C sort) | xargs -r -d '\n' rm -f -- && find . -mindepth 1 -type d -empty -delete)
+}
 # The way back from the voices that only the site has. The build that is out stays, and so does its page, but for the name of their table: who opens it hears the made ones, and who has it open does as soon as he loads it again.
 # Their folder is put aside, so that no later deploy brings them back: to have them again, give it its name back and deploy. What went wrong half way is done by doing it again: the lists of the builds go last.
 made() {
@@ -155,12 +161,12 @@ HEAD=$(curl -fsSI "$SB_PUBLIC_URL/share.jpg") && grep -qi '^content-type:.*image
 [ -z "$REAL" ] || curl -fsSI "$SB_PUBLIC_URL/m/${REAL%%$'\n'*}" > /dev/null || { echo "the public address does not serve the table of the voices" >&2; exit 1; }
 
 # 4. A tab stays open for hours and loads its files when it needs them: remove only what was replaced more than
-#    a day ago, that is, what comes before a build that is itself older than that.
+#    a day ago, that is, what comes before a build that is itself older than that. Of each its rules stay.
 OLD=
 mapfile -t WERE < <(cat "$DEST"/b/*/voices 2>/dev/null | LC_ALL=C sort -u)
 for D in $(ls -1dt "$DEST"/b/*/); do
-  [ -z "$OLD" ] || rm -rf "$D"
-  [ -z "$(find "$D" -maxdepth 0 -mmin +1440)" ] || OLD=1
+  [ -f "$D/src/main.js" ] || continue # only its rules are left. Its date is that of the day when the rest went, and says nothing of when a build was replaced
+  if [ -n "$OLD" ]; then rules "$D"; elif [ -n "$(find "$D" -maxdepth 0 -mmin +1440)" ]; then OLD=1; fi
 done
 for D in "$DEST"/m/*/; do # and the models that no build names any more
   grep -qsF "$(basename "$D")/" "$DEST"/b/*/src/data/stored.js "$DEST"/b/*/voices || rm -rf "$D"

@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createServer } from '../../server/scores.mjs';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { lineOf } from '../../tools/files.mjs';
 import { modulesOf } from '../../tools/modules.mjs';
+import { first, fought } from '../helpers/climb.js';
 import { HERE } from '../helpers/here.js';
 import { ENDINGS } from '../../src/data/finals.js';
 
@@ -33,8 +36,24 @@ test('an old build published again is a new one: it is not removed as old', asyn
     const [, film] = fs.readFileSync(path.join(dest, 'b/one/src/data/stored.js'), 'utf8').match(/^  'assets\/intro\.mp4': '([0-9a-f]{16}\/film\.mp4)',$/m);
     assert.deepEqual(fs.readFileSync(path.join(dest, 'm', film)), fs.readFileSync('test/browser/film.mp4')); assert.ok(!fs.existsSync(path.join(dest, 'b/one/assets')), 'all of assets/ is beside the builds, the film too');
     age('one', 1.5); publish('three');
-    assert.deepEqual(left(), ['one', 'three']); // two was replaced more than a day ago
+    assert.deepEqual(left().filter((build) => fs.existsSync(path.join(dest, 'b', build, 'src/main.js'))), ['one', 'three']); // two was replaced more than a day ago
   } finally { fs.rmSync(dest, { recursive: true }); }
+});
+
+test('of a build that goes the rules stay, and nothing else: the board still takes what was played on it; what has only those is no build to the clean-ups after, and is one again when it is published again', async (t) => {
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'rules-')), at = (...f) => path.join(dest, 'b', ...f), files = (build) => fs.readdirSync(at(build), { recursive: true }).filter((f) => !fs.statSync(at(build, f)).isDirectory()).sort();
+  const age = (build, days) => { const when = Date.now() / 1000 - days * 86400; fs.utimesSync(at(build), when, when); }, publish = (build) => run(dest, build, ''), RULES = [...modulesOf('.', 'src/sim/judge.js'), 'src/package.json'].sort();
+  t.after(() => fs.rmSync(dest, { recursive: true }));
+  publish('one'); const whole = files('one'); assert.ok(whole.length > 2 * RULES.length && whole.includes('files.txt')); age('one', 3); publish('two'); age('two', 2); publish('three');
+  assert.deepEqual(files('one'), RULES); for (const f of RULES.filter((f) => f !== 'src/package.json')) assert.deepEqual(fs.readFileSync(at('one', f)), fs.readFileSync(f), f); assert.deepEqual(files('two'), whole, 'it was replaced now'); assert.ok(fs.readdirSync(at('one'), { recursive: true }).every((f) => !fs.statSync(at('one', f)).isDirectory() || fs.readdirSync(at('one', f)).length), 'no folder is empty');
+  // a day and a half later: the date of what is left of `one` is that of the last clean-up, a moment after `three`
+  age('three', 1.5); age('one', 1.4); age('two', 3.5); publish('four');
+  assert.deepEqual(files('three'), whole, 'replaced now, whatever the date of the rules'); assert.deepEqual([files('two'), files('one')], [RULES, RULES]);
+  const s = createServer({ file: path.join(dest, 'scores.json'), builds: at() }); s.listen(0, '127.0.0.1'); await once(s, 'listening'); t.after(() => { s.closeAllConnections(); s.close(); });
+  const url = `http://127.0.0.1:${s.address().port}/scores`, { duel, worth } = first((seed) => fought({ saint: 'bue', rival: 'asinello', seed }), ({ state }) => state.result.winner === 0), send = (build) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ build, name: 'Gino', ...duel }) });
+  const old = '0123456789ab'; fs.renameSync(at('one'), at(old)); assert.equal((await fetch(`${url}/${old}`)).status, 204); const r = await send(old); assert.equal(r.status, 200); assert.equal((await r.json()).points, worth); assert.equal((await send('ba9876543210')).status, 410);
+  // the way back to it; and one whose rules are not all there: nothing of it is touched
+  publish('two'); assert.deepEqual(files('two'), whole); age('two', 1.2); age('four', 1.3); age('three', 3); fs.rmSync(at('three', 'src/sim/rng.js')); assert.throws(() => publish('five'), /rng\.js/); assert.deepEqual(files('three'), whole.filter((f) => f !== 'src/sim/rng.js'));
 });
 
 test('the page of the two Babbos goes out only when asked for, and never with the mannequin or a draft', () => {
