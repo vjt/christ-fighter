@@ -65,5 +65,19 @@ Without `sway` and `gutter` a blow does nothing to them. With less motion no lig
 ## One more place
 
 Its data in `src/render/arenas/<id>.js`, its pictures in `assets/arenas/<id>/`, one line in each of `LATE`, `HOME` and `PICTURES`
-(`src/render/late.js`), where it is on the map (`PLACES`, `src/app/map.js`) and its name (`T.places`, `src/data/strings.js`). `test/unit/arenas.test.js` says what every place must be, and holds `HOME` and `PICTURES` to the files and the folders;
+(`src/render/late.js`), its name (`T.places`, `src/data/strings.js`), and its spot on the map. `test/unit/arenas.test.js` says what every place must be, and holds `HOME` and `PICTURES` to the files and the folders;
 `test/unit/late.test.js` does that for `LATE`.
+
+## On the map
+
+The map is made by `src/app/map.js` of the parchment (`assets/map/sheet.webp`) and of one drawing for each place; nothing in it is drawn for a number of places. A place comes on it so:
+
+1. A drawing of it: a picture in ink on white paper, in the hand of the others, about 27 wide to 18 high. `tools/art/map.py <picture> <id>` makes the two files of `assets/map/` and prints a line. The small one is
+   there with the first page of the map, the large one is asked for when it is shown.
+2. That line goes into `WORLD.ink` (`src/app/roads.js`): how far the drawing goes, for the roads. `test/browser/map.phone.spec.js` holds it to the picture.
+3. Its spot, the middle of the drawing, goes into `WORLD.places`, in units: the drawing takes 27 by 18, and one sees about 114 by 64 from near. Those that are there stay where they are, so nobody sees them move: if there is no
+   room, the parchment is made wider or higher (`WORLD.size`; the picture is stretched).
+
+The order in `WORLD.places` is that of the row where a duel's place is chosen. The roads find their way by themselves, for every ladder. What they need is room, and `test/unit/roads.test.js` says where there is none: a place is 1.6
+times as large when it is the next one, with its name under it, and then lies on nobody; no road crosses another or is seen in pieces; and a road needs three dashes that one sees at both its ends. So two places that a ladder joins
+stand 52 units apart side by side, or 38 one over the other: that suits any two of the drawings of today (measured on 27 December 2026 with all their pairs, each way). Nearer than that some do and some do not, and the test says which.

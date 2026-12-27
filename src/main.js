@@ -390,7 +390,7 @@ function onFrame() {
   if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
   if (renderer.artReady() && !(film.busy && (poster || game.page === 'film'))) { renderer.look(); sound.load(); askMap(); } // after the pictures, not among them, and after the film for who opens the page upright; the look of a fight before the sounds
   sound.line(); if (game.page !== 'title') { film.leave(); poster = false; }
-  ending?.frame();
+  ending?.frame(); map?.frame(renderer);
   if (!spare) renderer.ahead(likely, before);
   fps.frame(t0, !still);
   const gv = gestures.view();

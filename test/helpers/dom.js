@@ -22,6 +22,7 @@ export function recorder(canvas, log) {
     get(t, k) {
       if (k === 'createLinearGradient' || k === 'createRadialGradient') return (...a) => { log && log.push([k, ...a]); return grad(); };
       if (k === 'measureText') return (s) => { log && log.push([k, s]); return { width: 10 * String(s).length }; };
+      if (k === 'getImageData') return (x, y, width, height) => ({ width, height, data: new Uint8ClampedArray(4) }); // one point, whatever the size
       if (k in t || LACKS.includes(k)) return t[k];
       return (...a) => { if (log) log.push([k, ...a]); };
     },
@@ -36,8 +37,13 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc;
   class El extends Target {
-    constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = {}; this.hidden = false; this.textContent = ''; }
+    constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = { setProperty() {} }; this.hidden = false; this.textContent = ''; }
     before() {}
+    contains(e) { return this === e || this.all().includes(e); }
+    prepend(c) { c.parent = this; this.children = [c, ...this.children.filter((x) => x !== c)]; }
+    scrollTo({ left }) { this.scrollLeft = left; }
+    get classList() { return { toggle: (c, on) => { this.className = [...(this.className ?? '').split(' ').filter((x) => x && x !== c), ...(on ? [c] : [])].join(' '); } }; }
+    getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; } // nothing is laid out here: what goes by where a thing is, test/browser sees
     append(...c) { const all = c.filter(Boolean); for (const x of all) x.parent = this; this.children.push(...all); }
     replaceChildren(...c) { for (const x of c) x.parent = this; this.children = c; if (doc.activeElement && !this.all().includes(doc.activeElement)) doc.activeElement = null; }
     all() { return this.children.flatMap((c) => [c, ...c.all()]); }
@@ -87,8 +93,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   win.visualViewport = new Target();
   const kept = new Map();
   const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
-  class Img extends Target {
-    constructor() { super(); this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; env.images.push(this); }
+  class Img extends El {
+    constructor() { super('img'); this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; env.images.push(this); }
     set src(v) {
       this._src = v; this.emptied = false;
       const come = () => {
@@ -113,7 +119,7 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   set('getComputedStyle', () => ({ paddingTop: `${env.insets.t}px`, paddingRight: `${env.insets.r}px`, paddingBottom: `${env.insets.b}px`, paddingLeft: `${env.insets.l}px` }));
   set('requestAnimationFrame', (fn) => { env.frames.push(fn); return env.frames.length; });
   set('cancelAnimationFrame', () => {});
-  set('AudioContext', audio);
+  set('AudioContext', audio); set('ResizeObserver', class { observe() {} });
   set('fetch', fetcher || (async () => ({ ok: true, text: async () => '' })));
   for (const o of [globalThis, win]) Object.defineProperty(o, 'sessionStorage', { configurable: true, get: storage || (() => store) });
   const lasts = { getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)) };
