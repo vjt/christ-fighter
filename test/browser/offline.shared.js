@@ -6,6 +6,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { mb, WORDS } from '../../src/app/offline.js';
+import { HERE } from '../helpers/here.js';
 import { press, sb, shot } from './helpers.js';
 import { oneMain } from './menus.shared.js';
 
@@ -14,7 +15,7 @@ const ENDS = path.resolve('test/browser/film.mp4'), TYPES = { js: 'text/javascri
 const temp = (name) => { const at = fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`)); process.on('exit', () => fs.rmSync(at, { recursive: true, force: true })); return at; };
 function publish(dest, build, cwd, voices = 'none') {
   const text = fs.readFileSync('tools/deploy.sh', 'utf8'), steps = text.slice(text.indexOf('# 1. '), text.indexOf('# 3. ')), ends = temp('ends'); for (const id of ROSTER_ORDER) { fs.cpSync(ENDS, `${ends}/${id}.mp4`); fs.cpSync('test/browser/film.vtt', `${ends}/${id}.vtt`); fs.writeFileSync(`${ends}/${id}.txt`, `Ha vinto ${id}.\n`); }
-  execFileSync('bash', ['--norc', '-euo', 'pipefail', '-c', `curl() { printf 204; }\nwait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\n${steps}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: ENDS, ENDINGS: ends, DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '', VOICES: voices } });
+  execFileSync('bash', ['--norc', '-euo', 'pipefail', '-c', `${HERE}\n${steps}`], { cwd, stdio: 'pipe', env: { ...process.env, FILM: ENDS, ENDINGS: ends, DEST: dest, RDEST: dest, BUILD: build, SB_REMOTE: 'remote', SB_PUBLIC_URL: 'https://x.y', TRIAL: '', VOICES: voices } });
 }
 // Three versions, one folder each, as they are on the site after each of them: the second has other words on the title, another song and a voice that only the site has; the third takes the worker away from everybody.
 let made = null;

@@ -1,0 +1,2 @@
+// What steps 1 and 2 of tools/deploy.sh ask of others, for who runs them on a folder of this machine: nothing is remote, nothing is kept on the way, the board has the build, and the public address gives the worker that is there.
+export const HERE = `curl() { case "$*" in *I*/sw.js) echo 'content-type: text/javascript';; */sw.js) cat "$DEST/sw.js";; *) printf 204;; esac; }\nwait_for() { shift; "$@"; }\nremote() { bash -c "$1"; }\nSB_PURGE=true`;
