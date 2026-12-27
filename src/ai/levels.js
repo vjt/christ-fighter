@@ -13,7 +13,7 @@ export const CPU_LEVELS = {
 // How a fighter is played, for who does not say otherwise in his `ai`. What to press is written in tokens: see
 // `press` (cpu.js). `melee`: what counts as near; `antiAir`; `route`: after a hit, the next hits; `flurry`: the button of his Raffica, if he has one: he goes on with it, as often as with the route; `far` and `nearSpecial`:
 // specials, one of the list; `near`: normals and how often, out of 100; `close` (nobody has it by default): { within, near }, other normals for when he is
-// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile that it gets by; 'go': none, but for a super it is as if it were not there, or, where he goes at who throws it (`closesPct`), he walks through it and begins nothing else.
+// nearer than that; `vsProjectile` (nobody has it by default): the answer to a projectile that it gets by; 'go': none, but for a super it is as if it were not there, or, where he goes at who throws it (`closesPct`), he walks through it, or jumps over what runs along the floor if he is in time, and begins nothing else.
 export const AI_DEFAULT = {
   melee: 130, antiAir: 'u', route: ['L', 'H', 'f'], far: ['n'], near: [['L', 70], ['H', 20], ['KH', 10]], nearSpecial: ['f'],
 };
