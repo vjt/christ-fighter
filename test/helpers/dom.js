@@ -13,6 +13,15 @@ class Target {
   }
 }
 
+// What a browser keeps for a page, over the map `all`: its keys are those of the object, as in a browser. `room()`: how many letters fit in it.
+export function storageOf(all = new Map(), room = () => Infinity) {
+  const size = () => [...all].reduce((n, [k, v]) => n + k.length + v.length, 0), own = {
+    getItem: (k) => all.get(k) ?? null, removeItem: (k) => { all.delete(k); },
+    setItem(k, v) { const was = all.get(k); all.set(k, String(v)); if (size() <= room()) return; if (was === undefined) all.delete(k); else all.set(k, was); throw Object.assign(new Error('no room'), { name: 'QuotaExceededError' }); },
+  };
+  return new Proxy({}, { get: (t, k) => own[k] ?? all.get(k), ownKeys: () => [...all.keys()], getOwnPropertyDescriptor: (t, k) => (all.has(k) ? { value: all.get(k), enumerable: true, configurable: true } : undefined) });
+}
+
 const PASS = new Set(['save', 'restore']);
 export const LACKS = ['roundRect']; // what the canvas of Safari 15 has not: no test has it either
 export function recorder(canvas, log) {
@@ -32,7 +41,7 @@ export function recorder(canvas, log) {
 
 export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t: 0, r: 0, b: 0, l: 0 }, coarse = true, storage, build = 'dev',
   fetch: fetcher, image = () => 'load', pads = () => [], context = (canvas, log) => recorder(canvas, log),
-  local = new Map(), film = '', canonical = null, release = null, offline = false, alone = {}, pointer = 'auto', audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `pointer`: the style of it, everywhere; `offline`: the page says that one may have all of it; `alone`: { caches, workers } of the browser (test/helpers/shelf.js), if it has them; `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
+  local = new Map(), film = '', canonical = null, release = null, offline = false, alone = {}, pointer = 'auto', audio, full = false, connection, line = 0, fonts = async () => [], asked = false } = {}) { // `pointer`: the style of it, everywhere; `offline`: the page says that one may have all of it; `alone`: { caches, workers } of the browser (test/helpers/shelf.js), if it has them; `local`: what lasts on the device, or null if it is forbidden; `asked`: the notice before everything has had no answer yet; `audio`: a class in place of AudioContext; `line`: bytes a second, as the page has found it
   const env = { now: 1000, frames: [], w, h, dpr, insets, coarse, full, log: [], reloads: 0, canvases: [], images: [], coming: new Set(), videos: [], errors: [] };
   const win = new Target(), doc = new Target();
   env.win = win; env.doc = doc; doc.baseURI = 'http://x/';
@@ -122,8 +131,8 @@ export async function boot({ hash = '', w = 844, h = 390, dpr = 2, insets = { t:
   set('AudioContext', audio); set('ResizeObserver', class { observe() {} });
   set('fetch', fetcher || (async () => ({ ok: true, text: async () => '' })));
   for (const o of [globalThis, win]) Object.defineProperty(o, 'sessionStorage', { configurable: true, get: storage || (() => store) });
-  const lasts = { getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)) };
-  for (const o of [globalThis, win]) Object.defineProperty(o, 'localStorage', { configurable: true, get: storage || (() => lasts) });
+  const lasts = storageOf(local);
+  for (const o of [globalThis, win]) Object.defineProperty(o, 'localStorage', { configurable: true, get: storage || (() => { if (local) return lasts; throw new Error('forbidden'); }) });
   await import(`../../src/main.js?run=${++instance}`);
   env.sb = win.__sb;
   env.settle = () => new Promise((r) => setImmediate(r));

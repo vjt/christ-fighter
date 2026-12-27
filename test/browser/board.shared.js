@@ -3,6 +3,7 @@ import { boot, endMatch, mapHere, press, sb, shot, touchDriver } from './helpers
 import { go, hold, withClock } from './clock.shared.js';
 import { readable } from './commands.shared.js';
 import { cpuInput } from '../../src/ai/cpu.js';
+import { WORDS } from '../../src/app/board.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
 import { hashState } from '../../src/sim/hash.js';
 import { judge, TICKS } from '../../src/sim/judge.js';
@@ -14,17 +15,19 @@ import { wordsOf } from '../../src/sim/words.js';
 const NAMES = ['WWWWWWWWWWWWWWWW', 'Don Giuseppe', 'Zoë 🐑', 'Il Gran Fariseo', '<b>Gino</b>', 'مريم', 'Re Magio 77', '聖ニコラウス', 'ggggjjjjppppqqqq', 'Pina'], LEVELS = ['chierichetto', 'parroco', 'inquisitore'];
 const ten = (most, step) => ({ lines: NAMES.map((name, i) => [name, ROSTER_ORDER[i % 6], most - step * i]), from: 0 }), each = (make) => Object.fromEntries(LEVELS.map((l) => [l, make(l)]));
 export const full = () => ({ ladder: each((l) => (l === 'parroco' ? ten(9_876_500, 91_300) : l === 'inquisitore' ? { lines: [], from: 0 } : ten(1_136_000, 7_100))), duel: each((l) => (l === 'inquisitore' ? {} : Object.fromEntries(ROSTER_ORDER.map((id, i) => [id, ten(499_000 - 1300 * i, 9_700)])))) });
-// A server of the board, `box.status` and `box.board`: nothing of these tests goes to the real one.
+// A server of the board, `box.status`, `box.of(what was sent)` if it is not the same for all, and `box.board`: nothing of these tests goes to the real one.
 export async function fakeScores(page, more) {
   const box = { status: 200, board: full(), place: 3, sent: [], ...more };
   await page.route('**/scores', async (route) => {
     const r = route.request(); if (box.status === 0) { await route.abort(); return; }
     if (r.method() === 'GET') { await route.fulfill({ status: 200, json: box.board }); return; }
-    const said = r.postDataJSON(); box.sent.push(said); await route.fulfill(box.status === 200 ? { status: 200, json: { name: said.name, place: box.place, points: box.points, board: box.board } } : { status: box.status });
+    const said = r.postDataJSON(), status = box.of?.(said) ?? box.status; box.sent.push(said); await route.fulfill(status === 200 ? { status: 200, json: { name: said.name, place: box.place, points: box.points, board: box.board } } : { status });
   });
   return box;
 }
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+// The board with something said under its lines: they give their place in the next frame, and then all of it is on the screen.
+async function whole(page, name) { await expect.poll(() => page.locator('.board .list').evaluate((l) => l.scrollHeight - l.clientHeight), name).toBeLessThanOrEqual(1); await readable(page, name); }
 // The title, and both pages of the board, each size: all of it is on the screen, no word is small or on another.
 export async function thePages(page, sizes, touch = '') {
   await fakeScores(page); await page.setViewportSize(sizes[0]); const { errors } = await boot(page, `${touch}seed=1`); await page.waitForFunction(() => window.__sb.artReady);
@@ -73,11 +76,28 @@ export async function theName(page, size, touch = '') {
   await field.fill('Don Giuseppe'); await page.setViewportSize({ width: size.width, height: 150 }); await page.waitForTimeout(300);
   for (const el of [field, button(page, 'INVIA'), button(page, 'INDIETRO')]) { const r = await el.boundingBox(); expect(r.y >= 0 && r.y + r.height <= 150, JSON.stringify(r)).toBe(true); }
   await page.screenshot({ path: `test-results/screens/${touch ? 'phone' : 'desktop'}-${tag}-name-keyboard.png` }); await page.setViewportSize(size);
-  box.points = await sb(page, () => window.__sb.done.points); box.status = 0; await button(page, 'INVIA').click(); await expect(page.getByText('Non c’è rete')).toBeVisible(); await readable(page, `${tag}-name-waits`); box.status = 200;
+  box.points = await sb(page, () => window.__sb.done.points); box.status = 0; await button(page, 'INVIA').click(); await expect(page.getByText('Non c’è rete')).toBeVisible(); await whole(page, `${tag}-name-waits`); box.status = 200;
   await expect(page.locator('.board li.mine')).toBeVisible({ timeout: 15_000 }); await expect(page.locator('.board li')).toHaveCount(11); await readable(page, `${tag}-his-line`); expect(box.sent.at(-1)).toMatchObject({ name: 'Don Giuseppe', mode: 'ladder', saint: 'babbo', level: 'parroco', from: 0 });
-  box.points += 1000; await sb(page, () => { window.__sb.done.sent = false; }); await button(page, 'INDIETRO').click(); await button(page, 'SUL TABELLONE').click(); await expect(field).toHaveValue('Don Giuseppe'); await button(page, 'INVIA').click();
-  await expect(page.getByText('Il tuo meglio resta quello di prima.')).toBeVisible(); await expect(page.locator('.board li')).toHaveCount(10); await readable(page, `${tag}-his-best`);
+  const again = async () => { await sb(page, () => { window.__sb.done.sent = false; }); await button(page, 'INDIETRO').click(); await button(page, 'SUL TABELLONE').click(); await expect(field).toHaveValue('Don Giuseppe'); await button(page, 'INVIA').click(); };
+  await sb(page, () => { Storage.prototype.setItem = () => { throw new Error('no room'); }; }); box.status = 0; await again(); await expect(page.getByText(WORDS.loose)).toBeVisible(); await whole(page, `${tag}-no-room`); box.status = 200; await expect(page.getByText(WORDS.loose)).toHaveCount(0, { timeout: 15_000 });
+  box.points += 1000; await again();
+  await expect(page.getByText('Il tuo meglio resta quello di prima.')).toBeVisible(); await expect(page.locator('.board li')).toHaveCount(10); await whole(page, `${tag}-his-best`);
   await button(page, 'INDIETRO').click(); await expect(button(page, 'RIPROVA')).toBeVisible(); await readable(page, `${tag}-result`); expect(errors.filter((e) => !/ERR_FAILED|Load failed|network|Failed to load/i.test(e))).toEqual([]);
+}
+
+// What is said of what waits, on the smallest pages too: all of it is on the screen, and the lines give it the place. `n` results wait, `last`: the board that was seen last is here.
+export async function theWaits(page, sizes, touch = '') {
+  const box = await fakeScores(page), list = page.locator('.board .list'), wait = (i) => ({ points: 1000, said: { build: '0123456789ab', name: 'Don Giuseppe', mode: i % 2 ? 'duel' : 'ladder', saint: 'babbo', level: 'parroco', ...(i % 2 ? { rival: 'bue' } : { from: 0 }), matches: [[i, '0*5']] } });
+  const visit = async (n, last, how) => { delete box.of; Object.assign(box, how); await page.evaluate(([waits, board]) => { localStorage.clear(); localStorage.setItem('sb-notice', 'yes'); localStorage.setItem('sb-name', 'Don Giuseppe'); if (board) localStorage.setItem('sb-board', board); for (const [i, one] of waits.entries()) localStorage.setItem(`sb-wait ${10 + i}`, JSON.stringify(one)); }, [Array.from({ length: n }, (_, i) => wait(i)), last ? JSON.stringify(full()) : null]); await page.reload(); await page.waitForFunction(() => window.__sb?.artReady && window.__sb.map === 'here'); };
+  await page.setViewportSize(sizes[0]); await boot(page, `${touch}seed=1`);
+  for (const size of sizes) {
+    const tag = `waits-${size.width}`, says = async (what, ...words) => { for (const w of words) await expect(list).toContainText(w); await whole(page, `${tag}-${what}`); return page.locator('.board li').count(); }; await page.setViewportSize(size);
+    await visit(0, false, { status: 0 }); await button(page, 'TABELLONE').click(); await expect(button(page, 'RIPROVA')).toBeVisible(); await says('blind', WORDS.noNet);
+    await visit(12, true, { status: 0 }); await button(page, 'TABELLONE').click(); expect(await says('many', WORDS.noNet, WORDS.before, `12 ${WORDS.many}`)).toBeGreaterThanOrEqual(6); await button(page, 'SFIDE').click(); await says('many-duels', WORDS.noNet, WORDS.before, `12 ${WORDS.many}`);
+    await visit(1, true, { status: 503 }); await button(page, 'TABELLONE').click(); await says('silent', WORDS.silent, WORDS.one);
+    await visit(2, true, { status: 403 }); await button(page, 'TABELLONE').click(); await expect(button(page, 'CAMBIA NOME')).toBeVisible(); await says('name', WORDS.badName); await button(page, 'CAMBIA NOME').click(); await expect(page.locator('#ui input')).toHaveValue('Don Giuseppe'); await readable(page, `${tag}-name-again`);
+    await visit(6, true, { status: 200, place: 37, points: 1000, of: ({ matches: [[i]] }) => [410, 422, 410][i] }); await expect.poll(() => sb(page, () => Object.keys(localStorage).filter((k) => k.startsWith('sb-wait ')).length)).toBe(0); await button(page, 'TABELLONE').click(); await expect(page.locator('.board li.mine')).toHaveCount(1); await says('went', `${WORDS.came} 3.`, `${WORDS.tooOld} 2.`, `${WORDS.unbelieved} 1.`);
+  }
 }
 
 // What the page plays is what Node plays: a climb with a pause, frames that last too long, the phone upright and a look that comes late, and what is kept of it gives in Node the same match, tick by tick, and the points that were shown.

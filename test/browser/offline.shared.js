@@ -29,13 +29,13 @@ export function versions() {
 // `at`: the folder of the site that the game is in; the page says that this is its own address, so it has the board and the letters too. Nothing may be kept by the browser on its own, or what is not in the list would be there all the same; but sw.js comes as Cloudflare sends it.
 export async function serve(root, at = '/') {
   const s = {
-    root, asked: [], silent: false, breaks: () => false, url: '', // `breaks(path)`: the line is cut after a part of it
+    root, asked: [], silent: false, breaks: () => false, url: '', scores: null, // `breaks(path)`: the line is cut after a part of it; `scores(req, res)`: a board that is not empty
     async cut() { await new Promise((r) => { server.close(r); server.closeAllConnections(); }); }, async back() { await new Promise((r) => { server.listen(port, '127.0.0.1', r); }); },
     list() { const html = fs.readFileSync(path.join(s.root, 'index.html'), 'utf8'), files = [`b/${/sb-build" content="(\w+)"/.exec(html)[1]}/files.txt`, ...(/sb-voices" content="(.+)\.json"/.exec(html)?.slice(1).map((f) => `${f}.txt`) ?? [])]; return files.flatMap((f) => fs.readFileSync(path.join(s.root, f), 'utf8').trim().split('\n').map((l) => { const [, bytes, file] = l.split(' '); return { bytes: Number(bytes), file }; })); },
   };
   const server = http.createServer((req, res) => {
     const name = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = name.startsWith(at) ? name.slice(at.length) : name; s.asked.push(f); if (s.silent) return;
-    if (name === '/scores') { res.writeHead(200, { 'Content-Type': TYPES.json }); res.end('{"ladder":{},"duel":{}}'); return; } if (name.startsWith('/conta/')) { res.writeHead(204); res.end(); return; }
+    if (name === '/scores' && s.scores) { s.scores(req, res); return; } if (name === '/scores') { res.writeHead(200, { 'Content-Type': TYPES.json }); res.end('{"ladder":{},"duel":{}}'); return; } if (name.startsWith('/conta/')) { res.writeHead(204); res.end(); return; }
     const file = path.join(s.root, f || 'index.html'); if (!name.startsWith(at) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end(); return; }
     const read = fs.readFileSync(file), all = f && f !== 'index.html' ? read : Buffer.from(read.toString().replaceAll('https://x.y/', s.url)), [, from = 0, to = ''] = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '') ?? [], part = all.subarray(Number(from), to ? Number(to) + 1 : undefined);
     res.writeHead(req.headers.range ? 206 : 200, { 'Content-Type': TYPES[path.extname(file).slice(1)] ?? 'application/octet-stream', 'Content-Length': part.length, 'Cache-Control': f === 'sw.js' ? 'max-age=14400' : 'no-store', 'Accept-Ranges': 'bytes', ...(req.headers.range && { 'Content-Range': `bytes ${from}-${Number(from) + part.length - 1}/${all.length}` }) });
@@ -48,14 +48,14 @@ const button = (page, name) => page.getByRole('button', { name, exact: true }), 
 const has = (page) => page.evaluate(async () => ({ workers: (await navigator.serviceWorker.getRegistrations()).length, caches: (await caches.keys()).length })), keeps = (page) => page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const { url } of await (await caches.open(name)).keys()) all.push(new URL(url).pathname); return all; });
 const buildOf = (page) => page.evaluate(() => window.__sb.version);
 // The game as who comes back to it opens it: a page of its own, after the one before is closed. Its `load` is not waited for: in WebKit that waits for the manifest, which a silent server does not give; the game does not. What went wrong in it is in `errors`; that the server does not count the match, has no board, or does not say how the icon is to be made, is none.
-async function visit(context, s, was = null, flags = 'touch,seed=1') {
+export async function visit(context, s, was = null, flags = 'touch,seed=1') {
   await was?.close(); const page = await context.newPage(), errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('requestfailed', (r) => { if (!/\/(conta|scores)\b/.test(r.url()) && r.url() !== s.url && !r.url().endsWith('.webmanifest') && !r.failure()?.errorText.includes('ABORTED') && !/cancelled/i.test(r.failure()?.errorText)) errors.push(`${r.url()} ${r.failure()?.errorText}`); });
   await page.addInitScript(() => { localStorage.setItem('sb-notice', 'yes'); localStorage.setItem('sb-film', 'seen'); }); await page.goto(`${s.url}#${flags}`, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__sb?.artReady, null, { timeout: 60_000 }); return Object.assign(page, { errors });
 }
-const open = async (page) => { await button(page, 'SENZA RETE').click(); await expect(page.locator('.offline')).toBeVisible(); };
+export const open = async (page) => { await button(page, 'SENZA RETE').click(); await expect(page.locator('.offline')).toBeVisible(); };
 const whole = (s) => s.list().map(({ file }) => `${new URL(s.url).pathname}${file}`);
 
-// `test`: with a context of its own, for a browser that needs one (offline.webkit.spec.js).
+// `test`: with a context of its own, for a browser that needs one (disk.shared.js).
 export function offlineTests(name, at, test = plain) {
   let s = null; const from = async (which) => { s = await serve(versions()[which], at); return s; }; test.afterEach(() => { s?.end(); s = null; }); test.describe.configure({ timeout: 240_000 });
 

@@ -133,7 +133,7 @@ const fresh = createFresh({
   getPage: () => fetch(location.href, { cache: 'reload' }).then((r) => (r.ok ? r.text() : '')),
 });
 function renew(may = SCREENS[game.page].renews) {
-  if (!may || !fresh.next || pages.feedback?.text || pages.board?.waits) return; // what somebody is writing is not thrown away, nor what has not reached the board yet
+  if (!may || !fresh.next || pages.feedback?.text || pages.board?.waits) return; // what somebody is writing is not thrown away, nor what waits for the board and could not be kept
   if (fresh.asked()) location.reload();
 }
 // `may()`: whether it may be loaded from here, when it is known that there is one.
@@ -211,6 +211,7 @@ function askMap(again = false) {
   if (!wardrobe) ask('../app/wardrobe').then((file) => { wardrobe ??= file.createWardrobe({ game, ui, store: kept, spare, said: flags.clothes }); }, () => {});
   if (mapAt && mapAt !== 'lost') return;
   if (alone && navigator.serviceWorker.controller) bring('offline').then((page) => page.goOn()).catch(() => {}); // he has asked for it once
+  if (writes && Object.keys(kept ?? {}).some((k) => k.startsWith('sb-wait '))) bring('board').catch(() => {}); // what he has played without a net goes to the board
   mapAt = 'coming'; ask('../app/map').then((file) => { map = file.createMap({ spare }); mapAt = 'here'; }, () => { mapAt = 'lost'; });
 }
 const likely = () => game.likely, before = (two) => film.busy || watched() || (!hungry() && sound.waits(two)); // for renderer.ahead(): who may be needed, and what goes before them

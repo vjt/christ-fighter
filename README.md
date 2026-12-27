@@ -15,9 +15,10 @@ tools/test-browser.sh          # browser tests (Playwright, docker only)
 
 What the game keeps: how many matches are played, not who plays them (`src/app/count.js`); on the board of
 the scores, the name that a player writes for it, his points, with whom he made them, and what tells his
-matches from others if they are sent again (`server/scores.mjs`). Who presses SENZA RETE keeps all of the
-game in his own browser (`src/app/offline.js`), until he throws it away there. The web server has a log of its own, as
-that of any site, with the addresses of who opens the page.
+matches from others if they are sent again (`server/scores.mjs`). What he plays without a network waits in his
+own browser until the board has it, beside the board as he saw it last (`src/app/board.js`). Who presses SENZA
+RETE keeps all of the game in his own browser (`src/app/offline.js`), until he throws it away there. The web
+server has a log of its own, as that of any site, with the addresses of who opens the page.
 
 ## On Batocera
 
