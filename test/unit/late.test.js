@@ -67,7 +67,7 @@ test('a scene at rest is asked the same things as a fight, and answers as one th
   const fight = createFight({ calm: () => false, reach: () => undefined }), state = createMatch({ chars: ['babbo', 'bue'], seed: 1 });
   assert.deepEqual(names('REST'), Object.keys(fight).sort()); assert.equal(names('REST').length, 12);
   assert.equal(fight.placed(state), state.fighters); assert.deepEqual(fight.held(state, state.fighters).map((f, i) => f === state.fighters[i]), [true, true]);
-  const look = createLook({ calm: () => false }); assert.deepEqual(names('PLAIN'), Object.keys(look).sort()); assert.equal(names('PLAIN').length, 10);
+  const look = createLook({ calm: () => false }); assert.deepEqual(names('PLAIN'), Object.keys(look).sort()); assert.equal(names('PLAIN').length, 11);
   // the look may be here before the bodies are: then it is asked to draw a scene with nobody in it
   const drawn = [], ctx = recorder(null, drawn), view = computeView(844, 390); look.behind(ctx, view, state); look.over(ctx, view, state, [], view); look.front(ctx, view, state); assert.deepEqual(drawn.filter(([what]) => /^(fill|stroke|draw)/.test(what)), []);
 });

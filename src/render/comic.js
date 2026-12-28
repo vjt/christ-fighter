@@ -70,12 +70,17 @@ export function createComic({ calm = () => false, words = T } = {}) {
     }
   }
 
+  // The combo of which the counter tells, that runs or has just ended, or null.
+  const told = (a) => (runs[a].n >= 2 ? runs[a] : now - ends[a].at < COUNT.stays ? ends[a] : null);
+  // Whether there is a counter on that side of the screen, 0 or 1: what is not as urgent makes room for it.
+  function tells(state, a) { fresh(state); return !!told(a); }
+
   // The counter of who gives a combo, from its second blow: it jumps at each one and grows with them; under it the word of how long it is. When the combo ends its sum
   // is beside it, for a while. Over the bars and the big words. `view`: that of the screen.
   function front(ctx, view, state) {
     fresh(state);
     for (let a = 0; a < 2; a++) {
-      const on = runs[a].n >= 2 ? runs[a] : now - ends[a].at < COUNT.stays ? ends[a] : null;
+      const on = told(a);
       if (!on) continue;
       const k = view.scale, since = now - on.hit, grown = Math.min(COUNT.most, COUNT.px + 2 * (on.n - 2)) / COUNT.px;
       const big = grown * (calm() || since >= COUNT.lands ? 1 : 1 + COUNT.jump * (1 - since / COUNT.lands) ** 2), font = fontOf(Math.round(COUNT.px * k));
@@ -115,5 +120,5 @@ export function createComic({ calm = () => false, words = T } = {}) {
     return calm() || age >= SLAM.ticks ? 1 : 1 + (SLAM.from - 1) * (1 - age / SLAM.ticks) ** 2;
   }
 
-  return { note, front, over, slam };
+  return { note, front, over, slam, tells };
 }

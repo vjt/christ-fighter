@@ -16,7 +16,7 @@ import { createArt } from './skin-cutout.js';
 const REST = { watch() {}, note() {}, bleed() {}, placed: (state) => state.fighters, held: (state, placed) => placed, cast: () => NONE, doubles: () => NONE, tops: () => ({ apex: 0, crown: 0 }), floor() {}, behind() {}, front() {}, over() {} };
 // A fight without its look: no stop and no shake of a blow, no moment of a super and nothing it is made of, no camera on a K.O., no counter of a combo and no word of a blow, and a double is gone at once; the big words are there, and do not come in.
 const STILL = { dx: 0, dy: 0 }, NONE = [];
-const PLAIN = { note() {}, shake: () => STILL, blows: () => NONE, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1 };
+const PLAIN = { note() {}, shake: () => STILL, blows: () => NONE, struck: (state, actors) => actors, flash: () => null, shot: () => null, behind() {}, front() {}, over() {}, slam: () => 1, tells: () => false };
 
 // `solid`: the bodies may be in 3D, when their models are here. Then there are three sheets, of the same size, moved by the same view: what is behind the bodies, the bodies,
 // and what is in front of them, which is `canvas` and takes the touches. Else all of it is on `canvas`.
@@ -162,7 +162,7 @@ export function createRenderer(canvas, { solid: able = false, detail = 'yes', wa
     things.over(ctx, scene, state); stage.front?.(ctx, scene);
     if (bare) return;
     drawHud(ctx, view, state, combo, sign.since(state), look.slam, points); look.front(ctx, view, state);
-    if (overlay) drawTouchOverlay(ctx, overlay.layout, view, overlay);
+    if (overlay) drawTouchOverlay(ctx, overlay.layout, view, { ...overlay, hint: overlay.hint && !look.tells(state, 1) }); // the hint stands where the counter of the right one is
     if (fps) drawFps(ctx, view, fps.layout, fps.now);
   }
 

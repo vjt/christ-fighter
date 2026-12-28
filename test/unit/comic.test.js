@@ -32,7 +32,7 @@ function watch(keys, { calm = false, second = 0, chars = ['babbo', 'gesu'], word
     const mine = press.get(i) ?? 0, his = guard ? (second ? IN.LEFT : IN.RIGHT) : 0; step(s, second ? [his, mine] : [mine, his]); fx.watch(s);
     for (const e of s.events) { fx.add(e, s); comic.note(e, s); }
     const front = paper(), over = paper(); comic.over(over.ctx, scene, s, view); comic.front(front.ctx, view, s);
-    seen.push({ i, tick: s.tick, round: s.round, events: s.events.map((e) => ({ ...e })), front, over, numbers: fx.count('text'), down: { ...s.fighters[1 - second] } });
+    seen.push({ i, tick: s.tick, round: s.round, events: s.events.map((e) => ({ ...e })), front, over, tells: [0, 1].map((a) => comic.tells(s, a)), numbers: fx.count('text'), down: { ...s.fighters[1 - second] } });
   }
   return seen;
 }
@@ -55,6 +55,10 @@ test('the counter of a combo: from the second blow, under the bars of who gives 
   assert.deepEqual(texts(seen[h3].front), [`3 ${T.hits}`, T.combo3]); assert.equal(size(seen[h3]), r2((50 / 48) * 1.3)); assert.equal(seen[h3].front.said.length, 17);
   assert.deepEqual(seen[h3].front.all('fillStyle'), [['#ffffff'], ['#e8c547']]); assert.deepEqual(seen[h3].front.all('fillText')[1].slice(1).map(r2), [0, r2(52 * k)]);
   const q = fpsBox(view, { left: 0, top: 0 }); assert.ok(seen[h3].front.all('transform')[0][5] >= q.y + q.h, 'under the counter of the pictures a second');
+});
+
+test('it is known on which side a counter is, for as long as it is there: the hint of the swipe makes room for it', () => {
+  for (const second of [0, 1]) { const seen = watch(CHAIN, { second }); assert.ok(seen.some((x) => x.tells[second])); for (const x of seen) assert.deepEqual([x.tells[second], x.tells[1 - second]], [x.front.said.length > 0, false], `tick ${x.i}`); }
 });
 
 test('when the combo ends its sum is beside the counter, cream, for 45 ticks', () => {

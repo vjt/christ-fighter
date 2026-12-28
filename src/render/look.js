@@ -24,5 +24,6 @@ export function createLook({ calm, solid = () => false }) {
     // what a super is made of, the loaves of a double, what a strong blow leaves, and the words of the blows. `view`: that of the screen
     over(ctx, scene, state, cast, view) { supers.draw(ctx, scene, state, cast); loaves.draw(ctx, scene, state.tick); arts.draw(ctx, scene, state, cast); wares.draw(ctx, scene, state, cast); finishers.over(ctx, scene, state, cast, view); comic.over(ctx, scene, state, view); },
     slam: comic.slam,                                                    // comic.js
+    tells: comic.tells,                                                  // comic.js
   };
 }

@@ -148,6 +148,16 @@ test('the fight shows how a special is done until one is done with a swipe on th
   assert.equal(shown(await start('cpu=parroco,cpu1=parroco,touch', { local: new Map() })), false);
 });
 
+test('it makes room for the counter of the combo that he takes, which stands where it does', async () => {
+  await import('../../src/render/look.js'); // it has the counter, and comes after the fight: here already, it does not wait for the disk
+  const e = await boot({ hash: 'autostart,seed=1,cpu=inquisitore,touch', local: new Map() }), seen = { hint: 0, counter: 0, both: 0 };
+  for (let i = 0; i < 800; i++) {
+    e.log.length = 0; e.frame(); if (i % 100 === 0) await e.settle();
+    const hint = e.log.some(([k]) => k === 'setLineDash'), counter = e.log.some(([k, t]) => k === 'fillText' && String(t).endsWith(T.hits)); seen.hint += hint; seen.counter += counter; seen.both += hint && counter;
+  }
+  assert.ok(seen.hint > 100 && seen.counter > 20, JSON.stringify(seen)); assert.equal(seen.both, 0);
+});
+
 test('MOSSE: the card of who is chosen, of his opponent, and one\'s own from the pause', async () => {
   const e = await boot({ hash: 'seed=1,cpu=off', coarse: false }), name = () => text(page(e).children[0]), first = () => page(e).children[1].dataset.page;
   e.key('Enter'); e.button(T.chars.madonna.name).click(); assert.ok(page(e).all().some((x) => x.textContent === `«${T.chars.madonna.nick}»`)); e.button('MOSSE').click();
