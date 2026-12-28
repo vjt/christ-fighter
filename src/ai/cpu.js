@@ -177,7 +177,7 @@ export function cpuInput(state, idx) {
   const f = state.fighters[idx];
   const level = CPU_LEVELS[state.config.cpu[idx]] || CPU_LEVELS.parroco;
   if (!f.ai) f.ai = { until: 0, hold: 0, seen: null, seenAt: 0, blockFrom: 0, blockUntil: 0, blockHold: 0, answers: false, goes: false, landed: false, flurry: false, fooled: null, caught: false, takes: null, room: 0, busy: false };
-  const ai = f.ai, plan = PLANS[f.charId], stays = forLevel(plan.stays, level), throws = forLevel(plan.throws, level);
+  const ai = f.ai, plan = PLANS[f.charId];
   const o = believed(state, f, ai, level);
   const dist = Math.abs(o.x - f.x);
 
@@ -266,8 +266,9 @@ export function cpuInput(state, idx) {
   if (gives && !atWall(f)) {
     return goes(dist > reachOf(o, f) + getChar(f.charId).stats.walkF * level.thinkEvery && !trap?.near ? fwd : back);
   }
-  // 5. far
+  // 5. far. Who goes at a thrower does not keep his distance between one throw and the next, nor throws more than others: what he has gained with his guard up would be lost
   if (dist > plan.melee) {
+    const { stays, throws } = ai.goes ? AI_DEFAULT : { stays: forLevel(plan.stays, level), throws: forLevel(plan.throws, level) };
     if (!trap?.thin && chance(state, level.jumpPct)) { ai.hold = fwd; return IN.UP | fwd; }
     if (chance(state, level.specialPct * throws)) {
       const special = pick(state, plan.far);

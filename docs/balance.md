@@ -1,7 +1,7 @@
 # The balance: who wins, and how often
 
 Measured on 2026-12-25, and Margherita and Padre Pio on 2026-12-27, with the data and the computer of the commit that brings them; what is played against a person, and what is played at INQUISITORE,
-again on 2026-12-27, with all ten. Whoever changes a blow, a life or how the computer plays measures again and writes the new
+again on 2026-12-27, with all ten; what Margherita and Padre Pio do there against one button again and again on 2026-12-28, when the two learned to go at a thrower. Whoever changes a blow, a life or how the computer plays measures again and writes the new
 numbers here.
 
 ## Every pair
@@ -60,7 +60,7 @@ the two ways; "before" is the computer that guarded late, did not see a long blo
 
 | input again and again                        | before | now |
 |----------------------------------------------|-------:|----:|
-| San Giuseppe, the hammer                     |     40 |   3 |
+| San Giuseppe, the hammer                     |     40 |   1 |
 | Il Bue, his breath                           |     41 |  28 |
 | L'Asinello, Raglio                           |    100 |  22 |
 | L'Asinello, Rotolata                         |    100 |   9 |
@@ -73,17 +73,17 @@ the two ways; "before" is the computer that guarded late, did not see a long blo
 | San Giuseppe, the special forward            |     62 |   0 |
 | Il Bue, Scornata                             |     60 |   1 |
 | Il Bue, Zoccolata                            |     71 |   2 |
-| Babbo Natale, the present                    |      – |   9 |
-| Germano, the shout                           |      – |   9 |
+| Babbo Natale, the present                    |      – |   7 |
+| Germano, the shout                           |      – |   5 |
 | Germano, the fist on the table               |      – |   1 |
-| Gesù, the fishes                             |      – |   9 |
+| Gesù, the fishes                             |      – |   5 |
 | Mario, the clog                              |      – |   2 |
 | Mario, the washing machine                   |      – |   0 |
 | Margherita, Cometa                           |      – |  13 |
 | Margherita, Meteora                          |      – |   0 |
 | Margherita, Zampata, the cat                 |      – |   0 |
 | Margherita, Buco nero                        |      – |   0 |
-| Padre Pio, Stimmate, the light               |      – |   1 |
+| Padre Pio, Stimmate, the light               |      – |   0 |
 | Padre Pio, Bilocazione                       |      – |   0 |
 | Padre Pio, Levitazione                       |      – |   0 |
 | Padre Pio, Profumo di viole                  |      – |   0 |
@@ -95,5 +95,6 @@ What is thrown is another matter. On INQUISITORE who has no move of his own agai
 not flinch, as long as he stands or walks. So he walks through it, or jumps over what runs along the floor if he is in time, and begins nothing else. And nobody answers with a move that
 strikes nobody, as the chimney of Babbo Natale, if the next one can be there before he is himself again. A super has no next one: it empties the bar.
 San Giuseppe, whose quick punch is the slowest, still loses up to half of the matches to presents. The Cometa of Margherita leaves her hands before anybody can touch her, so no quick punch stops it:
-San Giuseppe loses seven matches of ten to it, Babbo Natale and Germano three. Padre Pio is the one who does worst against what is thrown:
-he guards it, 70 to 100 times a match, and seldom gets to who throws. He loses nearly nine matches of ten to the fishes of Gesù, to the shout of Germano and to the presents, and one of three to the hammer. Nobody else loses more than one of ten to anything that is thrown.
+San Giuseppe loses seven matches of ten to it, Babbo Natale and Germano three. Who likes to stay far (`stays`, `throws`) forgets it as long as he goes at a thrower: Padre Pio
+went back between one throw and the next, and lost nearly nine matches of ten to the fishes of Gesù, to the shout of Germano and to the presents. Now he loses 50, 45 and 38 of 100. It is still
+more than the others, because he goes back to his distance after each throw that he has not seen, one of five. Nobody else loses more than one of ten to anything that is thrown.

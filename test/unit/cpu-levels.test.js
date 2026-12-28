@@ -238,6 +238,9 @@ const WITHOUT = ['gesu', 'giuseppe', 'germano'], THROWERS = ['babbo', 'gesu', 'g
 test('who has no answer of his own to one thing after another gets to who throws them, on the hardest level', () => {
   for (const him of WITHOUT) for (const by of THROWERS) { assert.equal(getChar(him).ai.vsProjectile, undefined); const { there } = closes('inquisitore', him, by); assert.ok(there >= 28, `${him} against ${by}: ${there} of 40`); }
 });
+test('who likes to stay far gets there too, most times: he does not go back between one thing and the next', () => {
+  for (const him of ['margherita', 'padrepio']) { const there = THROWERS.reduce((n, by) => n + closes('inquisitore', him, by).there, 0); assert.ok(there >= 120, `${him}: ${there} of 200`); }
+});
 test('and on his way he is struck by few of them: he guards what gets to him', () => {
   let guarded = 0, struck = 0; for (const him of WITHOUT) for (const by of THROWERS) { const n = closes('inquisitore', him, by); guarded += n.guarded; struck += n.struck; }
   assert.ok(struck < 0.4 * (struck + guarded), `struck by ${struck}, guarded ${guarded}`);
