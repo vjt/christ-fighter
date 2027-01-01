@@ -46,7 +46,7 @@ export function createGamepad(getPads, { used = () => {}, pressed = () => {} } =
     },
     player(i) { return { poll: () => inputs[seats[i]] ?? { held: 0, pulses: 0 } }; },
     // With what has just gone down for the pages: `any` button that is no direction, also one that has nothing to do in a fight, and the one for `back`.
-    poll({ pairing = false } = {}) {
+    poll({ pairing = false, owner } = {}) {
       const now = new Map(), list = getPads() || [];
       let r = null, id = '', fresh = [];
       const previous = inputs;
@@ -58,14 +58,16 @@ export function createGamepad(getPads, { used = () => {}, pressed = () => {} } =
         if (seats) {
           inputs[i] = { ...seen, id: pad.id ?? '', fresh: rising, dirs: seen.held & ~(previous[i]?.held ?? 0) };
           if (seats.includes(i)) {
+            // Either player can press Start, but only the one who paused drives the menu.
             if (seen.pause) pausePending = true;
+            if (owner !== undefined && seats[owner] !== i) continue;
           } else {
             if (rising.includes(0) || seen.pause) joining.push(i);
             // Only on the first pairing screen may an unassigned pad navigate (e.g. back).
             if (!pairing) continue;
           }
         }
-        if (rising.length) mine = i;
+        if (rising.length || owner !== undefined) mine = i;
         if (mine === i) { r = seen; id = pad.id ?? ''; fresh = rising; }
       }
       before = now;

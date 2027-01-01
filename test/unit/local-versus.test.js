@@ -63,13 +63,51 @@ test('a rematch keeps the seats; leaving it restores the solo challenge', async 
   tap(two, 2); assert.equal(e.sb.state.fighters[0].moveId, 'L1', 'the same pad can play solo');
 });
 
-test('a remaining pad can quit without a keyboard when the other is gone', async () => {
+test('when a pad is lost, the other can quit with Start, not with an attack', async () => {
   const { e, one, two, list, tap } = await fight();
   list[two.index] = null; e.frame(3);
-  tap(one, 0); tap(one, 9);
-  assert.equal(e.sb.game.page, 'pause', 'one pad cannot claim two seats');
-  tap(one, 1);
+  for (const b of [0, 1, 2, 3]) {
+    tap(one, b); assert.equal(e.sb.game.page, 'pause');
+    assert.ok(e.ui.all().some((el) => el.textContent === T.padJoin[1]), 'one pad cannot claim two seats');
+  }
+  tap(one, 9);
   assert.equal(e.sb.game.page, 'select');
+});
+
+test('only the player who paused drives the menu, but either can resume with Start', async () => {
+  const { e, one, two, tap } = await fight();
+  for (const [owner, other] of [[one, two], [two, one]]) {
+    tap(owner, 9);
+    for (const b of [0, 1, 2, 3, 13]) {
+      tap(other, b); assert.equal(e.sb.game.page, 'pause');
+      assert.equal(e.doc.activeElement.textContent, T.resume);
+    }
+    tap(owner, 13); assert.equal(e.doc.activeElement.textContent, T.card);
+    tap(other, 9); assert.equal(e.sb.game.page, 'fight');
+    tap(owner, 9); tap(owner, 9); assert.equal(e.sb.game.page, 'fight');
+  }
+});
+
+for (const page of ['guide', 'result']) test(`one pad can leave the ${page} with Start after the other disconnects`, async () => {
+  const { e, one, two, list, tap } = await fight();
+  Object.assign(e.sb.state, { phase: 'matchEnd', phaseTicks: 119, result: { winner: 1 } });
+  e.until(() => e.sb.screen === 'result');
+  if (page === 'guide') tap(two, 0);
+  assert.equal(e.sb.game.page, page);
+  list[one.index] = null; e.frame(3);
+  tap(two, 9); assert.equal(e.sb.game.page, 'select');
+  assert.deepEqual(e.sb.game.config.cpu, [null, 'parroco']);
+});
+
+test('a solo match after P2 quit shows the first fighter’s moves when the page comes back', async () => {
+  const { e, two, tap } = await fight();
+  tap(two, 9); e.button(T.quit).click();
+  e.button(T.duel).click(); e.button(T.go).click(); e.button(T.go).click();
+  e.until(() => e.sb.state.phase === 'fight');
+  for (const state of ['hidden', 'visible']) { e.doc.visibilityState = state; e.doc.fire('visibilitychange'); }
+  e.button(T.card).click();
+  const id = e.sb.state.fighters[0].charId;
+  assert.ok(e.ui.all().some((el) => el.textContent === T.chars[id].name));
 });
 
 test('a replacement pad takes only the vacant seat and its join does not resume or attack', async () => {

@@ -38,11 +38,13 @@ const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
 const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: (lost) => act('filmEnd', { lost }) });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
-function reconnect(s, { act, missing }) {
-  const back = button(T.back, () => act('back'));
+function reconnect(s, { act, missing }, quit = false) {
+  const back = quit ? button(T.quit, () => act('quit')) : button(T.back, () => act('back'));
   const prompt = el('p', '', T.padJoin[missing]);
-  back.dataset.back = '1'; prompt.setAttribute('role', 'status');
+  if (!quit) back.dataset.back = '1';
+  prompt.setAttribute('role', 'status');
   s.append(el('h1', 'compact', T.padGone), prompt, back);
+  if (quit) s.append(el('p', 'hint', T.padQuit));
 }
 // Two independent cursors. Both choices are always visible, including in a mirror match.
 function versusPicker(s, { game, act, open, map, padLabels }) {
@@ -116,6 +118,7 @@ function waiting({ game, renderer, seen }, s) {
 //   plays          the ticks run, and the commands go to the fight
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
+//   lost           with a missing pad, offer to leave with Start instead of showing the page
 //   music          the piece of the pages plays, but not when a fight has just ended, until the player goes on from there
 //   listens        what is heard goes on as it was, music or silence
 export const SCREENS = {
@@ -183,7 +186,7 @@ export const SCREENS = {
     },
   },
   map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.missing >= 0 ? reconnect(s, app) : app.map.places(s, app) },
-  guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
+  guide: { lost: true, hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   // The match waits (renderer.waits). For the saints in 3D, and after a second the player may go on without them (renderer.skips); or for what no match begins without
   // (renderer.lacks): then there is nothing to skip but the clothes, if they are all that is missing (renderer.naked), and when it did not come a touch asks for it again. A request may also never end,
   // and nothing tells it from a slow one: the way back is there from the beginning. It has not the focus: who goes on pressing, as he did on the page before, does not go back.
@@ -201,23 +204,17 @@ export const SCREENS = {
   },
   fight: { plays: true, fights: true, back: ({ pause }) => pause(), whole: ({ game, pages }) => (game.mode === 'lessons' ? pages.lessons.strip() : null) },
   pause: {
-    fps: true, fights: true, still: true,
+    fps: true, fights: true, still: true, lost: true,
     back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
     card: ({ config: { chars }, inspect }) => [chars[inspect ?? 0], 'moves'],
     page(s, app) {
       const { act, open } = app, main = button(T.resume, () => act('resume'));
-      if (app.missing >= 0) {
-        const prompt = el('p', '', T.padJoin[app.missing]);
-        prompt.setAttribute('role', 'status');
-        s.append(el('h1', 'compact', T.padGone), prompt, button(T.quit, () => act('quit')), el('p', 'hint', T.padQuit));
-        return;
-      }
       s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), row(app.game.mode === 'lessons' ? app.pages.lessons.skip() : '', button(T.quit, () => act('quit')))); // two lines: the smallest phone has no room for a sixth
       return main;
     },
   },
   result: {
-    fps: true,
+    fps: true, lost: true,
     page(s, app) {
       const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options, done } = app, worth = done ? `${figures(done.points)} ${T.points}` : '', lighter = { yes: T.low, no: T.painted }[options.value('detail')], main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
       const outcome = app.game.mode === 'versus' ? T.playerWins : [T.youWin, T.youLose];
@@ -280,10 +277,10 @@ export function buildPage(one, app) {
   if (one.whole) return one.whole(app);
   if (!one.page) return null;
   const s = el('section', 'panel'), { fps, missing } = app;
-  const waiting = missing >= 0 && (one !== SCREENS[app.game.page] || ['guide', 'result'].includes(app.game.page));
+  const waiting = missing >= 0 && one !== SCREENS[app.game.page];
   const note = waiting ? T.padJoin[missing] : app.note;
   s.dataset.screen = app.game.page;
-  const main = one.page(s, app);
+  const main = missing >= 0 && one.lost ? reconnect(s, app, true) : one.page(s, app);
   if (main) main.dataset.main = '1';
   if (fps && one.fps) s.append(el('p', 'fps', `${fps.mean} ${T.fpsMean}, ${fps.worst} ${T.fpsWorst}`));
   if (note) { const p = el('p', 'note', note); p.setAttribute('role', 'status'); s.append(p); }

@@ -102,7 +102,7 @@ export const T = {
   padJoin: ['P1 · Premi il tasto in basso o START sul primo joypad', 'P2 · Premi il tasto in basso o START sul secondo joypad'],
   padReady: 'PRONTO',
   padWaiting: 'IN ATTESA',
-  padQuit: 'Per uscire premi il tasto destro del joypad (B su Xbox, cerchio su PlayStation).',
+  padQuit: 'Premi START sul pad rimasto per uscire.',
   pairTitle: 'ASSOCIATE I JOYPAD',
   pairNext: 'Poi scegliete i personaggi insieme.',
   chooseBoth: 'SCEGLIETE I PERSONAGGI',

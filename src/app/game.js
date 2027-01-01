@@ -35,10 +35,11 @@ export function createGame(flags = {}) {
   const enter = () => { go('fight'); game.result = null; forgetPause(); alone(); };
   const begin = () => { game.bout += 1; go('guide'); game.result = null; forgetPause(); };
   const toSelect = () => {
-    if (game.mode === 'versus') { game.config.cpu = soloCpu; game.mode = 'duel'; }
+    if (game.mode === 'versus') { game.config.cpu = soloCpu; game.mode = 'duel'; game.inspect = 0; }
     if (game.ladder) { for (const [of, his] of Object.entries(rival)) game.config[of] = [game.config[of][0], his]; game.ladder = null; game.mode = 'duel'; }
     go(game.mode === 'lessons' ? 'lessons' : 'select'); game.result = null; forgetPause();
   };
+  const quitVersus = () => { if (game.mode === 'versus') toSelect(); };
   const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.clothes = [game.config.clothes[0], 0]; game.config.place = null; begin(); };
   const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
   const climb = (map) => { if (map) go('rung'); else meet(); };
@@ -81,7 +82,7 @@ export function createGame(flags = {}) {
     map: {
       place: at, fight(a) { at(a); begin(); }, back: () => go('opponent'),
     },
-    guide: { guided: enter },
+    guide: { guided: enter, quit: quitVersus },
     loading: { ready: enter, back({ map }) { if (game.ladder) climb(map); else toSelect(); } },
     fight: {
       wait: () => go('loading'),
@@ -91,7 +92,7 @@ export function createGame(flags = {}) {
     rung: { climb: meet },
     ending: { filmEnd: () => go('summit') },
     summit: { ending: () => go('ending'), change: toSelect },
-    result: { rematch: begin, change() {
+    result: { rematch: begin, quit: quitVersus, change() {
       if (game.mode === 'versus') { game.result = null; go('opponent'); }
       else toSelect();
     } },

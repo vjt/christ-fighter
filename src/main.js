@@ -422,7 +422,8 @@ function onFrame() {
   else {
     // the pad drives the menus: the right button of the four is Esc, any other is Enter, and Start also resumes
     const missing = gamepad.missing, pairing = game.page === 'pair';
-    turned = false; const r = gamepad.poll({ pairing }), dirs = r.held & ~padHeld;
+    const owner = game.page === 'pause' && game.mode === 'versus' && missing < 0 ? game.inspect : undefined;
+    turned = false; const r = gamepad.poll({ pairing, owner }), dirs = r.held & ~padHeld;
     padHeld = r.held;
     const start = gamepad.takePause(), page = here();
     if (!covered() && gamepad.missing >= 0) {
@@ -431,8 +432,8 @@ function onFrame() {
       gamepad.join();
       if (pairing && gamepad.missing < 0) act('paired');
       else if (missing !== gamepad.missing) anew();
-      else if (r.back && !sheet && game.page === 'pause') act('quit');
-      else if (r.back) goBack(page);
+      else if (page.lost && start) act('quit'); // no attack of the remaining player may end the match
+      else if (!page.lost && r.back) goBack(page);
     } else if (!sheet && !covered() && game.mode === 'versus' && game.page === 'opponent') chooseFighters();
     else {
       if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1, !!(dirs & (IN.UP | IN.DOWN)));
