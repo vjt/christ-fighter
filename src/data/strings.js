@@ -241,5 +241,6 @@ export const T = {
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',
+    'Lombax85 per il multiplayer',
   ],
 };

@@ -34,7 +34,7 @@ test('the credits are all on the screen, each on one line, with the way back', a
     await page.setViewportSize({ width, height }); await page.getByRole('button', { name: 'RICONOSCIMENTI' }).tap(); await page.waitForTimeout(300);
     for (const el of await page.locator('#ui .panel *:visible').all()) { const r = await el.boundingBox(); expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, `${width}x${height}, ${await el.textContent()}: ${JSON.stringify(r)}`).toBe(true); }
     const tall = await page.locator('.credits li').evaluateAll((all) => all.map((li) => Math.round(li.getBoundingClientRect().height / parseFloat(getComputedStyle(li).fontSize))));
-    expect(tall, `${width}x${height}`).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(tall, `${width}x${height}`).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     await shot(page, `credits-${width}x${height}`); await page.getByRole('button', { name: 'INDIETRO' }).tap();
   }
 });
