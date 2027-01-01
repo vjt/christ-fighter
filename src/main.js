@@ -47,6 +47,7 @@ function newMatch() {
   const seed = flags.seed ? Number(flags.seed) + matches : (Date.now() & 0x7fffffff);
   matches += 1;
   const match = createMatch({ ...game.config, seed }); wear(match, game.config.clothes); if (game.mode === 'lessons') pages.lessons.begin(match);
+  if (game.mode === 'versus') match.versus = true;
   return match;
 }
 let state = newMatch();
@@ -82,6 +83,12 @@ const sound = createSound({ real: real ? new URL(real, document.baseURI).href : 
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => sound.touch(), { capture: true, passive: true }); // which of them counts, each browser has its own mind
 const motions = { sees: () => toward(state), wanted: () => options.get('arrows') };
 const manager = createInputManager([withMotions(keyboard, motions), gestures, withMotions(gamepad, motions)]);
+const players = [0, 1].map((i) => createInputManager([withMotions(gamepad.player(i), { ...motions, sees: () => toward(state, i) })]));
+function sample(t) {
+  if (!state.versus) return [manager.sample(t), 0];
+  gamepad.poll();
+  return players.map((player) => player.sample(t));
+}
 const showTouch = window.matchMedia('(pointer: coarse)').matches || !!flags.touch;
 // What moves a match and who plays it come late, by the doors of the renderer (render/renderer.js), which hold it until they are here.
 let step = null, cpuInput = null, tape = null; // and what is played, kept for the board
@@ -122,6 +129,14 @@ const open = (which, say = '') => { sheet = which; note = say; syncUi(); };
 const here = () => (asks() ? {} : pageOf(game, sheet)), anew = () => { uiKey = null; syncUi(); }; // the page that is open; the same page, made again
 // What the pages may need (screens.js).
 const app = () => ({
+  missing: gamepad.missing,
+  get padLabels() {
+    if (gamepad.missing !== -1) return [];
+    return gamepad.picks?.map((pad) => {
+      const h = createHands('pad', pad.id);
+      return { confirm: h.all('KH')[0], moves: h.all('L')[0], map: h.all('H')[0] };
+    });
+  },
   game, act, open, lookForNew, writes, mail, alone, want, pages, done: tape?.done ?? null, film, ending, hands, layout, options, renderer, note, fine: fine(), pause: () => onPause('user'), immersive: () => shell.requestImmersive(),
   map, moving: () => moving, seen: away() ? 0 : performance.now() - since, showIosHint: navigator.standalone === false, fps: flags.fps ? fps.fight : null, solid: !!renderer.solid?.on, slow: fps.fight?.mean < SLOW,
 });
@@ -187,7 +202,10 @@ function syncUi() {
   const key = game.page + (sheet ? `:${sheet}` : '') + (flags.fps && here().fps ? ':fps' : '');
   const running = game.screen === 'fight' && !game.paused; renderer.busy = game.screen === 'fight'; ui.inert = covered(); // what is under it is not there for who hears the page, either
   // what was pressed while the ticks stood still is not a command; directions still held are
-  if (running && !wasRunning) { manager.sample(performance.now()); pendingPresses.length = 0; }
+  if (running && !wasRunning) {
+    if (state.versus) for (const player of players) player.releaseAll();
+    sample(performance.now()); pendingPresses.length = 0;
+  }
   wasRunning = running;
   loopCtl?.setPaused(!running);
   if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : sheet === 'radio' ? 'radio' : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
@@ -221,7 +239,9 @@ const halt = () => { if (loopCtl && game.screen === 'fight' && !game.paused && !
 // What the player asks for on a page.
 function act(type, extra = {}) {
   const from = game.screen, ended = game.result;
+  if ((type === 'resume' || type === 'fight') && gamepad.missing >= 0) return;
   game.dispatch({ type, map: !!map, ...extra }); wardrobe?.dress(); if (mapAt) askMap(true); askEnding();
+  if (from !== game.screen && (game.screen === 'pair' || game.screen === 'select')) gamepad.pair(game.screen === 'pair');
   if (from === 'fight' && game.screen !== 'fight') sound.scene('quiet'); // the page that comes may leave what is heard as it was
   if (game.bout !== bout) { bout = game.bout; state = newMatch(); renderer.load(game.config.chars, game.config.place, game.config.clothes); // a thumb still on the stick goes on; a press is dropped by syncUi
     if (writes && game.config.cpu[1]) bring('board').then((board) => board.look(), () => { /* who presses its button asks for it again */ }); }
@@ -234,7 +254,7 @@ function act(type, extra = {}) {
   if (from === 'guide' && game.screen !== 'guide') ending?.film?.touched(); // this press is what lets the film be heard after the match, when nobody touches anything
   if ((from === 'guide') !== (game.screen === 'guide')) sound.meet(game.screen === 'guide' ? game.config.chars : null);
 }
-function onPause(r) { game.dispatch({ type: 'pause', reason: r }); syncUi(); hold(); }
+function onPause(r, player = 0) { game.dispatch({ type: 'pause', reason: r, player }); syncUi(); hold(); }
 let poster = false; // the page was opened with the phone upright, and the film has not had its turn yet
 // Its turn is when the phone is turned, and he has said yes to the notice, or, if they were not here yet, when the pictures of the game are: then the line is free, and one knows how fast it is. It is decided once.
 function roll() {
@@ -279,7 +299,10 @@ const lit = () => buttons().find((b) => b === document.activeElement), pressFocu
 // One button on or back. In a row of which one is chosen (`data-of`: the saints, the difficulty) what has the focus is chosen: one comes in on it, and goes out with up and down (`across`), or, if they stand in a column (`data-column`), with left and right;
 // where the saints stand in two rows (`line`), first to the nearest of the other. Both rows are in the middle: that is who has the same `place`, or the last one.
 function moveFocus(d, across) {
-  const all = buttons(), at = all.indexOf(document.activeElement), next = (i) => (i + d + all.length) % all.length;
+  // The pad can go right to the side action. Keyboard users have Tab and the original arrows.
+  const side = hands.way === 'pad' && !across;
+  const all = buttons().filter((b) => side || !b.dataset.side);
+  const at = all.indexOf(!side && document.activeElement?.dataset.side ? wayOn() : document.activeElement), next = (i) => (i + d + all.length) % all.length;
   if (!all.length) return;
   const row = (b) => (b?.dataset.of ? all.filter((x) => x.dataset.of === b.dataset.of) : []), inside = row(all[at]);
   const { line, place } = all[at]?.dataset ?? {}, off = (b) => Math.abs(b.dataset.place - place), [near] = across ? inside.filter((b) => b.dataset.line - line === d).sort((a, b) => off(a) - off(b)) : [];
@@ -324,9 +347,11 @@ let seenClamped = 0;
 
 function onTick() {
   const t0 = performance.now();
-  const human = manager.sample(t0);
-  if (gamepad.takePause()) onPause('user');
-  if (hands.way === 'pad' && !gamepad.here) { note = T.padGone; onPause('user'); } // nobody holds him now
+  const [human, other] = sample(t0);
+  const pause = gamepad.takePause();
+  if (state.versus && (pause || gamepad.missing >= 0)) { onPause('user', gamepad.picks[1]?.pause ? 1 : 0); return; }
+  if (pause) onPause('user');
+  if (!state.versus && hands.way === 'pad' && !gamepad.here) { note = T.padGone; onPause('user'); } // nobody holds him now
   if (human & BLOWS) {
     for (const t of pendingPresses) stats.addInput(t0 - t);
     pendingPresses.length = 0;
@@ -338,11 +363,11 @@ function onTick() {
     return;
   }
   gestures.setFinishMode(state.phase === 'finish' || state.phase === 'fatality'); // in its last picture too: the buttons are not seen there, and any finger skips it
-  const tapped = state.phase === 'finish' && state.finish.winner === 0 && !cpu[0] && (human & IN.LIGHT);
+  const tapped = state.phase === 'finish' && !cpu[state.finish.winner] && ((state.finish.winner === 0 ? human : other) & IN.LIGHT);
   // who has lost to the computer has seen its finisher often enough: once it is done, a press of his goes on to the end of the match, all in one. Between two people the winner has earned it.
   const enough = state.phase === 'fatality' && cpu[state.finish.winner] && !cpu[1 - state.finish.winner] && (human & ANY), happened = [];
   do {
-    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : game.mode === 'lessons' ? pages.lessons.play() : 0]);
+    step(state, [cpu[0] ? cpuInput(state, 0) : human, cpu[1] ? cpuInput(state, 1) : game.mode === 'lessons' ? pages.lessons.play() : other]);
     tape.hear(human, state); count.match(state, game.ladder); sound.hear(state); happened.push(...state.events);
   } while (enough && state.phase === 'fatality');
   // on the glass there is one way to a special, the swipe: who has found it is not shown it any more
@@ -372,6 +397,21 @@ window.addEventListener('hashchange', () => {
 });
 
 const BACK = IN.LEFT | IN.UP;
+function chooseFighters() {
+  const pads = gamepad.picks;
+  const steps = pads.map(({ dirs }) => Number(!!(dirs & IN.RIGHT)) - Number(!!(dirs & IN.LEFT)));
+  if (steps.some(Boolean)) doing('menu_move', () => act('cycle', { steps }));
+  // Physical face buttons, not attack bits: the triggers also produce pairs of attacks.
+  const pressed = (button) => pads.findIndex(({ fresh }) => fresh.includes(button));
+  if (pressed(1) >= 0) return goBack(here());
+  const player = pressed(2);
+  if (player >= 0) { game.dispatch({ type: 'inspect', player }); open('card'); return; }
+  if (map && pressed(3) >= 0) { act('map'); return; }
+  pads.forEach(({ dirs }, i) => {
+    if (dirs & (IN.UP | IN.DOWN)) ui.querySelectorAll('.fighter-pick')[i]?.querySelector('.wear')?.querySelector('button')?.click();
+  });
+  if (pressed(0) >= 0 || pads.some(({ pause }) => pause)) doing('menu_pick', () => act('fight'));
+}
 let padHeld = -1; // the directions of the last look; all of them during a fight, so that a menu waits for a new one
 
 const stands = () => game.screen !== 'fight' || game.paused; // the ticks are not running
@@ -381,16 +421,28 @@ function onFrame() {
   if (!still) padHeld = -1;
   else {
     // the pad drives the menus: the right button of the four is Esc, any other is Enter, and Start also resumes
-    turned = false; const r = gamepad.poll(), dirs = r.held & ~padHeld;
+    const missing = gamepad.missing, pairing = game.page === 'pair';
+    turned = false; const r = gamepad.poll({ pairing }), dirs = r.held & ~padHeld;
     padHeld = r.held;
     const start = gamepad.takePause(), page = here();
-    if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1, !!(dirs & (IN.UP | IN.DOWN)));
-    if (turned || !(start || r.pulses || (page.calls && r.any))) { /* the page is another one now, or nothing is pressed */ }
-    else if (page.any) doing(null, () => page.any(app()));
-    else if (page.plays) { /* the phone is upright: there is no page to press on */ }
-    else if (r.back && !page.calls) goBack(page);
-    else if (start && page.start) page.start(app());
-    else pressFocused();
+    if (!covered() && gamepad.missing >= 0) {
+      // Pads can fall asleep on any page, including a card over the pause menu.
+      // The press claiming a seat is consumed here, never by the next page or the fight.
+      gamepad.join();
+      if (pairing && gamepad.missing < 0) act('paired');
+      else if (missing !== gamepad.missing) anew();
+      else if (r.back && !sheet && game.page === 'pause') act('quit');
+      else if (r.back) goBack(page);
+    } else if (!sheet && !covered() && game.mode === 'versus' && game.page === 'opponent') chooseFighters();
+    else {
+      if (dirs && !turned && !page.plays) moveFocus(dirs & BACK ? -1 : 1, !!(dirs & (IN.UP | IN.DOWN)));
+      if (turned || !(start || r.pulses || (page.calls && r.any))) { /* the page is another one now, or nothing is pressed */ }
+      else if (page.any) doing(null, () => page.any(app()));
+      else if (page.plays) { /* the phone is upright: there is no page to press on */ }
+      else if (r.back && !page.calls) goBack(page);
+      else if (start && page.start) page.start(app());
+      else pressFocused();
+    }
   }
   roll();
   if (still) { SCREENS[game.page].frame?.(app(), ui.children[0]); if (sheet) here().frame?.(app()); }
@@ -406,7 +458,7 @@ function onFrame() {
   drawn = now;
   renderer.draw(state, {
     flags, bare: menu, points: tape?.points(state) ?? null, fps: flags.fps && !still ? { now: fps.now, layout } : null, events,
-    overlay: showTouch ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() && game.mode !== 'lessons' } : null,
+    overlay: showTouch && !state.versus ? { layout, stick: gv.stick, pressed: gv.pressed, superReady: (state.fighters[state.config.cpu[0] ? 1 : 0].meter >= 1000), shown: shownOf(state), hint: hinted() && game.mode !== 'lessons' } : null,
   });
   const dt = performance.now() - t0;
   stats.addRender(dt); stats.frame();
