@@ -169,7 +169,7 @@ html, body {
   padding: clamp(0.25rem, 1.5vh, 1rem) 0; display: grid; gap: clamp(0.25rem, 1vh, 0.875rem);
 }
 .fighter-pick + .fighter-pick { --seat: #ffac92; background: #412131; }
-.pick-label { display: flex; justify-content: center; gap: 0.625rem; align-items: center; font: 900 max(1rem, 4.2vmin)/1.1 var(--font); }
+.pick-label { display: flex; justify-content: center; gap: 0.625rem; align-items: center; font: 900 max(1.125rem, 4.2vmin)/1.1 var(--font); }
 .pick-label strong:first-child { padding: 0.1em 0.35em; border-radius: 0.3em; background: var(--seat); color: #0b1026; }
 .pick-portrait { display: flex; align-items: center; justify-content: space-evenly; }
 .pick-portrait canvas { width: clamp(3rem, min(22vw, 33vh), 15rem); aspect-ratio: 1; border-radius: 12%; }
@@ -191,12 +191,13 @@ html, body {
   background: #1c2748; border: 0.125rem solid #657094; border-radius: 0.875rem;
   font: 900 max(var(--small), 3vmin)/1.2 var(--font); letter-spacing: 0.05em;
 }
-.panel .seat span { font-size: max(0.82em, 3.34vmin); opacity: 0.75; }
+.panel .seat span { font-size: 1.125rem; opacity: 0.75; }
 .panel .seat.ready { border-color: #f2e6c0; background: #f2e6c0; color: #101932; }
 @media (max-width: 760px) {
   .panel[data-screen="select"] .row { gap: 0.5rem; }
   .panel[data-screen="select"] .row button { padding-inline: 0.625rem; }
 }
+@media (max-width: 610px) { .panel[data-screen="select"] .versus { display: none; } } /* four in a row want 573 px and the sides of the page, and there is no room for another row: the title has it too */
 .panel[data-screen="title"] .row { max-width: min(var(--broad), 48rem); } /* two lines of buttons, three on the smallest screens */
 .panel progress { width: min(70vw, 26.25rem); height: 0.875rem; accent-color: #f2e6c0; }
 .panel .tile {
