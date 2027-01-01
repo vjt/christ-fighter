@@ -12,7 +12,8 @@ const both = (dirs, a) => (dirs & a) === a;
 // The side the other one is on, for the motions of who plays; 0 when none is to be read: out of the fight, in the air, and while he is held or reels from a blow. There
 // a button is his way out, and with the directions that he had just made in his guard it would go out as a special.
 const HELPLESS = new Set(['held', 'hitstun']);
-export function toward({ phase, fighters: [f, o] }) {
+export function toward({ phase, fighters }, player = 0) {
+  const f = fighters[player], o = fighters[1 - player];
   return phase === 'fight' && f.y === 0 && !HELPLESS.has(f.action) ? Math.sign(o.x - f.x) || f.facing : 0;
 }
 

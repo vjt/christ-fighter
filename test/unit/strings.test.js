@@ -6,7 +6,7 @@ import { T } from '../../src/data/strings.js';
 import { GRADES } from '../../src/render/comic.js';
 import '../../src/render/finishers.js';
 
-test('credits are the owner\'s seven lines, exactly', () => {
+test('credits are the owner\'s eight lines, exactly', () => {
   assert.equal(T.creditsHeader, 'Riconoscimenti');
   assert.deepEqual(T.credits, [
     'dante alighieri per l’idea',
@@ -16,6 +16,7 @@ test('credits are the owner\'s seven lines, exactly', () => {
     'guly per il rutto atomico',
     'germano per le scoregge umide',
     'matty per l’incoraggiamento',
+    'Lombax85 per il multiplayer',
   ]);
 });
 test('every fighter who can be met, and who has words already, has a name, a Carisma and its line', () => {

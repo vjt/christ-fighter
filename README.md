@@ -20,6 +20,21 @@ own browser until the board has it, beside the board as he saw it last (`src/app
 RETE keeps all of the game in his own browser (`src/app/offline.js`), until he throws it away there. The web
 server has a log of its own, as that of any site, with the addresses of who opens the page.
 
+## Local two-player mode
+
+Connect both gamepads to the device running the browser. Select **2 GIOCATORI**
+on the title screen. Press the bottom face button or Start on P1's pad, then on P2's.
+Each player can now choose independently. Press left or right to change fighter,
+up or down to change outfit. Press Start to confirm both choices. Select **BOTTE!**.
+Either pad can pause or resume with Start. The player who paused controls the menu.
+If a pad disconnects, press the bottom face button or Start on its replacement.
+During a match, on the guide or on the result screen, press Start on the
+remaining pad to leave instead. A rematch keeps both assignments.
+Use **SFIDA** to play against the CPU.
+
+Run the two-pad checks with
+`node --test test/unit/local-versus.test.js test/unit/versus-picker.test.js`.
+
 ## On Batocera
 
 For a PC with [Batocera](https://batocera.org) 44 (x86_64): download `Christ-Fighter.squashfs` from

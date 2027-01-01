@@ -9,6 +9,7 @@ import { colorOf, isDouble } from './palette.js';
 const FEDE_W = 200, FEDE_H = 10, GAUGE_H = 5, POISON = '#a565ea', VENOM_PX = 18;
 const BAR_W = 380, BAR_H = 24, BAR_Y = 44, NAME_PX = 22, NAME_Y = 38;
 const PLATE = 8; // room on each side of a name that stands on a plate
+const fighterName = (state, f) => (state.versus ? 'P' + (f.idx + 1) + ' · ' : '') + (f.wood || getChar(f.charId).name);
 const BAR_X = [50, 530]; // left bar anchored at the left edge, right bar at the right edge
 
 // On-screen sizes of the HUD text and bars, CSS px (checked by P11).
@@ -29,6 +30,7 @@ export function bannerText(state) {
     case 'timeup': return state.roundWinner === null ? T.draw : T.timeUp;
     case 'matchEnd': {
       const w = state.result && state.result.winner;
+      if (state.versus) return T.playerWins[w] ?? T.draw;
       return w === 0 ? T.youWin : w === 1 ? T.youLose : T.draw;
     }
     default: return null;
@@ -138,7 +140,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
   ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
   ctx.textBaseline = 'alphabetic';
   for (const f of state.fighters) {
-    const c = getChar(f.charId), name = f.wood || c.name; // the dummy of the lessons has its own
+    const c = getChar(f.charId), name = fighterName(state, f);
     const x = view.offX + BAR_X[f.idx] * k;
     const y = view.offY + BAR_Y * k;
     const frac = f.hp / c.stats.hp;
@@ -202,7 +204,7 @@ export function drawHud(ctx, view, state, combo = null, early = Infinity, slam =
     // a small halo while the Resurrezione is still unspent
     if (f.carisma && f.carisma.used === false) {
       ctx.font = `900 ${NAME_PX * k}px ${FONT}`;
-      const nw = ctx.measureText(getChar(f.charId).name).width + (isDouble(state, f.idx) ? 2 * PLATE * k : 0);
+      const nw = ctx.measureText(fighterName(state, f)).width + (isDouble(state, f.idx) ? 2 * PLATE * k : 0);
       const x = f.idx === 0 ? view.offX + BAR_X[0] * k + nw + 22 * k : view.offX + (BAR_X[1] + BAR_W) * k - nw - 22 * k;
       const y = view.offY + (NAME_Y - 6) * k;
       ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(2, 3 * k);

@@ -6,6 +6,7 @@ import { HOME } from '../render/late.js';
 // says how each of them looks, and the seed of every match comes from outside.
 // The film, once or when asked for: title -> film -> select | title
 // Sfida:       title -> select -> opponent (-> map, to choose where) -> fight -> result -> (rematch -> fight | change -> select); from `select` back to the title, with all that was chosen kept
+// 2 Giocatori: title or select -> pair -> opponent (both players choose) -> map or guide. A rematch keeps both pads.
 // Catechismo:  title -> lessons -> fight, with nobody who ends it but the player (course.js) -> lessons -> title; what was chosen for a duel is put aside meanwhile
 // Scala Santa: select -> rung -> fight -> (won: rung -> fight ... -> ending -> summit | lost: result -> the same fight again)
 // `ending` is the film of who has won it (ending.js): who asks says whether it is to be shown, and without it he is at the top at once. From there he may see it, again or for the first time.
@@ -29,13 +30,16 @@ export function createGame(flags = {}) {
   let after = null; // the screen that follows the film
   let rival = null; // of the duel, and what he wears, put aside while the ladder has its own
   let duel = null; // all of its config, put aside during the lessons
+  let soloCpu = null; // restored when leaving a local two-pad duel, not at a rematch
   const go = (screen) => { game.screen = screen; };
   const enter = () => { go('fight'); game.result = null; forgetPause(); alone(); };
   const begin = () => { game.bout += 1; go('guide'); game.result = null; forgetPause(); };
   const toSelect = () => {
+    if (game.mode === 'versus') { game.config.cpu = soloCpu; game.mode = 'duel'; game.inspect = 0; }
     if (game.ladder) { for (const [of, his] of Object.entries(rival)) game.config[of] = [game.config[of][0], his]; game.ladder = null; game.mode = 'duel'; }
     go(game.mode === 'lessons' ? 'lessons' : 'select'); game.result = null; forgetPause();
   };
+  const quitVersus = () => { if (game.mode === 'versus') toSelect(); };
   const meet = () => { game.config.chars = [game.config.chars[0], game.ladder.rungs[game.ladder.at]]; game.config.clothes = [game.config.clothes[0], 0]; game.config.place = null; begin(); };
   const at = ({ place }) => { if (PLACES.has(place)) game.config.place = place; };
   const climb = (map) => { if (map) go('rung'); else meet(); };
@@ -47,7 +51,7 @@ export function createGame(flags = {}) {
     if (game.ladder.at < game.ladder.rungs.length) climb(map); else go(ending ? 'ending' : 'summit');
   };
   const FLOW = {
-    title: { start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); },
+    title: { pair: () => go('pair'), start({ film }) { after = 'select'; go(film ? 'film' : after); }, film() { after = 'title'; go('film'); },
       lessons() { duel = game.config; game.mode = 'lessons'; game.config = { ...duel, chars: [duel.chars[0], DUMMY], clothes: [duel.clothes[0], null], cpu: [null, null], place: 'workshop' }; go('lessons'); } },
     lessons: {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, DUMMY]; },
@@ -57,27 +61,46 @@ export function createGame(flags = {}) {
     select: {
       pick({ char }) { if (ROSTER_ORDER.includes(char)) game.config.chars = [char, chosen ? game.config.chars[1] : otherOf(char)]; },
       level({ level: l }) { if (l in CPU_LEVELS) game.config.cpu = [game.config.cpu[0], l]; },
-      next: () => go('opponent'), back: () => go('title'),
+      next: () => go('opponent'), pair: () => go('pair'), back: () => go('title'),
       ladder({ map }) { rival = { chars: game.config.chars[1], clothes: game.config.clothes[1] }; game.config.clothes = [game.config.clothes[0], 0]; game.mode = 'ladder'; game.ladder = { rungs: ladderOf(game.config.chars[0]), at: 0 }; climb(map); },
     },
+    pair: {
+      paired() { soloCpu = game.config.cpu; game.config.cpu = [null, null]; game.mode = 'versus'; go('opponent'); },
+      back: toSelect,
+    },
     opponent: {
+      cycle({ steps }) {
+        if (game.mode !== 'versus') return;
+        const n = ROSTER_ORDER.length;
+        game.config.chars = game.config.chars.map((id, i) => ROSTER_ORDER[(ROSTER_ORDER.indexOf(id) + steps[i] + n) % n]);
+        chosen = true;
+      },
+      inspect({ player }) { game.inspect = player; },
       pickOpponent({ char }) { if (ROSTER_ORDER.includes(char)) { game.config.chars = [game.config.chars[0], char]; chosen = true; } },
-      back: () => go('select'), map() { game.config.place = null; go('map'); }, fight() { game.config.place = null; begin(); },
+      back: toSelect, map() { game.config.place = null; go('map'); }, fight() { game.config.place = null; begin(); },
     },
     map: {
       place: at, fight(a) { at(a); begin(); }, back: () => go('opponent'),
     },
-    guide: { guided: enter },
+    guide: { guided: enter, quit: quitVersus },
     loading: { ready: enter, back({ map }) { if (game.ladder) climb(map); else toSelect(); } },
-    fight: { wait: () => go('loading'), pause: ({ reason }) => game.reasons.add(reason), matchEnd, quit: toSelect },
+    fight: {
+      wait: () => go('loading'),
+      pause({ reason, player = 0 }) { game.inspect = player; game.reasons.add(reason); },
+      matchEnd, quit: toSelect,
+    },
     rung: { climb: meet },
     ending: { filmEnd: () => go('summit') },
     summit: { ending: () => go('ending'), change: toSelect },
-    result: { rematch: begin, change: toSelect },
+    result: { rematch: begin, quit: quitVersus, change() {
+      if (game.mode === 'versus') { game.result = null; go('opponent'); }
+      else toSelect();
+    } },
   };
   const game = {
     screen: (flags.autostart || flags.poses) ? 'fight' : 'title',
-    mode: 'duel', // or 'lessons'; or 'ladder', with who is on it and how many of them are beaten
+    mode: 'duel', // or 'versus', 'lessons' or 'ladder'
+    inspect: 0, // whose card to show when two people play
     ladder: null, // { rungs: [ids], at }
     config: {
       chars: [p1, chosen ? flags.p2 : otherOf(p1)],
@@ -96,6 +119,7 @@ export function createGame(flags = {}) {
     // Who may be needed from here on, the likeliest first, some of them twice: he who is chosen, or lit; whom he meets, on the ladder from this rung on; and the others. Until the page that asks for the opponent
     // of the duel, he is only the first who is not him: then whom the ladder has goes before him.
     get likely() {
+      if (game.mode === 'versus' && game.screen === 'opponent') return []; // both choices can change at every press
       const { screen, ladder, config: { chars: [me, him] } } = game, asked = !['title', 'film', 'select'].includes(screen);
       return [me, ...(ladder ? ladder.rungs.slice(ladder.at) : asked ? [him] : []), ...ladderOf(me)];
     },

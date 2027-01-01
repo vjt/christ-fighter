@@ -76,6 +76,19 @@ export function createWardrobe({ game, ui, store, spare, said }) {
   // in the place of the one before it, which stays if it never comes.
   function put() {
     const place = ui.querySelector('.wear'); if (!place) return;
+    const picks = ui.querySelectorAll('.fighter-pick');
+    if (picks.length) {
+      picks.forEach((box, i) => {
+        const id = game.config.chars[i], set = game.config.clothes[i], slot = box.querySelector('.wear');
+        // Keep the button itself: the next Enter changes the clothes again.
+        const old = slot.querySelector('button'), b = old ?? button('', () => { press(i); put(); });
+        b.innerHTML = TUNICS[id].map((colors, at) => (at === taken(i) ? tunic(['none', 'none'], 'taken') : tunic(colors.split(' '), at === set ? 'on' : ''))).join('');
+        b.setAttribute('aria-label', `P${i + 1} · ${WORD}: ${NAMES[id][set]}`);
+        if (!old) slot.replaceChildren(b, el('style', '', STYLE));
+        wearing(box.querySelector('canvas'), id, set);
+      });
+      return;
+    }
     const i = game.screen === 'opponent' ? 1 : 0, words = ui.querySelector('.strip').children[1], faces = [...ui.querySelectorAll('canvas')], b = button('', () => { press(i); show(); }), paint = (id, set) => wearing(faces[ROSTER_ORDER.indexOf(id)], id, set);
     function show() {
       const id = game.config.chars[i], set = game.config.clothes[i], other = taken(i);

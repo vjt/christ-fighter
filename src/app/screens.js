@@ -38,6 +38,40 @@ const rungLine = ({ rungs, at }) => `${T.rung} ${at + 1} / ${rungs.length}`;
 
 const shows = ({ fine, options, act }, film) => film.show({ fine, mute: !options.get('sound'), end: (lost) => act('filmEnd', { lost }) });
 const row = (...what) => { const r = el('div', 'row'); r.append(...what); return r; };
+function reconnect(s, { act, missing }, quit = false) {
+  const back = quit ? button(T.quit, () => act('quit')) : button(T.back, () => act('back'));
+  const prompt = el('p', '', T.padJoin[missing]);
+  if (!quit) back.dataset.back = '1';
+  prompt.setAttribute('role', 'status');
+  s.append(el('h1', 'compact', T.padGone), prompt, back);
+  if (quit) s.append(el('p', 'hint', T.padQuit));
+}
+// Two independent cursors. Both choices are always visible, including in a mirror match.
+function versusPicker(s, { game, act, open, map, padLabels }) {
+  s.className += ' versus-picker';
+  const back = button(T.back, () => act('back'));
+  const cards = el('div', 'duo'), main = button(T.go, () => act('fight'));
+  game.config.chars.forEach((id, i) => {
+    const box = el('div', 'fighter-pick'), who = 'P' + (i + 1), name = el('strong', 'fighter-name', T.chars[id].name);
+    name.setAttribute('aria-live', 'polite');
+    const arrow = (d) => {
+      const b = button(d < 0 ? '←' : '→', () => act('cycle', { steps: i ? [0, d] : [d, 0] }), 'pick-arrow');
+      b.dataset.keepFocus = '1';
+      b.setAttribute('aria-label', who + ' · ' + (d < 0 ? T.previous : T.following));
+      return b;
+    };
+    const portrait = el('div', 'pick-portrait'); portrait.append(arrow(-1), face(id), arrow(1));
+    const moves = button(padLabels[i].moves + ' · ' + T.card, () => { game.dispatch({ type: 'inspect', player: i }); open('card'); });
+    const label = el('div', 'pick-label'); label.append(el('strong', '', who), name);
+    box.append(label, portrait, row(el('div', 'wear'), moves));
+    cards.append(box);
+  });
+  const keys = (key) => [...new Set(padLabels.map((h) => h[key]))].join('/');
+  const where = map ? [button(keys('map') + ' · ' + T.place, () => act('map'))] : [];
+  s.append(el('h1', 'compact', T.chooseBoth), el('p', 'pick-tip', T.chooseEach), cards,
+    el('p', 'pick-help', keys('confirm') + ' o ' + T.confirmBoth), row(back, ...where, main));
+  return main;
+}
 // The buttons that more than one screen has.
 const letter = ({ mail, want }) => (mail ? button(T.feedback, () => want('feedback')) : '');
 // For what has just been played, if it may go on the board (tape.js); once it has gone there, another name for the next ones.
@@ -85,6 +119,7 @@ function waiting({ game, renderer, seen }, s) {
 //   plays          the ticks run, and the commands go to the fight
 //   fights         a fight is on, or on its way
 //   still          time stands still: nothing is heard, its own buttons neither
+//   lost           with a missing pad, offer to leave with Start instead of showing the page
 //   music          the piece of the pages plays, but not when a fight has just ended, until the player goes on from there
 //   listens        what is heard goes on as it was, music or silence
 export const SCREENS = {
@@ -93,7 +128,8 @@ export const SCREENS = {
     frame({ film, renderer }) { if (renderer.artReady()) film.load(); }, // after the pictures, not among them
     page(s, app) {
       const { fine, film, open, want, act, immersive } = app, main = button(fine ? T.pressAny : T.tapToStart, () => { act('start', { film: film.due }); immersive(); });
-      s.append(el('h1', '', T.title), el('p', '', T.subtitle), main, fine ? el('p', 'hint', T.commandsHint) : '',
+      const two = button(T.twoPlayers, () => { act('pair'); immersive(); }, 'versus');
+      s.append(el('h1', '', T.title), el('p', '', T.subtitle), row(main, two), fine ? el('p', 'hint', T.commandsHint) : '',
         row(...(film.can ? [button(T.film, () => { act('film'); immersive(); })] : []), button(T.radio, () => want('radio')), button(T.lessons, () => { want('lessons'); immersive(); }), button(T.commands, () => open('keys')), app.writes ? button(T.board, () => want('board')) : '', button(T.credits_btn, () => open('credits')), noise(app), app.alone ? button(T.offline, () => want('offline')) : '', letter(app)));
       if (app.showIosHint) s.append(el('p', 'hint', T.iosHint));
       return main;
@@ -106,7 +142,7 @@ export const SCREENS = {
   select: {
     renews: true, music: true, back: ({ act }) => act('back'),
     card: ({ config: { chars } }) => [chars[0], 'who'],
-    page(s, { game, act, open }) {
+    page(s, { game, act, open, fine, hands }) {
       const level = el('div', 'level'), pills = el('div', 'pills');
       pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', T.difficulty);
       for (const lv of Object.keys(CPU_LEVELS)) {
@@ -116,23 +152,42 @@ export const SCREENS = {
       }
       level.append(el('span', 'label', T.difficulty), pills);
       const main = explained(T.duel, T.duelLine, () => act('next'));
-      s.append(el('h1', 'compact', T.chooseSaint), ...grid(game.config.chars[0], (char) => act('pick', { char }), open), level, row(button(T.back, () => act('back')), explained(T.ladder, T.ladderLine, () => act('ladder')), main));
+      const versus = button(T.twoPlayers, () => act('pair'), 'versus');
+      versus.dataset.side = '1';
+      s.append(el('h1', 'compact', T.chooseSaint), ...grid(game.config.chars[0], (char) => act('pick', { char }), open), level,
+        row(button(T.back, () => act('back')), explained(T.ladder, T.ladderLine, () => act('ladder')), main, fine || hands?.way === 'pad' ? versus : ''));
       return main;
+    },
+  },
+  pair: {
+    music: true, back: ({ act }) => act('back'),
+    page(s, { act, game, missing }) {
+      const back = button(T.back, () => act('back')), prompt = el('p', '', T.padJoin[missing]);
+      back.dataset.back = '1'; prompt.setAttribute('role', 'status');
+      const players = [0, 1].map((i) => {
+        const ready = i < missing, box = el('div', ready ? 'seat ready' : 'seat');
+        box.append(el('strong', '', i ? 'P2' : 'P1'), el('span', '', ready ? T.padReady : T.padWaiting));
+        return box;
+      });
+      s.append(el('h1', 'compact', T.pairTitle), row(...players), prompt, el('p', 'hint', T.pairNext), back);
     },
   },
   opponent: {
     music: true,
     back: ({ act }) => act('back'),
-    wants: ({ config: { chars } }) => [chars[0]],
-    card: ({ config: { chars } }) => [chars[1], 'who'],
-    page(s, { game, act, open, map }) {
+    wants: ({ mode, config: { chars } }) => mode === 'versus' ? null : [chars[0]],
+    card: ({ config: { chars }, mode, inspect }) => [chars[mode === 'versus' ? inspect : 1], 'who'],
+    page(s, app) {
+      const { game, act, open, map } = app;
+      if (app.missing >= 0) return reconnect(s, app);
+      if (game.mode === 'versus') return versusPicker(s, app);
       const main = button(T.go, () => act('fight')), where = map ? [button(T.place, () => act('map'))] : [];
       s.append(el('h1', 'compact', T.chooseOpponent), ...grid(game.config.chars[1], (char) => act('pickOpponent', { char }), open), row(button(T.back, () => act('back')), ...where, main));
       return main;
     },
   },
-  map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.map.places(s, app) },
-  guide: { hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
+  map: { music: true, back: ({ act }) => act('back'), page: (s, app) => app.missing >= 0 ? reconnect(s, app) : app.map.places(s, app) },
+  guide: { lost: true, hands: true, listens: true, any: skipGuide, page: (s, app) => commands(s, app, T.go, () => skipGuide(app)) },
   // The match waits (renderer.waits). For the saints in 3D, and after a second the player may go on without them (renderer.skips); or for what no match begins without
   // (renderer.lacks): then there is nothing to skip but the clothes, if they are all that is missing (renderer.naked), and when it did not come a touch asks for it again. A request may also never end,
   // and nothing tells it from a slow one: the way back is there from the beginning. It has not the focus: who goes on pressing, as he did on the page before, does not go back.
@@ -150,9 +205,9 @@ export const SCREENS = {
   },
   fight: { plays: true, fights: true, back: ({ pause }) => pause(), whole: ({ game, pages }) => (game.mode === 'lessons' ? pages.lessons.strip() : null) },
   pause: {
-    fps: true, fights: true, still: true,
+    fps: true, fights: true, still: true, lost: true,
     back: ({ act }) => act('resume'), start: ({ act }) => act('resume'),
-    card: ({ config: { chars } }) => [chars[0], 'moves'],
+    card: ({ config: { chars }, inspect }) => [chars[inspect ?? 0], 'moves'],
     page(s, app) {
       const { act, open } = app, main = button(T.resume, () => act('resume'));
       s.append(el('h1', '', T.pause), main, row(button(T.card, () => open('card')), button(T.commands, () => open('keys')), noise(app)), extras(app), row(app.game.mode === 'lessons' ? app.pages.lessons.skip() : '', button(T.quit, () => act('quit')))); // two lines: the smallest phone has no room for a sixth
@@ -160,10 +215,11 @@ export const SCREENS = {
     },
   },
   result: {
-    fps: true,
+    fps: true, lost: true,
     page(s, app) {
       const { game: { result: { winner, fatality, forgiven }, ladder }, act, solid, slow, options, done } = app, worth = done ? `${figures(done.points)} ${T.points}` : '', lighter = { yes: T.low, no: T.painted }[options.value('detail')], main = button(ladder ? T.retry : T.rematch, () => act('rematch'));
-      s.append(el('h1', '', winner === 0 ? T.youWin : winner === 1 ? T.youLose : T.draw));
+      const outcome = app.game.mode === 'versus' ? T.playerWins : [T.youWin, T.youLose];
+      s.append(el('h1', '', outcome[winner] ?? T.draw));
       if (fatality) s.append(el('p', '', T.fatalities[fatality].name));
       if (forgiven) s.append(el('p', '', T.forgive));
       if (ladder || worth) s.append(el('p', '', [ladder && rungLine(ladder), worth].filter(Boolean).join(' · ')));
@@ -221,9 +277,11 @@ export const pageOf = ({ page }, sheet) => (sheet ? SHEETS[sheet] : SCREENS[page
 export function buildPage(one, app) {
   if (one.whole) return one.whole(app);
   if (!one.page) return null;
-  const s = el('section', 'panel'), { note, fps } = app;
+  const s = el('section', 'panel'), { fps, missing } = app;
+  const waiting = missing >= 0 && one !== SCREENS[app.game.page];
+  const note = waiting ? T.padJoin[missing] : app.note;
   s.dataset.screen = app.game.page;
-  const main = one.page(s, app);
+  const main = missing >= 0 && one.lost ? reconnect(s, app, true) : one.page(s, app);
   if (main) main.dataset.main = '1';
   if (fps && one.fps) s.append(el('p', 'fps', `${fps.mean} ${T.fpsMean}, ${fps.worst} ${T.fpsWorst}`));
   if (note) { const p = el('p', 'note', note); p.setAttribute('role', 'status'); s.append(p); }

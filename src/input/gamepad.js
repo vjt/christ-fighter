@@ -32,19 +32,46 @@ export function padToInput(pad, prevPressed = []) {
 // a thing that is no pad. `used(id)`: something of it is pressed or held. `pressed()`: a button of it has just gone down.
 export function createGamepad(getPads, { used = () => {}, pressed = () => {} } = {}) {
   let mine = null, before = new Map(), pausePending = false; // `before`: which buttons were down, of each of them by its place in the list
+  // Slots in getGamepads, not model names: two identical pads are two players. One snapshot per tick.
+  let seats = null, inputs = [], joining = [];
   return {
+    pair(on) { seats = on ? [null, null] : null; inputs = []; pausePending = false; },
+    get missing() { return seats ? seats.indexOf(null) : -1; },
+    get picks() { return seats?.map((index) => inputs[index] ?? null); },
+    join() {
+      for (const index of joining) {
+        const seat = this.missing;
+        if (seat >= 0 && !seats.includes(index)) seats[seat] = index;
+      }
+    },
+    player(i) { return { poll: () => inputs[seats[i]] ?? { held: 0, pulses: 0 } }; },
     // With what has just gone down for the pages: `any` button that is no direction, also one that has nothing to do in a fight, and the one for `back`.
-    poll() {
+    poll({ pairing = false, owner } = {}) {
       const now = new Map(), list = getPads() || [];
       let r = null, id = '', fresh = [];
+      const previous = inputs;
+      if (seats) { inputs = []; joining = []; }
       for (let i = 0; i < list.length; i++) {
         const pad = list[i]; if (!pad || pad.connected === false) continue;
         const was = before.get(i) ?? [], seen = padToInput(pad, was), rising = seen.pressed.flatMap((d, b) => (d && !was[b] ? [b] : []));
         now.set(i, seen.pressed);
-        if (rising.length) mine = i;
+        if (seats) {
+          inputs[i] = { ...seen, id: pad.id ?? '', fresh: rising, dirs: seen.held & ~(previous[i]?.held ?? 0) };
+          if (seats.includes(i)) {
+            // Either player can press Start, but only the one who paused drives the menu.
+            if (seen.pause) pausePending = true;
+            if (owner !== undefined && seats[owner] !== i) continue;
+          } else {
+            if (rising.includes(0) || seen.pause) joining.push(i);
+            // Only on the first pairing screen may an unassigned pad navigate (e.g. back).
+            if (!pairing) continue;
+          }
+        }
+        if (rising.length || owner !== undefined) mine = i;
         if (mine === i) { r = seen; id = pad.id ?? ''; fresh = rising; }
       }
       before = now;
+      if (seats) seats = seats.map((index) => now.has(index) ? index : null);
       if (!r) { mine = null; return { held: 0, pulses: 0, any: false, back: false }; }
       if (r.pause) pausePending = true;
       if (r.held || r.pulses || r.pause) used(id);
