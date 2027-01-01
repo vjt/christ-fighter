@@ -211,7 +211,7 @@ function syncUi() {
   if (!SCREENS[game.screen].listens) sound.scene(game.screen === 'fight' ? (running ? 'fight' : 'pause') : sheet === 'radio' ? 'radio' : SCREENS[game.screen].music && !game.result ? 'menu' : 'quiet');
   if (key === uiKey) return;
   // Who chooses with a key, or with what reads the page to him, stays on what he has chosen; when that was chosen already, he goes on. A finger and a mouse have no place of theirs.
-  const at = key === shown && !pointed ? buttons().findIndex((b) => b === document.activeElement && (moving || b.getAttribute('aria-pressed') === 'false')) : -1;
+  const at = key === shown && !pointed ? buttons().findIndex((b) => b === document.activeElement && (moving || b.dataset.keepFocus || b.getAttribute('aria-pressed') === 'false')) : -1;
   uiKey = shown = key; since = performance.now();
   renew();
   ui.replaceChildren();

@@ -119,6 +119,7 @@ export function createGame(flags = {}) {
     // Who may be needed from here on, the likeliest first, some of them twice: he who is chosen, or lit; whom he meets, on the ladder from this rung on; and the others. Until the page that asks for the opponent
     // of the duel, he is only the first who is not him: then whom the ladder has goes before him.
     get likely() {
+      if (game.mode === 'versus' && game.screen === 'opponent') return []; // both choices can change at every press
       const { screen, ladder, config: { chars: [me, him] } } = game, asked = !['title', 'film', 'select'].includes(screen);
       return [me, ...(ladder ? ladder.rungs.slice(ladder.at) : asked ? [him] : []), ...ladderOf(me)];
     },

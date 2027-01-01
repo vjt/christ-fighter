@@ -79,10 +79,12 @@ export function createWardrobe({ game, ui, store, spare, said }) {
     const picks = ui.querySelectorAll('.fighter-pick');
     if (picks.length) {
       picks.forEach((box, i) => {
-        const id = game.config.chars[i], set = game.config.clothes[i], b = button('', () => { press(i); put(); });
+        const id = game.config.chars[i], set = game.config.clothes[i], slot = box.querySelector('.wear');
+        // Keep the button itself: the next Enter changes the clothes again.
+        const old = slot.querySelector('button'), b = old ?? button('', () => { press(i); put(); });
         b.innerHTML = TUNICS[id].map((colors, at) => (at === taken(i) ? tunic(['none', 'none'], 'taken') : tunic(colors.split(' '), at === set ? 'on' : ''))).join('');
         b.setAttribute('aria-label', `P${i + 1} · ${WORD}: ${NAMES[id][set]}`);
-        box.querySelector('.wear').replaceChildren(b, el('style', '', STYLE));
+        if (!old) slot.replaceChildren(b, el('style', '', STYLE));
         wearing(box.querySelector('canvas'), id, set);
       });
       return;

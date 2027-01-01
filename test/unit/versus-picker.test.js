@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { boot } from '../helpers/dom.js';
 import { T } from '../../src/data/strings.js';
 import { ROSTER_ORDER } from '../../src/data/roster.js';
+import { SCREENS } from '../../src/app/screens.js';
 
 const pad = () => ({ id: 'Xbox', axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) });
 async function pick() {
@@ -86,4 +87,31 @@ test('both pads can wake up on a card, on the guide and after the fight', async 
   e.until(() => e.sb.screen === 'result');
   wake(); assert.equal(e.sb.screen, 'result');
   tap(a, 0); assert.equal(e.sb.screen, 'guide');
+});
+
+test('Enter twice on an arrow or the clothes keeps the same control and does not start the fight', async () => {
+  const { e } = await pick();
+  await e.wearHere();
+  for (const i of [0, 1]) {
+    const box = () => e.ui.querySelectorAll('.fighter-pick')[i];
+    for (const which of [0, 1, 2]) {
+      const control = () => which === 2 ? box().querySelector('.wear').querySelector('button') : box().querySelectorAll('.pick-arrow')[which];
+      const choice = () => (which === 2 ? e.sb.game.config.clothes : e.sb.game.config.chars)[i];
+      control().focus();
+      for (let n = 0; n < 2; n++) {
+        const before = choice(); e.key('Enter');
+        assert.equal(e.sb.screen, 'opponent'); assert.notEqual(choice(), before);
+        assert.ok(e.doc.activeElement === control(), 'the focus stays on the same control');
+      }
+    }
+  }
+});
+
+test('only in a solo duel does the opponent page ask for the first fighter’s model', async () => {
+  const { e, a, tap } = await pick(), wants = () => SCREENS.opponent.wants(e.sb.game) ?? [];
+  assert.deepEqual(wants(), []);
+  tap(a, 15); assert.deepEqual(wants(), []);
+  assert.deepEqual(e.sb.game.likely, [], 'no background model requests while both players are choosing');
+  tap(a, 1); e.button(T.duel).click();
+  assert.equal(e.sb.screen, 'opponent'); assert.deepEqual(wants(), [e.sb.game.config.chars[0]]);
 });

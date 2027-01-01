@@ -191,7 +191,7 @@ html, body {
   background: #1c2748; border: 0.125rem solid #657094; border-radius: 0.875rem;
   font: 900 max(var(--small), 3vmin)/1.2 var(--font); letter-spacing: 0.05em;
 }
-.panel .seat span { font-size: 0.82em; opacity: 0.75; }
+.panel .seat span { font-size: max(0.82em, 3.34vmin); opacity: 0.75; }
 .panel .seat.ready { border-color: #f2e6c0; background: #f2e6c0; color: #101932; }
 @media (max-width: 760px) {
   .panel[data-screen="select"] .row { gap: 0.5rem; }
