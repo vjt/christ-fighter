@@ -19,7 +19,15 @@ export async function twoPads(page, sizes) {
   }, those);
   const each = async (what) => { for (const [width, height] of sizes) { await page.setViewportSize({ width, height }); await page.waitForTimeout(300); await what(`${width}x${height}`, height); } };
   const look = (name) => each(async (size, height) => {
-    await readable(page, `versus-${name}-${size}`); if (height < 1080) return;
+    await readable(page, `versus-${name}-${size}`);
+    if (['pair', 'pair-one', 'picker'].includes(name)) { // the light on a button is on nothing that is written
+      const under = await page.evaluate(() => {
+        const b = document.activeElement, cs = getComputedStyle(b), far = parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset), r = b.getBoundingClientRect();
+        return { far, on: [...document.querySelectorAll('#ui .panel p')].filter((p) => { const q = p.getBoundingClientRect(); return q.right > r.left - far && q.left < r.right + far && q.bottom > r.top - far && q.top < r.bottom + far; }).map((p) => p.textContent) };
+      });
+      expect(under.far, `${name}: a button has the light`).toBeGreaterThan(4); expect(under.on, `${name} ${size}`).toEqual([]);
+    }
+    if (height < 1080) return;
     const small = await page.evaluate((far) => [...document.querySelectorAll('#ui .panel *')].filter((e) => e.offsetParent !== null && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < far).map((e) => `${e.textContent} ${getComputedStyle(e).fontSize}`), FAR); expect(small, `${name}: read from the sofa`).toEqual([]);
   });
   await page.waitForFunction(() => window.__sb.artReady && window.__sb.clothes); await tap([0, A]); await on('select'); await look('select');

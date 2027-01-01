@@ -55,7 +55,7 @@ function versusPicker(s, { game, act, open, map, padLabels }) {
     const box = el('div', 'fighter-pick'), who = 'P' + (i + 1), name = el('strong', 'fighter-name', T.chars[id].name);
     name.setAttribute('aria-live', 'polite');
     const arrow = (d) => {
-      const b = button(d < 0 ? '←' : '→', () => act('cycle', { steps: i ? [0, d] : [d, 0] }), 'pick-arrow');
+      const b = button('', () => act('cycle', { steps: i ? [0, d] : [d, 0] }), 'pick-arrow');
       b.dataset.keepFocus = '1';
       b.setAttribute('aria-label', who + ' · ' + (d < 0 ? T.previous : T.following));
       return b;
